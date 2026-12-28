@@ -19,7 +19,7 @@ var ui: CanvasLayer
 var principal: Node
 var rng := RandomNumberGenerator.new()
 
-var opcoes := {"volume": 0.8, "sensibilidade": 1.0, "inverter_y": false, "sombras": 2, "efeitos": 2, "vibrar": true, "escala_3d": 1.0, "tamanho_toque": 1.0}
+var opcoes := {"volume": 0.8, "sensibilidade": 1.0, "inverter_y": false, "sombras": 2, "efeitos": 2, "vibrar": true, "escala_3d": 1.0, "tamanho_toque": 1.0, "atraso_ritmo": 0.0}
 
 func _ready() -> void:
 	rng.randomize()
@@ -35,7 +35,7 @@ func estado_novo() -> Dictionary:
 		"uso": {}, "contadores": {}, "conquistas": [], "caderno": [],
 		"mundos_livres": ["gaia"], "bosses": [], "marcas": {},
 		"npcs": {}, "contratados": {}, "pedidos": [], "vitrine": [], "loja_aberta": false,
-		"upgrades": [], "secador": [], "runas": {}, "magias": [], "magia_atual": 0, "afinidade": {},
+		"upgrades": [], "secador": [], "receitas": {}, "runas": {}, "magias": [], "magia_atual": 0, "afinidade": {},
 	}
 
 # ---------------------------------------------------------------- partida

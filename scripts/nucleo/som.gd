@@ -49,6 +49,16 @@ func tocar(nome: String, tom := 1.0, volume := 1.0) -> void:
 	v.volume_db = linear_to_db(clampf(volume, 0.001, 2.0))
 	v.play()
 
+## Som gravado em recursos/sons, na afinação exata pedida (tocar() desafina de propósito).
+func nota(nome: String, tom := 1.0, volume := 1.0) -> void:
+	if not _banco.has(nome): _banco[nome] = load("res://recursos/sons/%s.wav" % nome)
+	var v := _vozes[_i]
+	_i = (_i + 1) % _vozes.size()
+	v.stream = _banco[nome]
+	v.pitch_scale = clampf(tom, 0.2, 4.0)
+	v.volume_db = linear_to_db(clampf(volume, 0.001, 2.0))
+	v.play()
+
 ## Toca com o volume caindo conforme a distância do jogador.
 func em(nome: String, pos: Vector3, tom := 1.0) -> void:
 	if is_instance_valid(Jogo.jogador):

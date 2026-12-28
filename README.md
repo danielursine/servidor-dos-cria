@@ -66,7 +66,21 @@ scripts/
 testes/       regras (testes.tscn) e partida automática com fotos (roteiro.tscn)
 ```
 
-A forja não tem tabela de receitas. O resultado sai das propriedades do material, da silhueta que ele cobre, do calor, das marteladas e da têmpera.
+A forja não tem tabela de receitas nem menu de itens. O jogador põe matéria na bigorna; a **quantidade** e a **forma** dizem o que ela virou, e a nota sai de ritmo, sustentação, têmpera, calor e saúde da peça.
+
+| Arquivo em `scripts/forja/` | Papel |
+|---|---|
+| `sessao_forja.gd` | A peça: 40 colunas de matéria, calor, golpes, trincas, têmpera, resultado |
+| `compasso.gd` | O tempo: frases, janelas de acerto, combo. Sem tela e sem som, testável sozinho |
+| `leitura.gd` | Olha a peça: aguenta? onde cede? o que ela parece? |
+| `martelo.gd` | O que cada martelo muda (andamento, força, perdão, precisão, nota) |
+| `musica_forja.gd` | Camadas que entram com o combo; corrige o relógio pelo som |
+| `receitas.gd` | As páginas do que já foi feito |
+| `tela_forja.gd` | Só mostra e recebe a mão do jogador |
+
+Frases, janelas e quantidades ficam em `dados/forja.json` (`ritmo`, `quantidade_lamina`). Os sons nascem de `ferramentas/compor_forja.py` (numpy e scipy); `--demo arquivo.wav` grava uma amostra.
+
+O desenho completo do jogo está em [docs/PROMPT_MESTRE.md](docs/PROMPT_MESTRE.md), e o que já existe contra ele em [docs/AUDITORIA.md](docs/AUDITORIA.md).
 
 ## Como adicionar conteúdo
 
@@ -120,7 +134,7 @@ godot --headless res://testes/testes.tscn
 godot --fixed-fps 60 res://testes/roteiro.tscn -- cenario=forja saida=/pasta/das/fotos
 ```
 
-O primeiro confere as regras e termina com erro se algo falhar. O segundo joga sozinho e tira fotos. Cenários: `menu`, `gaia`, `forja`, `paineis`, `mercurio`, `luta`, `serpente`, `poderes`, `toque`, `dedos`, `controle`, `loja`, `desempenho`, `cena_gaia`, `cena_mercurio`, `cena_noite` (câmeras fixas; `so=vila,serra` tira só essas), `opcoes` (qualidade, limite de luzes e reaproveitamento de partículas), `vila_gaia` e `vila_mercurio` (pior ângulo, com chamadas e triângulos). Ele usa o terceiro slot de save; rode em um computador onde esse slot esteja livre.
+O primeiro confere as regras e termina com erro se algo falhar. O segundo joga sozinho e tira fotos. Cenários: `menu`, `gaia`, `forja`, `forja_ruim`, `forja_toque`, `paineis`, `mercurio`, `luta`, `serpente`, `poderes`, `toque`, `dedos`, `controle`, `loja`, `desempenho`, `cena_gaia`, `cena_mercurio`, `cena_noite` (câmeras fixas; `so=vila,serra` tira só essas), `opcoes` (qualidade, limite de luzes e reaproveitamento de partículas), `vila_gaia` e `vila_mercurio` (pior ângulo, com chamadas e triângulos). Ele usa o terceiro slot de save; rode em um computador onde esse slot esteja livre.
 
 ## Luz, chão e ambiente
 

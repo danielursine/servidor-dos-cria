@@ -74,6 +74,80 @@
   "movimento": "adaga",
   "ligacao_nome": "guarda"
  },
+ "espada_curta": {
+  "nome": "Espada Curta",
+  "g": "f",
+  "grupo": "lamina",
+  "espaco": "arma",
+  "partes": [
+   {
+    "id": "lamina",
+    "nome": "Lâmina",
+    "classe": "principal",
+    "comp": 50,
+    "perfil": [
+     2.6,
+     2.8,
+     2.8,
+     2.7,
+     2.4,
+     1.9,
+     0.4
+    ],
+    "esp": 0.9,
+    "curva": 0
+   },
+   {
+    "id": "guarda",
+    "nome": "Guarda",
+    "classe": "ligacao",
+    "comp": 20,
+    "perfil": [
+     1,
+     1.5,
+     2,
+     1.5,
+     1
+    ],
+    "esp": 1.4,
+    "curva": 0
+   },
+   {
+    "id": "cabo",
+    "nome": "Cabo",
+    "classe": "contato",
+    "comp": 17,
+    "perfil": [
+     1.3,
+     1.6,
+     1.4,
+     1.5,
+     1.3
+    ],
+    "esp": 1.6,
+    "curva": 0
+   },
+   {
+    "id": "pomo",
+    "nome": "Pomo",
+    "classe": "nucleo",
+    "comp": 6,
+    "perfil": [
+     1.2,
+     2.1,
+     2.3,
+     2.0,
+     1
+    ],
+    "esp": 2,
+    "curva": 0
+   }
+  ],
+  "dano": 11,
+  "vel": 1.16,
+  "alcance": 2.05,
+  "movimento": "espada"
+ },
  "espada": {
   "nome": "Espada",
   "g": "f",
@@ -146,6 +220,80 @@
   "dano": 13,
   "vel": 1.0,
   "alcance": 2.4,
+  "movimento": "espada"
+ },
+ "espadao": {
+  "nome": "Montante",
+  "g": "m",
+  "grupo": "lamina",
+  "espaco": "arma",
+  "partes": [
+   {
+    "id": "lamina",
+    "nome": "Lâmina",
+    "classe": "principal",
+    "comp": 96,
+    "perfil": [
+     3.6,
+     3.9,
+     3.9,
+     3.7,
+     3.4,
+     2.8,
+     0.7
+    ],
+    "esp": 0.9,
+    "curva": 0
+   },
+   {
+    "id": "guarda",
+    "nome": "Guarda",
+    "classe": "ligacao",
+    "comp": 20,
+    "perfil": [
+     1,
+     1.5,
+     2,
+     1.5,
+     1
+    ],
+    "esp": 1.4,
+    "curva": 0
+   },
+   {
+    "id": "cabo",
+    "nome": "Cabo",
+    "classe": "contato",
+    "comp": 17,
+    "perfil": [
+     1.3,
+     1.6,
+     1.4,
+     1.5,
+     1.3
+    ],
+    "esp": 1.6,
+    "curva": 0
+   },
+   {
+    "id": "pomo",
+    "nome": "Pomo",
+    "classe": "nucleo",
+    "comp": 6,
+    "perfil": [
+     1.2,
+     2.1,
+     2.3,
+     2.0,
+     1
+    ],
+    "esp": 2,
+    "curva": 0
+   }
+  ],
+  "dano": 18,
+  "vel": 0.68,
+  "alcance": 2.9,
   "movimento": "espada"
  },
  "lanca": {

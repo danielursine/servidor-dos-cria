@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["dados", "chifre", "forja_quebra", "forja_bot", "tempera", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "loja", "pedidos", "contratos", "conquistas", "corpo", "gente", "save"]:
+	for f: String in ["dados", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "loja", "pedidos", "contratos", "conquistas", "corpo", "gente", "save"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -172,6 +172,155 @@ func t_tempera() -> void:
 	s.temperar("sangue_serpente")
 	ok(s.extra_nat.has("veneno"), "sangue deixa marca")
 
+func t_compasso() -> void:
+	var c := Compasso.new()
+	ok(c.proximas(8.0).size() >= 6, "a frase tem notas", c.proximas(8.0))
+	ok(c.tem_nota(0) and not c.tem_nota(6), "pausa no quarto tempo")
+	# Mão perfeita: bate exatamente em cada nota.
+	var bate := func(k: Compasso, seg: float, erro: float) -> void:
+		var t := 0.0
+		var alvo := -1.0
+		while t < seg:
+			k.avancar(1.0 / 120.0)
+			t += 1.0 / 120.0
+			var p: Array = k._entre(k.batida - erro / k.seg_batida() - (1.0 / 120.0) / k.seg_batida(), k.batida - erro / k.seg_batida())
+			if not p.is_empty() and p[-1] != alvo:
+				alvo = p[-1]
+				k.bater()
+	bate.call(c, 30.0, 0.0)
+	ok(c.conta[0] == 0 and c.conta[2] > 30, "mão no tempo é toda perfeita", c.conta)
+	ok(c.combo > 20 and c.grau == "festa", "combo longo muda a frase", [c.combo, c.grau])
+	ok(c.bpm > c.base * 1.15, "a música acelera com o combo", c.bpm)
+	ok(c.nota() > 0.95, "nota de quem acerta tudo", c.nota())
+	c.batida = floorf(c.batida / 8.0) * 8.0 + 8.0 + 3.5
+	c.bater()
+	c.bater()
+	ok(c.combo == 0 and c.conta[0] == 1, "bater na pausa quebra o combo, e dedo trêmulo conta uma vez", [c.combo, c.conta])
+	var tarde := Compasso.new()
+	bate.call(tarde, 15.0, 0.09)
+	ok(tarde.conta[1] > 10 and tarde.conta[2] == 0, "0,09 s atrasado é bom, não perfeito", tarde.conta)
+	Jogo.opcoes.atraso_ritmo = 90.0
+	var ajustado := Compasso.new()
+	bate.call(ajustado, 15.0, 0.09)
+	Jogo.opcoes.atraso_ritmo = 0.0
+	ok(ajustado.conta[2] > 10, "a opção de atraso compensa o aparelho", ajustado.conta)
+
+## Bota n pedaços em fila, sem dizer o que se quer fazer.
+func livre(mat: String, n: int, fila := 1, gira := 0.0) -> SessaoForja:
+	var s := SessaoForja.nova_livre()
+	var f: Dictionary = Dados.material(mat).forma
+	for i in n:
+		s.colocados.append({"mat": mat, "pos": Vector2((i / fila) * float(f.comp) * 0.96, (i % fila) * float(f.larg) * 0.92), "rot": gira})
+	s.firmar()
+	return s
+
+## Ferreiro com música: estica pelo meio e afina a ponta direita. erro = segundos fora do tempo.
+func tocar(s: SessaoForja, golpes: int, j := 2, liquido := "oleo", ponta := true, meio := true) -> Dictionary:
+	s.compasso = Compasso.new()
+	for g in golpes:
+		var q := 0
+		while s.estado_calor() < 0.35 and q < 60: s.soprar(1.0); q += 1
+		var e := Leitura.extremos(s)
+		var n := e.y - e.x + 1
+		var col := e.x + int(n * (0.5 + 0.42 * sin(g * 1.7)))
+		var y := s.c[col]
+		if ponta and g % 3 != 0:
+			col = e.y - (g % maxi(2, n / 4))
+			y = s.c[col] + s.w[col] * (0.9 if g % 2 == 0 else -0.9)
+		elif not meio: continue
+		s.bater(s.x_de(col), y, 0.62, j)
+		s.compasso.conta[j] += 1
+	if liquido != "": s.temperar(liquido, 0.0)
+	return s.concluir()
+
+func t_livre() -> void:
+	# A quantidade decide: mesmo ferro, mesma mão, lâminas diferentes.
+	var saiu := {}
+	for q: Array in [["garra_dodo", 1, 14, "adaga"], ["chifre_demonio", 1, 14, "adaga"], ["minerio_ferro", 1, 26, "adaga"], ["minerio_ferro", 2, 26, "espada_curta"], ["minerio_ferro", 4, 28, "espada"], ["minerio_ferro", 6, 30, "espadao"]]:
+		var tipos := {}
+		var qs := PackedStringArray()
+		for k in 6:
+			var s := livre(q[0], q[1])
+			var r := tocar(s, q[2])
+			var nome: String = r.parte.tipo if r.ok else "x:" + r.causa
+			tipos[nome] = int(tipos.get(nome, 0)) + 1
+			qs.append("%d" % r.parte.qualidade if r.ok else "x")
+		print("    %d× %-14s -> %s  qualidades %s" % [q[1], q[0], tipos, " ".join(qs)])
+		ok(int(tipos.get(q[3], 0)) >= 5, "%d de %s vira %s" % [q[1], q[0], q[3]], tipos)
+		saiu[q[3]] = true
+	# Outras formas, sem menu nenhum.
+	for q: Array in [["minerio_ferro", 1, 1, 5, false, "martelo"], ["couro_javali", 1, 1, 8, false, "peitoral"], ["pena_dodo", 2, 1, 6, false, "sandalias"], ["madeira_prateada", 2, 1, 8, false, "arco"], ["cristal", 2, 2, 5, false, "orbe"], ["gema_sol", 1, 1, 3, false, "anel"], ["presa_cobrinha", 1, 1, 6, true, "flecha"], ["minerio_ferro", 8, 4, 10, false, "escudo"], ["minerio_ferro", 15, 5, 10, false, "peitoral"]]:
+		var s := livre(q[0], q[1], q[2])
+		var r := tocar(s, q[3], 2, "oleo", q[4])
+		print("    %d× %-16s -> %s" % [q[1], q[0], r.parte.tipo if r.ok else "x " + r.causa])
+		ok(r.ok and r.parte.tipo == q[5], "%s vira %s" % [q[0], q[5]], r.get("causa", r.get("tipo", "")))
+	# Um chifre só nunca vira armadura.
+	var ch := tocar(livre("chifre_demonio", 1), 12)
+	ok(ch.ok and ch.parte.tipo != "peitoral", "um chifre não cobre um peito", ch.get("tipo", ""))
+	# Ritmo pesa na qualidade.
+	var bom := 0.0
+	var ruim := 0.0
+	for k in 12:
+		var a := tocar(livre("minerio_ferro", 2), 26, 2)
+		var b := tocar(livre("minerio_ferro", 2), 26, 0)
+		bom += float(a.parte.qualidade) if a.ok else 0.0
+		ruim += float(b.parte.qualidade) if b.ok else 0.0
+	print("    qualidade média no tempo %.1f, fora do tempo %.1f" % [bom / 12.0, ruim / 12.0])
+	ok(bom > ruim + 12.0, "bater no tempo faz peça melhor", [bom, ruim])
+
+func t_sustento() -> void:
+	var s := livre("minerio_ferro", 2)
+	var antes: float = Leitura.sustento(s).valor
+	ok(antes > 0.7, "barra grossa se sustenta", antes)
+	# Tira matéria do meio: ali é que cede.
+	for i in range(18, 22): s.v[i] *= 0.12
+	var d := Leitura.sustento(s)
+	ok(d.valor < antes - 0.3 and absi(d.pior - 20) < 5, "meio fino acusa o lugar certo", [d.valor, d.pior])
+	s.v[20] = 0.0
+	ok(Leitura.sustento(s).motivo == "vao", "vão no meio é vão")
+	s.compasso = Compasso.new()
+	var r := s.concluir()
+	ok(not r.ok and r.causa == "vao", "peça partida em duas vira escória", r.get("causa", ""))
+	var g := livre("minerio_ferro", 14, 2)
+	print("    14 ferros: ", snappedf(Leitura.sustento(g).valor, 0.01), " ", Leitura.sustento(g).motivo)
+	ok(Leitura.sustento(g).motivo == "peso", "matéria demais pende", Leitura.sustento(g).motivo)
+
+func t_mergulho() -> void:
+	var tr := []
+	for erro: float in [-3.0, 0.0, 3.0]:
+		var s := livre("minerio_ferro", 1)
+		s.compasso = Compasso.new()
+		while s.estado_calor() < 0.5: s.soprar(1.0)
+		s.temperar("agua", erro)
+		tr.append([s.tempera, s.torto, s.trinca])
+	ok(tr[0][1] > tr[1][1] + 0.1, "tirar cedo entorta", tr)
+	ok(tr[2][2] > tr[1][2] + 0.1, "tirar tarde trinca", tr)
+	ok(tr[1][0] > tr[0][0] and tr[1][0] > tr[2][0], "no tempo é a melhor têmpera", tr)
+	var q := livre("minerio_ferro", 1)
+	while q.estado_calor() < 0.5: q.soprar(1.0)
+	ok(q.mergulho_ideal("oleo") > q.mergulho_ideal("neve"), "óleo demora mais que neve", [q.mergulho_ideal("oleo"), q.mergulho_ideal("neve")])
+
+func t_martelos() -> void:
+	var h := Martelo.perfil(FabricaItem.inicial("martelo_hefesto", Dados.forja.inicial.martelo_hefesto))
+	ok(h.chance == 0.10 and h.ritmo == 1.0, "Hefesto bate no tempo certo", h)
+	var faz := func(mat: String) -> Dictionary: return Martelo.perfil(FabricaItem.novo_item("martelo", {"cabeca": FabricaItem.parte_crua("martelo", "cabeca", mat), "cabo": FabricaItem.parte_crua("martelo", "cabo", "madeira_carvalho")}))
+	var ferro: Dictionary = faz.call("minerio_ferro")
+	var leve: Dictionary = faz.call("madeira_carvalho")
+	var hg: Dictionary = faz.call("minerio_mercurio")
+	ok(ferro.deforma > leve.deforma and ferro.ritmo < leve.ritmo, "pesado amassa mais e canta devagar", [ferro, leve])
+	ok(hg.tom != 0, "mercúrio muda a nota", hg)
+	ok(hg.natureza.has("veneno"), "martelo de mercúrio deixa veneno na peça", hg)
+	for p: Dictionary in [ferro, leve, hg]: print("    ", p.nome, ": ", Martelo.sentir(p))
+
+func t_receitas() -> void:
+	var it := FabricaItem.novo_item("adaga", {"lamina": FabricaItem.parte_crua("adaga", "lamina", "minerio_ferro")})
+	ok(Receitas.lembrar(it) and not Receitas.lembrar(it), "a primeira vez é novidade, a segunda não")
+	ok(Jogo.d.receitas.adaga.vezes == 2 and Receitas.pagina("adaga").contains("Adaga"), "a página guarda o que foi usado", Receitas.pagina("adaga"))
+	var velho := Jogo.d.duplicate(true)
+	velho.erase("receitas")
+	velho.itens = [it]
+	ok(SaveSistema.migrar(velho).receitas.has("adaga"), "save antigo ganha as receitas do que já foi feito")
+
 func t_escoria() -> void:
 	var s := encher("adaga", "lamina", "chifre_demonio", 1)
 	s.trinca = 1.5
@@ -248,6 +397,7 @@ func t_encanto() -> void:
 	Encantamento.encaixar(it, "runa_brasa")
 	ok(it.encantos.size() == 1 and FabricaItem.efeito(it, "golpe", "fogo") > 0, "runa entra e queima", it.efeitos)
 	var ruim := false
+	Jogo.rng.seed = 5
 	for i in 7: ruim = ruim or Encantamento.encaixar(it, "runa_brasa").get("ruim", false)
 	ok(ruim and it.maldito, "forçar amaldiçoa")
 

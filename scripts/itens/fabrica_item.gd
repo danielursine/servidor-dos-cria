@@ -279,6 +279,7 @@ static func _nome(it: Dictionary, t: Dictionary, pr: Dictionary, total: Dictiona
 		nome += " " + str(nd.adj[1 if m.g == "f" else 0])
 		if t.espaco == "arma":
 			nome += " " + str(nd.verbo)
+	if pr.get("estranha", false): nome += " Sem Igual"
 	if it.maldito:
 		nome += ", Maldita" if fem else ", Maldito"
 	return nome

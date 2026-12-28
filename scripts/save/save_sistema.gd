@@ -42,6 +42,10 @@ static func migrar(d: Dictionary) -> Dictionary:
 	for k: String in base:
 		if not d.has(k):
 			d[k] = base[k]
+			# Quem já tinha forjado não esquece o que sabe fazer.
+			if k == "receitas":
+				for it: Dictionary in d.itens:
+					if not it.has("origem"): Receitas.lembrar(it, d)
 	return d
 
 static func apagar(slot: int) -> void:

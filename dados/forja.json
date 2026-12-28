@@ -6,13 +6,22 @@
   {"nome":"Boa","mult":1.18,"slots":1,"cor":"#7fc06a","preco":1.7},
   {"nome":"Obra-prima","mult":1.4,"slots":2,"cor":"#5aa7e0","preco":3.0},
   {"nome":"Lendária","mult":1.75,"slots":3,"cor":"#ffb52e","preco":6.0}],
+ "quantidade_lamina":[640,1150,1950],
+ "ritmo":{
+  "bpm":92,"janela_perfeita":0.055,"janela_boa":0.125,
+  "graus":{"calmo":0,"firme":8,"festa":20},
+  "frases":{
+   "martelo":{"calmo":[0,1,2,4,5,6],"firme":[0,1,2,2.5,4,5,6,6.5],"festa":[0,1,1.5,2,3,4,5,5.5,6,6.5]},
+   "fole":{"calmo":[0,1,2,3,4,5,6,7]},
+   "vapor":{"calmo":[0,1,2,3,4,5,6,7]}}},
  "liquidos":{
   "agua":{"nome":"Água","material":"","severidade":0.5,"cor":"#5aa0c8","natureza":{}},
   "oleo":{"nome":"Óleo","material":"","severidade":0.26,"cor":"#8a6a1e","natureza":{}},
   "oleo_fino":{"nome":"Óleo Fino","material":"oleo_fino","severidade":0.36,"cor":"#caa53a","natureza":{},"bonus":0.12},
   "neve":{"nome":"Neve","material":"neve","severidade":0.78,"cor":"#eaf7ff","natureza":{"gelo":0.35}},
   "agua_benta":{"nome":"Água Benta","material":"agua_benta","severidade":0.45,"cor":"#fff3c4","natureza":{"sagrado":0.35}},
-  "sangue_serpente":{"nome":"Sangue de Boss","material":"sangue_serpente","severidade":0.42,"cor":"#7a1038","natureza":{"demoniaco":0.25,"veneno":0.25}}},
+  "sangue_serpente":{"nome":"Sangue de Boss","material":"sangue_serpente","severidade":0.42,"cor":"#7a1038","natureza":{"demoniaco":0.25,"veneno":0.25}},
+  "mercurio_liquido":{"nome":"Mercúrio Líquido","material":"minerio_mercurio","severidade":0.66,"cor":"#b8c2d2","natureza":{"vento":0.3,"veneno":0.2}}},
  "defeitos":{
   "trincada":{"nome":["Trincado","Trincada"],"texto":"Uma trinca corre por dentro. Vai gastar rápido.","dur":0.55},
   "torta":{"nome":["Torto","Torta"],"texto":"Entortou. Puxa para o lado na hora do golpe.","desvio":0.22},
@@ -28,6 +37,11 @@
   "falta":"não virou nada: faltou material para cobrir a forma.",
   "tempera_quente":"estourou no mergulho: quente demais para esse líquido.",
   "tempera_fragil":"trincou no mergulho: material duro demais para um choque desses.",
+  "tempera_longa":"trincou de ficar tempo demais no mergulho.",
+  "ritmo":"partiu de tanta pancada fora do tempo.",
+  "vao":"nunca virou uma peça só: ficou um vão no meio.",
+  "fina":"cedeu onde ficou fina demais para o próprio tamanho.",
+  "peso":"não se aguenta: matéria demais pendurada na mão.",
   "oposto":"explodiu em vapor: o líquido e o material se odeiam.",
   "forma":"ficou longe demais da forma pretendida."},
  "identidades":[

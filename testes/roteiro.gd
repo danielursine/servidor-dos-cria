@@ -1,7 +1,7 @@
 extends Node
 ## Joga sozinho e tira fotos: serve para ver se nada quebrou na tela.
 ##   godot --fixed-fps 60 res://testes/roteiro.tscn -- cenario=menu saida=/tmp/fotos
-## Cenários: menu, gaia, forja, paineis, mercurio, luta, serpente, poderes, toque, dedos, controle, loja, camera, camera_casas, camera_casas1, camera_casas2, camera_prata, casas, casas_mercurio, gente, desempenho, peso, cena_gaia, cena_mercurio, cena_noite, opcoes, oclusao, vila_gaia, vila_mercurio
+## Cenários: menu, gaia, forja, forja_ruim, forja_toque, paineis, mercurio, luta, serpente, poderes, toque, dedos, controle, loja, camera, camera_casas, camera_casas1, camera_casas2, camera_prata, casas, casas_mercurio, gente, desempenho, peso, cena_gaia, cena_mercurio, cena_noite, opcoes, oclusao, vila_gaia, vila_mercurio
 
 var saida := "user://"
 var cenario := "menu"
@@ -130,58 +130,214 @@ func c_mercurio() -> void:
 	await levar(g.centro[0], g.centro[1] + 8, 0.0)
 	await foto("bichos")
 
+## Ferreiro de verdade: espera cada nota e aperta o botão nela. mira(golpe) -> cm na bigorna.
+## erra: a cada quantas notas a mão sai do tempo (0 = nunca).
+func tocar(f: TelaForja, ate: Callable, mira := Callable(), aperta := Callable(), erra := 0) -> int:
+	MusicaForja.surdo = true
+	var fase := f.fase
+	var feitas := 0
+	var ultima := -1.0
+	for q in 60 * 60:
+		if f.fase != fase or ate.call(): break
+		var c := f.s.compasso
+		var vem: Array = c.proximas(1.0)
+		if not vem.is_empty() and vem[0] != ultima:
+			if mira.is_valid(): f._cursor = mira.call(feitas)
+			var folga := 0.25 if erra > 0 and feitas % erra == erra - 1 else 0.0
+			if (vem[0] - c.batida) * c.seg_batida() <= 0.012 + folga:
+				ultima = vem[0]
+				feitas += 1
+				if aperta.is_valid(): aperta.call(true)
+				else: apertar("atacar" if feitas % 4 != 1 or f.fase == TelaForja.F.FOGO else "atacar_forte", true)
+				await get_tree().process_frame
+				if aperta.is_valid(): aperta.call(false)
+				else:
+					apertar("atacar", false)
+					apertar("atacar_forte", false)
+		await get_tree().process_frame
+	return feitas
+
+## Estica pelo meio e afina a ponta: o que qualquer um tentaria para fazer uma lâmina.
+func mira_lamina(f: TelaForja) -> Callable:
+	return func(g: int) -> Vector2:
+		var s := f.s
+		var e := Leitura.extremos(s)
+		var n := e.y - e.x + 1
+		if g % 3 == 0:
+			var col := e.x + int(n * (0.5 + 0.42 * sin(g * 1.7)))
+			return Vector2(s.x_de(col), s.c[col])
+		var k := e.y - (g % maxi(2, n / 4))
+		return Vector2(s.x_de(k), s.c[k] + s.w[k] * (0.9 if g % 2 == 0 else -0.9))
+
+func mergulhar(f: TelaForja, l: String) -> void:
+	f._escolher_liquido(l)
+	await seg(0.4)
+	apertar("atacar", true)
+	await seg(0.05)
+	var fim := f._mergulho + f.s.mergulho_ideal(l)
+	while f._mergulho >= 0.0 and f.s.compasso.batida < fim - 1.4: await get_tree().process_frame
+	await foto("8vapor")
+	while f._mergulho >= 0.0 and f.s.compasso.batida < fim - 0.02: await get_tree().process_frame
+	apertar("atacar", false)
+
+func forjar_tocando(f: TelaForja, materiais: Array, golpes: int, liquido: String, fotos := true, erra := 0) -> void:
+	for m: String in materiais:
+		f._pegar(m)
+		await seg(0.05)
+	if fotos: await foto("1montar")
+	await evento("interagir")
+	await seg(0.6)
+	var voltas := 0
+	while f.s.golpes < golpes and f.fase in [TelaForja.F.FOGO, TelaForja.F.BIGORNA]:
+		voltas += 1
+		var alvo := 0.45 if voltas == 1 else 0.85
+		await tocar(f, func() -> bool: return f.s.estado_calor() > alvo, Callable(), Callable(), erra)
+		if fotos and voltas == 1:
+			await foto("2fole")
+			await tocar(f, func() -> bool: return f.s.estado_calor() > 0.8)
+			await foto("3quente")
+		await evento("interagir")
+		await seg(0.4)
+		var meta := mini(golpes, 6 if fotos and voltas == 1 else golpes)
+		await tocar(f, func() -> bool: return f.s.golpes >= meta or f.s.estado_calor() < 0.05, mira_lamina(f), Callable(), erra)
+		if fotos and voltas == 1:
+			await foto("4bateu")
+			await tocar(f, func() -> bool: return f.s.estado_calor() < 0.05 or f.s.golpes >= golpes, mira_lamina(f), Callable(), erra)
+			await foto("5frase")
+		print("  volta %d: golpes %d, combo %d, %d bpm, frase %s, calor %.2f, sustento %.2f, trinca %.2f, %s" % [voltas, f.s.golpes, f.s.compasso.combo, f.s.compasso.bpm, f.s.compasso.grau, f.s.estado_calor(), Leitura.sustento(f.s).valor, f.s.trinca, Leitura.ler(f.s).tipo])
+		if f.s.golpes < golpes: await evento("aparar")
+		await seg(0.3)
+	if fotos: await foto("6pronta")
+	if f.fase == TelaForja.F.FOGO: f._ir(TelaForja.F.BIGORNA)
+	f._ir(TelaForja.F.TEMPERA)
+	await seg(0.8)
+	if fotos: await foto("7tempera")
+	await mergulhar(f, liquido)
+	await seg(0.3)
+	if fotos: await foto("9prato")
+	await seg(2.0)
+
 func c_forja() -> void:
 	await comecar()
 	for m: String in ["minerio_ferro", "madeira_carvalho", "couro_javali", "pena_dodo", "garra_dodo", "chifre_demonio"]: Jogo.dar(m, 9, true)
 	p.abrir_forja()
 	await seg(1.2)
 	var f: TelaForja = p._forja
-	await foto("1intencao")
-	f.tipo = "adaga"
-	f._ir(TelaForja.F.INTENCAO)
-	await seg(0.3)
-	await foto("2partes")
-	f._escolher_parte("lamina")
-	await seg(0.3)
-	for i in 3:
-		f._pegar("minerio_ferro")
-		await seg(0.1)
-	await foto("3montar")
-	await evento("interagir")
-	await seg(0.3)
-	if f.fase == TelaForja.F.MONTAR: f._ao_fogo()
-	Input.action_press("atacar")
-	await seg(3.5)
-	await foto("4fogo")
-	while f.s.estado_calor() < 0.75: await seg(0.05)
-	Input.action_release("atacar")
-	await foto("5quente")
-	f._ir(TelaForja.F.BIGORNA)
-	await seg(0.4)
-	for i in 10:
-		f._cursor = Vector2(-9 + i * 2, 0)
-		apertar("atacar", true)
-		await seg(0.4)
-		if i == 4: await foto("6erguido")
-		apertar("atacar", false)
-		await seg(0.14)
-		if i == 4: await foto("7bateu")
-	await foto("8martelado")
-	print("golpes ", f.s.golpes, " forma ", f.s.forma(), " trinca ", f.s.trinca)
-	f._ir(TelaForja.F.TEMPERA)
-	await seg(0.4)
-	await foto("9tempera")
-	f._mergulhar("agua")
-	await seg(0.5)
-	await foto("a_mergulho")
-	await seg(2.5)
-	await foto("b_acabar")
-	f._ir(TelaForja.F.REVELAR)
+	await foto("0entrada")
+	await forjar_tocando(f, ["minerio_ferro", "minerio_ferro"], 30, "oleo")
+	print("conta ", f.s.compasso.conta, " melhor ", f.s.compasso.melhor, " resultado ", f._resultado.get("tipo", ""), " ", f._resultado.get("nota", 0), " ", f._resultado.get("causa", ""))
+	await foto("a_acabar")
+	f._opcoes_encaixe("cabo")
+	await seg(0.2)
+	f._encaixe["cabo"] = FabricaItem.parte_crua(f.tipo, "cabo", "madeira_carvalho")
+	f._montar_final()
 	await seg(1.2)
-	await foto("c_revelar")
+	await foto("b_revelar")
+	print("receitas ", Jogo.d.receitas.keys())
+	f._nova_peca()
+	await seg(0.6)
+	await evento("trocar_magia")
+	await seg(0.4)
+	await foto("c_lembrar")
 	f.sair()
 	await seg(1.0)
 	await foto("d_volta")
+
+## A mesma forja só com o dedo: toque vira mouse, como no celular.
+func c_forja_toque() -> void:
+	await comecar()
+	Acoes.dispositivo = "toque"
+	Acoes.dispositivo_mudou.emit("toque")
+	for m: String in ["minerio_ferro", "pena_dodo"]: Jogo.dar(m, 9, true)
+	p.abrir_forja()
+	await seg(1.2)
+	var f: TelaForja = p._forja
+	var escala := get_viewport().get_visible_rect().size / f._raiz.size
+	var toca := func(pos: Vector2) -> void:
+		dedo(0, pos, true)
+		await seg(0.05)
+		dedo(0, pos, false)
+		await seg(0.2)
+	var aperta := func(txt: String) -> void:
+		for b: Control in f._barra.get_children() + f._lista.get_children():
+			if b is Button and b.text.begins_with(txt):
+				await toca.call(b.get_global_rect().get_center() * escala)
+				return
+	await aperta.call("Minério")
+	await aperta.call("Minério")
+	print("colocados ", f.s.colocados.size())
+	# Arrasta o segundo pedaço com o dedo.
+	var pos0: Vector2 = f.s.colocados[1].pos
+	var na := func(cm: Vector2) -> Vector2: return f._cam.unproject_position(f.global_position + Vector3(cm.x * f.esc, 0.03, cm.y * f.esc))
+	dedo(0, na.call(pos0), true)
+	await seg(0.05)
+	arrasto(0, na.call(pos0 + Vector2(-3, 1)), Vector2(-20, 6))
+	await seg(0.1)
+	dedo(0, na.call(pos0 + Vector2(-3, 1)), false)
+	await seg(0.2)
+	print("arrastou ", f.s.colocados[1].pos.distance_to(pos0) > 1.5)
+	await aperta.call("Levar")
+	await seg(0.6)
+	print("fogo ", f.fase == TelaForja.F.FOGO)
+	var alvo := [Vector2.ZERO]
+	var bate := func(ap: bool) -> void: dedo(0, alvo[0], ap)
+	alvo[0] = f._barra.get_child(0).get_global_rect().get_center() * escala
+	await tocar(f, func() -> bool: return f.s.estado_calor() > 0.8, Callable(), bate)
+	print("fole pelo botão ", f.s.compasso.conta)
+	await aperta.call("À bigorna")
+	await seg(0.6)
+	await foto("1bigorna")
+	await aperta.call("Mão")
+	print("pesada ", f._pesada)
+	await aperta.call("Mão")
+	var g0: int = f.s.golpes
+	var mira := mira_lamina(f)
+	await tocar(f, func() -> bool: return f.s.golpes >= g0 + 12, func(g: int) -> Vector2:
+		var cm: Vector2 = mira.call(g)
+		alvo[0] = na.call(cm)
+		return cm, bate)
+	await foto("2golpes")
+	print("golpes ", f.s.golpes, " conta ", f.s.compasso.conta)
+	await aperta.call("Têmpera")
+	await seg(0.6)
+	await aperta.call("Óleo")
+	await seg(0.3)
+	alvo[0] = f._barra.get_child(0).get_global_rect().get_center() * escala
+	dedo(0, alvo[0], true)
+	await seg(0.05)
+	var fim := f._mergulho + f.s.mergulho_ideal("oleo")
+	while f._mergulho >= 0.0 and f.s.compasso.batida < fim: await get_tree().process_frame
+	await foto("3vapor")
+	dedo(0, alvo[0], false)
+	await seg(2.2)
+	print("acabar ", f.fase == TelaForja.F.ACABAR, " ", f._resultado.get("tipo", f._resultado.get("causa", "")))
+
+## Os defeitos à vista: peça que geme, golpe fora do tempo, escória.
+func c_forja_ruim() -> void:
+	await comecar()
+	for m: String in ["minerio_ferro", "garra_dodo"]: Jogo.dar(m, 20, true)
+	p.abrir_forja()
+	await seg(1.2)
+	var f: TelaForja = p._forja
+	for i in 2: f._pegar("minerio_ferro")
+	await evento("interagir")
+	await seg(0.5)
+	await tocar(f, func() -> bool: return f.s.estado_calor() > 0.8)
+	await evento("interagir")
+	await seg(0.4)
+	# Bate sempre no mesmo lugar, metade fora do tempo.
+	await tocar(f, func() -> bool: return f.s.golpes >= 13, func(g: int) -> Vector2: return Vector2(-2 + g % 2 * 2, 0), Callable(), 2)
+	# Emagrece o meio de propósito: quer-se ver o aviso, não esperar por ele.
+	for i in range(17, 22): f.s.v[i] *= 0.22
+	f._desenhar_peca()
+	f._contorno()
+	await foto("1geme")
+	print("conta ", f.s.compasso.conta, " sustento ", Leitura.sustento(f.s).valor, " ", Leitura.sustento(f.s).motivo, " trinca ", f.s.trinca)
+	await tocar(f, func() -> bool: return f.s.golpes >= 40, func(g: int) -> Vector2: return Vector2(-2 + g % 2 * 2, 0), Callable(), 2)
+	if f.fase != TelaForja.F.REVELAR: f._concluir()
+	await seg(1.0)
+	await foto("2fim")
+	print("causa ", f._resultado.get("causa", "nenhuma"), " qualidade ", f._resultado.get("parte", {}).get("qualidade", "-"))
 
 func c_paineis() -> void:
 	await comecar()
@@ -339,9 +495,7 @@ func c_controle() -> void:
 	await seg(1.2)
 	var f: TelaForja = p._forja
 	print("forja aberta ", is_instance_valid(f), " dispositivo ", Acoes.dispositivo)
-	await botao(JOY_BUTTON_A)      # Adaga
-	await botao(JOY_BUTTON_A)      # Lâmina
-	print("fase montar ", f.fase == TelaForja.F.MONTAR, " ", f.tipo, " ", f.parte)
+	print("fase montar ", f.fase == TelaForja.F.MONTAR, " livre ", f.s.livre)
 	for i in 2:
 		await botao(JOY_BUTTON_A)  # pega o minério
 		await botao(JOY_BUTTON_A)  # solta
@@ -349,20 +503,39 @@ func c_controle() -> void:
 	await foto("montar")
 	await botao(JOY_BUTTON_Y)
 	print("fase fogo ", f.fase == TelaForja.F.FOGO)
-	apertar_pad(JOY_BUTTON_X, true)
-	while f.s.estado_calor() < 0.8: await seg(0.05)
-	apertar_pad(JOY_BUTTON_X, false)
+	var xis := func(ap: bool) -> void: apertar_pad(JOY_BUTTON_X, ap)
+	await tocar(f, func() -> bool: return f.s.estado_calor() > 0.8, Callable(), xis)
 	await botao(JOY_BUTTON_Y)
-	for i in 8:
-		apertar_pad(JOY_BUTTON_X, true)
-		await seg(0.4)
-		apertar_pad(JOY_BUTTON_X, false)
-		f._cursor.x = -8 + i * 2
-		await seg(0.2)
-	print("golpes ", f.s.golpes)
+	await seg(0.4)
+	# O analógico leva o martelo; X bate leve.
+	var x0 := f._cursor.x
+	Input.action_press("mover_direita")
+	await seg(0.25)
+	Input.action_release("mover_direita")
+	print("analógico moveu a mira ", f._cursor.x > x0 + 1.0)
+	await tocar(f, func() -> bool: return f.s.golpes >= 10, mira_lamina(f), xis)
+	# O gatilho manda vários eventos enquanto desce: tem de valer um golpe só.
+	var antes := f.s.compasso.julgados()
+	await seg(0.3)
+	for v: float in [0.55, 0.7, 0.85, 1.0, 0.9, 0.7, 0.0]:
+		var ev := InputEventJoypadMotion.new()
+		ev.axis = JOY_AXIS_TRIGGER_RIGHT
+		ev.axis_value = v
+		Input.parse_input_event(ev)
+		await seg(0.05)
+	print("gatilho vale um golpe ", f.s.compasso.julgados() - antes)
+	print("golpes ", f.s.golpes, " conta ", f.s.compasso.conta)
+	await foto("martelo")
 	await botao(JOY_BUTTON_Y)
+	await seg(0.4)
 	await botao(JOY_BUTTON_A)      # Água
-	await seg(2.5)
+	await seg(0.4)
+	apertar_pad(JOY_BUTTON_X, true)
+	await seg(0.05)
+	var fim := f._mergulho + f.s.mergulho_ideal("agua")
+	while f._mergulho >= 0.0 and f.s.compasso.batida < fim: await get_tree().process_frame
+	apertar_pad(JOY_BUTTON_X, false)
+	await seg(2.4)
 	print("fase acabar ", f.fase == TelaForja.F.ACABAR)
 	await foto("acabar")
 	for i in 2: await botao(JOY_BUTTON_DPAD_DOWN)
@@ -596,6 +769,24 @@ func c_desempenho() -> void:
 	Jogo.principal.abrir_forja()
 	await seg(1.0)
 	medir("tela da forja")
+	Jogo.dar("minerio_ferro", 2, true)
+	var f: TelaForja = Jogo.principal._forja
+	f._mao = Jogo.d.materiais.duplicate()
+	for i in 2: f._pegar("minerio_ferro")
+	f._soltar_material()
+	f._ao_fogo()
+	await seg(0.8)
+	medir("forja, fole")
+	f._ir(TelaForja.F.BIGORNA)
+	await seg(0.8)
+	f._bater(0.95)
+	await seg(0.05)
+	medir("forja, martelo")
+	f._ir(TelaForja.F.TEMPERA)
+	await seg(0.5)
+	f._vapor(26, 2.2)
+	await seg(0.1)
+	medir("forja, têmpera")
 
 ## O pior lugar para o celular: no meio da vila, olhando para os quatro lados.
 func c_vila_gaia() -> void: await _vila("gaia", 40, -17)

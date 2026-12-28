@@ -68,11 +68,19 @@ func _frascos() -> void:
 func _caderno() -> void:
 	var cats := {}
 	for e: Dictionary in Jogo.d.caderno: cats[e.cat] = int(cats.get(e.cat, 0)) + 1
+	if not Jogo.d.receitas.is_empty(): botao(esq, "O que já sei fazer  (%d)" % Jogo.d.receitas.size(), func() -> void: pass, true, _receitas)
 	if cats.is_empty():
-		texto(esq, "Páginas em branco.")
+		if Jogo.d.receitas.is_empty(): texto(esq, "Páginas em branco.")
 		return
 	for c: String in Caderno.CATEGORIAS:
 		if cats.has(c): botao(esq, "%s  (%d)" % [Caderno.CATEGORIAS[c], cats[c]], func() -> void: pass, true, _paginas.bind(c))
+
+## Cada criação guarda como ELA saiu. O que falta descobrir não aparece, só se diz que existe.
+func _receitas() -> void:
+	limpar_dir()
+	cabeca(dir, "O que já sei fazer")
+	for t: String in Jogo.d.receitas: texto(dir, Receitas.pagina(t), 22)
+	if Jogo.d.receitas.size() < Dados.tipos.size(): texto(dir, "Sobram páginas. Quantidade, forma e matéria: mudando uma, muda a peça.", 20, Color(Tema.TINTA, 0.6))
 
 func _paginas(c: String) -> void:
 	limpar_dir()

@@ -43,14 +43,34 @@ var extra_nat := {}
 var fogo_max := 0.85
 var perda := 1.0            ## multiplicador da perda de calor
 var controle := 0.0         ## melhora da bigorna
+var livre := false          ## sem silhueta: a peça vira o que parecer
+var compasso: Compasso      ## se houve ritmo, a nota sai dele
+var martelo := {}           ## Martelo.perfil() de quem bateu
+var folego := 14.0          ## golpes que a peça aguenta antes de cansar inteira
+var _golpe_fadiga := 1.0
+
+const LIVRE_CM := 96.0      ## largura da bigorna quando não há silhueta
+
+static func nova_livre() -> SessaoForja: return SessaoForja.new("", "")
 
 func _init(t: String, parte_id: String) -> void:
 	tipo = t
+	livre = t == ""
+	alvo_w.resize(N)
+	alvo_c.resize(N)
+	alvo_w.fill(0.0)
+	alvo_c.fill(0.0)
+	fogo_max = 0.85 + Jogo.efeito_forja("calor_max")
+	perda = 1.0 - Jogo.efeito_forja("calor_perda") * 0.7
+	controle = Jogo.efeito_forja("controle")
+	if livre:
+		def = {"id": "", "classe": "principal"}
+		dx = LIVRE_CM / N
+		ymax = 24.0
+		return
 	def = Dados.parte(t, parte_id)
 	dx = float(def.comp) / (N - 2 * SOBRA)
 	var maior := 0.0
-	alvo_w.resize(N)
-	alvo_c.resize(N)
 	for i in N:
 		var u := (i - SOBRA + 0.5) / float(N - 2 * SOBRA)
 		if u >= 0.0 and u <= 1.0:
@@ -58,9 +78,6 @@ func _init(t: String, parte_id: String) -> void:
 			alvo_c[i] = (sin(PI * u) - 0.6) * float(def.curva) * float(def.comp)
 		maior = maxf(maior, alvo_w[i] + absf(alvo_c[i]))
 	ymax = maxf(maior * 1.55, maior + dx * 1.5)
-	fogo_max = 0.85 + Jogo.efeito_forja("calor_max")
-	perda = 1.0 - Jogo.efeito_forja("calor_perda") * 0.7
-	controle = Jogo.efeito_forja("controle")
 
 func _perfil(u: float) -> float:
 	var p: Array = def.perfil
@@ -118,6 +135,24 @@ func medir() -> void:
 	mats = por_mat
 	_misturar(por_mat, por_mat_ponta)
 
+## Sem silhueta, a bigorna "aproxima": as colunas se ajustam ao tamanho do que foi posto,
+## com folga para a peça crescer. Chamar antes do fogo.
+func firmar() -> void:
+	if not livre or colocados.is_empty(): return
+	var a := Vector2(1e9, 1e9)
+	var b := -a
+	for p: Dictionary in colocados:
+		for q: Vector2 in Materiais.poligono(Dados.material(p.mat)):
+			var o := q.rotated(p.rot) + Vector2(p.pos)
+			a = a.min(o)
+			b = b.max(o)
+	var meio := (a + b) * 0.5
+	for p: Dictionary in colocados: p.pos = Vector2(p.pos) - meio
+	var tam := b - a
+	dx = clampf(maxf(tam.x * 1.65, tam.x + 12.0) / (N - 4), 0.35, 3.2)
+	ymax = maxf(tam.y * 0.8, dx * 5.0)
+	medir()
+
 func _misturar(por_mat: Dictionary, por_ponta: Dictionary) -> void:
 	var l: Array = []
 	var total := 0.0
@@ -157,6 +192,15 @@ func aquecer(delta: float, fole: bool, no_fogo: bool) -> void:
 		# Solta e a temperatura quase para; fora do fogo esfria mais. A noite rouba calor.
 		var rouba := 0.008 if no_fogo else 0.021
 		temp -= delta * rouba * perda * (1.15 if Jogo.de_noite() else 1.0)
+	_queimar(delta)
+
+## Uma soprada do fole. acerto 0-1: no tempo o ar entra inteiro.
+func soprar(acerto: float) -> void:
+	var massa := clampf(volume() / 900.0, 0.25, 1.4)
+	temp += lerpf(0.022, 0.088, acerto) * (1.25 - temp / (fogo_max + 0.25)) / (0.75 + massa * 0.25)
+	_queimar(0.0)
+
+func _queimar(delta: float) -> void:
 	temp = clampf(temp, 0.03, fogo_max)
 	var passou := temp - faixa.y
 	if passou > 0.04:
@@ -201,7 +245,7 @@ func martelar(x: float, y: float, forca: float) -> Dictionary:
 		if absf(rel) > 1.6:
 			continue
 		tocadas += 1
-		cansaco[i] += forca * perto * (1.0 - controle * 0.4)
+		cansaco[i] += forca * perto * (1.0 - controle * 0.4) * _golpe_fadiga
 		if cansaco[i] > limite and perto > 0.6:
 			ev.ponto_fraco = true
 			_trincar((cansaco[i] - limite) * 0.05 * forca, "repetido")
@@ -228,6 +272,7 @@ func martelar(x: float, y: float, forca: float) -> Dictionary:
 				ev.torto = true
 	if tocadas == 0:
 		return ev
+	if livre: _escoar(resp)
 	ev.acertou = true
 	golpes += 1
 	soma_calor += clampf(1.0 - maxf(0.0, maxf(-est, est - 1.0)) * 1.3, 0.0, 1.0)
@@ -236,9 +281,56 @@ func martelar(x: float, y: float, forca: float) -> Dictionary:
 		var frieza := clampf(-est, 0.0, 1.6)
 		_trincar(forca * frieza * (0.05 + 0.17 * float(mistura.dureza)) * (1.15 - float(mistura.flex)), "frio")
 	# Risco voluntário: cada golpe a mais numa peça cansada pode ser o último.
-	if golpes > 14:
-		_trincar(forca * (golpes - 14) * 0.0035 * (1.2 - float(mistura.resistencia)) * (1.0 - controle * 0.5), "repetido")
+	if golpes > folego:
+		_trincar(forca * (golpes - folego) * 0.0035 * (1.2 - float(mistura.resistencia)) * (1.0 - controle * 0.5), "repetido")
 	ev.trinca = trinca - antes
+	return ev
+
+## Metal quente é uma massa só: o que o martelo empurra para fora engrossa a borda até ela crescer,
+## e degrau brusco se acomoda. Sem isto sobrariam farelos soltos na bigorna.
+func _escoar(mole: float) -> void:
+	var e := Leitura.extremos(self)
+	if e.x < 0: return
+	for lado: int in [-1, 1]:
+		var borda := e.x if lado < 0 else e.y
+		var f := borda + lado
+		if f < 0 or f >= N: continue
+		var solto := 0.0
+		var i := f
+		while i >= 0 and i < N:
+			solto += v[i]
+			if i != f: v[i] = 0.0; w[i] = 0.0; c[i] = 0.0
+			i += lado
+		# Rebarba volta em parte para a borda; o resto vira o próximo passo da peça.
+		v[borda] += solto * 0.35
+		v[f] = solto * 0.65
+		w[f] = w[borda] * 0.9
+		c[f] = c[borda]
+	var q := 0.10 * clampf(mole, 0.0, 1.0)
+	for i in range(e.x, e.y):
+		var d := (v[i + 1] - v[i]) * q
+		v[i] += d
+		v[i + 1] -= d
+		if v[i] < v[i + 1] * 0.2 or v[i + 1] < v[i] * 0.2:
+			var m := (v[i] + v[i + 1]) * 0.5
+			v[i] = lerpf(v[i], m, 0.4)
+			v[i + 1] = lerpf(v[i + 1], m, 0.4)
+		var dw := (w[i + 1] - w[i]) * q * 0.5
+		w[i] += dw
+		w[i + 1] -= dw
+
+## Golpe com música: j vem do Compasso. Fora do tempo o metal cansa e puxa para o lado.
+func bater(x: float, y: float, forca: float, j: int) -> Dictionary:
+	folego = maxf(folego, 34.0 + float(mistura.resistencia) * 26.0)
+	_golpe_fadiga = [1.5, 0.75, 0.32][j]
+	var ev := martelar(x, y, forca * float(martelo.get("deforma", 1.0)) * [0.55, 0.9, 1.12][j])
+	_golpe_fadiga = 1.0
+	if ev.acertou and j == Compasso.ERRO:
+		var antes := trinca
+		_trincar((0.010 + 0.022 * forca) * (1.25 - float(mistura.resistencia)) * (0.6 if martelo.get("quica", false) else 1.0), "ritmo")
+		ev.trinca += trinca - antes
+		var i := clampi(int(x / dx + N * 0.5), 1, N - 2)
+		for k in [i - 1, i, i + 1]: c[k] += w[k] * 0.10 * forca * (1.0 if golpes % 2 == 0 else -1.0)
 	return ev
 
 func _receber(i: int, quanto: float, de: int) -> void:
@@ -284,7 +376,12 @@ func falta() -> float:
 	return f / maxf(t, 0.01)
 
 # ------------------------------------------------------------ 4. têmpera
-func temperar(id: String) -> Dictionary:
+## Quantas batidas a peça pede debaixo do líquido: o manso demora, o bravo é um susto.
+func mergulho_ideal(id: String) -> int:
+	return clampi(roundi(lerpf(7.0, 2.5, float(Dados.forja.liquidos[id].severidade)) + clampf(estado_calor(), 0.0, 1.2)), 2, 8)
+
+## erro em batidas: negativo tirou cedo (entorta), positivo tirou tarde (trinca).
+func temperar(id: String, erro := 0.0) -> Dictionary:
 	liquido = id
 	var liq: Dictionary = Dados.forja.liquidos[id]
 	var sev := float(liq.severidade)
@@ -303,6 +400,16 @@ func temperar(id: String) -> Dictionary:
 		tempera_dureza = sev * 0.22
 		_trincar(maxf(0.0, sev * fragil - 0.24) * 1.3, "tempera_fragil")
 		ev.texto = "O líquido gritou e a peça calou." if sev > 0.4 else "Chiou manso, soltando fumaça grossa."
+	var fora := maxf(0.0, absf(erro) - 0.3)
+	if fora > 0.0:
+		tempera = maxf(0.15, tempera - fora * 0.16)
+		if erro < 0.0:
+			torto += minf(fora * 0.11, 0.5)
+			ev.texto = "Saiu cedo demais: ainda mole, entortou."
+		else:
+			_trincar(fora * (0.05 + sev * 0.10) * (1.3 - float(mistura.resistencia)), "tempera_longa")
+			ev.texto = "Ficou tempo demais. O frio foi até o osso."
+	elif compasso: tempera = minf(tempera + 0.08, 1.15)
 	# O líquido também tem natureza: o que se opõe briga, o que combina entra na peça.
 	for n: String in liq.natureza:
 		var op: String = Dados.naturezas[n].oposto
@@ -322,12 +429,24 @@ func temperar(id: String) -> Dictionary:
 
 # ------------------------------------------------------------ 5. resultado
 ## Fecha a peça. Devolve {ok, parte} ou {ok:false, causa, escoria}.
-func concluir(martelo: Dictionary = {}) -> Dictionary:
-	var f := forma()
+func concluir(com: Dictionary = {}) -> Dictionary:
+	var f := 0.0 if livre else forma()
 	var origem := principal()
-	if quebrou() or f < 0.3 or mistura.is_empty():
+	var tocou := compasso != null and compasso.julgados() > 0
+	var su := {}
+	# A silhueta é lembrança, não molde: se a peça fugiu dela, vale o que ela parece.
+	if tocou and not livre and f < 0.42 and def.classe == "principal": livre = true
+	if livre or tocou: su = Leitura.sustento(self)
+	var lido := {}
+	if livre:
+		lido = Leitura.ler(self)
+		if lido.tipo != "":
+			tipo = lido.tipo
+			def = Dados.tipos[tipo].partes[0]
+	var ruim: bool = float(su.valor) < 0.2 or lido.tipo == "" if livre else f < 0.3
+	if quebrou() or ruim or mistura.is_empty():
 		if not quebrou():
-			causa = "falta" if falta() > 0.45 else "forma"
+			causa = {"vao": "vao", "peso": "peso", "torta": "forma"}.get(str(su.motivo), "fina") if livre else "falta" if falta() > 0.45 else "forma"
 		Evolucao.praticar("forja", 5.0)
 		Conquistas.contar("escorias")
 		var nome: String = Dados.material(origem).curto if origem != "" else "Nada"
@@ -341,6 +460,12 @@ func concluir(martelo: Dictionary = {}) -> Dictionary:
 	var forma_n := clampf(inverse_lerp(0.38, 0.95, f), 0.0, 1.0)
 	var saude := clampf(1.0 - trinca * 0.9 - torto * 0.5, 0.0, 1.0)
 	var nota := forma_n * 0.48 + calor * 0.17 + clampf(tempera, 0, 1.1) * 0.15 + saude * 0.20
+	if livre or tocou:
+		# Ritmo + sustentação + têmpera + material (calor e saúde). Poucos golpes não contam uma história.
+		var empenho := clampf(golpes / 14.0, 0.0, 1.0)
+		var corpo := float(su.valor) if livre else maxf(forma_n, float(su.valor) * 0.85)
+		var toque := (compasso.nota() if tocou else 0.4) * empenho
+		nota = toque * 0.34 + corpo * 0.24 + calor * 0.12 + clampf(tempera, 0.0, 1.1) * 0.14 + saude * 0.16
 	nota -= queima * 0.12
 	nota += hab * 0.10 + Jogo.rng.randf_range(-0.03, 0.03)
 	var q := 1
@@ -349,21 +474,28 @@ func concluir(martelo: Dictionary = {}) -> Dictionary:
 	if nota >= 0.86 - hab * 0.03: q = 4
 	if nota >= 0.95 - hab * 0.05 and Jogo.rng.randf() < 0.15 + hab * 0.7: q = 5
 	var sorte := false
-	if not martelo.is_empty() and Jogo.rng.randf() < float(martelo.get("forja_chance", 0.0)):
-		q = mini(5, q + int(martelo.get("forja_estrelas", 1)))
+	if not com.is_empty() and Jogo.rng.randf() < float(com.get("forja_chance", 0.0)):
+		q = mini(5, q + int(com.get("forja_estrelas", 1)))
 		sorte = true
+	# Formato que ninguém viu, bem batido e que se sustenta: às vezes nasce lenda.
+	var estranha: bool = livre and float(lido.estranha) > 0.5
+	if estranha and nota >= 0.78 and Jogo.rng.randf() < 0.4: q = 5
 	var defeitos: Array = []
 	if trinca > 0.38: defeitos.append("trincada")
 	if torto > 0.30 or _desvio() > 0.30: defeitos.append("torta")
 	if tempera < 0.4 and def.classe == "principal": defeitos.append("cega_rapido")
 	if queima > 0.45: defeitos.append("queimada")
 	if _tem_ponto_fraco(): defeitos.append("ponto_fraco")
-	if falta() > 0.32: defeitos.append("vazada")
+	if not livre and falta() > 0.32: defeitos.append("vazada")
+	if livre and str(su.motivo) in ["fina", "peso"] and not defeitos.has("ponto_fraco"): defeitos.append("ponto_fraco")
 	if float(mistura.instabilidade) + Materiais.tensao(_nat_final()) > 0.32: defeitos.append("instavel")
 	if q >= 4: defeitos = defeitos.filter(func(x: String) -> bool: return x == "instavel")
 	Evolucao.praticar("forja", 10.0 + q * 4.0)
 	Conquistas.contar("pecas_forjadas")
-	return {"ok": true, "sorte": sorte, "parte": _criar_parte(q, defeitos), "nota": nota}
+	Materiais.somar_natureza(extra_nat, martelo.get("natureza", {}))
+	var pt := _criar_parte(q, defeitos)
+	if estranha: pt.estranha = true
+	return {"ok": true, "sorte": sorte, "parte": pt, "nota": nota, "tipo": tipo, "sustento": float(su.get("valor", 1.0)), "estranha": estranha}
 
 func _queimar_natureza(nat: Dictionary) -> void:
 	for n: String in nat:
@@ -405,6 +537,10 @@ func _criar_parte(q: int, defeitos: Array) -> Dictionary:
 	var area := 0.0
 	var pw := []
 	var pc := []
+	var comp := dx * N
+	var maior := 0.0
+	for i in N: maior = maxf(maior, w[i] if v[i] > 0.0 else 0.0)
+	if livre: comp = _alinhar()
 	for i in N:
 		area += 2.0 * w[i] * dx if v[i] > 0.0 else 0.0
 		pw.append(snappedf(w[i] if v[i] > 0.0 else 0.0, 0.01))
@@ -414,7 +550,7 @@ func _criar_parte(q: int, defeitos: Array) -> Dictionary:
 	# Fio: ponta estreita + material duro ali.
 	var fio := 0.0
 	for i in range(N - SOBRA - 4, N):
-		fio += clampf(1.0 - w[i] / maxf(alvo_w[N / 2], 0.3), 0.0, 1.0) / (SOBRA + 4.0)
+		fio += clampf(1.0 - w[i] / maxf(maior if livre else alvo_w[N / 2], 0.3), 0.0, 1.0) / (SOBRA + 4.0)
 	return FabricaItem.nova_parte(tipo, def.id, q, {
 		"materiais": mats.duplicate(), "principal": principal(),
 		"flex": mistura.flex, "dureza": clampf(lerpf(mistura.dureza, ponta.dureza, 0.35) + tempera_dureza, 0, 1.1),
@@ -422,4 +558,28 @@ func _criar_parte(q: int, defeitos: Array) -> Dictionary:
 		"peso": mistura.peso, "volume": volume(), "espessura": volume() / maxf(area, 0.1),
 		"condutividade": mistura.condutividade, "instabilidade": mistura.instabilidade, "fio": fio,
 		"natureza": nat, "dom": mistura.dom, "cor": mistura.cor}, defeitos,
-		{"w": pw, "c": pc, "comp": dx * N})
+		{"w": pw, "c": pc, "comp": comp})
+
+## Peça livre pode ter nascido em qualquer canto da bigorna e com a ponta para qualquer lado.
+## Estica as colunas ocupadas para a moldura padrão (SOBRA vazia em cada ponta), cabo primeiro.
+func _alinhar() -> float:
+	var e := Leitura.extremos(self)
+	var vira: bool = Leitura.ler(self).virada
+	var n := N - 2 * SOBRA
+	var k := float(e.y - e.x) / (n - 1)
+	var novos := [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
+	for a: int in 4: novos[a].resize(N); novos[a].fill(0.0)
+	var meio := 0.0
+	for i in range(e.x, e.y + 1): meio += c[i] / float(e.y - e.x + 1)
+	for i in n:
+		var p := (e.y - i * k) if vira else (e.x + i * k)
+		var a := clampi(floori(p), e.x, e.y)
+		var b := mini(a + 1, e.y)
+		var u := p - a
+		novos[0][i + SOBRA] = lerpf(w[a], w[b], u)
+		novos[1][i + SOBRA] = lerpf(c[a], c[b], u) - meio
+		novos[2][i + SOBRA] = lerpf(v[a], v[b], u) * k
+		novos[3][i + SOBRA] = lerpf(cansaco[a], cansaco[b], u)
+	w = novos[0]; c = novos[1]; v = novos[2]; cansaco = novos[3]
+	dx *= k
+	return dx * N

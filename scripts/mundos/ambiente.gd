@@ -9,6 +9,7 @@ extends Node3D
 
 const LUZES := [2, 4, 6]      ## por qualidade: leve, média, alta
 
+static var na_forja := false    ## a bigorna de perto fica no escuro da oficina, só com a luz do fogo
 var def := {}
 var sol: DirectionalLight3D
 var amb := Environment.new()
@@ -275,6 +276,11 @@ func pintar() -> void:
 	_global("g_sol_dir", dir); _global("g_dia", _dia)
 	_global("g_luz_ceu", Color(a.luz_ceu).lerp(Color("#ffb080"), crep * 0.3) * lerpf(0.16, 1.0, _dia))
 	_global("g_rebote", Color(a.rebote) * lerpf(0.10, 1.0, _dia))
+	if na_forja:
+		sol.light_energy = 0.0
+		_global("g_luz_ceu", Color("#3a3560") * 0.55)
+		_global("g_rebote", Color("#7a3c1c") * 0.5)
+		_global("g_dia", 0.0)
 	_ceu.set_shader_parameter("cor_astro", cor.lightened(0.15))
 	_ceu.set_shader_parameter("crepusculo", crep)
 
