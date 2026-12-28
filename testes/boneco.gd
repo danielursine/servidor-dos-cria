@@ -35,6 +35,10 @@ func _ready() -> void:
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	add_child(cam)
 	var mart := FabricaItem.inicial("martelo_hefesto", Dados.forja.inicial.martelo_hefesto)
+	if "gente" in OS.get_cmdline_user_args():
+		await _gente()
+		get_tree().quit()
+		return
 	# nome: [estado, velocidade, progresso, golpe, quadros antes da foto]
 	await folha("parado", [["parado", 0.0, 0.0, "", 90]], mart)
 	var passos: Array = []
@@ -55,6 +59,38 @@ func _ready() -> void:
 		await folha("golpe_" + g, passos, mart, [150.0])
 	await folha("outros", [["aparar", 0.0, 0.5, "", 40], ["ar", 0.0, 0.0, "", 40], ["voar", 0.0, 0.0, "", 40], ["coletar", 0.0, 0.3, "", 20], ["coletar", 0.0, 0.7, "", 20], ["pegar", 0.0, 0.5, "", 40]], mart, [150.0])
 	get_tree().quit()
+
+## Gestos dos moradores: quem faz, o quê, e quatro instantes de cada.
+func _gente() -> void:
+	var l := {"oficios": [["tales", "martelar", 0.29], ["marta", "varrer", 0.62], ["baltar", "garimpar", 0.48]], "conversa": [["dona_cora", "conversar", 0.75], ["bran", "cruzados", 0.5], ["nilo", "cocar", 0.5], ["lena", "acenar", 0.18]],
+		"carga": [["otto", "andar", 0.2], ["salvia", "andar", 0.2], ["cleon", "andar", 0.2]], "resto": [["salvia", "colher", 1.05], ["tico", "brincar", 0.15], ["zoe", "andar", 0.12], ["iris", "cintura", 0.5]]}
+	for nome: String in l:
+		var bs: Array = []
+		var k := 0
+		var n: int = l[nome].size() * 4
+		for q: Array in l[nome]:
+			for i in 4:
+				var b := ModeloHumano.new()
+				add_child(b)
+				var v: Dictionary = Dados.npcs.moradores[q[0]].visual
+				b.montar(v)
+				Npc.preparar(b, v)
+				b.position.x = (k - (n - 1) * 0.5) * 1.3
+				b.rotation_degrees.y = 130.0
+				b.animador.tempo = 0.0
+				b.falando = q[1] == "conversar"
+				for f in 90 + int(i * float(q[2]) * 60.0): b.animar(q[1], 1.5 if q[1] == "andar" else 0.0, 1 / 60.0)
+				bs.append(b)
+				k += 1
+		cam.size = 2.7
+		cam.position = Vector3(0, 1.12, 8)
+		get_window().size = Vector2i(n * 170, int(n * 170 * 2.7 / (n * 1.3)))
+		RenderingServer.render_loop_enabled = true
+		for i in 4: await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s/gestos_%s.png" % [saida, nome])
+		RenderingServer.render_loop_enabled = false
+		for b: Node in bs: b.queue_free()
+		await get_tree().process_frame
 
 ## giros: 180 = de frente, 90 = de lado, 0 = de costas
 func folha(nome: String, poses: Array, arma: Dictionary, giros := [180.0, 90.0, 0.0]) -> void:

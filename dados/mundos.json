@@ -6,8 +6,8 @@
   "montes":[[58,34,32,6]],
   "estradas":[[0,80,0,-60,5],[-85,0,85,0,5],[0,0,58,34,3]],
   "estruturas":[
-   {"tipo":"casa_prata","pos":[-13,-26],"rot":90},{"tipo":"casa_prata","pos":[-14,-39],"rot":90},{"tipo":"casa_prata","pos":[13,-26],"rot":-90},{"tipo":"casa_prata","pos":[14,-39],"rot":-90},{"tipo":"torre_prata","pos":[0,-56],"rot":0},
-   {"tipo":"banca","pos":[-6.5,-26],"rot":90,"cor":"#f58220"},{"tipo":"banca","pos":[6.5,-26],"rot":-90,"cor":"#c9d2dc"},{"tipo":"fonte_hermes","pos":[0,-36]},
+   {"tipo":"casa_prata","pos":[-13,-26],"rot":90,"modelo":0,"placa":"pena"},{"tipo":"casa_prata","pos":[-14,-39],"rot":90,"modelo":1},{"tipo":"casa_prata","pos":[13,-26],"rot":-90,"modelo":2},{"tipo":"casa_prata","pos":[14,-39],"rot":-90,"modelo":0,"placa":"pote"},{"tipo":"torre_prata","pos":[0,-56],"rot":0},
+   {"tipo":"banca","pos":[-6.5,-26],"rot":90,"carga":"penas"},{"tipo":"banca","pos":[6.5,-26],"rot":-90,"carga":"potes"},{"tipo":"fonte_hermes","pos":[0,-36]},{"tipo":"bigorna_rua","pos":[9.2,-33.25],"rot":0},
    {"tipo":"mural","pos":[5,-19],"rot":180},
    {"tipo":"poste","pos":[-3.6,-16]},{"tipo":"poste","pos":[3.6,-16]},{"tipo":"poste","pos":[-3.6,-44]},{"tipo":"poste","pos":[3.6,-44]},
    {"tipo":"bandeirolas","pos":[0,-16],"rot":0},{"tipo":"bandeirolas","pos":[0,-44],"rot":0},{"tipo":"bandeirolas","pos":[0,-25],"rot":0,"vao":12},{"tipo":"placa","pos":[-4.5,5.5],"rot":35},{"tipo":"placa","pos":[4.6,45],"rot":-20},{"tipo":"marco","pos":[5,5]},{"tipo":"marco","pos":[-5,-5]},{"tipo":"marco","pos":[5,40]},{"tipo":"marco","pos":[-40,4.5]},{"tipo":"marco","pos":[40,-4.5]},
@@ -29,7 +29,7 @@
   "estradas":[[0,4,24,-6,3],[24,-6,40,-22,3],[0,4,-34,30,2.6],[40,-22,62,-30,2.6]],
   "estruturas":[
    {"tipo":"forja","pos":[0,0]},
-   {"tipo":"casa","pos":[33,-32],"rot":30,"cor":"#c0503a"},{"tipo":"casa","pos":[46,-33],"rot":-20,"cor":"#4a78a8"},{"tipo":"casa","pos":[52,-20],"rot":-90,"cor":"#c0903a"},{"tipo":"casa","pos":[42,-10],"rot":180,"cor":"#7a5aa0"},
+   {"tipo":"casa","pos":[33,-32],"rot":30,"modelo":2,"cor":"#d8674a","janela":"#3f7a5a"},{"tipo":"casa","pos":[46,-33],"rot":-20,"modelo":1,"cor":"#c9573c","janela":"#3a6a94"},{"tipo":"casa","pos":[52,-20],"rot":-90,"modelo":0,"cor":"#d0603f","janela":"#b8862e"},{"tipo":"casa","pos":[42,-10],"rot":180,"modelo":0,"cor":"#bf5038","janela":"#4f7f3c"},
    {"tipo":"poco","pos":[41,-22]},{"tipo":"banca","pos":[34,-20],"rot":60,"cor":"#6fae48"},{"tipo":"mural","pos":[37,-14],"rot":160},
    {"tipo":"cerca","pos":[28,-34],"rot":0},{"tipo":"cerca","pos":[56,-30],"rot":60},
    {"tipo":"ruina","pos":[-44,-40],"rot":15}],

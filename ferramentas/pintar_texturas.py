@@ -28,6 +28,12 @@ def original(nome): return Image.open(os.path.join(FONTE, nome + '.webp'))
 
 
 # ---------------------------------------------------------------- pedaços comuns
+def acalmar(t, k):
+    """Puxa a pintura para a própria média: k = 0 fica igual, 1 vira cor lisa."""
+    a = np.asarray(t.im.convert('RGB')).astype(float)
+    t.im = Image.fromarray((a + (a.mean((0, 1)) - a) * k).astype(np.uint8)).convert('RGBA'); t.d = ImageDraw.Draw(t.im, 'RGBA')
+
+
 def tabuas(t, k, cores, veio, vao, horizontal=False, pregos=True):
     """Tábuas de topo a topo. O veio corre no sentido V da textura."""
     r = t.r; L = 1 / k
@@ -35,11 +41,10 @@ def tabuas(t, k, cores, veio, vao, horizontal=False, pregos=True):
     for i in range(k):
         c = tom(rgb(r.choice(cores)), r.uniform(-.1, .1)); x = i * L
         t.pol(vira([(x, 0), (x + L, 0), (x + L, 1), (x, 1)]), c)
-        for _ in range(46):
-            px, py = x + r.uniform(.08, .92) * L, r.random(); co = r.uniform(.06, .3); la = r.uniform(.04, .16) * L
-            q = [(px, py), (px + la, py + co * .3), (px + la * .8, py + co * .8), (px, py + co), (px - la * .3, py + co * .5)]
-            t.pol(vira(q), tom(rgb(veio), r.uniform(-.05, .2)) if r.random() < .5 else tom(c, r.uniform(.05, .28)), r.uniform(.2, .5))
-        if r.random() < .75:
+        for _ in range(20):   # veio: riscos longos e finos, no sentido da tábua
+            px, py = x + r.uniform(.1, .88) * L, r.random(); co = r.uniform(.25, .8); la = r.uniform(.02, .06) * L; e = r.gauss(0, .03) * L
+            t.pol(vira([(px, py), (px + la, py + co * .3), (px + la + e, py + co * .75), (px + e, py + co), (px - la * .4 + e, py + co * .5)]), tom(rgb(veio), .05) if r.random() < .45 else tom(c, r.uniform(.08, .22)), r.uniform(.22, .4))
+        if r.random() < .35:
             nx, ny = x + L * r.uniform(.35, .65), r.random()
             for e, kk in ((.24, -.32), (.16, -.12), (.08, -.45)):
                 t.pol(vira([(nx + math.cos(a) * L * e, ny + math.sin(a) * L * e * 1.7) for a in np.arange(0, 6.2, .8)]), tom(c, kk), .8)
@@ -71,20 +76,18 @@ def blocos(t, linhas, por_linha, cores, junta, folga=.012, forca=1.0):
                 g = (j + 1) % 8; ny = (f[j][1] + f[g][1]) / 2 - my; nx = (f[j][0] + f[g][0]) / 2 - mx
                 t.pol([f[j], f[g], d[g], d[j]], tom(c, (-ny / H * .9 - nx / (b - a) * .35) * forca))
             t.pol(d, tom(c, .06))
-            for _ in range(9):
-                x, y = r.uniform(a + .02, b - .02), r.uniform(y0 + .02, y1 - .02)
-                t.pincelada(x, y, r.gauss(.2, .5), (b - a) * r.uniform(.2, .5), H * r.uniform(.08, .22), tom(c, r.uniform(-.16, .24)), .45)
+            for _ in range(4):   # pinceladas largas e quase da mesma cor: a pedra lê como uma peça só
+                x, y = r.uniform(mistura(a, b, .3), mistura(a, b, .7)), r.uniform(y0 + .03, y1 - .03)
+                t.pincelada(x, y, r.gauss(.1, .2), (b - a) * r.uniform(.2, .36), H * r.uniform(.12, .22), tom(c, r.uniform(-.07, .16)), .35)
             t.traco([d[0], d[1]], .005, tom(c, .5), .7)
 
 
 def metal(t, cores, marcas=26):
-    t.pol([(0, 0), (1, 0), (1, 1), (0, 1)], rgb(cores[1])); t.mosaico(12, cores[:3], .1)
-    t.pinceladas(240, .3, .06, cores[:3], .15, (.12, .32), .15)
-    for _ in range(marcas):
-        x, y, s = t.r.random(), t.r.random(), t.r.uniform(.03, .07)
-        c = rgb(t.r.choice(cores)); t.lasca(x, y, s, c, .3, .6)
-    t.pinceladas(22, .14, .008, [tom(rgb(cores[-1]), .35)], .15, (.3, .6), .2)
-    t.pinceladas(40, .07, .005, [tom(rgb(cores[0]), -.3)], None, (.4, .7))
+    # Metal batido: faixas largas e macias, poucas marcas de martelo.
+    t.pol([(0, 0), (1, 0), (1, 1), (0, 1)], rgb(cores[1]))
+    t.pinceladas(150, .5, .09, cores[:3], .12, (.1, .24), .06); acalmar(t, .5)
+    t.pinceladas(marcas, .10, .05, [cores[2], cores[3]], .15, (.18, .32), .2)
+    t.pinceladas(14, .3, .007, [tom(rgb(cores[-1]), .3)], .12, (.25, .5), .06)
 
 
 def rocha(t, cores, k=26):
@@ -144,20 +147,14 @@ def _(t):
 
 @textura('gaia_parede_reboco-creme_01', 1024)
 def _(t):
-    c = ['#e9d6ae', '#f1e2c0', '#dfc99e', '#eddcb6']
-    t.mosaico(16, c, .05); t.pinceladas(900, .16, .04, c, None, (.2, .5)); t.pinceladas(50, .1, .012, ['#fbf0d4'], .3, (.4, .7))
-    for x, y in ((.3, .4),):
-        for i in range(3):
-            for j in range(3 - i % 2):
-                a, b = x + j * .075 + (i % 2) * .035, y + i * .042
-                t.pol([(a, b), (a + .068, b + .002), (a + .066, b + .034), (a + .002, b + .035)], tom(rgb('#b8735a'), t.r.uniform(-.12, .15)))
-    for _ in range(3): t.racha(t.r.random(), t.r.random(), .3, .005, rgb('#a58860'))
+    # Reboco liso: só a mão da desempenadeira, sem racha, lasca nem tijolo aparecendo.
+    c = ['#ecdcb8', '#efe0be', '#e8d6b0']
+    t.pol([(0, 0), (1, 0), (1, 1), (0, 1)], rgb(c[0]))
+    t.pinceladas(420, .3, .09, c, None, (.10, .22)); t.pinceladas(26, .18, .02, ['#f6ebd0'], .3, (.15, .3), .5); acalmar(t, .62)
 
 @textura('gaia_forja_fornalha-pedra_01', 512)
 def _(t):
-    blocos(t, 4, 2, ['#8a6a5a', '#7a5a4e', '#96705c', '#6e5650'], '#2e1c1a', .016)
-    t.pinceladas(90, .12, .05, ['#3a2622'], 1.57, (.05, .16), .3)
-    for _ in range(18): t.pincelada(t.r.random(), round(t.r.random() * 4) / 4, 0, .1, .012, rgb(t.r.choice(['#ff8a2a', '#e8581c'])), .75)
+    blocos(t, 4, 2, ['#8f8276', '#81756b', '#9b8d80', '#766a62'], '#3a302b', .014)
 
 @textura('gaia_forja_fogo_01', 512)
 def _(t):
@@ -317,10 +314,6 @@ def _(t):
 @textura('mercurio_parede_pedra-clara_01', 1024)
 def _(t):
     blocos(t, 4, 2, ['#dcd6c8', '#cfccc4', '#e6dfcf', '#c6c6c4'], '#9a9088', .009, .7)
-    t.pol([(0, .468), (1, .468), (1, .532), (0, .532)], rgb('#8c3c1c')); t.pol([(0, .474), (1, .474), (1, .524), (0, .524)], rgb('#e8742c'))
-    for i in range(8):
-        x = i / 8; t.pol([(x, .524), (x + .0625, .478), (x + .125, .524)], rgb('#ffa64a')); t.pol([(x + .0625, .478), (x + .125, .524), (x + .0625, .524)], rgb('#d05c20'), .7)
-    t.traco([(0, .472), (1, .472)], .005, rgb('#ffd08a'), .9)
 
 @textura('mercurio_tecido_tenda_01', 512)
 def _(t):

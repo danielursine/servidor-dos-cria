@@ -8,7 +8,10 @@ var _n := PackedVector3Array()
 var _c := PackedColorArray()
 var _uv := PackedVector2Array()
 var t := Transform3D.IDENTITY     ## transformação aplicada às próximas primitivas
+var base := Transform3D.IDENTITY  ## moldura da peça: em() parte daqui (ala de casa, item apoiado)
+var sombras: Array = []            ## [y escuro, y claro, força]: sombra pintada no pé e sob o beiral
 var varia := 0.05                 ## variação de tom por face (pincelada)
+var grosso := 1.0                 ## < 1 tira lados de cilindros e bolas (versão de longe)
 var _camada := 255                ## camada em camadas.webp; 255 = sem textura
 var _metros := 1.0
 var _media := Color.WHITE
@@ -22,7 +25,7 @@ static var _cache := {}
 static var _sh_contorno: Shader
 
 func em(pos: Vector3, rot_graus := Vector3.ZERO, escala := Vector3.ONE) -> Malha:
-	t = Transform3D(Basis.from_euler(rot_graus * (PI / 180.0)).scaled_local(escala), pos)
+	t = base * Transform3D(Basis.from_euler(rot_graus * (PI / 180.0)).scaled_local(escala), pos)
 	return self
 
 ## Próximas primitivas usam esta pintura de dados/texturas.json ("" volta à cor lisa).
@@ -77,7 +80,13 @@ func tri(a: Vector3, b: Vector3, c: Vector3, cor: Color, fora := Vector3.INF) ->
 		for p: Vector3 in [la, lb, lc]: _uv.append(Vector2(p.dot(u), -p.dot(v)) / m + o)
 	else:
 		_uv.append_array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
-	_v.append_array([a, b, c]); _n.append_array([n, n, n]); _c.append_array([cf, cf, cf])
+	_v.append_array([a, b, c]); _n.append_array([n, n, n])
+	if sombras.is_empty() or _camada == 200: _c.append_array([cf, cf, cf])
+	else:
+		for p: Vector3 in [a, b, c]:
+			var e := 1.0
+			for q: Array in sombras: e *= 1.0 - float(q[2]) * (1.0 - clampf((p.y - float(q[0])) / (float(q[1]) - float(q[0])), 0.0, 1.0))
+			_c.append(Color(cf.r * e, cf.g * e, cf.b * lerpf(e, 1.0, 0.15), cf.a))
 
 func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, cor: Color, fora := Vector3.INF) -> void:
 	tri(a, b, c, cor, fora)
@@ -116,6 +125,12 @@ func prisma(secoes: Array, cor: Color) -> Malha:
 		for k in 8: tri(c, aneis[p][k], aneis[p][(k + 1) % 8], cor.darkened(0.08) if p == 0 else cor.lightened(0.06), o)
 	return self
 
+## Face vista dos dois lados (toldo, bandeira).
+func pano2(a: Vector3, b: Vector3, c: Vector3, d: Vector3, cor: Color) -> void:
+	var n := (b - a).cross(d - a).normalized()
+	quad(a, b, c, d, cor, a - n)
+	quad(a, b, c, d, cor.darkened(0.12), a + n)
+
 ## Linha quebrada desenhada como fita em relevo no plano XY, à altura z.
 func risco(pts: Array, larg: float, z: float, esp: float, cor: Color) -> Malha:
 	for i in pts.size() - 1:
@@ -127,6 +142,7 @@ func risco(pts: Array, larg: float, z: float, esp: float, cor: Color) -> Malha:
 
 ## Cilindro/cone facetado, base em y=0.
 func cilindro(r0: float, r1: float, alt: float, lados: int, cor: Color, cor_topo := Color(0, 0, 0, 0)) -> Malha:
+	if grosso < 1.0: lados = maxi(4, int(lados * grosso))
 	var o := Vector3(0, alt * 0.5, 0)
 	var ct := cor if cor_topo.a == 0.0 else cor_topo
 	for i in lados:
@@ -141,6 +157,7 @@ func cilindro(r0: float, r1: float, alt: float, lados: int, cor: Color, cor_topo
 
 ## Bola facetada. tremor deixa irregular (pedra, copa).
 func bola(r: float, lados: int, aneis: int, cor: Color, tremor := 0.0, sem := 0) -> Malha:
+	if grosso < 1.0: lados = maxi(4, int(lados * grosso)); aneis = maxi(2, int(aneis * grosso))
 	var pts: Array = []
 	for j in aneis + 1:
 		var fi := PI * j / aneis

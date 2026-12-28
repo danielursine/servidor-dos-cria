@@ -70,6 +70,22 @@ const ACOES := {
 		[1.65, "entra", {"Q": [0, -0.14, 0.05], "QR": [12, 2, 0], "T": [20, 4, 0], "P": [14, 4, 0], "H": [-14, -4, 0], "D": [62, -8, 0, 14, 0, 1], "E": [58, -14, 0, 24, 0, 1], "DUAS": 1, "PE": [0.05, 0, 0.24, 0, 6], "PD": [0.05, 0, -0.22, 20, 22], "A": [-40, 0, 90]}],
 		[2.1, "sai", {"Q": [0, -0.13, 0.03], "QR": [10, 2, 0], "T": [16, 2, 0], "P": [12, 2, 0], "H": [-10, -4, 0], "D": [70, -8, 0, 26, 0, 1], "E": [66, -14, 0, 34, 0, 1], "DUAS": 1, "PE": [0.05, 0, 0.24, 0, 6], "PD": [0.05, 0, -0.22, 16, 22], "A": [-36, 0, 90]}],
 		[3.0, "vai", {}]],
+	# Ofícios dos moradores: repetem em laço (ver LACO).
+	"martelar": [
+		[1.1, "sai", {"Q": [0, -0.03, -0.02], "T": [2, -8, 0], "P": [0, -12, 0], "H": [6, 16, 0], "D": [112, 12, 0, 92, 0, 1], "E": [34, 8, 24, 74, 0, 1], "A": [-10, 0, 90]}],
+		[1.7, "entra", {"Q": [0, -0.07, 0.03], "QR": [6, 2, 0], "T": [12, 4, 0], "P": [10, 6, 0], "H": [4, -8, 0], "D": [44, -4, 0, 32, 0, 1], "E": [36, 8, 24, 70, 0, 1], "A": [-14, 0, 90]}],
+		[1.95, "sai", {"Q": [0, -0.06, 0.02], "QR": [5, 2, 0], "T": [10, 2, 0], "P": [8, 4, 0], "H": [4, -6, 0], "D": [52, -2, 0, 48, 0, 1], "E": [36, 8, 24, 70, 0, 1], "A": [-12, 0, 90]}],
+		[3.0, "vai", {}]],
+	"garimpar": [
+		[1.1, "sai", {"Q": [0, 0, -0.05], "T": [-6, -8, 0], "P": [-8, -10, 0], "H": [6, 14, 0], "D": [128, 10, 0, 78, 0, 1], "E": [112, -6, 0, 80, 0, 1], "DUAS": 1, "A": [-15, 0, 90]}],
+		[1.7, "entra", {"Q": [0, -0.16, 0.05], "QR": [14, 2, 0], "T": [22, 4, 0], "P": [16, 4, 0], "H": [-14, -4, 0], "D": [54, -8, 0, 14, 0, 1], "E": [50, -14, 0, 24, 0, 1], "DUAS": 1, "PE": [0.05, 0, 0.24, 0, 6], "PD": [0.05, 0, -0.22, 20, 22], "A": [-40, 0, 90]}],
+		[2.2, "sai", {"Q": [0, -0.15, 0.03], "QR": [12, 2, 0], "T": [18, 2, 0], "P": [14, 2, 0], "H": [-10, -4, 0], "D": [60, -8, 0, 24, 0, 1], "E": [56, -14, 0, 34, 0, 1], "DUAS": 1, "PE": [0.05, 0, 0.24, 0, 6], "PD": [0.05, 0, -0.22, 16, 22], "A": [-36, 0, 90]}],
+		[3.0, "vai", {}]],
+	"colher": [
+		[1.0, "vai", {"Q": [0, -0.34, 0.02], "QR": [18, 0, 0], "T": [22, -6, 0], "P": [12, -8, 0], "H": [-4, 4, 0], "D": [52, 4, 0, 14, 0, 0.5], "PE": [0.05, 0, 0.20, 0, 10], "PD": [0.05, 0, -0.22, 48, 10]}],
+		[1.6, "vai", {"Q": [0, -0.33, 0.02], "QR": [18, 0, 0], "T": [20, 2, 0], "P": [10, 4, 0], "H": [-4, 4, 0], "D": [58, 0, 0, 22, 0, 1], "PE": [0.05, 0, 0.20, 0, 10], "PD": [0.05, 0, -0.22, 48, 10]}],
+		[2.4, "vai", {"Q": [0, -0.06, 0], "T": [6, 12, 0], "P": [4, 12, 0], "H": [6, 0, 0], "D": [56, -22, 0, 60, 0, 0.6]}],
+		[3.0, "vai", {}]],
 	"pegar": [
 		[1.65, "vai", {"Q": [0, -0.40, 0.02], "QR": [22, 0, 0], "T": [22, 6, 0], "P": [12, 8, 0], "H": [-10, -6, 0], "D": [40, 6, 0, 30, 0, 1], "E": [66, 0, 10, 18, 0, 0.2], "PE": [0.05, 0, 0.20, 0, 10], "PD": [0.05, 0, -0.22, 48, 10], "A": [30, 0, 90]}],
 		[3.0, "vai", {}]],
@@ -78,14 +94,19 @@ const ACOES := {
 		[1.6, "entra", {"Q": [0, -0.09, 0.10], "QR": [4, 12, 0], "T": [8, 14, 0], "P": [8, 18, 0], "H": [-8, -36, 0], "D": [94, -6, 0, 6, 0, 0.5], "E": [-28, 22, 0, 36, 0, 0.4], "PE": [0.03, 0, 0.30, 0, 4], "PD": [0.05, 0, -0.22, 32, 24], "A": [-30, 0, 90]}],
 		[3.0, "vai", {}]],
 }
+## Duração de uma volta dos gestos que repetem, em segundos.
+const LACO := {"martelar": 1.15, "garimpar": 1.9, "colher": 4.2}
 ## Tempo de passagem ao entrar em cada estado, em segundos.
-const PASSAGEM := {"golpe": 0.07, "aparar": 0.07, "rolar": 0.06, "dano": 0.05, "pular": 0.05, "coletar": 0.10, "lancar": 0.06, "ar": 0.14, "voar": 0.22, "caido": 0.35, "dormir": 0.35, "sentado": 0.3, "relogio": 0.24, "pegar": 0.14}
+const PASSAGEM := {"golpe": 0.07, "aparar": 0.07, "rolar": 0.06, "dano": 0.05, "pular": 0.05, "coletar": 0.10, "lancar": 0.06, "ar": 0.14, "voar": 0.22, "caido": 0.35, "dormir": 0.35, "sentado": 0.3, "relogio": 0.24, "pegar": 0.14,
+	"conversar": 0.35, "cintura": 0.45, "cruzados": 0.45, "cocar": 0.4, "varrer": 0.4, "martelar": 0.35, "garimpar": 0.35, "colher": 0.5, "acenar": 0.3, "brincar": 0.25}
 
 var j: Dictionary                 ## juntas do corpo
 var punho_d: Node3D
 var punho_e: Node3D
 var med := {}                     ## medidas do corpo, vindas do ModeloHumano
 var empunha := ""                 ## "", "martelo", "lamina", "haste", "arco": muda como carrega a arma
+var segura := ""                  ## "", "caixa", "cesta", "ombro": o que as mãos levam enquanto anda, espera ou conversa
+var curvado := 0.0                ## costas de velho, em graus
 var janela := Vector2(0.36, 0.62) ## começo e fim do dano dentro do golpe, de 0 a 1
 var vy := 0.0                     ## velocidade vertical (subindo ou caindo)
 var chao := Callable()            ## func(x, z) -> float: altura do terreno, para o pé acompanhar a ladeira
@@ -174,6 +195,9 @@ func passar(estado: String, vel: float, delta: float, prog: float, anim: String)
 	_incl = prog
 	_t += delta
 	var alvo := _calcular(estado, delta, prog, anim)
+	if curvado != 0.0 and estado != "rolar":
+		alvo[T] += curvado * 0.45; alvo[P] += curvado * 0.75; alvo[H] -= curvado * 0.95
+	if segura != "" and estado in ["parado", "andar", "conversar", "acenar", "colher"]: _segurar(alvo, estado)
 	if not _de.is_empty() and _t < _dura: alvo = misturar(_de, alvo, _curvar("vai", _t / _dura))
 	# Mola da aterrissagem: rigidez e amortecimento críticos o bastante para um só balanço.
 	_mola_v += (-_mola * 260.0 - _mola_v * 22.0) * delta
@@ -226,6 +250,37 @@ func _calcular(estado: String, delta: float, prog: float, anim: String) -> Packe
 			for q: Array in [[E, [66, -10, 34, 96, 0, 0.8]], [H, [22, 8, 0]], [T, [2, 6, 0]]]:
 				for i in q[1].size(): r[q[0] + i] = q[1][i]
 			return r
+		"martelar", "garimpar", "colher": return quadro(estado, fposmod(tempo / float(LACO[estado]), 1.0) * 3.0)
+		"varrer":
+			var p := sin(tempo * 2.5); var q := cos(tempo * 2.5)
+			var r := pose({"Q": [p * 0.02, -0.05, 0.02], "QR": [5, p * 5, 0], "T": [9, p * 9, 0], "P": [8, p * 11, 0], "H": [8, -p * 16, 0], "D": [36 + p * 8, 6, 0, 44 - p * 8, 0, 1], "E": [50, 0, 0, 40, 0, 1], "DUAS": 1, "PE": [0.05, 0, 0.12, 0, 10], "PD": [0.05, 0, -0.14, 8 + q * 4, 20]})
+			r[A] = -148.0 + 90.0 - (r[D] + r[D + 3]); r[A + 1] = p * 16.0; r[A + 2] = 90.0
+			return r
+		"conversar":
+			var a := sin(tempo * 2.1); var c := sin(tempo * 3.4 + 1.0)
+			var r := _parado()
+			r[H] += 4.0 * sin(tempo * 2.7); r[H + 1] = 7.0 * sin(tempo * 0.8); r[H + 2] = 3.0 * a
+			r[T + 1] = 4.0 * a; r[P + 1] = 4.0 * a
+			if empunha == "":
+				for q: Array in [[D, [30 + 12 * a, 16 + 7 * c, 16, 76 + 16 * c, 0, 0.25]], [E, [16 - 8 * c, 15, 20, 58 - 14 * a, 0, 0.3]]]:
+					for i in q[1].size(): r[q[0] + i] = q[1][i]
+			else:
+				for i in 6: r[E + i] = [26 + 12 * a, 18 + 7 * c, 16, 74 + 16 * c, 0, 0.25][i]
+			return r
+		"cintura", "cruzados", "cocar", "acenar":
+			var r := _parado()
+			var b := sin(tempo * 1.9)
+			var g: Dictionary = {"cintura": {"D": [-16 + b, 46, 62, 92, 0, 0.7], "E": [-16 + b, 46, 62, 92, 0, 0.7]}, "cruzados": {"D": [32 + b, 10, 62, 92, 0, 0.6], "E": [24 + b, 12, 58, 100, 0, 0.6]},
+				"cocar": {"D": [118, 34, 26, 128 + 6 * sin(tempo * 13.0), 0, 0.5], "H": [10, 10, 7]}, "acenar": {"D": [158, 26 + 16 * sin(tempo * 9.0), 0, 26, 0, 0.0], "H": [-6, 0, 3]}}[estado]
+			for k: String in g:
+				if k == "D" and empunha != "" : continue
+				for i in g[k].size(): r[int(GRUPOS[k]) + i] = g[k][i]
+			return r
+		"brincar":   # criança: pulinhos com os braços soltos
+			var u := fposmod(tempo * 1.7, 1.0)
+			var alto := maxf(0.0, sin(u * TAU)) ; var baixo := maxf(0.0, -sin(u * TAU))
+			return pose({"SOLTO": smoothstep(0.0, 0.3, alto), "Q": [0, alto * 0.16 - baixo * 0.09, 0], "T": [2 + baixo * 8, sin(tempo * 1.3) * 8, 0], "P": [baixo * 4, 0, 0], "H": [-6 * alto, sin(tempo * 1.1) * 14, 0], "D": [30 + alto * 90, 30 + alto * 24, 0, 40, 0, 0.3], "E": [30 + alto * 90, 30 + alto * 24, 0, 40, 0, 0.3],
+				"PD": [0.02, 0.02 * alto, -0.02, 18 * alto, 8], "PE": [0.02, 0.02 * alto, 0.02, 18 * alto, 8]})
 		"sentado":
 			var b := sin(tempo * 1.6)
 			return pose({"Q": [0, 0.5 - float(med.quadril), -0.05], "T": [2 + b, 0, 0], "P": [4 + b, 0, 0], "H": [0, sin(tempo * 0.4) * 10, 0], "D": [34, 8, 14, 46, 0, 0.4], "E": [34, 8, 14, 46, 0, 0.4], "PD": [0.04, 0, 0.36, 0, 8], "PE": [0.04, 0, 0.36, 0, 8]})
@@ -241,6 +296,20 @@ func _parado() -> PackedFloat32Array:
 		"D": [4 + b, 15 + b * 0.8, 10, 22 if not armado else 30, 0, 1.0 if armado else 0.35], "E": [3 - b, 13 + b * 0.8, 10, 20, 0, 0.35], "PD": [0.035, 0, -0.03, 0, 11], "PE": [0.035, 0, 0.03, 0, 11]})
 	_carregar(r)
 	return r
+
+## O que ocupa as mãos manda no braço; o resto do corpo segue a pose.
+func _segurar(r: PackedFloat32Array, estado: String) -> void:
+	var g := {}
+	match segura:
+		"caixa": g = {"D": [36, -3, 0, 56, 0, 0.35], "E": [36, -3, 0, 56, 0, 0.35], "T": [-5, r[T + 1] * 0.3, r[T + 2]], "P": [-3, r[P + 1] * 0.3, 0]}
+		"cesta": g = {"E": [8, 13, 8, 92, 0, 0.7]}
+		"ombro":
+			if estado == "conversar": return
+			g = {"D": [26, 8, 10, 118, 0, 1]}
+	for k: String in g:
+		for i in g[k].size(): r[int(GRUPOS[k]) + i] = g[k][i]
+	if segura == "ombro":
+		r[A] = 52.0 + 90.0 - (r[D] + r[D + 3]); r[A + 1] = 0.0; r[A + 2] = 90.0
 
 ## A arma em repouso aponta sempre para o mesmo lado, seja qual for a dobra do braço.
 func _carregar(r: PackedFloat32Array) -> void:

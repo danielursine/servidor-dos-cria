@@ -6,12 +6,16 @@ var material: ShaderMaterial
 var j := {}
 var fase := 0.0
 var tipo := ""
+var _pecas: Array = []       ## [Malha, junta] à espera da costura
+var _esq: Skeleton3D
+static var _prontas := {}    ## espécie -> malha costurada, igual para todos os da mesma espécie
 
 func montar(def: Dictionary) -> void:
 	tipo = def.modelo
 	material = Malha.material_novo(0.02)
 	var c: Array = def.cores.map(func(x: String) -> Color: return Color(x))
 	call("_" + tipo, c)
+	_costurar(tipo + str(def.cores))
 	scale = Vector3.ONE * float(def.escala)
 	fase = randf() * 9.0
 
@@ -23,7 +27,53 @@ func _junta(n: String, pai: Node3D, pos: Vector3) -> Node3D:
 	return x
 
 func _por(m: Malha, pai: Node3D) -> void:
-	m.no(pai).material_override = material
+	_pecas.append([m, pai])
+
+## Junta as peças numa malha só, presa às juntas por um esqueleto: um bicho, uma chamada de desenho.
+func _costurar(chave: String) -> void:
+	_esq = Skeleton3D.new()
+	add_child(_esq)
+	var pele := Skin.new()
+	var nomes := j.keys()
+	for i in nomes.size():
+		_esq.add_bone(nomes[i])
+		pele.add_bind(i, Transform3D.IDENTITY)
+	if not _prontas.has(chave):
+		var v := PackedVector3Array(); var n := PackedVector3Array(); var c := PackedColorArray(); var uv := PackedVector2Array()
+		var o := PackedInt32Array(); var w := PackedFloat32Array()
+		for p: Array in _pecas:
+			var m: Malha = p[0]
+			v.append_array(m._v); n.append_array(m._n); c.append_array(m._c); uv.append_array(m._uv)
+			var osso := nomes.find(j.find_key(p[1]))
+			for i in m._v.size():
+				o.append_array([osso, 0, 0, 0]); w.append_array([1.0, 0.0, 0.0, 0.0])
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_NORMAL] = n; arr[Mesh.ARRAY_COLOR] = c; arr[Mesh.ARRAY_TEX_UV] = uv
+		arr[Mesh.ARRAY_BONES] = o; arr[Mesh.ARRAY_WEIGHTS] = w
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		_prontas[chave] = am
+	_pecas.clear()
+	var mi := MeshInstance3D.new()
+	mi.mesh = _prontas[chave]
+	mi.skin = pele
+	mi.material_override = material
+	mi.custom_aabb = AABB(Vector3(-1.4, -0.6, -1.8), Vector3(2.8, 3.0, 3.6))
+	_esq.add_child(mi)
+	mi.skeleton = NodePath("..")
+	_posar()
+
+func _posar() -> void:
+	var i := 0
+	for n: String in j:
+		var x: Node3D = j[n]
+		var t := x.transform
+		while x.get_parent() != self:
+			x = x.get_parent()
+			t = x.transform * t
+		_esq.set_bone_pose(i, t)
+		i += 1
 
 func _dodo(c: Array) -> void:
 	var corpo := _junta("corpo", self, Vector3(0, 0.95, 0))
@@ -124,8 +174,12 @@ func _passaro(c: Array) -> void:
 		m.em(Vector3(0.6 * s, 0, 0.1), Vector3(0, 25 * s, 90)).caixa(Vector3(0.025, 0.34, 0.2), c[1], 0.8)
 		_por(m, a)
 
-## estado: parado, andar, correr, aviso, ataque, tonto, dormir, morto
 func animar(estado: String, vel: float, delta: float) -> void:
+	_mover(estado, vel, delta)
+	_posar()
+
+## estado: parado, andar, correr, aviso, ataque, tonto, dormir, morto
+func _mover(estado: String, vel: float, delta: float) -> void:
 	fase += delta * (2.0 + vel * 1.8)
 	var s := sin(fase)
 	var k := 1.0 - exp(-14.0 * delta)

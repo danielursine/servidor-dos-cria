@@ -1,7 +1,7 @@
 extends Node
 ## Joga sozinho e tira fotos: serve para ver se nada quebrou na tela.
 ##   godot --fixed-fps 60 res://testes/roteiro.tscn -- cenario=menu saida=/tmp/fotos
-## Cenários: menu, gaia, forja, paineis, mercurio, luta, serpente, poderes, toque, dedos, controle, loja, camera, camera_casas, desempenho
+## Cenários: menu, gaia, forja, paineis, mercurio, luta, serpente, poderes, toque, dedos, controle, loja, camera, camera_casas, casas, casas_mercurio, gente, desempenho, peso, vila_gaia, vila_mercurio
 
 var saida := "user://"
 var cenario := "menu"
@@ -487,6 +487,78 @@ func _girar(tipo: String, pontos: Array, quantas: int) -> void:
 			n += 1
 	print("camera %s: %d posições, %d atravessando, maior recuo em 0,05 s %.2f m; parada: %d de %d cortam o corpo" % [tipo, total, ruins, salto, cortadas, paradas])
 
+## Retrato de cada construção, sempre do mesmo ângulo: serve para comparar antes e depois.
+func c_casas() -> void:
+	await comecar("gaia", 10.0)
+	await _retratar(["forja", "casa", "banca", "poco", "mural"], [["vila", Vector3(28, 7, -8), Vector3(43, 1.5, -24)], ["forja_dentro", Vector3(1.6, 2.2, 3.4), Vector3(-1.6, 1.0, -2.6)], ["forja_lado", Vector3(-9, 3.4, 6), Vector3(0, 1.4, -1)]])
+
+func c_casas_mercurio() -> void:
+	await comecar("mercurio", 10.0)
+	await _retratar(["casa_prata", "banca", "torre_prata"], [["rua", Vector3(1.5, 3.2, -8), Vector3(0, 2.6, -34)], ["feira", Vector3(1.5, 2.4, -20), Vector3(-9, 1.6, -29)]])
+
+func _retratar(tipos: Array, vistas: Array) -> void:
+	Jogo.jogador.set_physics_process(false)
+	Jogo.ui.visible = false
+	await levar(0, 14)
+	Jogo.jogador.visible = false
+	var c := Camera3D.new()
+	add_child(c)
+	c.fov = 50
+	c.far = 260
+	c.make_current()
+	for v: Array in vistas:
+		var base := Vector3(0, Jogo.mundo.altura(v[2].x, v[2].z), 0)
+		c.look_at_from_position(v[1] + base, v[2] + base)
+		await seg(0.4)
+		await foto(v[0])
+	var n := 0
+	for e: Dictionary in Jogo.mundo.def.estruturas:
+		if not e.tipo in tipos: continue
+		var o: Vector3 = Jogo.mundo.no_chao(Vector2(e.pos[0], e.pos[1]))
+		var tam: float = {"forja": 13.0, "banca": 5.5, "poco": 5.5, "mural": 5.0, "torre_prata": 24.0}.get(e.tipo, 11.5)
+		var d := Vector3(0.55, 0.0, 1.0).normalized().rotated(Vector3.UP, deg_to_rad(float(e.get("rot", 0)))) * tam
+		c.look_at_from_position(o + d + Vector3.UP * tam * 0.28, o + Vector3.UP * tam * 0.17)
+		await seg(0.3)
+		await foto("%02d_%s" % [n, e.tipo])
+		n += 1
+
+## Todos os moradores e tipos de freguês em fila, de frente, e o rosto de cada um.
+func c_gente() -> void:
+	await comecar("gaia", 10.0)
+	Jogo.jogador.set_physics_process(false)
+	Jogo.ui.visible = false
+	await levar(0, 7)
+	Jogo.jogador.visible = false
+	var o: Vector3 = Jogo.mundo.no_chao(Vector2(0, 7))
+	var c := Camera3D.new()
+	add_child(c)
+	c.make_current()
+	c.fov = 30
+	var lista: Array = []
+	for id: String in Dados.npcs.moradores: lista.append([id, Dados.npcs.moradores[id].visual])
+	for t: Dictionary in Dados.pedidos.clientes: lista.append([t.nome, Cliente.visual_de(t, 11 + lista.size() * 37)])
+	var i := 0
+	while i < lista.size():
+		var bs: Array = []
+		for k in mini(5, lista.size() - i):
+			var b := ModeloHumano.new()
+			add_child(b)
+			b.montar(lista[i + k][1])
+			Npc.preparar(b, lista[i + k][1])
+			b.position = o + Vector3((k - 2) * 1.25, 0, 0)
+			b.rotation.y = PI
+			b.animador.tempo = 2.0 + k
+			for q in 40: b.animar("parado", 0.0, 1 / 60.0)
+			bs.append(b)
+		c.look_at_from_position(o + Vector3(0, 1.25, 7.4), o + Vector3(0, 0.98, 0))
+		await seg(0.2)
+		await foto("fila%d" % (i / 5))
+		c.look_at_from_position(o + Vector3(0, 1.62, 3.4), o + Vector3(0, 1.45, 0))
+		await seg(0.1)
+		await foto("rosto%d" % (i / 5))
+		for b: Node in bs: b.queue_free()
+		i += 5
+
 func c_desempenho() -> void:
 	for m: String in ["gaia", "mercurio"]:
 		await comecar(m, 11.0)
@@ -499,6 +571,43 @@ func c_desempenho() -> void:
 	Jogo.principal.abrir_forja()
 	await seg(1.0)
 	medir("tela da forja")
+
+## O pior lugar para o celular: no meio da vila, olhando para os quatro lados.
+func c_vila_gaia() -> void: await _vila("gaia", 40, -17)
+func c_vila_mercurio() -> void: await _vila("mercurio", 0, -29)
+
+func _vila(m: String, x: float, z: float) -> void:
+	await comecar(m, 11.0)
+	await levar(x, z)
+	for i in 4:
+		Jogo.jogador.camera.guinada = i * PI / 2
+		await seg(0.5)
+		medir("vila %s dir %d" % [m, i])
+		await foto("dir%d" % i)
+
+## Quem pesa mais no mundo aberto: triângulos por construção, árvore, bicho e pessoa.
+func c_peso() -> void:
+	for m: String in ["gaia", "mercurio"]:
+		await comecar(m, 11.0)
+		var l: Array = []
+		for n: Node in Jogo.mundo.get_children().filter(func(x: Node) -> bool: return x is Node3D):
+			var t := 0
+			var q := 0
+			var todos := n.find_children("*", "GeometryInstance3D", true, false)
+			if n is GeometryInstance3D: todos.append(n)
+			for g: GeometryInstance3D in todos:
+				var malha: Mesh = g.mesh if g is MeshInstance3D else g.multimesh.mesh if g is MultiMeshInstance3D and g.multimesh else null
+				if malha == null: continue
+				q += 1
+				t += malha.get_faces().size() / 3 * (g.multimesh.instance_count if g is MultiMeshInstance3D else 1)
+			l.append([t, q, n.name, n.position.snappedf(1), n.get_class(), str(n.def.get("nome", "")) if "def" in n else ""])
+		l.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+		var soma := {}
+		for a: Array in l:
+			var k: String = a[5] if a[5] != "" else a[4]
+			soma[k] = soma.get(k, 0) + a[1]
+		print(m, " malhas por tipo: ", soma)
+		for i in 26: print("%s %s" % [m, l[i]])
 
 func medir(nome: String) -> void:
 	var v := func(q: int) -> float: return Performance.get_monitor(q)

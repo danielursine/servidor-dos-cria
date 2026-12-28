@@ -16,16 +16,41 @@ func comecar(origem: Vector3) -> void:
 	tipo = Loja.sortear_cliente()
 	modelo = ModeloHumano.new()
 	add_child(modelo)
-	var peles := ["#d8a47c", "#b07850", "#8a5a3a", "#e0b090"]
-	modelo.montar({"pele": peles[randi() % 4], "roupa": tipo.cor, "cor_cabelo": ["#2a1a14", "#6a4020", "#c0c0c0", "#1a1620"][randi() % 4], "barba": randf() < 0.3})
+	var v := visual_de(tipo, randi())
+	modelo.montar(v, 0.006, true)
+	Npc.preparar(modelo, v)
 	modelo.animador.chao = func(x: float, z: float) -> float: return Jogo.mundo.altura(x, z)
 	position = _origem + Vector3(20, 0, -1)
 	_fila = [_origem + Vector3(12, 0, 2), _origem + Vector3(8.6, 0, 1.0 + randf_range(-0.8, 0.8))]
 
+## Sorteia uma pessoa inteira para o tipo de freguês: corpo, idade, rosto, cabelo e roupa.
+static func visual_de(t: Dictionary, semente: int) -> Dictionary:
+	var r := RandomNumberGenerator.new()
+	r.seed = semente
+	var um := func(l: Array) -> Variant: return l[r.randi() % l.size()]
+	var f := r.randf() < 0.5
+	var idade: String = um.call(["jovem", "adulto", "adulto", "velho"])
+	var v := {"sexo": "f" if f else "m", "idade": idade, "altura": r.randf_range(1.56, 1.76) if f else r.randf_range(1.66, 1.92), "peso": r.randf_range(0.88, 1.32),
+		"pele": um.call(["#f0c8a4", "#e0ae86", "#d8a47c", "#b88258", "#96643e", "#744a30"]), "olhos": um.call(["#5a3a1c", "#3a6a34", "#3a6a9a", "#2a1a12", "#7a6a3a"]),
+		"cor_cabelo": um.call(["#e6e2dc", "#cfc8c0"]) if idade == "velho" else um.call(["#2a1a14", "#6a4020", "#a8401c", "#d8a04a", "#1a1620", "#8a5a34"]),
+		"cabelo": um.call(["longo", "tranca", "coque", "rabo", "cacheado"]) if f else um.call(["curto", "topete", "bagunca", "raspado", "calvo", "cacheado"]),
+		"barba": "" if f or idade == "jovem" else um.call(["", "curta", "cheia", "bigode", "cavanhaque"]), "humor": um.call(["", "", "alegre"]),
+		"calca": um.call(["#6a5642", "#4f4438", "#5a5a68", "#7a5a3c"]), "bota": um.call(["#6a4228", "#4a3224", "#7a4e30"]), "roupa": t.get("cor", "#8a7a4a"), "roupa2": um.call(["#f2e4c6", "#e8c45c", "#fff4e0"])}
+	match str(t.get("nome", "")):
+		"Camponês": v.merge({"traje": "vestido" if f else "colete", "roupa": um.call(["#8a9a3c", "#b8743a", "#5a86a0", "#b0503c"]), "manga": "curta", "chapeu": "palha"}, true)
+		"Desesperado": v.merge({"traje": "tunica", "roupa": um.call(["#7a6458", "#6a6a5a"]), "roupa2": "#8a7462", "peso": 0.86, "humor": "triste", "chapeu": "capuz", "cor_chapeu": "#5f5048"}, true)
+		"Ferreiro de fora": v.merge({"traje": "camisa", "roupa": um.call(["#c8b898", "#a85a3a"]), "avental": "#7a4a2c", "manga": "curta", "bracos": 1.2, "peso": 1.18, "itens": ["cinto_ferramentas"]}, true)
+		"Viajante": v.merge({"traje": "tunica", "roupa": um.call(["#3f86a8", "#4a8a6a", "#b86a2c"]), "cachecol": um.call(["#e0a83c", "#d8483a"]), "itens": ["mochila"]}, true)
+		"Guilda de Caça": v.merge({"traje": "tunica", "roupa": "#a8482a", "roupa2": "#5a7a3a", "chapeu": "pena", "cor_chapeu": "#5a7a3a", "bota_alta": true, "itens": ["aljava", "arco"], "humor": "bravo"}, true)
+		"Nobre": v.merge({"traje": "manto", "roupa": um.call(["#7a4aa8", "#2f6fb0", "#a82f5a"]), "roupa2": "#f0c44c", "manga": "larga", "chapeu": "coroa", "itens": ["colar"]}, true)
+		"Caçador Lendário": v.merge({"traje": "couraca", "metal": "#d8a83a", "roupa": "#8a2f2a", "roupa2": "#f0c44c", "capa": "#a8322a", "bota_alta": true, "peso": 1.08, "altura": 1.80 if f else 1.94, "itens": ["aljava"], "humor": "bravo"}, true)
+	return v
+
 func _process(delta: float) -> void:
 	if _espera > 0.0:
 		_espera -= delta
-		modelo.animar("parado", 0, delta)
+		modelo.falando = _fase == 2
+		modelo.animar("conversar" if _fase == 2 else "cocar" if _espera < 1.5 and _fase == 1 else "parado", 0, delta)
 		rotation.y = lerp_angle(rotation.y, PI * 0.5, delta * 6.0)
 		if _espera <= 0.0:
 			if _fase == 1: _decidir()

@@ -11,37 +11,40 @@ static func erguer(mundo: Mundo, e: Dictionary) -> void:
 		"forja":
 			var f := ForjaCasa.new()
 			n.add_child(f)
-		"casa": _casa(n, Color(e.cor))
-		"casa_prata": _casa_prata(n, int(x * 3 + z))
+		"casa": Casas.gaia(n, e)
+		"casa_prata": Casas.mercurio(n, e)
 		"torre_prata": _torre(n)
-		"banca": _banca(n, Color(e.cor))
-		"mural": _mural(n)
+		"banca": Casas.banca(n, e, mundo.id == "mercurio")
+		"mural": _mural(n, mundo.id == "mercurio")
 		"poco": _poco(n)
 		"fonte_hermes": _fonte(n)
 		"cerca": _cerca(n)
+		"bigorna_rua": _bigorna_rua(n)
 		"poste": _poste(n)
-		"bandeirolas": Malha.recorte(n, "mercurio_prop_bandeirola", Vector2(float(e.get("vao", 7.2)), 3.2), Vector3(0, 3.0, 0), 0.0, 0.25)
+		"bandeirolas": Casas.bandeirolas(n, float(e.get("vao", 7.2)), float(e.get("alt", 4.5)))
 		"placa": Malha.recorte(n, "mercurio_prop_placa-estrada", Vector2(2.4, 2.4), Vector3(0, 1.2, 0))
 		"marco": _marco(n)
 		"ruina": _ruina(n)
 		"toca_serpente": _toca(n)
-	if str(e.tipo) != "forja": barrar_camera(n)
+	if not str(e.tipo) in ["forja", "casa", "casa_prata", "banca", "bandeirolas", "mural", "poco", "poste", "torre_prata"]: barrar_camera(n)
 
 ## A câmera precisa bater em tudo que se vê (telhado, viga, beiral), mesmo onde o jogador passa.
 ## Usa a própria malha da construção numa camada que só a câmera enxerga.
 static func barrar_camera(n: Node3D) -> void:
 	for mi in n.get_children():
-		if mi is MeshInstance3D and mi.mesh is ArrayMesh and mi.mesh.get_surface_count() > 0:
-			var b := StaticBody3D.new()
-			b.collision_layer = 8
-			b.collision_mask = 0
-			var c := CollisionShape3D.new()
-			var f := ConcavePolygonShape3D.new()
-			f.backface_collision = true
-			f.set_faces(mi.mesh.get_faces())
-			c.shape = f
-			b.add_child(c)
-			mi.add_child(b)
+		if mi is MeshInstance3D and mi.mesh is ArrayMesh and mi.mesh.get_surface_count() > 0: barrar_camera_de(mi)
+
+static func barrar_camera_de(mi: MeshInstance3D) -> void:
+	var b := StaticBody3D.new()
+	b.collision_layer = 8
+	b.collision_mask = 0
+	var c := CollisionShape3D.new()
+	var f := ConcavePolygonShape3D.new()
+	f.backface_collision = true
+	f.set_faces(mi.mesh.get_faces())
+	c.shape = f
+	b.add_child(c)
+	mi.add_child(b)
 
 static func parede(pai: Node3D, pos: Vector3, tam: Vector3) -> void:
 	var b := StaticBody3D.new()
@@ -53,112 +56,89 @@ static func parede(pai: Node3D, pos: Vector3, tam: Vector3) -> void:
 	pai.add_child(b)
 	b.position = pos
 
-static func _telhado(m: Malha, y: float, lx: float, lz: float, alt: float, cor: Color, pintura := "gaia_telhado_telha-barro") -> void:
-	m.tex(pintura, 0.75)
-	m.t = Transform3D.IDENTITY
-	var a := Vector3(-lx, y, -lz); var b := Vector3(lx, y, -lz); var c := Vector3(lx, y, lz); var d := Vector3(-lx, y, lz)
-	var e := Vector3(-lx, y + alt, 0); var f := Vector3(lx, y + alt, 0)
-	var o := Vector3(0, y + alt * 0.3, 0)
-	m.quad(a, b, f, e, cor, o); m.quad(d, c, f, e, cor.darkened(0.06), o)
-	m.tex("gaia_madeira_casa", 0.1)
-	m.tri(a, d, e, cor, o); m.tri(b, c, f, cor, o)
-	m.quad(a, b, c, d, cor.darkened(0.4), o)
-
-static func _casa(n: Node3D, cor: Color) -> void:
-	var m := Malha.new()
-	var cal := Color("#efe2c4"); var viga := Color("#6a4428")
-	m.tex("gaia_pedra_cinza-quente").em(Vector3(0, 0.25, 0)).caixa(Vector3(5.3, 0.9, 4.5), Color("#a59a8c"))
-	m.tex("gaia_parede_reboco-creme").em(Vector3(0, 1.8, 0)).caixa(Vector3(5, 2.6, 4.2), cal)
-	m.tex("gaia_madeira_casa")
-	for sx: float in [-1, 1]:
-		for sz: float in [-1, 1]:
-			m.em(Vector3(2.5 * sx, 1.8, 2.1 * sz)).caixa(Vector3(0.24, 2.7, 0.24), viga)
-	m.em(Vector3(0, 3.05, 2.12)).caixa(Vector3(5, 0.2, 0.14), viga)
-	m.em(Vector3(0, 1.4, 2.14)).caixa(Vector3(1.0, 1.9, 0.1), viga.darkened(0.2))
-	for sx: float in [-1, 1]:
-		m.tex().em(Vector3(1.65 * sx, 1.95, 2.13)).caixa(Vector3(0.8, 0.8, 0.1), Color("#ffd98a"))
-		m.tex("gaia_madeira_casa").em(Vector3(1.65 * sx, 1.95, 2.19)).caixa(Vector3(0.07, 0.8, 0.05), viga)
-		m.em(Vector3(1.65 * sx, 1.45, 2.2)).caixa(Vector3(1.0, 0.14, 0.24), viga)
-	_telhado(m, 3.05, 3.0, 2.9, 1.9, cor)
-	m.tex("gaia_pedra_cinza-quente").em(Vector3(1.5, 4.0, -0.9)).caixa(Vector3(0.6, 1.9, 0.6), Color("#a08a78"))
-	m.no(n)
-	parede(n, Vector3(0, 1.6, 0), Vector3(5.2, 3.2, 4.4))
-
-static func _casa_prata(n: Node3D, v: int) -> void:
-	var m := Malha.new()
-	var prata := Color("#c9d2dc"); var laranja := Color("#f58220")
-	var alt := 3.6 + absi(v % 3) * 0.9
-	m.tex("mercurio_chao_estrada-pedra").em(Vector3(0, 0.2, 0)).caixa(Vector3(6.2, 0.8, 5.2), Color("#e8d9c0"))
-	m.tex("mercurio_parede_pedra-clara").em(Vector3(0, alt * 0.5 + 0.3, 0)).caixa(Vector3(5.6, alt, 4.6), Color("#e6dccb"), 0.94)
-	for sx: float in [-1, 1]:
-		m.tex("comum_metal_prata").em(Vector3(2.2 * sx, 0.5, 2.45)).cilindro(0.2, 0.16, alt - 0.4, 7, prata.lightened(0.2))
-		m.tex().em(Vector3(1.4 * sx, alt * 0.62, 2.28)).caixa(Vector3(0.7, 1.1, 0.12), Color("#ffb860"))
-	m.tex("mercurio_madeira_meio-prateada", 0.5).em(Vector3(0, 1.35, 2.32)).caixa(Vector3(1.2, 2.1, 0.14), laranja.darkened(0.2))
-	m.tex("mercurio_tecido_tenda", 0.0).em(Vector3(0, 2.6, 2.75), Vector3(18, 0, 0)).caixa(Vector3(2.8, 0.08, 1.1), laranja)
-	m.tex("mercurio_telhado_prateado", 0.0).em(Vector3(0, alt + 0.25, 0), Vector3(0, 45, 0)).cilindro(4.1, 0.5, 1.5, 4, prata)
-	m.tex().em(Vector3(0, alt + 1.72, 0)).bola(0.42, 7, 5, laranja)
-	m.em(Vector3(0, alt + 1.6, 0)).cilindro(0.1, 0.0, 1.0, 5, prata.lightened(0.3))
-	m.no(n)
-	parede(n, Vector3(0, alt * 0.5, 0), Vector3(5.8, alt, 4.8))
-
 static func _torre(n: Node3D) -> void:
-	var m := Malha.new()
-	var prata := Color("#c9d2dc")
-	m.tex("mercurio_chao_estrada-pedra").em(Vector3.ZERO).cilindro(4.2, 4.0, 0.8, 10, Color("#e8d9c0"))
-	m.tex("mercurio_parede_pedra-clara").em(Vector3(0, 0.8, 0)).cilindro(3.0, 2.3, 9.0, 9, Color("#e6dccb"))
+	var o := Obra.new()
+	o.madeira = "mercurio_madeira_meio-prateada"; o.viga = Color("#8a8890"); o.folha_porta = Color("#d86a28")
+	var m := o.m
+	m.tex("comum_metal_prata", 0.5).em(Vector3(0, -0.5, 0)).cilindro(4.3, 4.2, 0.9, 12, Color("#b4bcc8"))
+	m.em(Vector3(0, 0.4, 0)).cilindro(3.7, 3.6, 0.3, 12, Color("#c9d0d9"))
+	m.sombras = [[0.7, 3.0, 0.2]]
+	m.tex(Casas.CLARA, 0.2).em(Vector3(0, 0.7, 0)).cilindro(2.9, 2.3, 8.6, 12, Color("#ece4d2"))
+	m.sombras = []
+	m.tex("comum_metal_prata", 0.5)
+	for i in 6: Obra.viga_de(m, Vector3(cos(i * TAU / 6 + 0.52) * 2.95, 0.7, sin(i * TAU / 6 + 0.52) * 2.95), Vector3(cos(i * TAU / 6 + 0.52) * 2.34, 9.3, sin(i * TAU / 6 + 0.52) * 2.34), 0.3, Color("#c4ccd6"))
 	m.tex()
-	m.em(Vector3(0, 9.8, 0)).cilindro(2.9, 2.9, 0.6, 9, Color("#f58220"))
-	m.tex("mercurio_telhado_prateado", 0.0).em(Vector3(0, 10.4, 0)).cilindro(2.6, 0.0, 4.2, 9, prata)
-	m.tex()
-	for s: float in [-1, 1]:
-		for i in 4:
-			m.em(Vector3((2.6 + i * 0.7) * s, 9.6 - i * 0.35, 0), Vector3(0, 0, -s * (38 + i * 12))).caixa(Vector3(0.6, 2.6 - i * 0.4, 0.16), Color("#fff4e0"), 0.4)
-	m.tex("mercurio_madeira_meio-prateada").em(Vector3(0, 1.9, 2.85)).caixa(Vector3(1.6, 2.6, 0.3), Color("#b06a40"))
-	m.no(n)
+	for q: Array in [[3.6, 2.78, 0.22], [6.6, 2.56, 0.22]]: m.em(Vector3(0, q[0], 0)).cilindro(q[1], q[1] - 0.02, q[2], 12, Obra.cor(Casas.LARANJA))
+	# Mirante: piso, colunas, sino e cobertura.
+	m.tex("comum_metal_prata", 0.5).em(Vector3(0, 9.3, 0)).cilindro(2.35, 2.95, 0.35, 12, Color("#c4ccd6"))
+	m.em(Vector3(0, 9.65, 0)).cilindro(2.95, 2.95, 0.14, 12, Color("#dde3ea"))
+	for i in 6: m.em(Vector3(cos(i * TAU / 6 + 0.52) * 2.45, 9.79, sin(i * TAU / 6 + 0.52) * 2.45)).cilindro(0.17, 0.15, 2.0, 8, Color("#dde3ea"))
+	m.tex("comum_metal_latao", 0.5).em(Vector3(0, 10.55, 0)).cilindro(0.72, 0.42, 0.75, 10, Color("#d8a030")); m.em(Vector3(0, 11.3, 0)).cilindro(0.42, 0.1, 0.28, 10, Color("#d8a030"))
+	m.tex().em(Vector3(0, 11.79, 0)).cilindro(3.05, 3.05, 0.2, 12, Obra.cor(Casas.LARANJA), Obra.cor("#a84a14"))
+	m.tex(Casas.PRATA, 0.5).em(Vector3(0, 11.99, 0)).cilindro(3.0, 0.12, 3.4, 12, Color("#c0c8d2"))
+	Casas.asas(m, Vector3(0, 15.6, 0), 1.9)
+	for s: float in [-1.0, 1.0]:
+		m.em(Vector3(2.2 * s, 7.6, 1.1)).tex()
+		for i in 4: m.em(Vector3(2.3 * s, 7.4 - i * 0.28, 0.5), Vector3(0, 0, -s * (42 + i * 13))).prisma([[0.0, 0.16, 0.08, 0.03], [1.5 - i * 0.2, 0.3, 0.07, 0.03], [2.7 - i * 0.4, 0.05, 0.03, 0.01]], Obra.cor(Casas.MARFIM).darkened(0.05 * i))
+	# Entrada: portal avançado com porta dupla.
+	m.tex(Casas.CLARA, 0.2)
+	for s: float in [-1.0, 1.0]: Obra.bloco(m, Vector3(1.22 * s, 0.7, 2.85), Vector3(0.6, 2.7, 0.7), Color("#ece4d2"), 0.05)
+	Obra.bloco(m, Vector3(0, 3.35, 2.85), Vector3(3.2, 0.5, 0.8), Color("#ece4d2"), 0.05)
+	m.tex(); Obra.bloco(m, Vector3(0, 3.85, 2.85), Vector3(3.4, 0.16, 0.95), Obra.cor(Casas.LARANJA), 0.04)
+	o.porta(Vector3(0, 0.7, 3.05), 0.0, [0.0, 0.0, 1.7, 2.5, "dupla"], Color("#b4bcc8"), Color(0, 0, 0, 0), true)
+	for s: float in [-1.0, 1.0]: o.lampiao(Vector3(1.22 * s, 2.5, 3.2))
+	Casas._degraus(o, 0.0, 3.5, 2.2, "comum_metal_prata", Color("#c9d0d9"))
+	o.erguer(n)
 	parede(n, Vector3(0, 4, 0), Vector3(5.4, 8, 5.4))
 
-static func _banca(n: Node3D, cor: Color) -> void:
-	var m := Malha.new()
-	var mad := Color("#8a5a34")
-	m.tex("gaia_madeira_casa").em(Vector3(0, 0.5, 0)).caixa(Vector3(2.8, 1.0, 0.9), mad)
-	m.em(Vector3(0, 1.04, 0)).caixa(Vector3(3.0, 0.1, 1.1), mad.lightened(0.15))
-	for sx: float in [-1, 1]:
-		m.em(Vector3(1.4 * sx, 0, -0.5)).cilindro(0.06, 0.06, 2.7, 5, mad)
-		m.em(Vector3(1.4 * sx, 0, 0.6)).cilindro(0.06, 0.06, 2.3, 5, mad)
-	if Jogo.mundo and Jogo.mundo.id == "mercurio":
-		m.tex("mercurio_tecido_tenda", 0.0).em(Vector3(0, 2.5, 0.05), Vector3(20, 0, 0)).caixa(Vector3(3.12, 0.06, 1.7), cor)
-		m.tex()
-	else:
-		m.tex()
-		for i in 6: m.em(Vector3((i - 2.5) * 0.52, 2.5, 0.05), Vector3(20, 0, 0)).caixa(Vector3(0.52, 0.06, 1.7), cor if i % 2 == 0 else Color("#fff4e0"))
-	for i in 5:
-		m.em(Vector3((i - 2) * 0.5, 1.18, 0.1)).bola(0.13, 5, 4, cor.lightened(0.1 * i), 0.1, i)
-	m.no(n)
-	parede(n, Vector3(0, 0.6, 0), Vector3(3, 1.2, 1.1))
-
-static func _mural(n: Node3D) -> void:
-	var m := Malha.new()
-	var mad := Color("#7a4e2e")
-	m.tex("gaia_madeira_casa")
-	for sx: float in [-1, 1]: m.em(Vector3(1.0 * sx, 0, 0)).cilindro(0.08, 0.07, 2.4, 5, mad)
-	m.em(Vector3(0, 1.5, 0)).caixa(Vector3(2.3, 1.3, 0.12), mad.lightened(0.12))
-	_telhado(m, 2.2, 1.4, 0.45, 0.4, Color("#a8503a"))
-	m.tex()
-	for q: Array in [[-0.65, 1.7, 5], [0.05, 1.55, -4], [0.7, 1.72, 7], [-0.3, 1.2, -8], [0.55, 1.15, 3]]:
-		for lado: float in [-1, 1]:
-			m.em(Vector3(q[0], q[1], 0.08 * lado), Vector3(0, 0, q[2])).caixa(Vector3(0.42, 0.42, 0.02), Color("#f4e6c4"))
-	m.no(n)
-	parede(n, Vector3(0, 1.2, 0), Vector3(2.3, 2.4, 0.3))
+static func _mural(n: Node3D, prata: bool) -> void:
+	var o := Obra.new()
+	var m := o.m
+	if prata:
+		o.madeira = "mercurio_madeira_meio-prateada"; o.viga = Color("#8a8890")
+	m.tex(o.madeira, 0.75)
+	for sx: float in [-1.0, 1.0]:
+		Obra.bloco(m, Vector3(1.2 * sx, -0.3, 0), Vector3(0.16, 2.75, 0.16), o.viga, 0.025)
+		Obra.viga_de(m, Vector3(1.2 * sx, 0.0, 0.32), Vector3(1.2 * sx, 0.6, 0), 0.09, o.viga)
+	for i in 5: m.em(Vector3(0, 0.98 + i * 0.25, 0)).caixa(Vector3(2.3, 0.242, 0.08), (Color("#c4b8b0") if prata else Color("#b0804e")).lightened(0.05 * (i % 2)))
+	for y: float in [0.82, 2.14]: m.em(Vector3(0, y, 0)).caixa(Vector3(2.5, 0.12, 0.14), o.viga)
+	if prata: o.duas_aguas(2.4, 0.5, 2.42, 0.3, Casas.PRATA, Color("#b9c0ca"), Obra.cor(Casas.LARANJA), 0.22, 0.24, Obra.cor(Casas.METAL), o.madeira)
+	else: o.duas_aguas(2.4, 0.5, 2.42, 0.3, Casas.TELHA, Color("#d0603f"), Obra.cor("#7a2a1e"), 0.22, 0.24, Obra.cor("#c2553a"))
+	var papel := [Obra.cor("#fbf0d4"), Obra.cor("#f2dfb4"), Obra.cor("#ffe9b8")]
+	for lado: float in [-1.0, 1.0]:
+		var k := 0
+		for q: Array in [[-0.78, 1.66, 4, 0.42, 0.54], [-0.2, 1.72, -3, 0.46, 0.40], [0.38, 1.6, 2, 0.40, 0.58], [0.88, 1.74, -5, 0.34, 0.38], [-0.24, 1.18, 3, 0.52, 0.36], [0.86, 1.18, 4, 0.38, 0.42]]:
+			var r := Vector3(0, 0 if lado > 0 else 180, q[2])
+			o.d.tex().em(Vector3(q[0], q[1], 0.05 * lado), r).caixa(Vector3(q[3], q[4], 0.012), papel[k % 3])
+			for l in 3: o.d.em(Vector3(q[0], q[1] + q[4] * (0.16 - l * 0.17), 0.059 * lado), r).caixa(Vector3(q[3] * (0.7 - 0.12 * (l % 2)), 0.022, 0.004), Obra.cor("#a07a50"))
+			o.d.em(Vector3(q[0], q[1] + q[4] * 0.42, 0.065 * lado)).bola(0.026, 5, 3, Obra.cor("#d8382a"))
+			k += 1
+	o.erguer(n)
+	parede(n, Vector3(0, 1.2, 0), Vector3(2.5, 2.4, 0.3))
 	Interagivel.criar(n, Vector3(0, 0, 0.6), "Ler o mural", func() -> void: Jogo.ui.abrir_pedidos(), 2.4)
 
 static func _poco(n: Node3D) -> void:
-	var m := Malha.new()
-	m.tex("gaia_pedra_cinza-quente").em(Vector3.ZERO).cilindro(1.1, 1.05, 0.9, 9, Color("#a59a8c"))
-	m.tex().em(Vector3(0, 0.9, 0)).cilindro(0.85, 0.85, 0.02, 9, Color("#4a90b8"))
-	m.tex("gaia_madeira_casa")
-	for sx: float in [-1, 1]: m.em(Vector3(0.95 * sx, 0.8, 0)).cilindro(0.07, 0.07, 1.7, 5, Color("#7a4e2e"))
-	_telhado(m, 2.4, 1.4, 0.9, 0.7, Color("#b0563a"))
-	m.no(n)
+	var o := Obra.new()
+	var m := o.m
+	m.tex("gaia_pedra_cinza-quente", 0.4).em(Vector3(0, -0.4, 0)).cilindro(1.12, 1.05, 1.2, 14, Color("#a89d90"))
+	# Boca: pedras em anel, com a água lá dentro.
+	for i in 14: m.em(Vector3(cos(TAU * i / 14) * 0.96, 0.84, sin(TAU * i / 14) * 0.96), Vector3(0, -rad_to_deg(TAU * i / 14), 0)).caixa(Vector3(0.34, 0.18, 0.41), Color("#bcb1a3").lightened(0.06 * (i % 2)))
+	m.tex().em(Vector3(0, 0.805, 0)).cilindro(0.86, 0.86, 0.01, 14, Obra.cor("#3a8cb4"), Obra.cor("#3a8cb4"))
+	m.em(Vector3(0.1, 0.82, 0.1)).cilindro(0.45, 0.45, 0.004, 10, Obra.cor("#6ab4d4"))
+	m.tex("gaia_madeira_casa", 0.75)
+	for sx: float in [-1.0, 1.0]:
+		Obra.bloco(m, Vector3(1.02 * sx, 0.6, 0), Vector3(0.16, 1.85, 0.16), o.viga, 0.025)
+		Obra.viga_de(m, Vector3(1.02 * sx, 2.0, 0), Vector3(1.02 * sx, 2.42, 0.5), 0.08, o.viga); Obra.viga_de(m, Vector3(1.02 * sx, 2.0, 0), Vector3(1.02 * sx, 2.42, -0.5), 0.08, o.viga)
+	m.em(Vector3(-1.2, 1.75, 0), Vector3(0, 0, -90)).cilindro(0.09, 0.09, 2.4, 8, Color("#a87448"))
+	m.tex().em(Vector3(-0.2, 1.75, 0), Vector3(0, 0, -90)).cilindro(0.13, 0.13, 0.4, 8, Obra.cor("#d8b880"))
+	m.em(Vector3(0, 1.38, 0.12)).caixa(Vector3(0.03, 0.6, 0.03), Obra.cor("#d8b880"))
+	Casas._barril(o.d, Vector3(0, 0.88, 0.12), 0.16, 0.26, "gaia_madeira_casa", Color("#a87448"))
+	m.tex("comum_metal_ferro", 0.6).em(Vector3(1.24, 1.64, 0)).caixa(Vector3(0.05, 0.28, 0.05), Color("#5a5e6a")); m.em(Vector3(1.34, 1.52, 0)).caixa(Vector3(0.22, 0.05, 0.05), Color("#5a5e6a"))
+	o.duas_aguas(2.3, 1.3, 2.42, 0.62, "gaia_telhado_telha-barro", Color("#d0603f"), Obra.cor("#7a2a1e"), 0.25, 0.25, Obra.cor("#c2553a"))
+	for x: float in [-1.12, 1.12]:
+		m.em(Vector3.ZERO).tex("gaia_madeira_casa", 0.7)
+		for s: float in [-1.0, 1.0]: m.tri(Vector3(x, 2.42, -0.65), Vector3(x, 2.42, 0.65), Vector3(x, 3.04, 0), Color("#a87448"), Vector3(x + s, 2.6, 0))
+	o.erguer(n)
 	parede(n, Vector3(0, 0.5, 0), Vector3(1.9, 1, 1.9))
 
 static func _fonte(n: Node3D) -> void:
@@ -181,22 +161,42 @@ static func _fonte(n: Node3D) -> void:
 	m.no(n)
 	parede(n, Vector3(0, 0.6, 0), Vector3(5.8, 1.2, 5.8))
 
+## Oficina de rua do ferreiro de Mercúrio: bigorna no toco e braseiro.
+static func _bigorna_rua(n: Node3D) -> void:
+	var m := Malha.new()
+	var f := Color("#7a808c")
+	m.tex("mercurio_arvore_tronco-prateado", 0.4).em(Vector3(0, -0.2, 0)).cilindro(0.32, 0.28, 0.74, 10, Color("#a8a2a0"), Color("#c8b8a4"))
+	m.tex("comum_metal_ferro", 0.7).em(Vector3(0, 0.54, 0)).prisma([[0.0, 0.24, 0.16, 0.03], [0.06, 0.24, 0.16, 0.03], [0.12, 0.14, 0.09, 0.03], [0.18, 0.14, 0.09, 0.03], [0.24, 0.29, 0.14, 0.03], [0.33, 0.31, 0.15, 0.02]], f)
+	m.em(Vector3(-0.29, 0.81, 0), Vector3(0, 0, 84), Vector3(0.72, 1, 1.15)).cilindro(0.095, 0.012, 0.32, 8, f.lightened(0.08))
+	m.brasa().em(Vector3(0.05, 0.885, 0.02), Vector3(0, 12, 0)).caixa(Vector3(0.34, 0.03, 0.05), Color("#ff8a2c"))
+	for i in 3: m.tex("comum_metal_ferro", 0.6).em(Vector3(1.0 + cos(i * TAU / 3) * 0.26, -0.2, sin(i * TAU / 3) * 0.26)).cilindro(0.03, 0.03, 0.8, 6, Color("#5a5e6a"))
+	m.em(Vector3(1.0, 0.55, 0)).cilindro(0.24, 0.38, 0.24, 10, Color("#5a5e6a"), Color("#2a1c18"))
+	m.brasa()
+	for i in 9: m.em(Vector3(1.0 + cos(i * 2.4) * 0.07 * sqrt(i), 0.79, sin(i * 2.4) * 0.07 * sqrt(i)), Vector3(0, i * 40, 0)).bola(0.075, 5, 3, Color(["#ff6a1c", "#ff9a2c", "#ffc24a"][i % 3]))
+	m.no(n)
+	parede(n, Vector3(0, 0.45, 0), Vector3(0.6, 0.9, 0.4))
+	parede(n, Vector3(1.0, 0.45, 0), Vector3(0.7, 0.9, 0.7))
+
 static func _cerca(n: Node3D) -> void:
 	var m := Malha.new()
-	m.tex("gaia_prop_cerca", 0.2)
-	for i in 6:
-		m.em(Vector3(i * 1.2 - 3, 0, 0)).caixa(Vector3(0.14, 2.0, 0.14), Color("#8a5a34"))
-	for y: float in [0.45, 0.8]: m.em(Vector3(0, y, 0)).caixa(Vector3(6.4, 0.1, 0.08), Color("#a06a3e"))
+	m.tex("gaia_prop_cerca", 0.3)
+	for i in 6: Obra.bloco(m, Vector3(i * 1.2 - 3, -0.3, 0), Vector3(0.15, 1.35, 0.15), Color("#96704a"), 0.035)
+	for y: float in [0.42, 0.8]: m.em(Vector3(0, y, 0.08)).caixa(Vector3(6.3, 0.13, 0.06), Color("#b08656"))
 	m.no(n)
 
 static func _poste(n: Node3D) -> void:
-	var m := Malha.new()
-	m.tex("comum_metal_prata").em(Vector3.ZERO).cilindro(0.16, 0.09, 3.2, 6, Color("#aeb9c4"))
+	var o := Obra.new()
+	var m := o.m
+	m.tex("comum_metal_prata", 0.5)
+	Obra.bloco(m, Vector3(0, -0.3, 0), Vector3(0.5, 0.62, 0.5), Color("#aab2be"), 0.09)
+	m.em(Vector3(0, 0.32, 0)).cilindro(0.12, 0.08, 2.7, 8, Color("#c4ccd6"))
+	m.em(Vector3(0, 2.96, 0)).cilindro(0.09, 0.2, 0.1, 8, Color("#dde3ea"))
+	m.brasa().em(Vector3(0, 3.06, 0)).cilindro(0.14, 0.19, 0.36, 8, Obra.cor("#ffd48a"))
 	m.tex()
-	m.em(Vector3(0, 3.2, 0)).cilindro(0.3, 0.12, 0.2, 6, Color("#f58220"))
-	m.no(n)
-	var l := Malha.new().em(Vector3(0, 3.02, 0)).bola(0.2, 6, 4, Color("#ffd080")).no(n)
-	l.material_override = Malha.brilhante(Color("#ffd48a"))
+	for i in 4: m.em(Vector3(cos(i * PI / 2) * 0.18, 3.24, sin(i * PI / 2) * 0.18)).caixa(Vector3(0.03, 0.38, 0.03), Obra.cor("#8a5a28"))
+	m.em(Vector3(0, 3.42, 0)).cilindro(0.29, 0.05, 0.22, 8, Obra.cor(Casas.LARANJA))
+	Casas.asas(o.d, Vector3(0, 3.66, 0), 0.34)
+	o.erguer(n)
 
 static func _marco(n: Node3D) -> void:
 	var m := Malha.new()
