@@ -24,14 +24,59 @@ static func _part(pos: Vector3, cor: Color, n: int, vida: float, vel: float, gra
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return p
 
+static var _folga: Array = []        ## partículas que já terminaram, prontas para outro estouro
+const MAX_ESTOUROS := 14             ## além disso, reaproveita o mais antigo em vez de criar
+
+## Estouro curto. Nada é criado se houver um de folga: reaproveita o nó, só troca cor, conta e força.
 static func estouro(pos: Vector3, cor: Color, n := 10, vel := 4.0, tam := 0.09, grav := 9.0, pai: Node = null) -> void:
 	var onde: Node = pai if pai else Jogo.mundo
 	if not is_instance_valid(onde): return
-	var p := _part(pos, cor, n, 0.55, vel, grav, tam)
-	onde.add_child(p)
+	n = maxi(1, int(n * [0.5, 0.75, 1.0][int(Jogo.opcoes.efeitos)]))
+	_folga = _folga.filter(func(x: Variant) -> bool: return is_instance_valid(x))
+	var meus: Array = _folga.filter(func(x: CPUParticles3D) -> bool: return x.get_parent() == onde)
+	var p: CPUParticles3D = null
+	for x: CPUParticles3D in meus:
+		if not x.emitting:
+			p = x
+			break
+	if p == null and meus.size() >= MAX_ESTOUROS: p = meus[0]
+	if p == null:
+		p = _part(pos, cor, n, 0.55, vel, grav, 1.0)
+		onde.add_child(p)
+	else: _folga.erase(p)
+	_folga.append(p)
+	p.material_override = Malha.brilhante(cor)
+	if p.amount != n: p.amount = n
+	p.initial_velocity_min = vel * 0.4
+	p.initial_velocity_max = vel
+	p.gravity = Vector3(0, -grav, 0)
+	p.scale_amount_min = 0.4 * tam
+	p.scale_amount_max = 1.2 * tam
 	p.global_position = pos
-	p.emitting = true
-	p.finished.connect(p.queue_free)
+	p.restart()
+
+## Auréola pintada presa a algo que brilha (magia, brasa). É o "bloom" sem passada de tela.
+static func aureola(pai: Node3D, cor: Color, tam: float) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = Malha.guardada("aureola", func() -> Mesh: return QuadMesh.new())
+	mi.material_override = Malha.guardado("aur" + cor.to_html(), func() -> ShaderMaterial:
+		var m := ShaderMaterial.new()
+		m.shader = load("res://recursos/sombreadores/halo.gdshader")
+		m.set_shader_parameter("solto", true)
+		m.set_shader_parameter("tinta", cor)
+		return m)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.scale = Vector3.ONE * tam
+	pai.add_child(mi)
+	return mi
+
+## Clarão de magia que cresce e some.
+static func clarao(pos: Vector3, cor: Color, tam: float, tempo := 0.35) -> void:
+	var mi := aureola(Jogo.mundo, cor, tam)
+	mi.global_position = pos
+	var tw := mi.create_tween()
+	tw.tween_property(mi, "scale", Vector3.ONE * 0.02, tempo).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_callback(mi.queue_free)
 
 ## Anel que cresce no chão: aviso de ataque em área ou onda.
 static func anel(pos: Vector3, r: float, cor: Color, tempo: float) -> MeshInstance3D:

@@ -19,7 +19,7 @@ var ui: CanvasLayer
 var principal: Node
 var rng := RandomNumberGenerator.new()
 
-var opcoes := {"volume": 0.8, "sensibilidade": 1.0, "inverter_y": false, "sombras": true, "vibrar": true, "escala_3d": 1.0, "tamanho_toque": 1.0}
+var opcoes := {"volume": 0.8, "sensibilidade": 1.0, "inverter_y": false, "sombras": 2, "efeitos": 2, "vibrar": true, "escala_3d": 1.0, "tamanho_toque": 1.0}
 
 func _ready() -> void:
 	rng.randomize()
@@ -193,7 +193,9 @@ func _ler_opcoes() -> void:
 	var c := ConfigFile.new()
 	if c.load("user://opcoes.cfg") == OK:
 		for k: String in opcoes:
-			opcoes[k] = c.get_value("opcoes", k, opcoes[k])
+			var v: Variant = c.get_value("opcoes", k, opcoes[k])
+			# Arquivo antigo guardava sombras como sim ou não.
+			opcoes[k] = (2 if v else 0) if v is bool and opcoes[k] is int else v
 	aplicar_opcoes()
 
 func gravar_opcoes() -> void:

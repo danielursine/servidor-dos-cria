@@ -1,15 +1,21 @@
 shader_type spatial;
-// Mercúrio líquido: a pintura prateada escorre em duas direções e se espelha em si mesma.
+// Mercúrio de fonte: espelho parado (cor branca) ou fio que cai (vermelho = 0).
 render_mode unshaded, shadows_disabled;
-uniform sampler2D pintura : source_color, filter_linear_mipmap, repeat_enable;
-uniform vec3 luz : source_color = vec3(1.0);
+uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
+#include "res://recursos/sombreadores/comum.gdshaderinc"
+#include "res://recursos/sombreadores/mercurio.gdshaderinc"
 varying vec3 mundo;
-void vertex() { mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void vertex() {
+	mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	longe = -(MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).z;
+}
 void fragment() {
-	vec2 p = mundo.xz * 0.22;
-	float desvio = texture(pintura, p * 0.6 + vec2(TIME * 0.012, -TIME * 0.02)).g;
-	vec3 c = texture(pintura, p + desvio * 0.22 + vec2(-TIME * 0.018, TIME * 0.026)).rgb;
-	// Reflexo quente do céu laranja nas ondas viradas para o horizonte.
-	float rasante = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
-	ALBEDO = mix(c, vec3(1.0, 0.62, 0.30), 0.35 * rasante * desvio) * luz;
+	vec3 olhar = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
+	vec3 n;
+	if (COLOR.r > 0.5) ALBEDO = mercurio(mundo.xz * 1.6, olhar, n);
+	else {
+		float f = texture(ruido, vec2((mundo.x + mundo.z) * 0.5, mundo.y * 0.22 + TIME * 0.9)).g;
+		vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz + vec3(f - 0.5, 0.3, f - 0.5));
+		ALBEDO = (mix(vec3(lum(espelho(reflect(-olhar, nw)))), vec3(1.0), 0.25) + smoothstep(0.55, 0.8, f) * 0.35) * mix(0.32, 0.95, g_dia);
+	}
 }

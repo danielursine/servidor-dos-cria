@@ -10,10 +10,40 @@ var _espera := 0.0
 var _fase := 0     ## 0 chegando, 1 olhando, 2 indo embora
 var _comprou := false
 
+static var _de_folga: Array = []       ## fregueses que já foram embora e podem voltar outro dia
+const POR_TIPO := 2                    ## rostos guardados de cada tipo antes de começar a repetir
+
+## Freguês pronto para chegar: um que já foi esculpido, se houver, ou uma pessoa nova.
+static func pegar() -> Cliente:
+	_de_folga = _de_folga.filter(func(c: Variant) -> bool: return is_instance_valid(c) and c.get_parent() == Jogo.mundo)
+	var t := Loja.sortear_cliente()
+	var iguais: Array = _de_folga.filter(func(c: Cliente) -> bool: return c.tipo.nome == t.nome)
+	if iguais.size() >= POR_TIPO:
+		var c: Cliente = iguais[randi() % iguais.size()]
+		_de_folga.erase(c)
+		return c
+	var novo: Cliente = load("res://cenas/cliente.tscn").instantiate()
+	novo.tipo = t
+	Jogo.mundo.add_child(novo)
+	return novo
+
+func _ir_embora() -> void:
+	remove_from_group("cliente")
+	visible = false
+	set_process(false)
+	_de_folga.append(self)
+
 func comecar(origem: Vector3) -> void:
 	add_to_group("cliente")
 	_origem = origem
-	tipo = Loja.sortear_cliente()
+	_fase = 0; _espera = 0.0; _comprou = false
+	visible = true
+	set_process(true)
+	if modelo:
+		position = _origem + Vector3(20, 0, -1)
+		_fila = [_origem + Vector3(12, 0, 2), _origem + Vector3(8.6, 0, 1.0 + randf_range(-0.8, 0.8))]
+		return
+	if tipo.is_empty(): tipo = Loja.sortear_cliente()
 	modelo = ModeloHumano.new()
 	add_child(modelo)
 	var v := visual_de(tipo, randi())
@@ -60,7 +90,7 @@ func _process(delta: float) -> void:
 		if _fase == 0:
 			_fase = 1
 			_espera = randf_range(1.6, 2.8)
-		else: queue_free()
+		else: _ir_embora()
 		return
 	var d := _fila[0] - position
 	d.y = 0

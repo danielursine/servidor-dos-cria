@@ -11,43 +11,85 @@ var altura := 2.0
 var _corpo: StaticBody3D
 var _malha: MeshInstance3D
 var _renasce := 0.0
+var _longe: MeshInstance3D
+var _escala := Vector3.ONE
+var _cantos: PackedVector3Array
+var variante := 0
+var tamanho := 1.0
+var no_bosque := -1            ## qual imagem de longe é esta árvore
+
+const PERTO := 20.0
 var inter: Interagivel
 
 func montar(tipo: String, semente: int) -> void:
 	id = tipo
 	def = Dados.coleta[tipo]
 	vida = def.vida
-	var variante := semente % 3
-	_malha = MeshInstance3D.new()
-	_malha.mesh = Malha.guardada("coleta_%s_%d" % [tipo, variante], func() -> Mesh: return _esculpir(variante))
-	_malha.visibility_range_end = 85.0 if def.forma in ["arvore", "minerio", "cristal"] else 45.0
-	_malha.rotation.y = semente * 1.7
-	_malha.scale = Vector3.ONE * (0.85 + (semente % 7) * 0.06)
-	add_child(_malha)
+	var v := semente % Natureza.VARIANTES
+	variante = v
+	var prata: bool = Jogo.mundo.id == "mercurio"
+	var arvore: bool = def.forma == "arvore"
 	var solido: bool = def.ferramenta != ""
+	var tam := (0.88 + (semente % 7) * 0.07) if arvore else (0.72 + (semente * 13 % 11) * 0.07 if solido else 0.9 + (semente % 5) * 0.08)
+	_malha = MeshInstance3D.new()
+	_malha.rotation.y = semente * 1.7
+	_malha.scale = Vector3.ONE * tam
+	_escala = _malha.scale
+	tamanho = tam
+	add_child(_malha)
+	var chave := "coleta_%s_%d" % [tipo, v]
+	var tx: Array = def.get("pinturas", ["", ""])
+	if arvore:
+		_malha.mesh = Malha.guardada(chave, func() -> Mesh: return Natureza.arvore(v, prata, tx[0], tx[1]))
+		_malha.material_override = Malha.guardado("vento_copa", func() -> Material: return Malha.material_novo(0.0, {"vento": 0.016}))
+		# De perto a árvore inteira; no meio a simples; longe, uma imagem (ver Bosque).
+		_malha.visibility_range_end = PERTO
+		_longe = MeshInstance3D.new()
+		_longe.mesh = Malha.guardada(chave + "l", func() -> Mesh: return Natureza.arvore(v, prata, tx[0], tx[1], true))
+		_longe.material_override = _malha.material_override
+		_longe.visibility_range_begin = PERTO
+		_longe.visibility_range_end = Bosque.LONGE
+		_malha.add_child(_longe)
+		raio = 0.42 * tam
+	elif solido:
+		var par: Array = Malha.guardado(chave + "p", func() -> Array: return Natureza.rocha(v, def.forma, def.cores.map(func(x: String) -> Color: return Color(x)), prata))
+		_malha.mesh = par[0]
+		_malha.visibility_range_end = 85.0
+		raio = 0.9 * tam
+		_cantos = par[1]
+	else:
+		_malha.mesh = Malha.guardada(chave, func() -> Mesh: return Natureza.planta(v, def.forma, def.cores))
+		_malha.material_override = Malha.guardado("vento_planta", func() -> Material: return Malha.material_novo(0.0, {"vento": 0.12}))
+		_malha.visibility_range_end = 45.0
+		_malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		raio = 0.3
 	if solido:
 		_corpo = StaticBody3D.new()
+		_corpo.rotation.y = _malha.rotation.y
 		var cs := CollisionShape3D.new()
-		var cil := CylinderShape3D.new()
-		raio = 0.45 if def.forma == "arvore" else 0.95
-		cil.radius = raio
-		cil.height = 4.0 if def.forma == "arvore" else 1.6
-		cs.shape = cil
-		cs.position.y = cil.height * 0.5
-		_corpo.add_child(cs)
-		add_child(_corpo)
-		if def.forma == "arvore":     # a copa segura a câmera, não o jogador
-			var copa := StaticBody3D.new()
+		if arvore:
+			var cil := CylinderShape3D.new()
+			cil.radius = raio
+			cil.height = 4.0
+			cs.shape = cil
+			cs.position.y = 2.0
+			var copa := StaticBody3D.new()     # a copa segura a câmera, não o jogador
 			copa.collision_layer = 8
 			var cc := CollisionShape3D.new()
 			var esf := SphereShape3D.new()
-			esf.radius = 1.45
+			esf.radius = 2.0 * tam
 			cc.shape = esf
-			cc.position.y = 3.3
+			cc.position.y = (3.25 + v * 0.22) * tam
 			copa.add_child(cc)
-			_malha.add_child(copa)
-	else:
-		raio = 0.3
+			_corpo.add_child(copa)
+		else:                                  # a pedra bloqueia com a própria forma
+			var cv := ConvexPolygonShape3D.new()
+			var pts := PackedVector3Array()
+			for q: Vector3 in _cantos: pts.append(q * tam)
+			cv.points = pts
+			cs.shape = cv
+		_corpo.add_child(cs)
+		add_child(_corpo)
 	inter = Interagivel.criar(self, Vector3.ZERO, _rotulo, _usar, raio + 1.5)
 	add_to_group("coleta")
 
@@ -94,6 +136,7 @@ func _colhido(certa: bool) -> void:
 		Queda.sortear(def.queda, global_position, extra - (0 if certa else 1))
 	if def.has("contador"): Conquistas.contar(def.contador)
 	_renasce = float(def.renasce)
+	if no_bosque >= 0: Jogo.mundo.bosque.mostrar(self, false)
 	if _corpo: _corpo.process_mode = PROCESS_MODE_DISABLED
 	if def.forma == "arvore":
 		Som.tocar("arvore_cai")
@@ -108,56 +151,8 @@ func _process(delta: float) -> void:
 		_renasce -= delta
 		if _renasce <= 0.0:
 			vida = def.vida
+			if no_bosque >= 0: Jogo.mundo.bosque.mostrar(self, true)
 			_malha.visible = true
 			_malha.scale = Vector3.ONE * 0.1
-			create_tween().tween_property(_malha, "scale", Vector3.ONE, 0.6).set_trans(Tween.TRANS_BACK)
+			create_tween().tween_property(_malha, "scale", _escala, 0.6).set_trans(Tween.TRANS_BACK)
 			if _corpo: _corpo.process_mode = PROCESS_MODE_INHERIT
-
-func _esculpir(v: int) -> Mesh:
-	var m := Malha.new()
-	var c: Array = def.cores.map(func(x: String) -> Color: return Color(x))
-	# "pinturas": a primeira cobre a base (tronco, pedra), a segunda o resto (copa, veio).
-	var tx: Array = def.get("pinturas", ["", ""])
-	m.tex(tx[0], 0.3)
-	match str(def.forma):
-		"arvore":
-			m.em(Vector3(0, -0.2, 0), Vector3(0, v * 40, 3)).cilindro(0.34, 0.2, 2.6, 6, c[0])
-			m.em(Vector3(0.1, 1.7, 0), Vector3(0, v * 100, -48)).cilindro(0.11, 0.06, 1.1, 5, c[0])
-			m.em(Vector3(-0.1, 1.9, 0.1), Vector3(30, v * 60, 42)).cilindro(0.1, 0.05, 1.0, 5, c[0])
-			m.tex(tx[1], 0.3)
-			var copa2: Color = c[2] if c.size() > 2 else c[1]
-			m.em(Vector3(0, 3.3 + v * 0.2, 0), Vector3.ZERO, Vector3(1, 0.85, 1)).bola(1.35, 7, 5, c[1], 0.16, v)
-			m.em(Vector3(0.95, 2.7, 0.2)).bola(0.85, 6, 4, copa2, 0.18, v + 4)
-			m.em(Vector3(-0.85, 2.85, -0.35)).bola(0.9, 6, 4, c[1].darkened(0.08), 0.18, v + 8)
-			m.em(Vector3(0.1, 4.1 + v * 0.2, -0.3)).bola(0.75, 6, 4, copa2, 0.2, v + 2)
-		"rocha":
-			m.em(Vector3(0, 0.45, 0), Vector3(0, v * 50, 0), Vector3(1.15, 0.85, 1)).bola(0.9, 7, 5, c[0], 0.24, v)
-			m.em(Vector3(0.75, 0.2, 0.45)).bola(0.45, 6, 4, c[1], 0.25, v + 3)
-			m.em(Vector3(-0.7, 0.15, 0.3)).bola(0.35, 6, 4, c[1], 0.25, v + 5)
-		"minerio":
-			m.em(Vector3(0, 0.55, 0), Vector3(0, v * 70, 0), Vector3(1, 1.1, 0.9)).bola(0.95, 7, 5, c[0], 0.24, v)
-			m.tex()
-			for i in 7:
-				var a := i * 0.95 + v
-				m.em(Vector3(cos(a) * 0.72, 0.35 + (i % 3) * 0.36, sin(a) * 0.68), Vector3(i * 40, i * 70, 0)).bola(0.2, 5, 3, c[1], 0.2, i)
-		"cristal":
-			m.em(Vector3(0, 0.1, 0), Vector3.ZERO, Vector3(1.2, 0.4, 1.1)).bola(0.8, 7, 4, c[0], 0.2, v)
-			for i in 5:
-				var a := i * TAU / 5 + v
-				m.em(Vector3(cos(a) * 0.3, 0.2, sin(a) * 0.3), Vector3(sin(a) * 28, 0, -cos(a) * 28)).cilindro(0.16, 0.13, 0.7 + (i % 3) * 0.3, 5, c[1])
-				m.t = m.t * Transform3D(Basis.IDENTITY, Vector3(0, 0.7 + (i % 3) * 0.3, 0))
-				m.cilindro(0.13, 0.0, 0.22, 5, c[1].lightened(0.2))
-		"planta":
-			for i in 5:
-				var a := i * TAU / 5 + v
-				m.em(Vector3(cos(a) * 0.12, 0, sin(a) * 0.12), Vector3(sin(a) * 25, 0, -cos(a) * 25)).cilindro(0.03, 0.015, 0.5, 3, c[0])
-				m.em(Vector3(cos(a) * 0.32, 0.52, sin(a) * 0.32)).bola(0.11, 5, 3, c[1])
-			m.em(Vector3(0, 0, 0)).cilindro(0.035, 0.02, 0.68, 4, c[0])
-			m.em(Vector3(0, 0.72, 0)).bola(0.15, 6, 3, c[1].lightened(0.1))
-		"cogumelo":
-			for i in 3:
-				var p := Vector3(cos(i * 2.2 + v) * 0.24, 0, sin(i * 2.2 + v) * 0.24)
-				var h := 0.22 + i * 0.1
-				m.em(p).cilindro(0.06, 0.045, h, 5, c[0])
-				m.em(p + Vector3.UP * h).cilindro(0.2 + i * 0.03, 0.03, 0.16, 7, c[1])
-	return m.pronta()

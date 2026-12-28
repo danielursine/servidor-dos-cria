@@ -17,6 +17,7 @@ func _ready() -> void:
 	refazer()
 
 func refazer() -> void:
+	Jogo.mundo.ambiente.esquecer(self)
 	for f in get_children():
 		f.remove_from_group("interagivel")
 		f.queue_free()
@@ -189,12 +190,13 @@ func _predio() -> void:
 	luz = OmniLight3D.new()
 	luz.light_color = Color("#ff9a4a")
 	luz.light_energy = 2.0
-	luz.omni_range = 7.5
+	luz.omni_range = 8.5
 	luz.position = Vector3(-2.5, 1.2, -1.2)
 	add_child(luz)
 	var fogo := Efeitos.rastro_continuo(Color("#ffb040"), 10, 0.6, 1.4, 0.13)
 	fogo.position = Vector3(-2.7, 0.75, -2.1)
 	add_child(fogo)
+	Jogo.mundo.ambiente.acender(self, Vector3(-2.7, 1.0, -2.2), Color("#ff8a3a"), 0.0, 0.0, 1.0, 1.0, 2.6)
 	Obra.fumaca(self, Vector3(-2.7, 6.95, -3.05), Color("#b4aca4"))
 	Estruturas.parede(self, Vector3(0, 1.5, -3.8), Vector3(9.4, 3, 0.3))
 	Estruturas.parede(self, Vector3(-2.7, 1, -2.7), Vector3(2.0, 2, 1.7))
@@ -335,7 +337,7 @@ func _por_secando() -> void:
 
 func _process(delta: float) -> void:
 	_luz_t += delta
-	luz.light_energy = (0.55 if not Jogo.de_noite() else 1.1) + sin(_luz_t * 9.0) * 0.07 + sin(_luz_t * 23.0) * 0.05
+	luz.light_energy = (1.7 if not Jogo.de_noite() else 2.1) + sin(_luz_t * 9.0) * 0.07 + sin(_luz_t * 23.0) * 0.05
 	_brasa.uv1_offset.y = fposmod(_luz_t * 0.35, 1.0)
 	var mudou := false
 	for s: Dictionary in Jogo.d.secador:
@@ -351,6 +353,5 @@ func _process(delta: float) -> void:
 		if _t_cliente <= 0.0:
 			_t_cliente = Jogo.rng.randf_range(11, 19) / (1.0 + 0.5 * Jogo.efeito_forja("clientes"))
 			if get_tree().get_nodes_in_group("cliente").size() < 3:
-				var c: Cliente = load("res://cenas/cliente.tscn").instantiate()
-				Jogo.mundo.add_child(c)
+				var c := Cliente.pegar()
 				c.comecar(global_position)

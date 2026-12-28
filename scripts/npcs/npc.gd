@@ -10,6 +10,7 @@ var inter: Interagivel
 var _vel := 0.0
 var _gesto := "parado"
 var _troca := 0.0
+var _batida := 3.0
 var _ouvindo := 0.0        ## segundos de conversa que ainda restam
 
 static func estado(nid: String) -> Dictionary:
@@ -84,7 +85,13 @@ func _process(delta: float) -> void:
 	_vel = lerpf(_vel, quer, delta * 6.0)
 	_ouvindo = maxf(_ouvindo - delta, 0.0)
 	modelo.falando = _ouvindo > 0.0
-	modelo.animar("andar" if _vel > 0.2 else _fazer(delta, dj), _vel, delta)
+	var gesto := "andar" if _vel > 0.2 else _fazer(delta, dj)
+	modelo.animar(gesto, _vel, delta)
+	# Faísca no instante em que o martelo encontra a bigorna.
+	if gesto == "martelar" and dj < 24.0:
+		var bate := fposmod(modelo.animador.tempo / float(modelo.animador.LACO.martelar), 1.0) * 3.0
+		if _batida < 1.7 and bate >= 1.7: Efeitos.estouro(global_position - global_basis.z * 0.8 + Vector3.UP * 0.95, Color("#ffc46a"), 9, 3.4, 0.035, 8.0)
+		_batida = bate
 
 ## Parado no lugar: trabalha no ofício ou alterna gestos. Com alguém perto, para e dá atenção.
 func _fazer(delta: float, dj: float) -> String:

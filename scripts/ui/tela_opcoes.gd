@@ -11,7 +11,8 @@ func atualizar() -> void:
 	_barra("Nitidez 3D (menos = mais leve)", "escala_3d", 0.5, 1.0)
 	_barra("Tamanho dos botões de toque", "tamanho_toque", 0.7, 1.4)
 	_liga("Inverter câmera vertical", "inverter_y")
-	_liga("Sombras", "sombras")
+	_escolha("Sombras", "sombras", ["desligadas", "leves", "bonitas"])
+	_escolha("Efeitos e grama", "efeitos", ["leve", "média", "alta"])
 	_liga("Vibração", "vibrar")
 	cabeca(dir, "Controles")
 	var l := PackedStringArray()
@@ -35,5 +36,11 @@ func _barra(t: String, chave: String, a: float, b: float) -> void:
 func _liga(t: String, chave: String) -> void:
 	botao(esq, "%s: %s" % [t, "sim" if Jogo.opcoes[chave] else "não"], func() -> void:
 		Jogo.opcoes[chave] = not Jogo.opcoes[chave]
+		Jogo.gravar_opcoes()
+		refazer())
+
+func _escolha(t: String, chave: String, nomes: Array) -> void:
+	botao(esq, "%s: %s" % [t, nomes[int(Jogo.opcoes[chave])]], func() -> void:
+		Jogo.opcoes[chave] = (int(Jogo.opcoes[chave]) + 1) % nomes.size()
 		Jogo.gravar_opcoes()
 		refazer())

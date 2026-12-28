@@ -12,6 +12,10 @@ uniform float brilho = 0.0;
 uniform vec3 cor_brilho : source_color = vec3(1.0, 0.6, 0.2);
 uniform float lampejo = 0.0;
 
+#include "res://recursos/sombreadores/comum.gdshaderinc"
+
+void vertex() { longe = -(MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).z; }
+
 void fragment() {
 	vec3 c = texture(pintura, UV).rgb;
 	vec4 m = texture(mascara, UV);
@@ -20,7 +24,7 @@ void fragment() {
 	c *= mix(vec3(1.0), tinta, clamp(m.r + m.g + m.b + m.a, 0.0, 1.0));
 	ALBEDO = mix(c, vec3(1.0), lampejo);
 	ROUGHNESS = 1.0;
-	EMISSION = cor_brilho * brilho + c * lampejo;
+	EMISSION = cor_brilho * brilho + c * lampejo + ALBEDO * luz_do_ceu((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
 #include "res://recursos/sombreadores/luz.gdshaderinc"

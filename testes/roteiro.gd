@@ -1,16 +1,18 @@
 extends Node
 ## Joga sozinho e tira fotos: serve para ver se nada quebrou na tela.
 ##   godot --fixed-fps 60 res://testes/roteiro.tscn -- cenario=menu saida=/tmp/fotos
-## Cenários: menu, gaia, forja, paineis, mercurio, luta, serpente, poderes, toque, dedos, controle, loja, camera, camera_casas, camera_casas1, camera_casas2, camera_prata, casas, casas_mercurio, gente, desempenho, peso, vila_gaia, vila_mercurio
+## Cenários: menu, gaia, forja, paineis, mercurio, luta, serpente, poderes, toque, dedos, controle, loja, camera, camera_casas, camera_casas1, camera_casas2, camera_prata, casas, casas_mercurio, gente, desempenho, peso, cena_gaia, cena_mercurio, cena_noite, opcoes, oclusao, vila_gaia, vila_mercurio
 
 var saida := "user://"
 var cenario := "menu"
+var so := PackedStringArray()     ## so=vila,rua: só essas fotos (cenários cena_*)
 var p: Node
 const SLOT := 2
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("saida="): saida = a.substr(6)
+		if a.begins_with("so="): so = a.substr(3).split(",")
 		if a.begins_with("cenario="): cenario = a.substr(8)
 	process_mode = PROCESS_MODE_ALWAYS
 	RenderingServer.render_loop_enabled = cenario == "desempenho"
@@ -529,6 +531,7 @@ func _retratar(tipos: Array, vistas: Array) -> void:
 	c.far = 260
 	c.make_current()
 	for v: Array in vistas:
+		if so.size() > 0 and not v[0] in so: continue
 		var base := Vector3(0, Jogo.mundo.altura(v[2].x, v[2].z), 0)
 		c.look_at_from_position(v[1] + base, v[2] + base)
 		await seg(0.4)
@@ -607,6 +610,55 @@ func _vila(m: String, x: float, z: float) -> void:
 		await foto("dir%d" % i)
 		medir("vila %s dir %d" % [m, i])
 
+## As opções de qualidade mudam mesmo o que é desenhado? E os limites (luzes, partículas, fregueses) seguram?
+func c_opcoes() -> void:
+	var guarda: Dictionary = Jogo.opcoes.duplicate()
+	await comecar("mercurio", 22.0)
+	await levar(0, -29)
+	var a: Ambiente = Jogo.mundo.ambiente
+	for q in 3:
+		Jogo.opcoes.efeitos = q; Jogo.opcoes.sombras = q; Jogo.opcoes.escala_3d = [0.6, 0.8, 1.0][q]
+		Jogo.aplicar_opcoes()
+		await seg(3.0)
+		await foto("q%d" % q)
+		medir("qualidade %d (escala %.1f, sombra %s, luzes %d de %d)" % [q, get_viewport().scaling_3d_scale, a.sol.shadow_enabled, a.lampadas_acesas(), Ambiente.LUZES[q]])
+		if a.lampadas_acesas() > Ambiente.LUZES[q]: print("ERROR: luzes acima do limite")
+	var antes := Jogo.mundo.get_child_count()
+	for i in 200:
+		Efeitos.estouro(Vector3(i % 9, 1, 0), Color.ORANGE)
+		if i % 10 == 0: await seg(0.05)
+	var novos := Jogo.mundo.get_child_count() - antes
+	print("200 estouros criaram %d nós" % novos)
+	if novos > Efeitos.MAX_ESTOUROS + 6: print("ERROR: partículas sem pool")
+	Jogo.opcoes = guarda
+	Jogo.aplicar_opcoes()
+
+## Vale a pena a engine descartar o que está atrás das casas? Mede com e sem oclusores.
+func c_oclusao() -> void:
+	for m: Array in [["gaia", 40, -17], ["mercurio", 0, -29]]:
+		await comecar(m[0], 11.0)
+		await levar(m[1], m[2])
+		for e: Node3D in Jogo.mundo.get_children().filter(func(x: Node) -> bool: return x is Node3D):
+			for mi in e.get_children():
+				if not (mi is MeshInstance3D and mi.mesh is ArrayMesh): continue
+				var cx: AABB = mi.mesh.get_aabb()
+				if cx.size.x < 4.0 or cx.size.z < 4.0 or cx.size.y < 3.0 or cx.size.x > 14.0: continue
+				var oc := OccluderInstance3D.new(); var b := BoxOccluder3D.new()
+				b.size = Vector3(cx.size.x - 1.6, cx.size.y * 0.55, cx.size.z - 1.6)
+				oc.occluder = b
+				oc.position = Vector3(cx.get_center().x, b.size.y * 0.5, cx.get_center().z)
+				e.add_child(oc)
+				break
+		for i in 4:
+			Jogo.jogador.camera.guinada = i * PI / 2
+			for liga: bool in [false, true]:
+				get_viewport().use_occlusion_culling = liga
+				await seg(0.3)
+				RenderingServer.render_loop_enabled = true
+				for q in 4: await RenderingServer.frame_post_draw
+				RenderingServer.render_loop_enabled = false
+				medir("%s dir %d oclusão %s" % [m[0], i, liga])
+
 ## Quem pesa mais no mundo aberto: triângulos por construção, árvore, bicho e pessoa.
 func c_peso() -> void:
 	for m: String in ["gaia", "mercurio"]:
@@ -630,6 +682,60 @@ func c_peso() -> void:
 			soma[k] = soma.get(k, 0) + a[1]
 		print(m, " malhas por tipo: ", soma)
 		for i in 26: print("%s %s" % [m, l[i]])
+
+## Etapa 3: câmeras fixas para comparar luz, chão e natureza antes e depois.
+func c_cena_gaia() -> void:
+	await comecar("gaia", 10.0)
+	await _vistas([["vila", Vector3(28, 7, -8), Vector3(43, 1.5, -24)], ["chao_vila", Vector3(37.5, 2.6, -15.2), Vector3(42, 0.2, -24)], ["caminho", Vector3(12, 2.4, 2.4), Vector3(26, 0.4, -9)],
+		["forja_dentro", Vector3(1.6, 2.2, 3.4), Vector3(-1.6, 1.0, -2.6)], ["forja_fora", Vector3(7, 4.5, 14), Vector3(0, 1.2, 0)], ["serra", Vector3(-6, 3.0, 20), Vector3(-40, 6, 60)]])
+	await _natureza({"arvore": "carvalho", "pedra": "pedregulho", "minerio": "veio_ferro", "cristal": "quartzo"})
+
+func c_cena_mercurio() -> void:
+	await comecar("mercurio", 10.0)
+	await _vistas([["rua", Vector3(1.5, 3.2, -8), Vector3(0, 2.6, -34)], ["chao_rua", Vector3(2.8, 2.4, -20), Vector3(-1, 0.0, -30)], ["feira", Vector3(1.5, 2.4, -20), Vector3(-9, 1.6, -29)],
+		["fonte", Vector3(5.5, 3.6, -27.5), Vector3(0, 1.9, -36)], ["hermes", Vector3(3.6, 3.4, -29.6), Vector3(0, 3.6, -36)], ["hermes_lado", Vector3(-6.5, 4.6, -33.5), Vector3(0, 3.2, -36)], ["poca", Vector3(-20, 3.6, 15), Vector3(-31, 0, 23)], ["serra", Vector3(0, 3.2, 58), Vector3(-60, 8, 20)]])
+	await _natureza({"arvore": "arvore_prateada", "pedra": "rocha_laranja", "minerio": "veio_mercurio"})
+
+func c_cena_noite() -> void:
+	await comecar("gaia", 20.5)
+	await _vistas([["vila", Vector3(28, 7, -8), Vector3(43, 1.5, -24)], ["forja", Vector3(7, 4.5, 14), Vector3(0, 1.2, 0)]])
+	await comecar("mercurio", 20.5)
+	await _vistas([["rua", Vector3(1.5, 3.2, -8), Vector3(0, 2.6, -34)], ["feira", Vector3(1.5, 2.4, -20), Vector3(-9, 1.6, -29)]])
+
+func _vistas(vistas: Array) -> void:
+	Jogo.jogador.set_physics_process(false)
+	Jogo.ui.visible = false
+	Jogo.jogador.visible = false
+	var c := Camera3D.new()
+	add_child(c)
+	c.fov = 55
+	c.far = 260
+	for v: Array in vistas:
+		if so.size() > 0 and not v[0] in so: continue
+		await levar(v[1].x, v[1].z)
+		c.make_current()
+		var base := Vector3(0, Jogo.mundo.altura(v[2].x, v[2].z), 0)
+		c.look_at_from_position(v[1] + base, v[2] + base)
+		await seg(1.2)
+		await foto(v[0])
+	c.queue_free()
+
+func _natureza(quais: Dictionary) -> void:
+	var c := Camera3D.new()
+	add_child(c)
+	c.fov = 45
+	for nome: String in quais:
+		if so.size() > 0 and not nome in so: continue
+		var melhor: Node3D = null
+		for n: Node3D in get_tree().get_nodes_in_group("coleta"):
+			if n.id == quais[nome] and (melhor == null or n.position.length() < melhor.position.length()): melhor = n
+		var d := Vector3(0.5, 0.42, 1).normalized() * (9.0 if nome == "arvore" else 4.6)
+		await levar(melhor.position.x + d.x, melhor.position.z + d.z)
+		c.make_current()
+		c.look_at_from_position(melhor.position + d, melhor.position + Vector3.UP * (2.2 if nome == "arvore" else 0.6))
+		await seg(0.6)
+		await foto(nome)
+	c.queue_free()
 
 func medir(nome: String) -> void:
 	var v := func(q: int) -> float: return Performance.get_monitor(q)

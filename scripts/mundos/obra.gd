@@ -7,6 +7,7 @@ extends RefCounted
 
 var m := Malha.new()
 var d := Malha.new()
+var luzes: Array = []         ## [posição, cor, energia dia, energia noite, alcance, fogo, auréola]
 var madeira := "gaia_madeira_casa"
 var viga := Color("#6b4630")
 var folha_porta := Color("#8a5632")
@@ -74,6 +75,7 @@ func janela(pos: Vector3, giro: float, v: Array, moldura: Color, flores := false
 		for j in 2:
 			var c := vidro.lightened(0.18 if (i + j) % 2 == 0 else 0.0).darkened(0.16 * j)
 			m.em(_na_parede(pos, giro, v[0] + (i - 0.5) * w * 0.5, v[1] + (j + 0.5) * h * 0.5, -0.13), r).caixa(Vector3(w * 0.5, h * 0.5, 0.02), c)
+	luzes.append([m.base * _na_parede(pos, giro, v[0], v[1] + h * 0.5, 0.45), Color("#ffb45a"), 0.0, 0.85, 4.6, 0.0, maxf(w, h) * 2.0])
 	m.tex(tex if tex != "" else madeira, 0.6)
 	for s: float in [-1.0, 1.0]:
 		bloco(m, _na_parede(pos, giro, v[0] + s * (w * 0.5 + 0.05), v[1] - 0.06, 0.0), Vector3(0.12, h + 0.12, 0.14), moldura, 0.025, r)
@@ -130,6 +132,7 @@ func lampiao(p: Vector3, giro := 0.0) -> void:
 	d.em(p + f * 0.09 + Vector3.UP * 0.2, Vector3(0, giro, 0)).caixa(Vector3(0.03, 0.03, 0.2), cor("#2c2e38"))
 	d.em(p + f * 0.18 + Vector3.UP * 0.1).cilindro(0.09, 0.02, 0.09, 6, cor("#2c2e38"))
 	d.em(p + f * 0.18 - Vector3.UP * 0.13).cilindro(0.055, 0.075, 0.03, 6, cor("#2c2e38"))
+	luzes.append([d.base * (p + f * 0.26), Color("#ffae50"), 0.0, 1.0, 5.0, 0.4, 1.0])
 	d.brasa().em(p + f * 0.18 - Vector3.UP * 0.1).cilindro(0.05, 0.07, 0.2, 6, cor("#ffc860"))
 	d.tex()
 
@@ -209,15 +212,13 @@ func chamine(p: Vector3, alt: float, lado := 0.8, tex := "gaia_pedra_cinza-quent
 	m.tex().em(p + Vector3.UP * (alt + 0.365)).caixa(Vector3(lado * 0.5, 0.01, lado * 0.4), cor("#1a1412"))
 	return m.base * (p + Vector3.UP * (alt + 0.4))
 
-## Entrega as malhas ao nó. A de miudezas some a 48 m e não projeta sombra.
+## Entrega as malhas ao nó. A de miudezas some a 42 m e não projeta sombra.
 func erguer(n: Node3D) -> void:
 	Estruturas.barrar_camera_de(m.no(n))
 	var mi := d.no(n)
-	mi.visibility_range_end = 48.0
+	mi.visibility_range_end = 42.0
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for l: Array in luzes: Jogo.mundo.ambiente.acender(n, l[0], l[1], l[2], l[3], l[4], l[5], l[6])
 
 static func fumaca(n: Node3D, p: Vector3, c := Color("#d8d2ca")) -> void:
-	var f := Efeitos.rastro_continuo(c, 9, 4.5, 0.9, 0.42, 0.35)
-	f.position = p
-	f.visibility_range_end = 70.0
-	n.add_child(f)
+	Jogo.mundo.ambiente.fumegar(n, p, c)

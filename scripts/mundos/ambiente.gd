@@ -1,0 +1,324 @@
+class_name Ambiente
+extends Node3D
+## Céu, sol, neblina, lampiões, partículas e cor do bioma.
+##
+## Construções registram o que acende (acender) e o que solta fumaça (fumegar). Daqui saem:
+##  - no máximo LUZES[q] lâmpadas de verdade, sempre nas fontes mais perto do jogador, sem sombra;
+##  - uma auréola pintada para cada fonte, todas numa chamada de desenho;
+##  - toda a fumaça e a poeira numa chamada, o ar em outra, os pássaros em outra.
+
+const LUZES := [2, 4, 6]      ## por qualidade: leve, média, alta
+
+var def := {}
+var sol: DirectionalLight3D
+var amb := Environment.new()
+var _fontes: Array = []       ## [dono, posição, cor, energia dia, energia noite, alcance, fogo 0-1, tamanho da auréola]
+var _bocas: Array = []        ## [dono, posição, cor]
+var _lampadas: Array = []     ## [OmniLight3D, índice da fonte, brilho 0-1]
+var _halo: MultiMeshInstance3D
+var _fumo: MultiMeshInstance3D
+var _ar: MultiMeshInstance3D
+var _aves: MultiMeshInstance3D
+var _veu: CanvasLayer
+var _ceu: ShaderMaterial
+var _sujo := true
+var _t := 0.0
+var _relogio := 0.0
+var _q := 2
+var _dia := 1.0
+
+func montar(d: Dictionary) -> void:
+	def = d
+	var a: Dictionary = def.ambiente
+	sol = DirectionalLight3D.new()
+	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sol.directional_shadow_fade_start = 0.72
+	sol.shadow_bias = 0.05
+	sol.shadow_normal_bias = 1.5
+	add_child(sol)
+	amb.background_mode = Environment.BG_COLOR
+	amb.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	amb.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	amb.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	amb.fog_enabled = true
+	amb.fog_mode = Environment.FOG_MODE_DEPTH
+	amb.fog_depth_begin = a.nevoa[1]
+	amb.fog_depth_end = a.nevoa[2]
+	amb.fog_depth_curve = 0.8
+	amb.fog_density = a.nevoa[3]
+	var we := WorldEnvironment.new()
+	we.environment = amb
+	add_child(we)
+	var ruido: Texture2D = load("res://recursos/texturas/comum/ruido.png")
+	var esf := SphereMesh.new()
+	esf.radius = 235.0; esf.height = 470.0; esf.radial_segments = 24; esf.rings = 12
+	_ceu = _mat("ceu")
+	_ceu.set_shader_parameter("ruido", ruido)
+	_ceu.set_shader_parameter("nuvem", Color(a.nuvem))
+	_ceu.set_shader_parameter("cobre", float(a.cobre))
+	_ceu.render_priority = -100
+	var ceu := MeshInstance3D.new()
+	ceu.mesh = esf
+	ceu.material_override = _ceu
+	_solto(ceu)
+	_halo = _multi(QuadMesh.new(), _mat("halo"))
+	var mf := _mat("fumaca")
+	mf.set_shader_parameter("ruido", ruido)
+	_fumo = _multi(QuadMesh.new(), mf)
+	var ma := _mat("ar")
+	ma.set_shader_parameter("cor_po", Color(a.po[0]))
+	ma.set_shader_parameter("ligeiro", float(a.po[1]))
+	ma.set_shader_parameter("folha_a", Color(a.folhas[0]))
+	ma.set_shader_parameter("folha_b", Color(a.folhas[1]))
+	var quadro := QuadMesh.new()
+	quadro.size = Vector2(2, 2)
+	_ar = _multi(quadro, ma)
+	var r := RandomNumberGenerator.new()
+	r.seed = 11
+	var n := int(a.po[2])
+	var tudo: Array[Color] = []
+	for i in n: tudo.append(Color(r.randf(), r.randf(), r.randf(), r.randf() * 0.78))
+	for i in int(a.folhas[2]): tudo.insert(r.randi() % tudo.size(), Color(r.randf(), r.randf(), r.randf(), r.randf_range(0.82, 1.0)))
+	_ar.multimesh.instance_count = tudo.size()
+	for i in tudo.size(): _ar.multimesh.set_instance_transform(i, Transform3D.IDENTITY); _ar.multimesh.set_instance_custom_data(i, tudo[i])
+	_aves = _multi(_ave(), _mat("passaro"))
+	_aves.multimesh.instance_count = 9
+	for i in 9:      # dois bandos soltos
+		_aves.multimesh.set_instance_transform(i, Transform3D.IDENTITY)
+		_aves.multimesh.set_instance_custom_data(i, Color(r.randf(), 0.1 + 0.6 * (i % 2) + r.randf() * 0.2, 0.4 * (i % 2) + r.randf() * 0.09, 0))
+	_veu = CanvasLayer.new()
+	_veu.layer = -1
+	var cr := ColorRect.new()
+	cr.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cr.material = _mat("vinheta")
+	cr.material.set_shader_parameter("canto", Color(a.vinheta[0]))
+	cr.material.set_shader_parameter("centro", Color(a.vinheta[1]))
+	_veu.add_child(cr)
+	add_child(_veu)
+	for i in LUZES[2]:
+		var l := OmniLight3D.new()
+		l.visible = false
+		l.omni_attenuation = 1.2
+		add_child(l)
+		_lampadas.append([l, -1, 0.0])
+	_serra()
+	var m: Array = a.matiz
+	_global("g_matiz", Vector4(m[0], m[1], m[2], m[3]))
+	_global("g_vento", Vector4(a.vento[0], a.vento[1], a.vento[2], 0))
+	qualidade()
+
+static func _mat(nome: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://recursos/sombreadores/%s.gdshader" % nome)
+	return m
+
+static func _global(nome: String, v: Variant) -> void: RenderingServer.global_shader_parameter_set(nome, v)
+
+func _solto(g: GeometryInstance3D) -> void:
+	g.custom_aabb = AABB(Vector3.ONE * -400, Vector3.ONE * 800)
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(g)
+
+func _multi(malha: Mesh, mat: Material) -> MultiMeshInstance3D:
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = MultiMesh.new()
+	mi.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	mi.multimesh.use_colors = true
+	mi.multimesh.use_custom_data = true
+	mi.multimesh.mesh = malha
+	mi.material_override = mat
+	_solto(mi)
+	return mi
+
+static func _ave() -> Mesh:
+	var v := PackedVector3Array([Vector3(0, 0, 0.35), Vector3(0, 0, -0.45), Vector3(0.95, 0, -0.12), Vector3(0, 0, 0.35), Vector3(-0.95, 0, -0.12), Vector3(0, 0, -0.45), Vector3(-0.07, 0, 0), Vector3(0.07, 0, 0), Vector3(0, 0.02, 0.6)])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m
+
+# ---------------------------------------------------------------- serra
+## Dois anéis de montanha em volta do mapa: o de perto com mata e encosta, o de longe quase ar.
+func _serra() -> void:
+	var tam: float = def.tamanho
+	var a: Dictionary = def.ambiente
+	var rd := FastNoiseLite.new()
+	rd.seed = int(def.relevo.semente) + 40
+	rd.frequency = 1.0
+	rd.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+	rd.fractal_octaves = 3
+	var v := PackedVector3Array(); var no := PackedVector3Array(); var c := PackedColorArray(); var ix := PackedInt32Array()
+	const VOLTA := 120
+	for anel in 2:
+		var r0 := tam * (0.53 if anel == 0 else 0.80); var larg := tam * (0.20 if anel == 0 else 0.22)
+		var h0: float = float(a.serra[3]) * (0.62 if anel == 0 else 1.25)
+		var pts: Array = []
+		for j in 6:
+			var linha: Array[Vector3] = []
+			for i in VOLTA:
+				var ang := TAU * i / VOLTA
+				var u := j / 5.0
+				var d := Vector2(cos(ang), sin(ang))
+				var q := d * (2.1 + anel * 1.7)
+				var k := rd.get_noise_3d(q.x, q.y, u * 0.55 + anel * 9.0) * 0.5 + 0.5
+				var perfil := sin(PI * pow(u, 0.72)) if u < 1.0 else 0.0
+				var h := h0 * perfil * (0.30 + 0.95 * k) - 2.5
+				var rr := r0 + larg * u + rd.get_noise_2d(q.x * 2.0, q.y * 2.0 + j * 0.7) * larg * 0.10
+				linha.append(Vector3(d.x * rr, h, d.y * rr))
+			pts.append(linha)
+		# Face reta como tudo no jogo; só o lado que se vê.
+		for j in 4:
+			for i in VOLTA:
+				var k := (i + 1) % VOLTA
+				for t: Array in [[pts[j][i], pts[j][k], pts[j + 1][k]], [pts[j][i], pts[j + 1][k], pts[j + 1][i]]]:
+					var n: Vector3 = ((t[2] - t[0]) as Vector3).cross(t[1] - t[0]).normalized()
+					if n.y < 0.0: n = -n; t = [t[0], t[2], t[1]]
+					for p: Vector3 in t: ix.append(v.size()); v.append(p); no.append(n); c.append(Color(anel, 0, 0))
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_NORMAL] = no; arr[Mesh.ARRAY_COLOR] = c; arr[Mesh.ARRAY_INDEX] = ix
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mi := MeshInstance3D.new()
+	mi.mesh = am
+	var mt := _mat("serra")
+	mt.set_shader_parameter("ruido", load("res://recursos/texturas/comum/ruido.png"))
+	for k: Array in [["baixa", 0], ["media", 1], ["rocha", 2]]: mt.set_shader_parameter(k[0], Color(a.serra[k[1]]))
+	mt.set_shader_parameter("alto", float(a.serra[3]))
+	mi.material_override = mt
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+# ---------------------------------------------------------------- registro
+## Algo que ilumina. dia e noite: energia da lâmpada; fogo: quanto treme; halo: metros.
+func acender(dono: Node3D, pos: Vector3, cor: Color, dia: float, noite: float, alcance: float, fogo := 0.0, halo := 1.0) -> void:
+	_fontes.append([dono, dono.to_global(pos), cor, dia, noite, alcance, fogo, halo])
+	_sujo = true
+
+func fumegar(dono: Node3D, pos: Vector3, cor: Color) -> void:
+	_bocas.append([dono, dono.to_global(pos), cor])
+	_sujo = true
+
+## Some com o que pertencia a uma construção que vai ser refeita.
+func esquecer(dono: Node3D) -> void:
+	_fontes = _fontes.filter(func(f: Array) -> bool: return is_instance_valid(f[0]) and f[0] != dono)
+	_bocas = _bocas.filter(func(f: Array) -> bool: return is_instance_valid(f[0]) and f[0] != dono)
+	for l: Array in _lampadas: l[1] = -1; l[2] = 0.0; l[0].visible = false
+	_sujo = true
+
+func _arrumar() -> void:
+	_sujo = false
+	var mh := _halo.multimesh
+	mh.instance_count = _fontes.size()
+	for i in _fontes.size():
+		var f: Array = _fontes[i]
+		mh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * float(f[7])), f[1]))
+		mh.set_instance_color(i, f[2])
+		mh.set_instance_custom_data(i, Color(0.42 if f[6] >= 1.0 else 0.10, 0.85, f[6], fposmod(i * 0.37, 1.0)))
+	var bafos: Array = []
+	for b: Array in _bocas:
+		for i in 7: bafos.append([b[1], b[2], Color(i / 7.0 + fposmod(b[1].x * 0.13, 0.14), 0, 1.0, 0)])
+	var p: Dictionary = def.ambiente
+	for i in int(p.rajadas):
+		var q := Vector2.from_angle(i * 2.4) * (6.0 + 3.4 * i)
+		if i % 2 == 0: q += Vector2(def.ambiente.centro[0], def.ambiente.centro[1])
+		bafos.append([Jogo.mundo.no_chao(q), Color(p.poeira), Color(fposmod(i * 0.618, 1.0), 1, 0.9 + 0.5 * (i % 3), 0)])
+	var mf := _fumo.multimesh
+	mf.instance_count = bafos.size()
+	for i in bafos.size():
+		mf.set_instance_transform(i, Transform3D(Basis.IDENTITY, bafos[i][0]))
+		mf.set_instance_color(i, bafos[i][1])
+		mf.set_instance_custom_data(i, bafos[i][2])
+
+# ---------------------------------------------------------------- qualidade
+func qualidade() -> void:
+	_q = int(Jogo.opcoes.efeitos)
+	var s := int(Jogo.opcoes.sombras)
+	sol.shadow_enabled = s > 0
+	sol.directional_shadow_max_distance = 34.0 if s == 1 else 44.0
+	RenderingServer.directional_shadow_atlas_set_size(1024 if s < 2 else 2048, true)
+	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_HARD if s < 2 else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+	_global("g_relevo", 0.0 if _q == 0 else 1.0)
+	_ar.visible = _q > 0
+	_ar.multimesh.visible_instance_count = -1 if _q == 2 else _ar.multimesh.instance_count / 2
+	_aves.visible = _q > 0
+	_veu.visible = _q > 0
+	pintar()
+
+# ---------------------------------------------------------------- hora do dia
+func pintar() -> void:
+	var a: Dictionary = def.ambiente
+	var h := float(Jogo.d.hora)
+	var s := Jogo.forca_do_sol()
+	_dia = smoothstep(-0.12, 0.3, s)
+	var crep := clampf(1.0 - absf(s - 0.05) * 3.6, 0.0, 1.0)
+	var topo := Color("#101638").lerp(Color(def.ceu[0]), _dia).lerp(Color("#5a4a90"), crep * 0.4)
+	var hor := Color("#2c3362").lerp(Color(def.ceu[1]), _dia).lerp(Color("#ff9050"), crep * 0.6)
+	var nev := Color("#28305c").lerp(Color(a.nevoa[0]), _dia).lerp(Color("#e88858"), crep * 0.45)
+	amb.background_color = hor
+	amb.fog_light_color = nev
+	amb.ambient_light_color = Color("#5a68a8").lerp(Color(a.sombra), _dia)
+	amb.ambient_light_energy = lerpf(0.17, 0.20, _dia) + crep * 0.05
+	# De dia o Sol, à noite a Lua: a mesma luz troca de papel no horizonte.
+	var ang := (h - 6.0) / 12.0 * PI if s >= 0.0 else fposmod(h - 18.0, 24.0) / 12.0 * PI
+	var dir := Vector3(cos(ang), maxf(sin(ang), 0.24) * 1.05, 0.55).normalized()
+	sol.look_at_from_position(dir * 10.0, Vector3.ZERO)
+	var cor := Color("#9ab0ff") if s < 0.0 else Color(def.sol).lerp(Color("#ff9a50"), crep * 0.7)
+	sol.light_color = cor
+	# O renderizador móvel soma a luz com sombra já em sRGB; sem sombra, em linear.
+	# Os fatores diferentes deixam a cena com o mesmo brilho nos dois casos.
+	sol.light_energy = lerpf(0.13, 0.35, _dia) * lerpf(0.7, 1.0, smoothstep(0.0, 0.07, absf(s))) * (1.0 if sol.shadow_enabled else 2.4)
+	_global("g_ceu_alto", topo); _global("g_ceu_baixo", hor); _global("g_sol", cor)
+	_global("g_sol_dir", dir); _global("g_dia", _dia)
+	_global("g_luz_ceu", Color(a.luz_ceu).lerp(Color("#ffb080"), crep * 0.3) * lerpf(0.16, 1.0, _dia))
+	_global("g_rebote", Color(a.rebote) * lerpf(0.10, 1.0, _dia))
+	_ceu.set_shader_parameter("cor_astro", cor.lightened(0.15))
+	_ceu.set_shader_parameter("crepusculo", crep)
+
+func _process(delta: float) -> void:
+	_t -= delta
+	_relogio += delta
+	if _t <= 0.0:
+		_t = 0.4
+		pintar()
+		_escolher()
+	if _sujo: _arrumar()
+	for l: Array in _lampadas:
+		var luz: OmniLight3D = l[0]
+		if l[1] < 0: continue
+		var f: Array = _fontes[l[1]]
+		l[2] = move_toward(l[2], 1.0 if l[3] else 0.0, delta * 1.8) if l.size() > 3 else 0.0
+		var e: float = lerpf(f[4], f[3], _dia) * l[2]
+		luz.visible = e > 0.01
+		luz.light_energy = e * (1.0 - f[6] * (0.10 + 0.08 * sin(_relogio * 9.0 + l[1]) + 0.06 * sin(_relogio * 23.0)))
+		if l[2] <= 0.0 and not l[3]: l[1] = -1
+
+## As fontes mais úteis perto do jogador ganham lâmpada; quem perde apaga devagar antes de mudar.
+func _escolher() -> void:
+	if not is_instance_valid(Jogo.jogador): return
+	var p: Vector3 = Jogo.jogador.global_position
+	var fila: Array = []
+	for i in _fontes.size():
+		var f: Array = _fontes[i]
+		var e := lerpf(f[4], f[3], _dia)
+		var d: float = p.distance_to(f[1])
+		if e > 0.02 and d < 34.0: fila.append([d / (0.5 + e), i])
+	fila.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var quer: Array = fila.slice(0, LUZES[_q]).map(func(x: Array) -> int: return x[1])
+	for l: Array in _lampadas:
+		if l.size() < 4: l.append(false)
+		l[3] = l[1] >= 0 and l[1] in quer
+		if l[3]: quer.erase(l[1])
+	for l: Array in _lampadas:
+		if quer.is_empty(): break
+		if l[1] >= 0: continue
+		var i: int = quer.pop_front()
+		l[1] = i; l[2] = 0.0; l[3] = true
+		l[0].position = _fontes[i][1]
+		l[0].light_color = _fontes[i][2]
+		l[0].omni_range = _fontes[i][5]
+
+func lampadas_acesas() -> int: return _lampadas.filter(func(l: Array) -> bool: return l[0].visible).size()

@@ -17,7 +17,7 @@ static func erguer(mundo: Mundo, e: Dictionary) -> void:
 		"banca": Casas.banca(n, e, mundo.id == "mercurio")
 		"mural": _mural(n, mundo.id == "mercurio")
 		"poco": _poco(n)
-		"fonte_hermes": _fonte(n)
+		"fonte_hermes": Fonte.erguer(n)
 		"cerca": _cerca(n)
 		"bigorna_rua": _bigorna_rua(n)
 		"poste": _poste(n)
@@ -26,7 +26,58 @@ static func erguer(mundo: Mundo, e: Dictionary) -> void:
 		"marco": _marco(n)
 		"ruina": _ruina(n)
 		"toca_serpente": _toca(n)
-	if not str(e.tipo) in ["forja", "casa", "casa_prata", "banca", "bandeirolas", "mural", "poco", "poste", "torre_prata"]: barrar_camera(n)
+	if not str(e.tipo) in ["forja", "casa", "casa_prata", "banca", "bandeirolas", "mural", "poco", "poste", "torre_prata", "fonte_hermes"]: barrar_camera(n)
+	_assentar(mundo, n, str(e.tipo))
+
+## Sombra de contato e terra gasta em volta do que foi erguido.
+static func _assentar(mundo: Mundo, n: Node3D, tipo: String) -> void:
+	var frente := func(x: float, z: float) -> Vector2:
+		var p := n.global_transform * Vector3(x, 0, z)
+		return Vector2(p.x, p.z)
+	var c := Vector2(n.position.x, n.position.z)
+	match tipo:
+		"bandeirolas", "toca_serpente": return
+		"poste", "marco", "placa": mundo.chao.sombra(c, 1.1, 0.8)
+		"cerca": mundo.chao.sombra_caixa(n, AABB(Vector3(-3.1, 0, -0.05), Vector3(6.2, 1, 0.1)), 0.7, 0.6)
+		"ruina": for i in 5: mundo.chao.sombra(c + Vector2.from_angle(i * 1.3) * 3.0, 2.6, 0.5)
+		"poco", "fonte_hermes", "torre_prata", "bigorna_rua":
+			var r: float = {"poco": 1.3, "fonte_hermes": 3.6, "torre_prata": 4.4, "bigorna_rua": 0.9}[tipo]
+			mundo.chao.sombra(c, r + 1.3, 0.95)
+			mundo.chao.gasta(c, c, r + 2.6)
+		_:
+			# A malha maior dá a planta da casa, com beiral e tudo.
+			var alvo: Node3D = n.get_child(0) if tipo == "forja" else n
+			var caixa := AABB()
+			for mi in alvo.get_children():
+				if mi is MeshInstance3D and mi.mesh is ArrayMesh and mi.mesh.get_aabb().size.x * mi.mesh.get_aabb().size.z > caixa.size.x * caixa.size.z: caixa = mi.mesh.get_aabb()
+			mundo.chao.sombra_caixa(n, caixa.grow(-0.35), 0.95 if tipo != "forja" else 0.8)
+			var z := caixa.end.z
+			match tipo:
+				"banca": mundo.chao.gasta(frente.call(-1.4, z + 0.5), frente.call(1.4, z + 0.5), 2.4)
+				"mural": mundo.chao.gasta(frente.call(-0.6, 0.9), frente.call(0.6, 0.9), 1.9)
+				"forja": mundo.chao.gasta(frente.call(-4.0, z + 0.2), frente.call(4.0, z + 0.2), 2.6)
+				_:
+					mundo.chao.gasta(frente.call(0, z - 0.6), frente.call(0, z + 2.0), 1.9)   # diante da porta
+					if mundo.id == "mercurio": _canteiros(mundo, n, caixa)
+
+## Flor roxa em jardineira de pedra dos dois lados da casa: o único acento frio do chão laranja.
+static func _canteiros(mundo: Mundo, n: Node3D, planta: AABB) -> void:
+	if mundo.canteiros == null: mundo.canteiros = Malha.new()
+	var m := mundo.canteiros
+	m.base = n.transform
+	for s: float in [-1.0, 1.0]:
+		var c := Vector3(s * (planta.size.x * 0.5 - 0.15) + planta.get_center().x, 0, planta.end.z - 0.95)
+		m.tex("mercurio_parede_pedra-clara", 0.4)
+		for f: float in [-1.0, 1.0]:
+			Obra.bloco(m, c + Vector3(0, 0.13, 0.34 * f), Vector3(1.5, 0.34, 0.14), Color("#ece6da"), 0.04)
+			Obra.bloco(m, c + Vector3(0.70 * f, 0.13, 0), Vector3(0.14, 0.34, 0.6), Color("#ece6da"), 0.04)
+		m.tex().em(c + Vector3(0, 0.20, 0)).caixa(Vector3(1.3, 0.1, 0.56), Color("#5a3226"))
+		for i in 11:
+			var p := c + Vector3(-0.56 + 0.112 * i, 0.24, 0.17 * sin(i * 2.6))
+			var h := 0.26 + 0.14 * absf(sin(i * 1.9 + s))
+			var roxo := Color("#8a4fd0") if i % 3 else Color("#c08af0")
+			m.em(p, Vector3(8.0 * sin(i * 3.1), 0, 10.0 * cos(i * 2.3))).cilindro(0.05, 0.012, h, 4, Color("#5f8a4a"))
+			for k in 3: m.em(p + Vector3(0.05 * cos(k * 2.1 + i), h * (0.62 + 0.24 * k), 0.05 * sin(k * 2.1 + i)), Vector3(0, 40 * i, 0), Vector3(1, 0.7, 1)).bola(0.085 - 0.014 * k, 5, 3, roxo.lightened(0.08 * k))
 
 ## A câmera precisa bater em tudo que se vê (telhado, viga, beiral), mesmo onde o jogador passa.
 ## Usa a própria malha da construção numa camada que só a câmera enxerga.
@@ -141,26 +192,6 @@ static func _poco(n: Node3D) -> void:
 	o.erguer(n)
 	parede(n, Vector3(0, 0.5, 0), Vector3(1.9, 1, 1.9))
 
-static func _fonte(n: Node3D) -> void:
-	var m := Malha.new()
-	var pr := Color("#dfe6ee")
-	m.tex("mercurio_chao_estrada-pedra").em(Vector3.ZERO).cilindro(3.4, 3.2, 0.7, 12, Color("#e8d9c0"))
-	m.tex("comum_metal_prata")
-	m.em(Vector3(0, 0.5, 0)).cilindro(0.8, 0.5, 1.8, 7, pr)
-	# Hermes: silhueta simples, elmo e pés alados, caduceu erguido
-	m.em(Vector3(0, 3.1, 0), Vector3(180, 0, 0)).caixa(Vector3(0.7, 1.0, 0.4), pr, 0.65)
-	m.em(Vector3(0, 3.9, 0)).bola(0.28, 7, 5, pr)
-	m.em(Vector3(0.12, 2.0, 0), Vector3(0, 0, 4)).cilindro(0.13, 0.17, 0.8, 5, pr)
-	m.em(Vector3(-0.2, 2.1, 0.2), Vector3(40, 0, -6)).cilindro(0.12, 0.16, 0.8, 5, pr)
-	m.em(Vector3(0.35, 3.4, 0), Vector3(0, 0, -28)).cilindro(0.12, 0.08, 1.2, 5, pr)
-	m.tex()
-	m.em(Vector3(0.88, 3.7, 0)).cilindro(0.04, 0.04, 1.6, 5, Color("#f58220"))
-	for s: float in [-1, 1]:
-		m.em(Vector3(0.34 * s, 4.15, 0.05), Vector3(0, 0, -s * 35)).caixa(Vector3(0.1, 0.5, 0.05), Color("#f58220"), 0.4)
-		m.em(Vector3(0.88 + 0.22 * s, 5.15, 0), Vector3(0, 0, -s * 55)).caixa(Vector3(0.1, 0.5, 0.05), Color("#f58220"), 0.4)
-	m.no(n)
-	parede(n, Vector3(0, 0.6, 0), Vector3(5.8, 1.2, 5.8))
-
 ## Oficina de rua do ferreiro de Mercúrio: bigorna no toco e braseiro.
 static func _bigorna_rua(n: Node3D) -> void:
 	var m := Malha.new()
@@ -174,6 +205,7 @@ static func _bigorna_rua(n: Node3D) -> void:
 	m.brasa()
 	for i in 9: m.em(Vector3(1.0 + cos(i * 2.4) * 0.07 * sqrt(i), 0.79, sin(i * 2.4) * 0.07 * sqrt(i)), Vector3(0, i * 40, 0)).bola(0.075, 5, 3, Color(["#ff6a1c", "#ff9a2c", "#ffc24a"][i % 3]))
 	m.no(n)
+	Jogo.mundo.ambiente.acender(n, Vector3(1.0, 1.05, 0), Color("#ff8a3a"), 0.8, 1.8, 6.5, 1.0, 1.7)
 	parede(n, Vector3(0, 0.45, 0), Vector3(0.6, 0.9, 0.4))
 	parede(n, Vector3(1.0, 0.45, 0), Vector3(0.7, 0.9, 0.7))
 
@@ -196,6 +228,7 @@ static func _poste(n: Node3D) -> void:
 	for i in 4: m.em(Vector3(cos(i * PI / 2) * 0.18, 3.24, sin(i * PI / 2) * 0.18)).caixa(Vector3(0.03, 0.38, 0.03), Obra.cor("#8a5a28"))
 	m.em(Vector3(0, 3.42, 0)).cilindro(0.29, 0.05, 0.22, 8, Obra.cor(Casas.LARANJA))
 	Casas.asas(o.d, Vector3(0, 3.66, 0), 0.34)
+	o.luzes.append([Vector3(0, 3.1, 0), Color("#ffb050"), 0.0, 1.7, 9.0, 0.35, 2.6])
 	o.erguer(n)
 
 static func _marco(n: Node3D) -> void:

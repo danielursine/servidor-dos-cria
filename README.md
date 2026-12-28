@@ -12,7 +12,7 @@ Feito em **Godot 4.5** (GDScript, renderizador Compatibility). Cenário, bichos,
 
 **No celular Android:** em *Projeto > Exportar*, escolha o perfil **Android** (já configurado: 64 bits, paisagem). O Godot pede, uma vez só, o Java 17 e o Android SDK em *Editor > Configurações do Editor > Exportar > Android*. O mínimo desejado é um aparelho médio com OpenGL ES 3.0.
 
-**Se ficar pesado no celular:** em *Opções*, desligue as sombras e baixe a "Nitidez 3D".
+**Se ficar pesado no celular:** em *Opções*, baixe "Efeitos e grama", depois "Sombras", depois a "Nitidez 3D". As três mudam na hora, sem reiniciar.
 
 ## Controles
 
@@ -120,7 +120,15 @@ godot --headless res://testes/testes.tscn
 godot --fixed-fps 60 res://testes/roteiro.tscn -- cenario=forja saida=/pasta/das/fotos
 ```
 
-O primeiro confere as regras e termina com erro se algo falhar. O segundo joga sozinho e tira fotos. Cenários: `menu`, `gaia`, `forja`, `paineis`, `mercurio`, `luta`, `serpente`, `poderes`, `toque`, `dedos`, `controle`, `loja`, `desempenho`. Ele usa o terceiro slot de save; rode em um computador onde esse slot esteja livre.
+O primeiro confere as regras e termina com erro se algo falhar. O segundo joga sozinho e tira fotos. Cenários: `menu`, `gaia`, `forja`, `paineis`, `mercurio`, `luta`, `serpente`, `poderes`, `toque`, `dedos`, `controle`, `loja`, `desempenho`, `cena_gaia`, `cena_mercurio`, `cena_noite` (câmeras fixas; `so=vila,serra` tira só essas), `opcoes` (qualidade, limite de luzes e reaproveitamento de partículas), `vila_gaia` e `vila_mercurio` (pior ângulo, com chamadas e triângulos). Ele usa o terceiro slot de save; rode em um computador onde esse slot esteja livre.
+
+## Luz, chão e ambiente
+
+- `scripts/mundos/ambiente.gd`: céu, sol, neblina, serra, luzes, fumaça, ar, pássaros e vinheta. Tudo vem do bloco `ambiente` de cada mundo em `dados/mundos.json`. Uma construção chama `acender()` e `fumegar()`; no máximo 2, 4 ou 6 lâmpadas ficam acesas de verdade, conforme a opção de efeitos.
+- `scripts/mundos/chao.gd`: um mapa de 512² pintado por código diz onde há estrada, terra gasta, líquido e sombra de contato. A grama e as miudezas são duas grades que seguem a câmera.
+- `scripts/visual/natureza.gd`: árvores, pedras, minérios e plantas. **Mudou a árvore? Abra `ferramentas/assar_arvores.tscn` com o Godot** para refazer a imagem usada de longe (`scripts/mundos/bosque.gd`).
+- `ferramentas/pintar_relevo.py` refaz os mapas de relevo, brilho e ruído em `recursos/texturas/comum/`.
+- Cor do bioma, vento e hora do dia são variáveis globais de sombreador (`g_...`, em `project.godot`), preenchidas pelo `Ambiente`.
 
 ## O que está pronto e o que é só estrutura
 

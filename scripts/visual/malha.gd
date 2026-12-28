@@ -19,6 +19,7 @@ var _tinge := 0.0
 var _caber := Vector2.ZERO        ## se definido, a textura inteira cabe nesta medida
 
 const CAMADAS := "res://recursos/texturas/camadas.webp"
+const RELEVO := "res://recursos/texturas/comum/relevo_camadas.webp"
 
 static var _mat: ShaderMaterial
 static var _cache := {}
@@ -245,6 +246,7 @@ static func material() -> ShaderMaterial:
 		_mat = ShaderMaterial.new()
 		_mat.shader = load("res://recursos/sombreadores/gravura.gdshader")
 		_mat.set_shader_parameter("camadas_pintadas", load(CAMADAS))
+		_mat.set_shader_parameter("relevo_camadas", load(RELEVO))
 	return _mat
 
 ## Material próprio (brilho, tom, vento). contorno em metros.
@@ -252,6 +254,7 @@ static func material_novo(contorno := 0.0, params := {}) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://recursos/sombreadores/gravura.gdshader")
 	m.set_shader_parameter("camadas_pintadas", load(CAMADAS))
+	m.set_shader_parameter("relevo_camadas", load(RELEVO))
 	for k: String in params: m.set_shader_parameter(k, params[k])
 	if contorno > 0.0:
 		var o := ShaderMaterial.new()
@@ -290,6 +293,11 @@ static func brilhante(cor: Color, alfa := 1.0) -> StandardMaterial3D:
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_cache[k] = m
 	return _cache[k]
+
+## O mesmo para qualquer coisa que valha a pena fazer uma vez só.
+static func guardado(chave: String, fazer: Callable) -> Variant:
+	if not _cache.has(chave): _cache[chave] = fazer.call()
+	return _cache[chave]
 
 static func guardada(chave: String, fazer: Callable) -> Mesh:
 	if not _cache.has(chave):

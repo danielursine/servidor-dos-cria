@@ -31,15 +31,18 @@ static func lancar(j: Jogador, m: Dictionary, cajado: Dictionary) -> bool:
 			var malha := Malha.guardada("mag_" + cor.to_html(), func() -> Mesh: return Malha.new().bola(0.22, 6, 4, cor.lightened(0.2)).pronta())
 			var p := Projetil.criar(malha, peito + frente * 0.7, frente * 17.0)
 			p.get_child(0).material_override = Malha.brilhante(cor.lightened(0.2))
+			Efeitos.aureola(p, cor, 1.5)
 			p.golpe = _golpe(j, m, pot, j.global_position)
 			p.vida = 2.0 * (2.0 if m.mods.has("dura") else 1.0)
 			if m.mods.has("persegue"): p.persegue = Combate.mais_perto(j.global_position, frente, 24.0, 70.0)
 			p.ao_acertar = func(pos: Vector3, alvo: Node) -> void:
 				Efeitos.estouro(pos, cor, 12, 5.0)
+				Efeitos.clarao(pos, cor, 2.4)
 				if m.mods.has("explode"): _explodir(j, m, pot * 0.8, pos, 3.0)
 				elif alvo: _depois(j, m, pot)
 		"toque":
 			Efeitos.estouro(peito + frente, cor, 12, 3.0)
+			Efeitos.clarao(peito + frente, cor, 2.0)
 			var n := Combate.leque(j, 2.4, 110, _golpe(j, m, pot * 1.5, j.global_position), [])
 			if m.efeitos.has("cura"): _curar(j, pot * 1.2)
 			elif n > 0: _depois(j, m, pot)
@@ -82,6 +85,7 @@ static func _explodir(j: Jogador, m: Dictionary, pot: float, pos: Vector3, r: fl
 	var cor := Color(Dados.magia.efeitos[m.efeitos[0]].cor)
 	Efeitos.anel(pos, r, cor, 0.35)
 	Efeitos.estouro(pos + Vector3.UP * 0.4, cor, 18, 7.0, 0.14)
+	Efeitos.clarao(pos + Vector3.UP * 0.6, cor, r * 1.6)
 	Som.em("explode", pos, 1.5)
 	for a: Node in j.get_tree().get_nodes_in_group("alvo"):
 		if a.vivo() and a.global_position.distance_to(pos) < r + float(a.raio): a.levar_golpe(_golpe(j, m, pot, pos))

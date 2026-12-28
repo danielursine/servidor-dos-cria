@@ -412,11 +412,12 @@ func t_gente() -> void:
 		ok(absf(topo - alt) < 0.14, "%s: altura pedida" % q[0], [topo, alt])
 		for a: String in ("parado conversar " + q[2]).split(" ", false):
 			var baixo := 9.0; var salto := 0.0
+			b.animador.tempo = 0.0      # começo fixo: o pior instante do ciclo sempre entra na conta
 			for i in 60: b.animar(a, 0.0, 1 / 60.0)
 			var ant: Vector3 = b.j.cabeca.global_position
 			for i in 120:
 				b.animar(a, 0.0, 1 / 60.0)
-				if i % 24 == 0: baixo = minf(baixo, MedirCorpo.mais_baixo(b, ms[0]))
+				baixo = minf(baixo, MedirCorpo.mais_baixo(b, ms[0]))   # todo quadro: a ponta da ferramenta passa depressa
 				salto = maxf(salto, ant.distance_to(b.j.cabeca.global_position)); ant = b.j.cabeca.global_position
 			ok(baixo > -0.05, "%s: %s não entra no chão" % [q[0], a], baixo)
 			ok(salto < 0.09, "%s: %s sem tranco" % [q[0], a], salto)
