@@ -1,7 +1,7 @@
 extends Node
 ## Joga sozinho e tira fotos: serve para ver se nada quebrou na tela.
 ##   godot --fixed-fps 60 res://testes/roteiro.tscn -- cenario=menu saida=/tmp/fotos
-## Cenários: menu, gaia, forja, paineis, mercurio, luta, serpente, poderes, toque, dedos, controle, loja, camera, camera_casas, casas, casas_mercurio, gente, desempenho, peso, vila_gaia, vila_mercurio
+## Cenários: menu, gaia, forja, paineis, mercurio, luta, serpente, poderes, toque, dedos, controle, loja, camera, camera_casas, camera_casas1, camera_casas2, camera_prata, casas, casas_mercurio, gente, desempenho, peso, vila_gaia, vila_mercurio
 
 var saida := "user://"
 var cenario := "menu"
@@ -449,19 +449,41 @@ func c_loja() -> void:
 ## Gira a câmera em volta do jogador em cantos apertados: nunca pode atravessar nada, e parada
 ## tem de mostrar o corpo inteiro.
 func c_camera() -> void: await _girar("forja", [Vector2(0, 0.6), Vector2(-3.6, -0.4), Vector2(2.2, -1.8), Vector2(0.2, -2.9), Vector2(-6, 0.5)], 1)
-func c_camera_casas() -> void: await _girar("casa", [Vector2(0, 2.9), Vector2(3.2, 0)], 2)
+const ENCOSTADO := [Vector2(1.6, 2.9), Vector2(0.4, 3.4), Vector2(4.1, 0), Vector2(3.6, 0.6)]
+func c_camera_casas() -> void: await _girar("casa", ENCOSTADO, 1, 0)
+func c_camera_casas1() -> void: await _girar("casa", ENCOSTADO, 1, 1)
+func c_camera_casas2() -> void: await _girar("casa", ENCOSTADO, 1, 2)
+func c_camera_prata() -> void: await _girar("casa_prata", ENCOSTADO, 1, 0, "mercurio")
 
-func _girar(tipo: String, pontos: Array, quantas: int) -> void:
-	await comecar()
+func _girar(tipo: String, pontos: Array, quantas: int, pular := 0, mundo := "gaia") -> void:
+	await comecar(mundo)
 	Jogo.jogador.set_physics_process(false)
 	var cj: CameraJogador = Jogo.jogador.camera
 	var total := 0; var ruins := 0; var salto := 0.0; var paradas := 0; var cortadas := 0; var n := 0
 	for e: Dictionary in Jogo.mundo.def.estruturas:
 		if e.tipo != tipo or quantas == 0: continue
+		if pular > 0:
+			pular -= 1
+			continue
 		quantas -= 1
+		var validos := 0 if tipo != "forja" else -9
 		for q: Vector2 in pontos:
 			var pt := Vector2(e.pos[0], e.pos[1]) + q.rotated(-deg_to_rad(float(e.get("rot", 0))))
 			await levar(pt.x, pt.y)
+			await seg(0.1)
+			# Só vale onde o jogador cabe de verdade.
+			var corpo := PhysicsShapeQueryParameters3D.new()
+			var cap := CapsuleShape3D.new()
+			cap.radius = 0.32; cap.height = 1.5
+			corpo.shape = cap
+			corpo.transform.origin = Jogo.jogador.global_position + Vector3.UP * 1.1
+			corpo.collision_mask = 1
+			corpo.exclude = [Jogo.jogador.get_rid()]
+			if not Jogo.jogador.get_world_3d().direct_space_state.intersect_shape(corpo, 1).is_empty():
+				print("  ocupado ", q)
+				continue
+			if validos == 2: break
+			validos += 1
 			for inc: float in [-0.7, -0.25, 0.3]:
 				cj.inclina = inc
 				var ant := cj._dist
@@ -582,8 +604,8 @@ func _vila(m: String, x: float, z: float) -> void:
 	for i in 4:
 		Jogo.jogador.camera.guinada = i * PI / 2
 		await seg(0.5)
-		medir("vila %s dir %d" % [m, i])
 		await foto("dir%d" % i)
+		medir("vila %s dir %d" % [m, i])
 
 ## Quem pesa mais no mundo aberto: triângulos por construção, árvore, bicho e pessoa.
 func c_peso() -> void:

@@ -3,10 +3,10 @@ extends RefCounted
 ## Medidas do corpo animado para os testes: ponto mais baixo da malha e escorregão do pé.
 
 ## Ponto mais baixo do corpo desenhado, em metros acima do chão (negativo = enterrado).
-static func mais_baixo(b: ModeloHumano) -> float:
+static func mais_baixo(b: ModeloHumano, so: MeshInstance3D = null) -> float:
 	var y := 9.0
 	for mi: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
-		if not mi.visible or mi.mesh == null: continue
+		if not mi.visible or mi.mesh == null or (so and mi != so): continue
 		if mi.skin:
 			var esq: Skeleton3D = mi.get_node(mi.skeleton)
 			var ms: Array[Transform3D] = []

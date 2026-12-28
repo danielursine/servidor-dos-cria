@@ -127,7 +127,7 @@ static func _anel(c: Vector3, rx: float, rz: float, lados: int, q := 2.3, de := 
 
 ## aneis: [centro, rx, rz, cor, pesos]. A cor vale do anel até o próximo.
 func tubo(aneis: Array, lados := LADOS, op := {}) -> void:
-	if longe: lados = maxi(5, int(lados * 0.5))
+	if longe: lados = maxi(5, int(lados * 0.45))
 	var ls: Array = []; var cs: Array = []; var ws: Array = []; var ms: Array = []
 	for a: Array in aneis:
 		var l := _anel(a[0], a[1], a[2], lados, op.get("q", 2.3), op.get("de", -PI), op.get("ate", PI), op.get("eixo", 0))
@@ -145,7 +145,9 @@ func tubo(aneis: Array, lados := LADOS, op := {}) -> void:
 ## Mecha, alça, tira: tubo que segue uma curva.
 func mecha(a: Vector3, b: Vector3, c: Vector3, r: float, cor: Color, pesos: Variant = "cabeca", raios := [0.55, 1.0, 0.75, 0.08], chato := 1.0, lados := 5) -> void:
 	var ls: Array = []; var ms: Array = []; var cs: Array = []
-	if longe: lados = 3
+	if longe:
+		lados = 3
+		raios = [raios[0], raios[raios.size() / 2], raios[-1]]
 	var n := raios.size()
 	for i in n:
 		var k := float(i) / (n - 1)
@@ -230,7 +232,7 @@ func _tronco() -> void:
 	var an: Array = []
 	for q: Array in f:
 		var cor := corpo
-		if q[0] < 0.94 and not traje in ["camisa", "colete"]: cor = roupa.darkened(0.45)
+		if q[0] < 0.94 and not traje in ["camisa", "colete"]: cor = roupa.darkened(0.06)
 		if q[0] < 0.94 and traje in ["camisa", "colete"]: cor = calca
 		if q[0] < 0.88: cor = cor.darkened(0.06)
 		if q[0] >= 1.40: cor = corpo.darkened(0.1)
@@ -278,7 +280,7 @@ func _cinto(y: float, cor: Color, off := 0.010) -> void:
 ## Casaca por cima do tronco: um setor de anéis afastado do corpo.
 func _casca(y0: float, y1: float, de: float, ate: float, off: float, cor: Color, barra := false, pesos := Callable()) -> void:
 	var a: Array = []
-	var n := maxi(4, int((y1 - y0) / 0.07))
+	var n := maxi(2, int((y1 - y0) / 0.16)) if longe else maxi(4, int((y1 - y0) / 0.07))
 	for i in n + 1:
 		var y := lerpf(y0, y1, float(i) / n)
 		var r := _raio(y)
@@ -286,7 +288,7 @@ func _casca(y0: float, y1: float, de: float, ate: float, off: float, cor: Color,
 	var op := {}
 	var lados := 14
 	if ate - de < TAU - 0.01:
-		op = {"de": de, "ate": ate, "dupla": true}; lados = maxi(4, int((ate - de) / TAU * 16.0))
+		op = {"de": de, "ate": ate, "dupla": not longe}; lados = maxi(4, int((ate - de) / TAU * 16.0))
 	if pesos.is_valid(): op["pesos"] = pesos
 	tubo(a, lados, op)
 
@@ -342,7 +344,7 @@ func _saia(y0: float, rx: float, rz: float, cor: Color, barra: Color) -> void:
 func _pernas() -> void:
 	var g := 1.0 + (peso - 1.0) * 0.55
 	var fina := 0.92 if fem else 1.0
-	var cima := calca if ap.get("traje", "camisa") in ["camisa", "colete"] else roupa.darkened(0.45)   # sob a saia
+	var cima := calca if ap.get("traje", "camisa") in ["camisa", "colete"] else roupa.darkened(0.06)   # sob a saia
 	var alta: float = 0.37 if ap.get("bota_alta", not cri and not fem) else 0.19
 	for s: float in [-1.0, 1.0]:
 		var l := "d" if s > 0 else "e"

@@ -1,6 +1,7 @@
 extends Node
 ## Testes das regras (sem tela). Rodar:
 ##   godot --headless res://testes/testes.tscn
+## Partes que podem rodar ao mesmo tempo:  -- menos=gente   e   -- so=gente fatia=0/3 (1/3, 2/3)
 ## Sai com código 1 se algo falhar.
 
 var falhas := 0
@@ -14,12 +15,18 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["dados", "chifre", "forja_quebra", "forja_bot", "tempera", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "loja", "pedidos", "contratos", "conquistas", "corpo", "save"]:
+	for f: String in ["dados", "chifre", "forja_quebra", "forja_bot", "tempera", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "loja", "pedidos", "contratos", "conquistas", "corpo", "gente", "save"]:
+		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
 		call("t_" + f)
 	print("%d verificações, %d falhas" % [total, falhas])
 	get_tree().quit(1 if falhas > 0 else 0)
+
+func _arg(n: String) -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with(n + "="): return a.get_slice("=", 1)
+	return ""
 
 func novo() -> void:
 	Jogo.d = Jogo.estado_novo()
@@ -373,21 +380,65 @@ func t_corpo() -> void:
 			var b := ModeloHumano.new()
 			raiz.add_child(b)
 			b.montar(ap)
-			var pior := 0.0; var ult := [Vector3.INF, Vector3.INF]
-			for i in 200:
-				b.position.z -= v / 60.0
-				b.animar("andar", v, 1 / 60.0)
-				if i < 80: continue
-				for k in 2:
-					var o := Animador.PD if k == 0 else Animador.PE
-					var q: Vector3 = b.j["pe_d" if k == 0 else "pe_e"].global_transform * Vector3(0, -float(b.animador.med.altura), -float(b.animador.med.ponta) * 0.86)
-					if b.animador._contato[k] > 0.5 and b.animador._pose[o + 3] > 0.0:
-						if ult[k] != Vector3.INF: pior = maxf(pior, Vector2(q.x - ult[k].x, q.z - ult[k].z).length())
-						ult[k] = q
-					else: ult[k] = Vector3.INF
+			var pior := _escorrega(b, v)
 			ok(pior < 0.0015, "%s a %.1f m/s: pé de apoio não escorrega" % [quem, v], pior)
 			b.free()
 	raiz.free()
+
+## Todos os moradores e três sorteios de cada tipo de freguês: peso, corpo inteiro, ofício e passada.
+func t_gente() -> void:
+	var raiz := Node3D.new()
+	add_child(raiz)
+	var lista: Array = []
+	for id: String in Dados.npcs.moradores: lista.append([Dados.npcs.moradores[id].nome, Dados.npcs.moradores[id].visual, str(Dados.npcs.moradores[id].get("oficio", ""))])
+	for t: Dictionary in Dados.pedidos.clientes:
+		for s in 3: lista.append(["%s %d" % [t.nome, s], Cliente.visual_de(t, s * 7919 + 13), "conversar"])
+	var fatia := _arg("fatia").split("/")
+	for n in lista.size():
+		if fatia.size() == 2 and n % int(fatia[1]) != int(fatia[0]): continue
+		var q: Array = lista[n]
+		var b := ModeloHumano.new()
+		raiz.add_child(b)
+		b.montar(q[1])
+		Npc.preparar(b, q[1])
+		var ms: Array = b.find_children("*", "MeshInstance3D", true, false)
+		var perto: int = ms[0].mesh.surface_get_array_index_len(0) / 3; var longe: int = ms[1].mesh.surface_get_array_index_len(0) / 3
+		ok(perto < 7000 and longe < 2600 and longe < perto * 0.52, "%s: peso perto e longe" % q[0], [perto, longe])
+		var sao := true
+		for p: Vector3 in ms[0].mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]: sao = sao and p.is_finite() and p.length() < 3.0
+		ok(sao, "%s: malha sã" % q[0])
+		var alt: float = float(q[1].get("altura", 1.75))
+		var topo: float = b.j.cabeca.global_position.y + 0.28 * b.j.cabeca.scale.y
+		ok(absf(topo - alt) < 0.14, "%s: altura pedida" % q[0], [topo, alt])
+		for a: String in ("parado conversar " + q[2]).split(" ", false):
+			var baixo := 9.0; var salto := 0.0
+			for i in 60: b.animar(a, 0.0, 1 / 60.0)
+			var ant: Vector3 = b.j.cabeca.global_position
+			for i in 120:
+				b.animar(a, 0.0, 1 / 60.0)
+				if i % 24 == 0: baixo = minf(baixo, MedirCorpo.mais_baixo(b, ms[0]))
+				salto = maxf(salto, ant.distance_to(b.j.cabeca.global_position)); ant = b.j.cabeca.global_position
+			ok(baixo > -0.05, "%s: %s não entra no chão" % [q[0], a], baixo)
+			ok(salto < 0.09, "%s: %s sem tranco" % [q[0], a], salto)
+		ok(_escorrega(b, 1.5) < 0.0015, "%s: anda sem deslizar" % q[0])
+		b.free()
+	raiz.free()
+
+## Quanto o pé de apoio anda no chão, no pior quadro, em metros.
+func _escorrega(b: ModeloHumano, v: float) -> float:
+	var pior := 0.0; var ult := [Vector3.INF, Vector3.INF]
+	for i in 200:
+		b.position.z -= v / 60.0
+		b.animar("andar", v, 1 / 60.0)
+		if i < 80: continue
+		for k in 2:
+			var o := Animador.PD if k == 0 else Animador.PE
+			var q: Vector3 = b.j["pe_d" if k == 0 else "pe_e"].global_transform * Vector3(0, -float(b.animador.med.altura), -float(b.animador.med.ponta) * 0.86)
+			if b.animador._contato[k] > 0.5 and b.animador._pose[o + 3] > 0.0:
+				if ult[k] != Vector3.INF: pior = maxf(pior, Vector2(q.x - ult[k].x, q.z - ult[k].z).length())
+				ult[k] = q
+			else: ult[k] = Vector3.INF
+	return pior
 
 func t_save() -> void:
 	Jogo.nova_partida(2, "Teste", {"cabelo": 2})
