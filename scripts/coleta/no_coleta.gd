@@ -106,11 +106,15 @@ func _process(delta: float) -> void:
 func _esculpir(v: int) -> Mesh:
 	var m := Malha.new()
 	var c: Array = def.cores.map(func(x: String) -> Color: return Color(x))
+	# "pinturas": a primeira cobre a base (tronco, pedra), a segunda o resto (copa, veio).
+	var tx: Array = def.get("pinturas", ["", ""])
+	m.tex(tx[0], 0.3)
 	match str(def.forma):
 		"arvore":
 			m.em(Vector3(0, -0.2, 0), Vector3(0, v * 40, 3)).cilindro(0.34, 0.2, 2.6, 6, c[0])
 			m.em(Vector3(0.1, 1.7, 0), Vector3(0, v * 100, -48)).cilindro(0.11, 0.06, 1.1, 5, c[0])
 			m.em(Vector3(-0.1, 1.9, 0.1), Vector3(30, v * 60, 42)).cilindro(0.1, 0.05, 1.0, 5, c[0])
+			m.tex(tx[1], 0.3)
 			var copa2: Color = c[2] if c.size() > 2 else c[1]
 			m.em(Vector3(0, 3.3 + v * 0.2, 0), Vector3.ZERO, Vector3(1, 0.85, 1)).bola(1.35, 7, 5, c[1], 0.16, v)
 			m.em(Vector3(0.95, 2.7, 0.2)).bola(0.85, 6, 4, copa2, 0.18, v + 4)
@@ -122,6 +126,7 @@ func _esculpir(v: int) -> Mesh:
 			m.em(Vector3(-0.7, 0.15, 0.3)).bola(0.35, 6, 4, c[1], 0.25, v + 5)
 		"minerio":
 			m.em(Vector3(0, 0.55, 0), Vector3(0, v * 70, 0), Vector3(1, 1.1, 0.9)).bola(0.95, 7, 5, c[0], 0.24, v)
+			m.tex()
 			for i in 7:
 				var a := i * 0.95 + v
 				m.em(Vector3(cos(a) * 0.72, 0.35 + (i % 3) * 0.36, sin(a) * 0.68), Vector3(i * 40, i * 70, 0)).bola(0.2, 5, 3, c[1], 0.2, i)

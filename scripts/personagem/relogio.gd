@@ -10,10 +10,17 @@ func _ready() -> void:
 	var m := Malha.new()
 	m.varia = 0.03
 	var ouro := Color("#d8a83a")
+	m.tex("comum_metal_latao", 0.2)
 	m.em(Vector3.ZERO, Vector3(90, 0, 0)).cilindro(0.075, 0.075, 0.022, 14, ouro)
+	# Tampa aberta, presa na dobradiça do lado direito.
+	m.em(Vector3(0.125, 0.018, 0.028), Vector3(90, 0, 0)).cilindro(0.012, 0.012, 0.03, 6, ouro)
+	m.em(Vector3(0.132, 0.02, -0.022), Vector3(90, -62, 0)).cilindro(0.074, 0.07, 0.012, 14, ouro)
+	m.tex()
 	m.em(Vector3(0, 0, 0.024), Vector3(90, 0, 0)).cilindro(0.062, 0.062, 0.002, 14, Color("#fff6de"))
+	m.tex("comum_metal_latao", 0.2)
 	m.em(Vector3(0, 0.074, 0.01)).cilindro(0.012, 0.012, 0.02, 6, ouro)
 	m.em(Vector3(0, 0.105, 0.01), Vector3(90, 0, 0)).cilindro(0.018, 0.018, 0.006, 8, ouro)
+	m.tex()
 	for i in 12:
 		var a := TAU * i / 12
 		m.em(Vector3(sin(a) * 0.052, cos(a) * 0.052, 0.027), Vector3(0, 0, -rad_to_deg(a))).caixa(Vector3(0.003, 0.010 if i % 3 == 0 else 0.005, 0.002), Color("#3a2a1c"))

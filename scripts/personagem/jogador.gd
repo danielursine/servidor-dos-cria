@@ -114,10 +114,20 @@ func vestir() -> void:
 		for l: String in ["e", "d"]:
 			var s := -1.0 if l == "e" else 1.0
 			var m := Malha.new()
-			m.em(Vector3(0, -0.04, -0.08)).caixa(Vector3(0.17, 0.05, 0.31), Color(pes.cor))
-			m.em(Vector3(0, 0.05, 0)).caixa(Vector3(0.17, 0.03, 0.2), Color(pes.cor).darkened(0.2))
+			m.t = Transform3D(Basis(Vector3.UP, deg_to_rad(-18 * s)), Vector3.ZERO)
+			var base := m.t
+			var peca := func(p: Vector3, tam: Vector3, c: Color) -> void:
+				m.t = base * Transform3D(Basis.IDENTITY, p)
+				m.caixa(tam, c)
+			m.tex("comum_couro_marrom", 0.6)
+			peca.call(Vector3(0, -0.07, -0.01), Vector3(0.2, 0.05, 0.36), Color(pes.cor))
+			peca.call(Vector3(0, -0.005, -0.09), Vector3(0.2, 0.1, 0.05), Color(pes.cor).darkened(0.15))
+			peca.call(Vector3(0, 0.03, -0.02), Vector3(0.19, 0.15, 0.05), Color(pes.cor).darkened(0.15))
+			peca.call(Vector3(0, 0.13, 0.04), Vector3(0.17, 0.05, 0.19), Color(pes.cor).darkened(0.2))
+			m.tex()
 			if alado:
-				for i in 3: m.em(Vector3(0.1 * s, 0.1 + i * 0.02, 0.06 + i * 0.05), Vector3(48 + i * 14, 0, -12 * s)).caixa(Vector3(0.025, 0.28 - i * 0.04, 0.08), Color("#ffb347") if i % 2 == 0 else Color("#fff0d0"), 0.5)
+				m.em(Vector3(0.1 * s, 0.13, 0.05), Vector3(0, 0, 90)).cilindro(0.03, 0.03, 0.02, 7, Color("#c9973a"))
+				for i in 5: m.em(Vector3(0.11 * s, 0.2 - i * 0.015, 0.08 + i * 0.035), Vector3(22 + i * 15, 0, -10 * s)).caixa(Vector3(0.018, 0.26 - i * 0.03, 0.055), Color("#fff4e0").darkened(0.05 * (i % 2)), 0.35)
 			_veste(m, "pe_" + l)
 	Jogo.d.vida = minf(Jogo.d.vida, Evolucao.vida_max())
 

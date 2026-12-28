@@ -6,8 +6,16 @@ extends RefCounted
 var _v := PackedVector3Array()
 var _n := PackedVector3Array()
 var _c := PackedColorArray()
+var _uv := PackedVector2Array()
 var t := Transform3D.IDENTITY     ## transformação aplicada às próximas primitivas
 var varia := 0.05                 ## variação de tom por face (pincelada)
+var _camada := 255                ## camada em camadas.webp; 255 = sem textura
+var _metros := 1.0
+var _media := Color.WHITE
+var _tinge := 0.0
+var _caber := Vector2.ZERO        ## se definido, a textura inteira cabe nesta medida
+
+const CAMADAS := "res://recursos/texturas/camadas.webp"
 
 static var _mat: ShaderMaterial
 static var _cache := {}
@@ -17,7 +25,32 @@ func em(pos: Vector3, rot_graus := Vector3.ZERO, escala := Vector3.ONE) -> Malha
 	t = Transform3D(Basis.from_euler(rot_graus * (PI / 180.0)).scaled_local(escala), pos)
 	return self
 
+## Próximas primitivas usam esta pintura de dados/texturas.json ("" volta à cor lisa).
+## tinge: quanto a cor pedida puxa a pintura (0 = pintura pura, 1 = média igual à cor).
+## caber: largura e altura em que a imagem entra uma vez só (baú, barril).
+func tex(nome := "", tinge := 0.35, caber := Vector2.ZERO) -> Malha:
+	_camada = 255
+	if nome != "":
+		var d: Dictionary = Dados.texturas[nome]
+		_camada = int(d.camada)
+		_metros = d.metros
+		_media = Color(d.media)
+	_tinge = tinge
+	_caber = caber
+	return self
+
+## Próximas primitivas brilham sozinhas, na cor pedida.
+func brasa() -> Malha:
+	_camada = 200
+	return self
+
+func _tinta(cor: Color) -> Color:
+	if _camada >= 200: return Color(cor, _camada / 255.0)
+	var k := func(x: float, m: float) -> float: return clampf(lerpf(1.0, x / maxf(m, 0.05), _tinge) * 0.5, 0.0, 1.0)
+	return Color(k.call(cor.r, _media.r), k.call(cor.g, _media.g), k.call(cor.b, _media.b), _camada / 255.0)
+
 func tri(a: Vector3, b: Vector3, c: Vector3, cor: Color, fora := Vector3.INF) -> void:
+	var la := a; var lb := b; var lc := c
 	a = t * a; b = t * b; c = t * c
 	var n := (a - c).cross(a - b)
 	if n.length_squared() < 1e-12:
@@ -26,9 +59,24 @@ func tri(a: Vector3, b: Vector3, c: Vector3, cor: Color, fora := Vector3.INF) ->
 	# As primitivas são convexas: vira a face para longe do centro.
 	if fora != Vector3.INF and n.dot((a + b + c) / 3.0 - t * fora) < 0.0:
 		var x := b; b = c; c = x
+		x = lb; lb = lc; lc = x
 		n = -n
 	var k := fposmod(sin(a.x * 12.9 + b.y * 78.2 + c.z * 37.7 + a.y * 5.1) * 43758.5, 1.0) - 0.5
-	var cf := cor.lightened(k * varia * 2.0) if k > 0.0 else cor.darkened(-k * varia * 2.0)
+	var cb := _tinta(cor)
+	var cf := cb.lightened(k * varia * 2.0) if k > 0.0 else cb.darkened(-k * varia * 2.0)
+	if _camada < 200:
+		# A pintura é projetada no plano da própria face, com o "para cima" da peça.
+		var esc := t.basis.get_scale()
+		la *= esc; lb *= esc; lc *= esc
+		var nl := (la - lc).cross(la - lb).normalized()
+		var u := Vector3.RIGHT if absf(nl.y) > 0.93 else Vector3.UP.cross(nl).normalized()
+		var v := nl.cross(u)
+		if absf(nl.y) > 0.93: v = Vector3.BACK * -1.0
+		var m := Vector2(_metros, _metros) if _caber == Vector2.ZERO else _caber
+		var o := Vector2.ZERO if _caber == Vector2.ZERO else Vector2(0.5, 0.5)
+		for p: Vector3 in [la, lb, lc]: _uv.append(Vector2(p.dot(u), -p.dot(v)) / m + o)
+	else:
+		_uv.append_array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 	_v.append_array([a, b, c]); _n.append_array([n, n, n]); _c.append_array([cf, cf, cf])
 
 func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, cor: Color, fora := Vector3.INF) -> void:
@@ -134,6 +182,7 @@ func pronta() -> ArrayMesh:
 	arr[Mesh.ARRAY_VERTEX] = _v
 	arr[Mesh.ARRAY_NORMAL] = _n
 	arr[Mesh.ARRAY_COLOR] = _c
+	arr[Mesh.ARRAY_TEX_UV] = _uv
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	m.surface_set_material(0, material())
 	return m
@@ -150,12 +199,14 @@ static func material() -> ShaderMaterial:
 	if _mat == null:
 		_mat = ShaderMaterial.new()
 		_mat.shader = load("res://recursos/sombreadores/gravura.gdshader")
+		_mat.set_shader_parameter("camadas_pintadas", load(CAMADAS))
 	return _mat
 
 ## Material próprio (brilho, tom, vento). contorno em metros.
 static func material_novo(contorno := 0.0, params := {}) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://recursos/sombreadores/gravura.gdshader")
+	m.set_shader_parameter("camadas_pintadas", load(CAMADAS))
 	for k: String in params: m.set_shader_parameter(k, params[k])
 	if contorno > 0.0:
 		var o := ShaderMaterial.new()
@@ -163,6 +214,25 @@ static func material_novo(contorno := 0.0, params := {}) -> ShaderMaterial:
 		o.set_shader_parameter("espessura", contorno)
 		m.next_pass = o
 	return m
+
+## Imagem recortada em pé (flor, bandeirola, placa).
+static func recorte(pai: Node, nome: String, tam: Vector2, pos: Vector3, giro := 0.0, vento := 0.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = tam
+	mi.mesh = q
+	var k := "r%s%.2f" % [nome, vento]
+	if not _cache.has(k):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://recursos/sombreadores/recorte.gdshader")
+		m.set_shader_parameter("imagem", load("res://recursos/texturas/%s/%s_01.png" % [nome.get_slice("_", 0), nome]))
+		m.set_shader_parameter("vento", vento)
+		_cache[k] = m
+	mi.material_override = _cache[k]
+	mi.position = pos
+	mi.rotation.y = giro
+	pai.add_child(mi)
+	return mi
 
 static func brilhante(cor: Color, alfa := 1.0) -> StandardMaterial3D:
 	var k := "b%s%.2f" % [cor.to_html(), alfa]

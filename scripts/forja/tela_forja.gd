@@ -26,6 +26,7 @@ var _peca: MeshInstance3D
 var _mat_peca: ShaderMaterial
 var _fagulha: CPUParticles3D
 var _fumaca: CPUParticles3D
+var _fogo: StandardMaterial3D
 var _brasas: CPUParticles3D
 var _luz: OmniLight3D
 var _cursor := Vector2.ZERO      ## em cm
@@ -63,18 +64,30 @@ func _cena() -> void:
 	_cam.make_current()
 	var m := Malha.new()
 	var ferro := Color("#565a64")
+	m.tex("gaia_forja_bigorna-ferro", 0.55)
 	m.em(Vector3(0, -0.13, 0)).caixa(Vector3(1.86, 0.26, 1.02), ferro)
-	m.em(Vector3(0, -0.01, 0)).caixa(Vector3(1.9, 0.02, 1.06), ferro.lightened(0.12))
+	# Tampo liso de tanto uso: a peça em cima precisa ler melhor que a bigorna.
+	m.tex().em(Vector3(0, -0.01, 0)).caixa(Vector3(1.9, 0.02, 1.06), ferro)
+	m.tex("gaia_forja_bigorna-ferro", 0.55)
 	m.em(Vector3(0, -0.6, 0)).caixa(Vector3(1.0, 0.7, 0.7), ferro.darkened(0.2))
 	m.em(Vector3(-1.0, -0.13, 0), Vector3(0, 0, 90)).cilindro(0.3, 0.02, 0.8, 8, ferro)
-	m.em(Vector3(0, -1.0, 0)).caixa(Vector3(9, 0.1, 7), Color("#5a4028"))
-	for i in 9: m.em(Vector3(-4 + i, -0.94, 0)).caixa(Vector3(0.04, 0.02, 7), Color("#3a2818"))
+	m.tex("gaia_madeira_casa", 0.6).em(Vector3(0, -1.0, 0)).caixa(Vector3(9, 0.1, 7), Color("#4a2e1c"))
+	m.tex("gaia_forja_fornalha-pedra", 0.3)
 	for i in 14: m.em(Vector3(-3.6 + (i % 7) * 1.2, -0.6 + int(i / 7) * 0.62, -1.75)).caixa(Vector3(1.14, 0.58, 0.4), Color("#7a6a5c"))
 	m.em(Vector3(0.0, -0.35, -1.5)).caixa(Vector3(1.9, 1.1, 0.5), Color("#8a4a38"), 0.95)
-	m.em(Vector3(0.0, -0.25, -1.23)).caixa(Vector3(1.3, 0.6, 0.06), Color("#1c1210"))
+	m.tex().em(Vector3(0.0, -0.25, -1.23)).caixa(Vector3(1.3, 0.6, 0.06), Color("#1c1210"))
 	m.no(self)
-	var br := Malha.new().em(Vector3(0, -0.4, -1.19)).caixa(Vector3(1.2, 0.26, 0.04), Color.WHITE).no(self)
-	br.material_override = Malha.brilhante(Color("#ff7a22"))
+	var br := MeshInstance3D.new()
+	var boca := QuadMesh.new()
+	boca.size = Vector2(1.24, 0.5)
+	br.mesh = boca
+	br.position = Vector3(0, -0.27, -1.18)
+	_fogo = Malha.brilhante(Color.WHITE).duplicate()
+	_fogo.albedo_texture = load("res://recursos/texturas/gaia/gaia_forja_fogo_01.png")
+	_fogo.albedo_color = Color("#d8c0b8")
+	_fogo.uv1_scale = Vector3(1.5, 0.6, 1)
+	br.material_override = _fogo
+	add_child(br)
 	_brasas = Efeitos.rastro_continuo(Color("#ffb040"), 16, 0.8, 1.0, 0.06)
 	_brasas.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	_brasas.emission_box_extents = Vector3(0.6, 0.05, 0.05)
@@ -117,9 +130,9 @@ func _cena() -> void:
 	_martelo = Node3D.new()
 	add_child(_martelo)
 	var mm := Malha.new()
-	mm.em(Vector3(0, 0, 0)).caixa(Vector3(0.13, 0.24, 0.13), Color("#7a7f8a"))
-	mm.em(Vector3(0, 0.03, 0), Vector3(90, 0, 0)).cilindro(0.028, 0.022, 0.75, 6, Color("#8a5a34"))
-	mm.no(_martelo)
+	ModeloArma._hefesto(mm)
+	# O modelo aponta para cima; aqui a face bate para baixo e o cabo vem para quem forja.
+	mm.no(_martelo).transform = Transform3D(Basis(Vector3.UP, Vector3.FORWARD, Vector3.LEFT) * 0.8, Vector3(0, 0.03, 0.4))
 
 func _interface() -> void:
 	_ui = CanvasLayer.new()
@@ -451,6 +464,7 @@ func _calor_visual() -> void:
 
 # ---------------------------------------------------------------- laço
 func _process(delta: float) -> void:
+	_fogo.uv1_offset.y = fposmod(_fogo.uv1_offset.y + delta * 0.3, 1.0)
 	_t += delta
 	_dica_t -= delta
 	if _dica_t < 0.0: _dica.modulate.a = maxf(0.0, _dica.modulate.a - delta * 2.0)

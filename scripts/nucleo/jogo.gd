@@ -28,7 +28,7 @@ func _ready() -> void:
 
 func estado_novo() -> Dictionary:
 	return {
-		"nome": "Aprendiz", "aparencia": {"cabelo": 0, "cor_cabelo": "#1a1620", "roupa": "#8a6a4a", "faixa": "#2f6fd0", "pele": "#d8a47c"},
+		"nome": "Aprendiz", "aparencia": {"cabelo": 0, "cor_cabelo": "#1a1620", "roupa": "#4b423e", "faixa": "#223566", "pele": "#d8a47c"},
 		"mundo": "gaia", "pos": null, "hora": 8.0, "dia": 1, "tempo_jogado": 0.0,
 		"ouro": 20, "reputacao": 0, "vida": 60.0, "mana": 30.0,
 		"materiais": {}, "escorias": {}, "itens": [], "partes": [], "na_mao": "", "consumiveis": {}, "equipado": {}, "prox_uid": 1,

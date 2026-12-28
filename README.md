@@ -2,7 +2,7 @@
 
 RPG de ação 3D em terceira pessoa em que **a forja é o centro do jogo**. Você começa como aprendiz de ferreiro nos Campos de Gaia, com um martelo do deus Hefesto, e descobre sozinho o que cada material faz quando vai ao fogo.
 
-Feito em **Godot 4.5** (GDScript, renderizador Compatibility). Toda a arte 3D e todos os sons são gerados por código, então o projeto é leve: não há modelos nem áudio para baixar.
+Feito em **Godot 4.5** (GDScript, renderizador Compatibility). Cenário, bichos, itens e sons são gerados por código e vestidos com um pacote de texturas pintadas à mão; o aprendiz é uma escultura 3D com esqueleto.
 
 ## Como rodar
 
@@ -43,7 +43,10 @@ Segurar o pulo no ar faz as Sandálias Aladas voarem. Os botões na tela mudam s
 ```
 cenas/        uma cena por sistema (mundo, jogador, forja, mob, chefe, NPC, interface...)
 dados/        TUDO que se ajusta sem programar: materiais, armas, bichos, mundos, preços...
-recursos/     fontes, ícone e sombreadores (o visual de gravura antiga)
+recursos/     fontes, ícone, sombreadores (o visual de gravura antiga)
+  texturas/     pacote por bioma, com README e PALETAS
+  personagem/   o aprendiz: malha, pintura e juntas
+ferramentas/  scripts Python que pintam as texturas e preparam o personagem
 scripts/
   input/        camada de ações: o único lugar que conhece botões
   nucleo/       estado da partida, leitura dos dados, som, troca de telas e mundos
@@ -96,7 +99,7 @@ Mude `vida`, `dano`, `vel`, `visao`, `queda` e as `cores`. `comportamento` aceit
 
 ### Bioma: `dados/mundos.json`
 
-Cada mundo descreve cores, céu, relevo, estradas, líquidos, construções, coleta, bichos, runas e passagens. Vênus, Marte, Júpiter, Saturno, Urano, Netuno, Plutão e "o Segredo" já têm ficha, com `"implementado": false`. Para abrir um deles: complete os campos usando `mercurio` como modelo, troque para `true` e confira se há uma entrada em `passagens` do mundo anterior. Construções novas entram em `scripts/mundos/estruturas.gd`.
+Cada mundo descreve cores, `pintura` do chão (nomes das texturas em `recursos/texturas/<mundo>/`), céu, relevo, estradas, líquidos, construções, coleta, bichos, runas e passagens. Vênus, Marte, Júpiter, Saturno, Urano, Netuno, Plutão e "o Segredo" já têm ficha, com `"implementado": false`. Para abrir um deles: complete os campos usando `mercurio` como modelo, troque para `true` e confira se há uma entrada em `passagens` do mundo anterior. Construções novas entram em `scripts/mundos/estruturas.gd`. As cores e os materiais planejados de cada mundo estão em `recursos/texturas/PALETAS.md`; como pintar e aplicar uma textura, em `recursos/texturas/README.md`.
 
 ### Outros ajustes
 

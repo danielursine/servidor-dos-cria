@@ -20,6 +20,7 @@ var poeira: CPUParticles3D
 var _ocupado: Array = []        ## [Vector2, raio]
 var _mobs: Array = []           ## grupos: {id, centro, raio, falta:[tempos]}
 var _t := 0.0
+var _mat_liquido: ShaderMaterial
 
 func montar(mid: String) -> void:
 	id = mid
@@ -76,23 +77,55 @@ func _relevo() -> void:
 		for i in CEL + 1:
 			_alt[j * (CEL + 1) + i] = _altura_bruta(i * _passo - tam * 0.5, j * _passo - tam * 0.5)
 	var m := Malha.new()
-	m.varia = 0.035
-	var cores: Array = def.chao.map(func(c: String) -> Color: return Color(c))
+	m.varia = 0.03
 	for j in CEL:
 		for i in CEL:
 			var a := _pt(i, j); var b := _pt(i + 1, j); var c := _pt(i + 1, j + 1); var d := _pt(i, j + 1)
-			var n := _ruido.get_noise_2d(a.x * 2.7 + 90, a.z * 2.7) * 0.5 + 0.5
-			var cor: Color = cores[0].lerp(cores[1], smoothstep(0.35, 0.6, n)).lerp(cores[2], smoothstep(0.62, 0.85, n))
+			var cor := Color(0.5, 0.5, 0.5)   # neutro: quem pinta é chao.gdshader
 			var baixo := Vector3(a.x, -999, a.z)
 			m.tri(a, b, c, cor, baixo)
 			m.tri(a, c, d, cor, baixo)
 	var mi := m.no(self)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.material_override = _pintura_do_chao()
 	var corpo := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	cs.shape = mi.mesh.create_trimesh_shape()
 	corpo.add_child(cs)
 	add_child(corpo)
+
+## Mapa de 384x384 que diz onde vai estrada (r), variação (g) e margem de líquido (b).
+func _pintura_do_chao() -> ShaderMaterial:
+	const N := 384
+	var px := N / tam
+	var im := Image.create(N, N, false, Image.FORMAT_RGB8)
+	for j in N / 4:
+		for i in N / 4:
+			var n := _ruido.get_noise_2d(i * 4 / px * 2.7 + 90, j * 4 / px * 2.7) * 0.5 + 0.5
+			im.fill_rect(Rect2i(i * 4, j * 4, 4, 4), Color(0, n * float(def.pintura.get("quanto", 1.0)), 0))
+	var riscar := func(a: Vector2, b: Vector2, raio: float, borda: float, canal: int) -> void:
+		var f := raio + borda
+		var q := Rect2(a, Vector2.ZERO).expand(b).grow(f)
+		var p0 := Vector2i(((q.position + Vector2.ONE * tam * 0.5) * px).floor()).clampi(0, N - 1)
+		var p1 := Vector2i(((q.end + Vector2.ONE * tam * 0.5) * px).ceil()).clampi(0, N - 1)
+		for y in range(p0.y, p1.y + 1):
+			for x in range(p0.x, p1.x + 1):
+				var d := _dist_seg(Vector2(x + 0.5, y + 0.5) / px - Vector2.ONE * tam * 0.5, a, b)
+				if d >= f: continue
+				var c := im.get_pixel(x, y)
+				c[canal] = maxf(c[canal], 1.0 - smoothstep(raio - borda, f, d))
+				im.set_pixel(x, y, c)
+	for e: Array in def.estradas: riscar.call(Vector2(e[0], e[1]), Vector2(e[2], e[3]), float(e[4]) * 0.5, 0.6, 0)
+	for r: Array in def.riachos:
+		for i in r.size() - 1: riscar.call(Dados.v2(r[i]), Dados.v2(r[i + 1]), 2.0, 0.7, 2)
+	for pc: Array in def.pocas: riscar.call(Vector2(pc[0], pc[1]), Vector2(pc[0], pc[1]), float(pc[2]) * 1.15, 0.7, 2)
+	var m := ShaderMaterial.new()
+	m.shader = load("res://recursos/sombreadores/chao.gdshader")
+	for k: String in ["base", "variacao", "estrada"]:
+		m.set_shader_parameter(k, load("res://recursos/texturas/%s/%s.png" % [id, def.pintura[k]]))
+	m.set_shader_parameter("mapa", ImageTexture.create_from_image(im))
+	m.set_shader_parameter("tamanho", tam)
+	return m
 
 func _pt(i: int, j: int) -> Vector3:
 	return Vector3(i * _passo - tam * 0.5, _alt[j * (CEL + 1) + i], j * _passo - tam * 0.5)
@@ -115,7 +148,7 @@ func no_chao(p: Vector2, sobe := 0.0) -> Vector3:
 	return Vector3(p.x, altura(p.x, p.y) + sobe, p.y)
 
 # ---------------------------------------------------------------- estradas e mercúrio
-func _faixa(m: Malha, a: Vector2, b: Vector2, larg: float, cor: Color, sobe: float, falha := 0.0) -> void:
+func _faixa(m: Malha, a: Vector2, b: Vector2, larg: float, cor: Color, sobe: float) -> void:
 	var n := maxi(1, int(a.distance_to(b) / 1.5))
 	var lado := (b - a).normalized().orthogonal() * larg * 0.5
 	var div := maxi(2, int(larg / 1.3))
@@ -123,26 +156,18 @@ func _faixa(m: Malha, a: Vector2, b: Vector2, larg: float, cor: Color, sobe: flo
 		var p0 := a.lerp(b, float(i) / n); var p1 := a.lerp(b, float(i + 1) / n)
 		for k in div:
 			var s0 := lerpf(-1, 1, float(k) / div); var s1 := lerpf(-1, 1, float(k + 1) / div)
-			if falha > 0.0 and (k == 0 or k == div - 1) and fposmod(sin(i * 91.7 + k * 13.1 + a.x) * 4375.5, 1.0) < falha: continue
-			var g := 0.05 if falha > 0.0 else 0.0
-			var q0 := no_chao(p0 + lado * (s0 + g / larg), sobe); var q1 := no_chao(p0 + lado * (s1 - g / larg), sobe)
-			var q2 := no_chao(p1 + lado * (s1 - g / larg), sobe); var q3 := no_chao(p1 + lado * (s0 + g / larg), sobe)
+			# A estrada passa por cima do riacho: ali o líquido some debaixo da pedra.
+			if _na_estrada((p0 + p1) * 0.5 + lado * (s0 + s1) * 0.5): continue
+			var q0 := no_chao(p0 + lado * s0, sobe); var q1 := no_chao(p0 + lado * s1, sobe)
+			var q2 := no_chao(p1 + lado * s1, sobe); var q3 := no_chao(p1 + lado * s0, sobe)
 			m.quad(q0, q1, q2, q3, cor, Vector3(q0.x, -999, q0.z))
 
 func _estradas_e_liquidos() -> void:
-	var m := Malha.new()
-	m.varia = 0.07
-	for e: Array in def.estradas:
-		_faixa(m, Vector2(e[0], e[1]), Vector2(e[2], e[3]), float(e[4]), Color(def.estrada), 0.06, 0.45)
-	if not def.estradas.is_empty():
-		m.no(self).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if def.pocas.is_empty() and def.riachos.is_empty(): return
 	var l := Malha.new()
-	var borda := Malha.new()
 	for r: Array in def.riachos:
 		for i in r.size() - 1:
 			var a := Dados.v2(r[i]); var b := Dados.v2(r[i + 1])
-			_faixa(borda, a, b, 4.0, Color("#8a4428"), 0.05)
 			_faixa(l, a, b, 2.8, Color.WHITE, 0.1)
 			perigos.append([a, b, 1.35])
 	for pc: Array in def.pocas:
@@ -150,26 +175,31 @@ func _estradas_e_liquidos() -> void:
 		perigos.append([c, c, float(pc[2]) * 0.93])
 		for i in 16:
 			var a0 := TAU * i / 16; var a1 := TAU * (i + 1) / 16
-			for q: Array in [[borda, 1.18, 0.07, Color("#8a4428")], [l, 1.0, 0.13, Color.WHITE]]:
+			for q: Array in [[l, 1.0, 0.13, Color.WHITE]]:
 				var p0: Vector2 = c + Vector2.from_angle(a0) * float(pc[2]) * (q[1] + sin(i * 2.3) * 0.05)
 				var p1: Vector2 = c + Vector2.from_angle(a1) * float(pc[2]) * (q[1] + sin(((i + 1) % 16) * 2.3) * 0.05)
 				var cc := no_chao(c, q[2])
 				q[0].tri(cc, no_chao(p0, q[2]), no_chao(p1, q[2]), q[3], cc + Vector3.DOWN * 999)
-	borda.no(self).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var li := l.no(self)
 	li.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://recursos/sombreadores/mercurio.gdshader")
+	mat.set_shader_parameter("pintura", load("res://recursos/texturas/mercurio/mercurio_liquido_mercurio_01.png"))
+	_mat_liquido = mat
 	li.material_override = mat
 
 func em_perigo(p: Vector3) -> bool:
 	var q := Vector2(p.x, p.z)
 	if p.y > altura(p.x, p.z) + 0.35: return false
 	# Na estrada há ponte: a pedra clara cobre o riacho.
-	for e: Array in def.estradas:
-		if _dist_seg(q, Vector2(e[0], e[1]), Vector2(e[2], e[3])) < float(e[4]) * 0.5: return false
+	if _na_estrada(q): return false
 	for d: Array in perigos:
 		if _dist_seg(q, d[0], d[1]) < float(d[2]): return true
+	return false
+
+func _na_estrada(p: Vector2) -> bool:
+	for e: Array in def.estradas:
+		if _dist_seg(p, Vector2(e[0], e[1]), Vector2(e[2], e[3])) < float(e[4]) * 0.5: return true
 	return false
 
 static func _dist_seg(p: Vector2, a: Vector2, b: Vector2) -> float:
@@ -247,7 +277,7 @@ func _serra() -> void:
 		var a := TAU * i / 34
 		var r := tam * (0.56 + 0.06 * sin(i * 2.7))
 		var h := 12.0 + 9.0 * absf(sin(i * 1.9 + 1.0))
-		m.em(Vector3(cos(a) * r, -3, sin(a) * r), Vector3(0, i * 37, 0)).cilindro(tam * 0.085, tam * 0.012, h, 6, c1, Color(def.paleta[1]))
+		m.em(Vector3(cos(a) * r, -2.0, sin(a) * r), Vector3(0, i * 37, 0), Vector3(tam * 0.1, h * 0.72, tam * 0.08)).bola(1.0, 8, 5, c1.darkened(0.06 * (i % 3)), 0.17, i)
 	var mi := m.no(self)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -258,6 +288,7 @@ func _runa(r: Dictionary, i: int) -> void:
 	n.position = no_chao(p)
 	n.rotation.y = i * 1.3
 	var m := Malha.new()
+	m.tex("mercurio_pedra_marco-gravado", 0.5)
 	m.em(Vector3(0, 0.7, 0), Vector3(-6, 0, 4)).caixa(Vector3(1.0, 1.7, 0.35), Color("#b8ae9c"), 0.8)
 	m.no(n)
 	# Meia runa: glifo cortado ao meio, gerado do próprio nome da palavra.
@@ -284,6 +315,7 @@ func _passagem(p: Dictionary) -> void:
 	n.rotation.y = atan2(-pos.x, -pos.y)
 	var m := Malha.new()
 	var pedra := Color("#cfc4ae")
+	m.tex("gaia_pedra_cinza-quente", 0.8)
 	for s: float in [-1, 1]:
 		m.em(Vector3(1.7 * s, 0, 0)).caixa(Vector3(1.1, 0.6, 1.1), pedra.darkened(0.1))
 		m.em(Vector3(1.7 * s, 1.9, 0), Vector3(0, 0, -s * 3)).caixa(Vector3(0.75, 3.6, 0.7), pedra, 0.8)
@@ -396,6 +428,7 @@ func _pintar_ceu() -> void:
 	sol.light_color = Color("#9ab0ff") if s < 0.0 else Color(def.sol).lerp(Color("#ff9a50"), crep * 0.7)
 	# O renderizador móvel soma a luz com sombra já em sRGB; sem sombra, em linear.
 	# Os fatores diferentes deixam a cena com o mesmo brilho nos dois casos.
+	if _mat_liquido: _mat_liquido.set_shader_parameter("luz", Color("#46507e").lerp(Color.WHITE, dia))
 	sol.light_energy = lerpf(0.13, 0.30, dia) * lerpf(0.7, 1.0, smoothstep(0.0, 0.07, absf(s))) * (1.0 if sol.shadow_enabled else 2.4)
 
 func _process(delta: float) -> void:

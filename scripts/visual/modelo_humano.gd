@@ -2,6 +2,8 @@ class_name ModeloHumano
 extends Node3D
 ## Boneco low poly articulado e animado por código (sem esqueleto nem arquivos).
 ## Usado pelo jogador, NPCs e clientes; a aparência vem de um dicionário.
+## Quem usa faixa (o aprendiz) veste a escultura de recursos/personagem, presa às
+## mesmas juntas por um esqueleto; os outros são blocos esculpidos aqui.
 
 var j := {}                  ## juntas: nome -> Node3D
 var fase := 0.0
@@ -9,16 +11,25 @@ var _alvo := {}
 var material: ShaderMaterial
 var mao_d: Node3D
 var mao_e: Node3D
+var _esq: Skeleton3D
+var _quadril := 0.82         ## altura do quadril em pé; as poses foram escritas para 0.82
+
+const OSSOS := ["quadril", "tronco", "cabeca", "braco_e", "ante_e", "braco_d", "ante_d", "coxa_e", "canela_e", "coxa_d", "canela_d"]
 
 func montar(ap: Dictionary, contorno := 0.016) -> void:
 	for f in get_children(): f.queue_free()
+	j.clear()
+	_esq = null
+	_quadril = 0.82
+	if ap.has("faixa"):
+		_aprendiz(ap)
+		return
 	material = Malha.material_novo(contorno)
 	var pele := Color(ap.get("pele", "#d8a47c"))
 	var roupa := Color(ap.get("roupa", "#8a6a4a"))
 	var cab := Color(ap.get("cor_cabelo", ap.get("cabelo", "#1a1620")) if ap.get("cor_cabelo", ap.get("cabelo")) is String else "#1a1620")
 	var calca := Color("#4a3c34")
 	var couro := Color("#5e3d26")
-	var ferreiro: bool = ap.has("faixa")
 	var quadril := _junta("quadril", self, Vector3(0, 0.82, 0))
 	var tronco := _junta("tronco", quadril, Vector3(0, 0.05, 0))
 	var m := Malha.new()
@@ -27,11 +38,6 @@ func montar(ap: Dictionary, contorno := 0.016) -> void:
 	m = Malha.new()
 	m.em(Vector3(0, 0.26, 0), Vector3(180, 0, 0)).caixa(Vector3(0.46, 0.5, 0.27), roupa, 0.76)
 	m.em(Vector3(0, 0.06, 0)).caixa(Vector3(0.38, 0.07, 0.28), couro)
-	if ferreiro:
-		# Avental de couro do ferreiro
-		m.em(Vector3(0, 0.22, -0.145)).caixa(Vector3(0.28, 0.4, 0.03), couro.lightened(0.12))
-		m.em(Vector3(0, -0.12, -0.15)).caixa(Vector3(0.32, 0.3, 0.03), couro.lightened(0.06), 0.9)
-		m.em(Vector3(0.1, 0.06, -0.17)).caixa(Vector3(0.05, 0.05, 0.03), Color("#d8b25a"))
 	_por(m, tronco)
 	var cabeca := _junta("cabeca", tronco, Vector3(0, 0.55, 0))
 	m = Malha.new()
@@ -42,11 +48,6 @@ func montar(ap: Dictionary, contorno := 0.016) -> void:
 	for s: float in [-1.0, 1.0]:
 		m.em(Vector3(0.072 * s, 0.235, -0.172)).caixa(Vector3(0.036, 0.055, 0.02), Color("#1c1512"))
 	_cabelo(m, int(ap.cabelo) if ap.get("cabelo") is int else 0, cab)
-	if ap.has("faixa"):
-		var fx := Color(ap.faixa)
-		m.em(Vector3(0, 0.27, 0), Vector3(0, 22.5, 0)).cilindro(0.222, 0.216, 0.055, 8, fx)
-		m.em(Vector3(0.05, 0.2, 0.265), Vector3(-14, 0, 14)).caixa(Vector3(0.05, 0.19, 0.015), fx.darkened(0.08))
-		m.em(Vector3(-0.045, 0.18, 0.27), Vector3(-18, 0, -14)).caixa(Vector3(0.05, 0.24, 0.015), fx)
 	if ap.get("barba", false):
 		m.em(Vector3(0, 0.09, -0.1), Vector3(-15, 0, 0)).caixa(Vector3(0.22, 0.17, 0.15), cab, 1.1)
 	if ap.get("chapeu", false):
@@ -80,6 +81,60 @@ func montar(ap: Dictionary, contorno := 0.016) -> void:
 		_por(m, canela)
 		var pe := _junta("pe_" + l, canela, Vector3(0, -0.32, 0.05))
 		pe.set_meta("lado", s)
+
+func _aprendiz(ap: Dictionary) -> void:
+	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://recursos/personagem/aprendiz_juntas.json"))
+	for n: String in OSSOS:
+		var pai: Node3D = self
+		if n in ["tronco", "coxa_e", "coxa_d"]: pai = j.quadril
+		elif n in ["cabeca", "braco_e", "braco_d"]: pai = j.tronco
+		elif n.begins_with("ante"): pai = j["braco_" + n.right(1)]
+		elif n.begins_with("canela"): pai = j["coxa_" + n.right(1)]
+		var p: Array = info.juntas[n]
+		_junta(n, pai, Vector3(p[0], p[1], p[2]))
+	_quadril = float(info.juntas.quadril[1])
+	mao_d = _junta("mao_d", j.ante_d, Vector3(0, -float(info.mao), 0))
+	mao_e = _junta("mao_e", j.ante_e, Vector3(0, -float(info.mao), 0))
+	for s: float in [-1.0, 1.0]:
+		var l := "e" if s < 0 else "d"
+		_junta("pe_" + l, j["canela_" + l], Vector3(float(info.pe[0]) * s, info.pe[1], info.pe[2])).set_meta("lado", s)
+	material = ShaderMaterial.new()
+	material.shader = load("res://recursos/sombreadores/personagem.gdshader")
+	material.set_shader_parameter("pintura", load("res://recursos/personagem/aprendiz_pintura.png"))
+	material.set_shader_parameter("mascara", load("res://recursos/personagem/aprendiz_mascara.png"))
+	material.set_shader_parameter("pele", Color(ap.get("pele", "#d8a47c")))
+	material.set_shader_parameter("cabelo", Color(ap.get("cor_cabelo", "#1a1620")))
+	material.set_shader_parameter("cor_faixa", Color(ap.faixa))
+	material.set_shader_parameter("cor_roupa", Color(ap.get("roupa", "#4b423e")))
+	var traco := ShaderMaterial.new()
+	traco.shader = load("res://recursos/sombreadores/contorno.gdshader")
+	traco.set_shader_parameter("espessura", 0.006)
+	traco.set_shader_parameter("por_normal", 1.0)
+	material.next_pass = traco
+	var cena: Node = load("res://recursos/personagem/aprendiz.glb").instantiate()
+	add_child(cena)
+	_esq = cena.find_children("*", "Skeleton3D", true, false)[0]
+	var estilo: int = int(ap.get("cabelo", 0))
+	for mi: MeshInstance3D in cena.find_children("*", "MeshInstance3D", true, false):
+		mi.material_override = material
+		mi.visible = (mi.name == "corpo") == (estilo == 0)
+		mi.extra_cull_margin = 1.0
+	if estilo == 2:   # preso atrás
+		var m := Malha.new()
+		var cor := Color(ap.get("cor_cabelo", "#1a1620"))
+		m.em(Vector3(0, 0.2, 0.13), Vector3(30, 0, 0)).bola(0.075, 7, 5, cor, 0.08, 2)
+		m.em(Vector3(0, 0.2, 0.17), Vector3(205, 0, 0)).cilindro(0.06, 0.015, 0.3, 6, cor)
+		m.no(j.cabeca)
+	_posar_ossos()
+
+func _posar_ossos() -> void:
+	if _esq == null: return
+	for n: String in OSSOS:
+		var b := _esq.find_bone(n)
+		_esq.set_bone_pose_rotation(b, j[n].quaternion)
+	_esq.set_bone_pose_position(0, j.quadril.position)
+	# A câmera de dentro da cabeça esconde a junta; o osso encolhe junto.
+	_esq.set_bone_pose_scale(2, Vector3.ONE if j.cabeca.visible else Vector3.ONE * 0.01)
 
 func _cabelo(m: Malha, estilo: int, cor: Color) -> void:
 	m.em(Vector3(0, 0.19, 0.075), Vector3(12, 0, 0), Vector3(1.0, 0.95, 0.8)).bola(0.185, 7, 4, cor, 0.06, 5)   # nuca
@@ -186,7 +241,8 @@ func animar(estado: String, vel: float, delta: float, prog := 0.0, anim := "", d
 			_golpe(anim, prog)
 	_aplicar(rap, delta)
 	var q: Node3D = j.quadril
-	q.position.y = lerpf(q.position.y, quad_y, 1.0 - exp(-16.0 * delta))
+	q.position.y = lerpf(q.position.y, quad_y * _quadril / 0.82, 1.0 - exp(-16.0 * delta))
+	_posar_ossos()
 
 func _golpe(anim: String, p: float) -> void:
 	# p < 0.38 prepara, 0.38-0.62 golpeia, depois recolhe.

@@ -16,6 +16,7 @@ var pedidos: Dictionary
 var upgrades: Dictionary
 var alquimia: Dictionary
 var conquistas: Dictionary
+var texturas: Dictionary
 
 func _init() -> void:
 	materiais = ler("materiais")
@@ -32,6 +33,7 @@ func _init() -> void:
 	upgrades = ler("upgrades")
 	alquimia = ler("alquimia")
 	conquistas = ler("conquistas")
+	texturas = ler("texturas")
 
 func ler(nome: String) -> Dictionary:
 	var texto := FileAccess.get_file_as_string("res://dados/%s.json" % nome)

@@ -1,0 +1,17 @@
+# Da escultura do Meshy ao aprendiz animado
+
+O GLB original tem 979 mil triângulos, sem cor, sem UV e sem esqueleto, e por isso não fica no repositório.
+Estes passos o transformaram em `recursos/personagem/` (9 mil triângulos, pintura 1024, 11 ossos).
+
+```bash
+pip install numpy scipy pillow fast-simplification xatlas
+cd ferramentas/personagem
+export APRENDIZ_GLB=/caminho/do/arquivo.glb
+python3 1_curvatura.py   # grava mesh.npz (intermediário)
+python3 partes.py        # separa em partes numeradas; abra cab.png, cor.png e per.png
+python3 assar.py         # pinta, reduz, prende aos ossos e exporta
+```
+
+Para outra escultura, os números das partes mudam: olhe os três mapas e ajuste as linhas `p('material', números...)`
+e as cores em `COR` (arquivo `cor.py`), depois as listas `sup` e `per` (braços e pernas) em `assar.py`.
+A escultura precisa vir em pé, de frente para +Z, com os braços abaixados e afastados do corpo.

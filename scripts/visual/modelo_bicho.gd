@@ -28,6 +28,7 @@ func _por(m: Malha, pai: Node3D) -> void:
 func _dodo(c: Array) -> void:
 	var corpo := _junta("corpo", self, Vector3(0, 0.95, 0))
 	var m := Malha.new()
+	m.tex("mercurio_dodo_penas", 0.3)
 	m.em(Vector3(0, 0, 0.05), Vector3(-12, 0, 0), Vector3(0.9, 0.95, 1.2)).bola(0.55, 8, 6, c[0], 0.04, 1)
 	m.em(Vector3(0, -0.08, -0.32), Vector3.ZERO, Vector3(0.85, 1, 0.7)).bola(0.42, 7, 5, c[1])
 	for i in 4:
@@ -35,9 +36,12 @@ func _dodo(c: Array) -> void:
 	_por(m, corpo)
 	var pesc := _junta("pescoco", corpo, Vector3(0, 0.3, -0.45))
 	m = Malha.new()
+	m.tex("mercurio_dodo_penas", 0.3)
 	m.em(Vector3(0, -0.1, 0), Vector3(-14, 0, 0)).cilindro(0.24, 0.17, 0.6, 7, c[0])
 	m.em(Vector3(0, 0.58, -0.12)).bola(0.24, 7, 5, c[1])
+	m.tex("mercurio_dodo_couro", 0.5)
 	m.em(Vector3(0, 0.55, -0.32), Vector3(-90, 0, 0)).cilindro(0.15, 0.1, 0.26, 6, c[2])
+	m.tex()
 	m.em(Vector3(0, 0.53, -0.56), Vector3(-130, 0, 0)).cilindro(0.11, 0.0, 0.22, 6, Color("#4a4d57"))
 	for s: float in [-1.0, 1.0]:
 		m.em(Vector3(0.17 * s, 0.66, -0.2)).bola(0.07, 6, 4, Color("#fffdf2"))
@@ -48,6 +52,7 @@ func _dodo(c: Array) -> void:
 	for s: float in [-1.0, 1.0]:
 		var asa := _junta("asa" + ("e" if s < 0 else "d"), corpo, Vector3(0.46 * s, 0.12, 0))
 		m = Malha.new()
+		m.tex("mercurio_dodo_penas", 0.3)
 		for i in 3:
 			m.em(Vector3(0.05 * s, -0.12 - i * 0.03, i * 0.11 - 0.05), Vector3(-15 * i, 0, 14 * s)).caixa(Vector3(0.06, 0.34 - i * 0.05, 0.14), c[1] if i == 1 else c[0].darkened(0.1), 0.6)
 		_por(m, asa)
@@ -56,7 +61,9 @@ func _dodo(c: Array) -> void:
 func _perna(cor: Color, s: float, pai: Node3D, pos: Vector3, alt: float, r: float) -> void:
 	var p := _junta("perna" + ("e" if s < 0 else "d"), pai, pos)
 	var m := Malha.new()
+	m.tex("mercurio_dodo_couro", 0.5)
 	m.em(Vector3(0, -alt, 0)).cilindro(r * 0.8, r, alt, 5, cor)
+	m.tex("comum_metal_prata", 0.3)
 	for i in 3:
 		m.em(Vector3((i - 1) * 0.07, -alt + 0.03, -0.1), Vector3(0, (1 - i) * 22, 0)).caixa(Vector3(0.05, 0.05, 0.24), cor.darkened(0.15))
 	_por(m, p)
