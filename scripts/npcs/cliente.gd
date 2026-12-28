@@ -18,6 +18,7 @@ func comecar(origem: Vector3) -> void:
 	add_child(modelo)
 	var peles := ["#d8a47c", "#b07850", "#8a5a3a", "#e0b090"]
 	modelo.montar({"pele": peles[randi() % 4], "roupa": tipo.cor, "cor_cabelo": ["#2a1a14", "#6a4020", "#c0c0c0", "#1a1620"][randi() % 4], "barba": randf() < 0.3})
+	modelo.animador.chao = func(x: float, z: float) -> float: return Jogo.mundo.altura(x, z)
 	position = _origem + Vector3(20, 0, -1)
 	_fila = [_origem + Vector3(12, 0, 2), _origem + Vector3(8.6, 0, 1.0 + randf_range(-0.8, 0.8))]
 

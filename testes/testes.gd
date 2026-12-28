@@ -14,7 +14,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["dados", "chifre", "forja_quebra", "forja_bot", "tempera", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "loja", "pedidos", "contratos", "conquistas", "save"]:
+	for f: String in ["dados", "chifre", "forja_quebra", "forja_bot", "tempera", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "loja", "pedidos", "contratos", "conquistas", "corpo", "save"]:
 		novo()
 		print("- ", f)
 		call("t_" + f)
@@ -335,6 +335,59 @@ func t_conquistas() -> void:
 	var a := Evolucao.nivel("forja")
 	Evolucao.praticar("forja", 50)
 	ok(Evolucao.nivel("forja") > a, "forjar melhora a mão")
+
+## Corpo: simétrico, fora do chão em toda ação, pé de apoio parado e transições sem salto.
+func t_corpo() -> void:
+	var raiz := Node3D.new()
+	add_child(raiz)
+	var mart := FabricaItem.inicial("martelo_hefesto", Dados.forja.inicial.martelo_hefesto)
+	for ap: Dictionary in [{"cabelo": 0, "faixa": "#223566", "roupa": "#4b423e", "pele": "#d8a47c", "cor_cabelo": "#111111"}, {"cabelo": 1, "roupa": "#4b423e", "pele": "#d8a47c", "cor_cabelo": "#111111"}]:
+		var quem := "heroi" if ap.has("faixa") else "morador"
+		var acoes := ["rolar", "aparar", "dano", "caido", "sentado"]
+		acoes.append_array(Animador.ACOES.keys())
+		for a: String in acoes:
+			var b := ModeloHumano.new()
+			raiz.add_child(b)
+			b.montar(ap)
+			for l: String in ["braco", "ante", "mao", "coxa", "canela", "pe"]:
+				var d: Vector3 = b.j[l + "_d"].position; var e: Vector3 = b.j[l + "_e"].position
+				if a == "rolar": ok(d.is_equal_approx(e * Vector3(-1, 1, 1)), "%s: %s simétrico" % [quem, l], [d, e])
+			if a == "rolar":
+				var mi := MeshInstance3D.new()
+				mi.mesh = ModeloArma.malha(mart)
+				b.mao_d.add_child(mi)
+			b.animador.empunha = "martelo"
+			var golpe := a in ["corte_d", "corte_e", "vertical", "estocada", "giro", "disparo"]
+			for i in 30: b.animar("parado", 0.0, 1 / 60.0)
+			var baixo := 9.0; var salto := 0.0; var ant: Vector3 = b.j.cabeca.global_position
+			for i in 45:
+				if i < 36: b.animar("golpe" if golpe else a, 0.0, 1 / 60.0, i / 35.0, a)
+				else: b.animar("parado", 0.0, 1 / 60.0)
+				if i % 3 == 0: baixo = minf(baixo, MedirCorpo.mais_baixo(b))
+				salto = maxf(salto, ant.distance_to(b.j.cabeca.global_position))
+				ant = b.j.cabeca.global_position
+			ok(baixo > (-0.03 if quem == "heroi" else -0.06), "%s: %s não entra no chão" % [quem, a], baixo)
+			ok(salto < (0.38 if a == "rolar" else 0.24), "%s: %s sem tranco" % [quem, a], salto)
+			b.free()
+		for v: float in [1.2, 1.7, 3.6, 6.6]:
+			var b := ModeloHumano.new()
+			raiz.add_child(b)
+			b.montar(ap)
+			var pior := 0.0; var ult := [Vector3.INF, Vector3.INF]
+			for i in 200:
+				b.position.z -= v / 60.0
+				b.animar("andar", v, 1 / 60.0)
+				if i < 80: continue
+				for k in 2:
+					var o := Animador.PD if k == 0 else Animador.PE
+					var q: Vector3 = b.j["pe_d" if k == 0 else "pe_e"].global_transform * Vector3(0, -float(b.animador.med.altura), -float(b.animador.med.ponta) * 0.86)
+					if b.animador._contato[k] > 0.5 and b.animador._pose[o + 3] > 0.0:
+						if ult[k] != Vector3.INF: pior = maxf(pior, Vector2(q.x - ult[k].x, q.z - ult[k].z).length())
+						ult[k] = q
+					else: ult[k] = Vector3.INF
+			ok(pior < 0.0015, "%s a %.1f m/s: pé de apoio não escorrega" % [quem, v], pior)
+			b.free()
+	raiz.free()
 
 func t_save() -> void:
 	Jogo.nova_partida(2, "Teste", {"cabelo": 2})

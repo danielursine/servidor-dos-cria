@@ -108,6 +108,7 @@ func _predio() -> void:
 		m.tex("gaia_madeira_casa", 0.35).em(Vector3(8.0, 0.6, -3.4)).caixa(Vector3(0.9, 1.2, 0.5), mad)
 		for i in 3: m.tex().em(Vector3(7.75 + i * 0.25, 1.2, -3.4)).cilindro(0.08, 0.04, 0.26, 6, [Color("#d84a4a"), Color("#5a7ae0"), Color("#8a4fc0")][i])
 	m.no(self)
+	Estruturas.barrar_camera(self)
 	var brasa := MeshInstance3D.new()
 	var boca := QuadMesh.new()
 	boca.size = Vector2(0.86, 0.6)

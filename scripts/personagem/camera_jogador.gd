@@ -3,38 +3,90 @@ extends Node3D
 ## Câmera em terceira pessoa com desvio de parede, trava de mira, tremor
 ## e o zoom quase em primeira pessoa do relógio de bolso.
 
+const ALTURA := 1.5
+const DISTANCIA := 5.2
+const CORPO_INTEIRO := 2.4     ## menos que isto corta o personagem: a câmera procura outro ângulo
+const MASCARA := 1 | 8         ## 1 = tudo que é sólido; 8 = só para a câmera (telhado, copa)
+
 var dono: Jogador
 var guinada := 0.0
 var inclina := -0.30
 var no_relogio := false
 var cam: Camera3D
-var _braco: SpringArm3D
+var _dist := DISTANCIA
+var _fina := SphereShape3D.new()
+var _larga := SphereShape3D.new()
 var _k := 0.0
 var _tremor := 0.0
+var _desv := Vector2.ZERO      ## desvio atual (inclinação, guinada) para fugir de paredes
+var _fuga := Vector2.ZERO      ## desvio pretendido
 
 func _ready() -> void:
 	top_level = true
 	guinada = dono.rotation.y
-	_braco = SpringArm3D.new()
-	_braco.spring_length = 5.2
-	_braco.margin = 0.25
-	_braco.collision_mask = 1
-	var s := SphereShape3D.new()
-	s.radius = 0.2
-	_braco.shape = s
-	_braco.add_excluded_object(dono.get_rid())
-	add_child(_braco)
+	_fina.radius = 0.24
+	_larga.radius = 0.5
 	cam = Camera3D.new()
 	cam.top_level = true
 	cam.fov = 62
-	cam.near = 0.04
+	cam.near = 0.05
 	cam.far = 260
 	add_child(cam)
 	cam.make_current()
-	global_position = dono.global_position + Vector3.UP * 1.5
+	global_position = dono.global_position + Vector3.UP * ALTURA
+
+## Quanto a esfera anda de `de` até `ate` antes de bater, em metros.
+func _livre(forma: SphereShape3D, de: Vector3, ate: Vector3) -> float:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = forma
+	q.transform = Transform3D(Basis.IDENTITY, de)
+	q.motion = ate - de
+	q.collision_mask = MASCARA
+	q.exclude = [dono.get_rid()]
+	return get_world_3d().direct_space_state.cast_motion(q)[0] * de.distance_to(ate)
+
+## Distância segura agora. A sonda larga avisa cedo e aproxima com calma; a fina é o limite
+## que nunca se atravessa.
+func _medir(base: Basis, delta: float) -> void:
+	var cabeca := dono.global_position + Vector3.UP * ALTURA
+	# O pivô anda atrasado do jogador: se uma quina ficou no meio, encosta no jogador.
+	var ate := _livre(_fina, cabeca, global_position)
+	if ate < cabeca.distance_to(global_position) - 0.01: global_position = cabeca.move_toward(global_position, maxf(ate - 0.05, 0.0))
+	var fim := global_position + base.z * DISTANCIA
+	var fina := _livre(_fina, global_position, fim)
+	var larga := maxf(_livre(_larga, global_position, fim), minf(fina, CORPO_INTEIRO))
+	var quer := minf(fina, larga)
+	_dist = lerpf(_dist, quer, 1.0 - exp(-(12.0 if quer < _dist else 3.2) * delta))
+	_dist = clampf(_dist, 0.3, maxf(fina, 0.3))
+
+## Com parede colada atrás, em vez de grudar no rosto a câmera desliza para o lado ou para cima.
+## Fica com o menor desvio que mostra o corpo inteiro e só muda de ideia quando ele deixa de servir.
+func _procurar() -> void:
+	if _cabe(Vector2.ZERO) >= CORPO_INTEIRO + (0.5 if _fuga != Vector2.ZERO else 0.0):
+		_fuga = Vector2.ZERO
+		return
+	if _fuga != Vector2.ZERO and _cabe(_fuga) >= CORPO_INTEIRO - 0.2: return
+	var lado := signf(_desv.y) if absf(_desv.y) > 0.05 else 1.0
+	var melhor := Vector2.ZERO; var maior := _cabe(Vector2.ZERO)
+	for g: float in [0.0, 0.5, -0.5, 0.95, -0.95, 1.4, -1.4, 1.8, -1.8]:
+		for i: float in ([0.0, 0.4, 0.65] if inclina < -0.4 else [0.0, -0.4, -0.7]):
+			var c := Vector2(i, g * lado)
+			var d := _cabe(c)
+			if d >= CORPO_INTEIRO:
+				_fuga = c
+				return
+			if d > maior + 0.3: maior = d; melhor = c
+	_fuga = melhor
+
+func _cabe(d: Vector2) -> float:
+	var b := Basis.from_euler(Vector3(clampf(inclina + d.x, -1.25, 0.45), guinada + d.y, 0))
+	return _livre(_fina, global_position, global_position + b.z * DISTANCIA)
+
+## Para onde a câmera olha de fato, já com o desvio: é a "frente" do direcional.
+func rumo() -> float: return guinada + _desv.y
 
 func frente() -> Vector3:
-	return Vector3.FORWARD.rotated(Vector3.UP, guinada)
+	return Vector3.FORWARD.rotated(Vector3.UP, rumo())
 
 func tremer(f: float) -> void:
 	_tremor = maxf(_tremor, f)
@@ -47,10 +99,14 @@ func _process(delta: float) -> void:
 	if is_instance_valid(dono.alvo_travado):
 		var d := dono.alvo_travado.global_position - dono.global_position
 		guinada = lerp_angle(guinada, atan2(-d.x, -d.z), 1.0 - exp(-6.0 * delta))
-	global_position = global_position.lerp(dono.global_position + Vector3.UP * 1.5, 1.0 - exp(-14.0 * delta))
-	_braco.rotation = Vector3(inclina, guinada, 0)
-	var len := _braco.get_hit_length()
-	var terceira := Transform3D(_braco.global_basis, _braco.global_position + _braco.global_basis.z * len)
+	global_position = global_position.lerp(dono.global_position + Vector3.UP * ALTURA, 1.0 - exp(-14.0 * delta))
+	_procurar()
+	_desv = _desv.lerp(_fuga, 1.0 - exp(-(6.0 if _fuga != Vector2.ZERO else 2.5) * delta))
+	var base := Basis.from_euler(Vector3(clampf(inclina + _desv.x, -1.25, 0.45), rumo(), 0))
+	_medir(base, delta)
+	var terceira := Transform3D(base, global_position + base.z * _dist)
+	# Em canto apertado a lente abre, para o personagem continuar inteiro na tela.
+	var lente := lerpf(78.0, 62.0, smoothstep(1.2, 3.6, _dist))
 	terceira.origin.y = maxf(terceira.origin.y, Jogo.mundo.altura(terceira.origin.x, terceira.origin.z) + 0.3)
 	_k = move_toward(_k, 1.0 if no_relogio else 0.0, delta * 3.4)
 	var t := terceira
@@ -64,10 +120,12 @@ func _process(delta: float) -> void:
 		t = terceira.interpolate_with(perto, k)
 		# O relógio encara quem olha para ele.
 		dono.relogio.global_basis = Basis.looking_at(alvo - olho, Vector3.UP)
-		cam.fov = lerpf(62, 44, k)
-	else: cam.fov = 62
-	dono.modelo.j.cabeca.visible = _k < 0.55 and len > 0.9
+		cam.fov = lerpf(lente, 44, k)
+	else: cam.fov = lente
+	dono.modelo.j.cabeca.visible = _k < 0.55 and _dist > 0.9
 	if _tremor > 0.0:
 		_tremor = maxf(0.0, _tremor - delta * 1.6)
-		t.origin += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _tremor * _tremor * 0.7
+		# Ondas somadas em vez de sorteio por quadro: balança como pancada, não chia. Fica dentro da folga da sonda.
+		var ms := Time.get_ticks_msec() * 0.001
+		t.origin += t.basis * Vector3(sin(ms * 51.0) + sin(ms * 83.0) * 0.5, sin(ms * 67.0) + sin(ms * 37.0) * 0.5, 0) * minf(_tremor * _tremor * 0.4, 0.11)
 	cam.global_transform = t

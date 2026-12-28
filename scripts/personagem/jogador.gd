@@ -43,7 +43,8 @@ var _arma_malha: MeshInstance3D
 var _escudo_no: Node3D
 var _bolha: MeshInstance3D
 var _t_perigo := 0.0
-var _t_passo := 0.0
+var _metros := 0.0
+var _pulo := 0.0           ## antecipação do salto
 var _t_inter := 0.0
 var _hab := 0
 var untado := {}           ## óleo/veneno passado na lâmina: {nat, forca, golpes}
@@ -66,6 +67,8 @@ func _ready() -> void:
 	modelo = ModeloHumano.new()
 	add_child(modelo)
 	modelo.montar(Jogo.d.aparencia)
+	modelo.animador.chao = func(x: float, z: float) -> float: return Jogo.mundo.altura(x, z)
+	modelo.animador.pisou.connect(_pisou)
 	_arma_no = Node3D.new()
 	modelo.mao_d.add_child(_arma_no)
 	_arma_malha = MeshInstance3D.new()
@@ -85,51 +88,65 @@ func _ready() -> void:
 func vestir() -> void:
 	var a := Jogo.equipado("arma")
 	_arma_malha.mesh = ModeloArma.malha(a) if not a.is_empty() else null
-	_arma_malha.material_override = modelo.material if a.is_empty() else null
+	modelo.animador.empunha = _empunhadura(a)
 	acumulo = 0
 	for f in _escudo_no.get_children(): f.queue_free()
 	var e := Jogo.equipado("escudo")
 	if not e.is_empty():
 		var mi := MeshInstance3D.new()
 		mi.mesh = ModeloArma.malha(e)
-		mi.position = Vector3(-0.1, 0.2, 0)
+		mi.position = Vector3(-0.09, 0.08, 0)
 		mi.rotation_degrees = Vector3(180, 90, 0)
 		_escudo_no.add_child(mi)
-	for nome: String in ["tronco", "pe_e", "pe_d"]:
+	for nome: String in ["peito", "pe_e", "pe_d"]:
 		for f in modelo.j[nome].get_children():
 			if f.has_meta("veste"): f.queue_free()
 	var p := Jogo.equipado("peito")
 	if not p.is_empty():
 		var c := Color(p.cor)
 		var m := Malha.new()
-		m.em(Vector3(0, 0.27, 0), Vector3(180, 0, 0)).caixa(Vector3(0.52, 0.48, 0.33), c, 0.78)
-		for s: float in [-1, 1]: m.em(Vector3(0.27 * s, 0.5, 0)).bola(0.13, 6, 4, c.lightened(0.1))
+		m.em(Vector3(0, 0.05, 0.02), Vector3(180, 0, 0)).prisma([[-0.19, 0.20, 0.15, 0.05], [-0.10, 0.21, 0.17, 0.05], [0.18, 0.17, 0.15, 0.05]], c)
+		for s: float in [-1, 1]: m.em(Vector3(0.21 * s, 0.21, 0.05)).bola(0.12, 8, 5, c.lightened(0.1))
 		if FabricaItem.efeito(p, "espinhos") > 0:
-			for i in 6: m.em(Vector3(-0.25 + i * 0.1, 0.4 + (i % 2) * 0.12, -0.16), Vector3(-80, 0, 0)).cilindro(0.04, 0, 0.2, 4, c.lightened(0.2))
-		if p.tipo == "manto": m.em(Vector3(0, -0.1, 0.17), Vector3(8, 0, 0)).caixa(Vector3(0.55, 1.05, 0.04), c, 0.8)
-		_veste(m, "tronco")
+			for i in 6: m.em(Vector3(-0.15 + i * 0.06, 0.04 + (i % 2) * 0.1, -0.14), Vector3(-80, 0, 0)).cilindro(0.04, 0, 0.2, 4, c.lightened(0.2))
+		if p.tipo == "manto": m.em(Vector3(0, -0.30, 0.22), Vector3(-6, 0, 0)).caixa(Vector3(0.52, 1.0, 0.04), c, 0.72)
+		_veste(m, "peito")
 	var pes := Jogo.equipado("pes")
 	if not pes.is_empty():
 		var alado := FabricaItem.efeito(pes, "voar") > 0
 		for l: String in ["e", "d"]:
 			var s := -1.0 if l == "e" else 1.0
-			var m := Malha.new()
-			m.t = Transform3D(Basis(Vector3.UP, deg_to_rad(-18 * s)), Vector3.ZERO)
-			var base := m.t
-			var peca := func(p: Vector3, tam: Vector3, c: Color) -> void:
-				m.t = base * Transform3D(Basis.IDENTITY, p)
-				m.caixa(tam, c)
-			m.tex("comum_couro_marrom", 0.6)
-			peca.call(Vector3(0, -0.07, -0.01), Vector3(0.2, 0.05, 0.36), Color(pes.cor))
-			peca.call(Vector3(0, -0.005, -0.09), Vector3(0.2, 0.1, 0.05), Color(pes.cor).darkened(0.15))
-			peca.call(Vector3(0, 0.03, -0.02), Vector3(0.19, 0.15, 0.05), Color(pes.cor).darkened(0.15))
-			peca.call(Vector3(0, 0.13, 0.04), Vector3(0.17, 0.05, 0.19), Color(pes.cor).darkened(0.2))
-			m.tex()
-			if alado:
-				m.em(Vector3(0.1 * s, 0.13, 0.05), Vector3(0, 0, 90)).cilindro(0.03, 0.03, 0.02, 7, Color("#c9973a"))
-				for i in 5: m.em(Vector3(0.11 * s, 0.2 - i * 0.015, 0.08 + i * 0.035), Vector3(22 + i * 15, 0, -10 * s)).caixa(Vector3(0.018, 0.26 - i * 0.03, 0.055), Color("#fff4e0").darkened(0.05 * (i % 2)), 0.35)
-			_veste(m, "pe_" + l)
+			_veste(sandalia(s, Color(pes.cor), alado), "pe_" + l)
 	Jogo.d.vida = minf(Jogo.d.vida, Evolucao.vida_max())
+
+## Sandália calçada sobre a bota: sola, três tiras e a asa do lado de fora. s = -1 esquerda, 1 direita.
+static func sandalia(s: float, cor: Color, alado: bool) -> Malha:
+	var m := Malha.new()
+	m.varia = 0.02
+	var tira := cor.darkened(0.18)
+	m.em(Vector3(0, -0.146, -0.075)).prisma([[-0.018, 0.092, 0.180, 0.055], [0.022, 0.097, 0.186, 0.058]], cor)
+	m.em(Vector3(0, -0.085, -0.165), Vector3(-8, 0, 0)).prisma([[-0.05, 0.090, 0.024, 0.010], [0.022, 0.078, 0.024, 0.014]], tira)
+	m.em(Vector3(0, -0.062, -0.085), Vector3(-14, 0, 0)).prisma([[-0.07, 0.092, 0.024, 0.010], [0.045, 0.078, 0.024, 0.016]], tira)
+	m.em(Vector3(0, 0.075, 0.0)).prisma([[-0.024, 0.082, 0.092, 0.030], [0.024, 0.084, 0.094, 0.030]], tira)
+	m.em(Vector3(0, -0.02, 0.078), Vector3(6, 0, 0)).prisma([[-0.10, 0.030, 0.014, 0.006], [0.08, 0.026, 0.014, 0.006]], tira)
+	if alado:
+		m.em(Vector3(0.084 * s, 0.075, 0.0), Vector3(0, 0, -90 * s)).cilindro(0.032, 0.026, 0.016, 8, Color("#d8a83a"))
+		for i in 4:   # penas em leque, da maior para a menor
+			m.em(Vector3(0.100 * s, 0.085 - i * 0.012, 0.012 + i * 0.012), Vector3(20 + i * 17, 0, -13 * s)).prisma([[0.0, 0.007, 0.018, 0.005], [0.12 - i * 0.012, 0.008, 0.036, 0.006], [0.24 - i * 0.034, 0.004, 0.006, 0.002]], Color("#fff6e4").darkened(0.05 * i))
+	return m
+
+static func _empunhadura(a: Dictionary) -> String:
+	if a.is_empty(): return ""
+	match str(a.tipo):
+		"martelo", "machado", "picareta": return "martelo"
+		"lanca", "cajado": return "haste"
+		"arco", "besta": return "arco"
+	return "lamina"
+
+func _pisou(_lado: String) -> void:
+	if not is_on_floor() or estado != "livre": return
+	Som.tocar("passo", randf_range(0.92, 1.08))
+	if Vector2(velocity.x, velocity.z).length() > 5.5: Efeitos.estouro(global_position, Color(Jogo.mundo.def.chao[1]).lightened(0.2), 3, 1.4, 0.09)
 
 func _veste(m: Malha, junta: String) -> void:
 	var mi := m.no(modelo.j[junta])
@@ -232,6 +249,7 @@ func _physics_process(delta: float) -> void:
 			var vm := _vel_ataque()
 			prog = clampf(_t * vm / float(g.dur), 0.0, 1.0)
 			nome_golpe = g.anim
+			modelo.animador.janela = Vector2(float(g.ativo[0]), float(g.ativo[1])) / float(g.dur)
 			anim = "golpe"
 			var a0 := float(g.ativo[0]); var a1 := float(g.ativo[1])
 			var tt := _t * vm
@@ -252,9 +270,7 @@ func _physics_process(delta: float) -> void:
 		"rolar":
 			anim = "rolar"
 			vel_alvo = _dir_rolar * lerpf(10.5, 4.0, prog) * agil
-			modelo.rotation.x = -prog * TAU
 			if _t >= _dur:
-				modelo.rotation.x = 0.0
 				_ir("livre")
 		"aparar":
 			anim = "aparar"
@@ -304,6 +320,12 @@ func _physics_process(delta: float) -> void:
 	elif not is_on_floor():
 		velocity.y -= GRAVIDADE * delta
 		if estado == "livre": anim = "ar"
+	if _pulo > 0.0:
+		_pulo -= delta
+		anim = "pular"
+		if _pulo <= 0.0 and is_on_floor():
+			velocity.y = PULO
+			Som.tocar("pulo")
 	var acel := 60.0 if is_on_floor() else 16.0
 	if estado in ["rolar", "golpe"]: acel = 160.0
 	vel_alvo += _empurra
@@ -313,24 +335,27 @@ func _physics_process(delta: float) -> void:
 	var no_ar := not is_on_floor()
 	var vy := velocity.y
 	move_and_slide()
-	if no_ar and is_on_floor() and vy < -6.0: Som.tocar("passo", 0.8, 1.6)
+	if no_ar and is_on_floor():
+		modelo.animador.impacto(clampf(-vy * 0.55, 0.0, 6.0))
+		if vy < -6.0:
+			Som.tocar("passo", 0.8, 1.6)
+			Efeitos.estouro(global_position, Color(Jogo.mundo.def.chao[1]).lightened(0.2), 6, 2.0, 0.1)
 	_limites()
 	var v2 := Vector2(velocity.x, velocity.z).length()
 	if is_on_floor() and v2 > 1.0 and estado == "livre":
-		_t_passo += v2 * delta
-		if _t_passo > 2.3:
-			_t_passo = 0.0
-			Som.tocar("passo")
+		_metros += v2 * delta
+		if _metros > 2.3:
+			_metros = 0.0
 			Conquistas.contar("metros", 2.3)
-			if v2 > 5.5: Efeitos.estouro(global_position, Color(Jogo.mundo.def.chao[1]).lightened(0.2), 3, 1.4, 0.09)
+	modelo.animador.vy = velocity.y
 	modelo.animar(anim, v2, delta, prog, nome_golpe)
-	_mover_arma(anim, nome_golpe, delta)
+	_arma_malha.visible = _adagas_fora < 2
 	_ambiente(delta)
 
 func _direcao() -> Vector3:
 	var v := Acoes.direcao()
 	if morto or estado == "dormindo": return Vector3.ZERO
-	return (Vector3(v.x, 0, v.y)).rotated(Vector3.UP, camera.guinada).limit_length(1.0)
+	return (Vector3(v.x, 0, v.y)).rotated(Vector3.UP, camera.rumo()).limit_length(1.0)
 
 func _virar(d: Vector3, delta: float, k: float) -> void:
 	if Vector2(d.x, d.z).length() > 0.01: rotation.y = lerp_angle(rotation.y, atan2(-d.x, -d.z), 1.0 - exp(-k * delta))
@@ -351,10 +376,9 @@ func _agir() -> void:
 		"pular":
 			if chao and folego > 5.0:
 				_buffer = ""
-				velocity.y = PULO
+				_pulo = 0.06     # quatro quadros de agachada: lê como impulso sem atrasar o dedo
 				_t = 0.0
 				_gastar(6.0, 0.3)
-				Som.tocar("pulo")
 		"desviar":
 			if chao: _buffer = ""; _rolar(_direcao())
 		"atacar": _buffer = ""; _atacar(false)
@@ -618,7 +642,6 @@ func levar_golpe(g: Dictionary) -> String:
 	_revidar(autor, 0.35, true)
 	_tomar(float(g.dano), g.get("naturezas", {}))
 	if not morto:
-		modelo.rotation.x = 0.0
 		relogio.visible = false
 		camera.no_relogio = false
 		vestir_ferramenta("")
@@ -729,6 +752,7 @@ func vestir_ferramenta(tipo: String) -> void:
 	var it := _ferramenta(tipo) if tipo != "" else {}
 	if it.is_empty(): it = Jogo.equipado("arma")
 	_arma_malha.mesh = ModeloArma.malha(it) if not it.is_empty() else null
+	modelo.animador.empunha = _empunhadura(it)
 
 func _bater_coleta() -> void:
 	if not is_instance_valid(_no_coleta): return
@@ -804,17 +828,6 @@ func _travar() -> void:
 	Som.tocar("menu")
 
 # ---------------------------------------------------------------- mundo
-func _mover_arma(anim: String, golpe: String, delta: float) -> void:
-	var alvo := -80.0
-	if anim == "golpe" and golpe == "estocada": alvo = -172.0
-	elif anim == "golpe" and golpe == "disparo": alvo = -90.0
-	elif anim == "golpe": alvo = -115.0
-	elif anim == "aparar": alvo = -50.0
-	var it := Jogo.equipado("arma")
-	if anim in ["parado", "andar"] and not it.is_empty() and it.tipo in ["lanca", "cajado", "arco"]: alvo = -12.0
-	_arma_no.rotation.x = lerp_angle(_arma_no.rotation.x, deg_to_rad(alvo), 1.0 - exp(-26.0 * delta))
-	_arma_malha.visible = not (_adagas_fora >= 2)
-
 func _limites() -> void:
 	var p := Vector2(global_position.x, global_position.z)
 	var lim := float(Jogo.mundo.tam) * 0.475

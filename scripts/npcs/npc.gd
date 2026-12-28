@@ -20,6 +20,7 @@ func montar(nid: String) -> void:
 	modelo = ModeloHumano.new()
 	add_child(modelo)
 	modelo.montar(def.visual)
+	modelo.animador.chao = func(x: float, z: float) -> float: return Jogo.mundo.altura(x, z)
 	inter = Interagivel.criar(self, Vector3.ZERO, func() -> String: return "Falar com " + str(def.nome), falar, 2.4)
 	var p := destino()
 	position = Vector3(p.x, Jogo.mundo.altura(p.x, p.y), p.y)

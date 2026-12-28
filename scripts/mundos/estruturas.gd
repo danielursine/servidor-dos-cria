@@ -25,6 +25,23 @@ static func erguer(mundo: Mundo, e: Dictionary) -> void:
 		"marco": _marco(n)
 		"ruina": _ruina(n)
 		"toca_serpente": _toca(n)
+	if str(e.tipo) != "forja": barrar_camera(n)
+
+## A câmera precisa bater em tudo que se vê (telhado, viga, beiral), mesmo onde o jogador passa.
+## Usa a própria malha da construção numa camada que só a câmera enxerga.
+static func barrar_camera(n: Node3D) -> void:
+	for mi in n.get_children():
+		if mi is MeshInstance3D and mi.mesh is ArrayMesh and mi.mesh.get_surface_count() > 0:
+			var b := StaticBody3D.new()
+			b.collision_layer = 8
+			b.collision_mask = 0
+			var c := CollisionShape3D.new()
+			var f := ConcavePolygonShape3D.new()
+			f.backface_collision = true
+			f.set_faces(mi.mesh.get_faces())
+			c.shape = f
+			b.add_child(c)
+			mi.add_child(b)
 
 static func parede(pai: Node3D, pos: Vector3, tam: Vector3) -> void:
 	var b := StaticBody3D.new()

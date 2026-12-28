@@ -1,7 +1,7 @@
 extends Node
 ## Joga sozinho e tira fotos: serve para ver se nada quebrou na tela.
 ##   godot --fixed-fps 60 res://testes/roteiro.tscn -- cenario=menu saida=/tmp/fotos
-## Cenários: menu, gaia, forja, paineis, mercurio, luta, serpente, poderes, toque, dedos, controle, loja, desempenho
+## Cenários: menu, gaia, forja, paineis, mercurio, luta, serpente, poderes, toque, dedos, controle, loja, camera, camera_casas, desempenho
 
 var saida := "user://"
 var cenario := "menu"
@@ -446,10 +446,60 @@ func c_loja() -> void:
 		await foto("t%d" % i)
 	print("ouro ", Jogo.d.ouro, " vitrine ", Jogo.d.vitrine.size(), " clientes ", get_tree().get_nodes_in_group("cliente").size())
 
+## Gira a câmera em volta do jogador em cantos apertados: nunca pode atravessar nada, e parada
+## tem de mostrar o corpo inteiro.
+func c_camera() -> void: await _girar("forja", [Vector2(0, 0.6), Vector2(-3.6, -0.4), Vector2(2.2, -1.8), Vector2(0.2, -2.9), Vector2(-6, 0.5)], 1)
+func c_camera_casas() -> void: await _girar("casa", [Vector2(0, 2.9), Vector2(3.2, 0)], 2)
+
+func _girar(tipo: String, pontos: Array, quantas: int) -> void:
+	await comecar()
+	Jogo.jogador.set_physics_process(false)
+	var cj: CameraJogador = Jogo.jogador.camera
+	var total := 0; var ruins := 0; var salto := 0.0; var paradas := 0; var cortadas := 0; var n := 0
+	for e: Dictionary in Jogo.mundo.def.estruturas:
+		if e.tipo != tipo or quantas == 0: continue
+		quantas -= 1
+		for q: Vector2 in pontos:
+			var pt := Vector2(e.pos[0], e.pos[1]) + q.rotated(-deg_to_rad(float(e.get("rot", 0))))
+			await levar(pt.x, pt.y)
+			for inc: float in [-0.7, -0.25, 0.3]:
+				cj.inclina = inc
+				var ant := cj._dist
+				for i in 40:
+					cj.guinada = TAU * i / 40.0
+					await seg(0.6 if i % 5 == 0 else 0.05)
+					var cab := Jogo.jogador.global_position + Vector3.UP * 1.5
+					var olho := cj.cam.global_position
+					var r := PhysicsRayQueryParameters3D.create(cab, olho, 1 | 8, [Jogo.jogador.get_rid()])
+					var ch: float = olho.y - Jogo.mundo.altura(olho.x, olho.z)
+					total += 1
+					if not cj.get_world_3d().direct_space_state.intersect_ray(r).is_empty() or ch < 0.1:
+						ruins += 1
+						if ruins < 6: print("  RUIM ", q, " inc ", inc, " giro ", i, " chão ", ch, " dist ", cj._dist)
+					if i % 5 == 0:
+						paradas += 1
+						if cj._dist < 2.1:
+							cortadas += 1
+							print("  curta ", q, " inc ", inc, " giro ", i, " dist ", snappedf(cj._dist, 0.01), " fuga ", cj._fuga)
+						if inc == -0.25 and i in [5, 25]: await foto("%02d_%d" % [n, i])
+					else: salto = maxf(salto, cj._dist - ant)
+					ant = cj._dist
+			n += 1
+	print("camera %s: %d posições, %d atravessando, maior recuo em 0,05 s %.2f m; parada: %d de %d cortam o corpo" % [tipo, total, ruins, salto, cortadas, paradas])
+
 func c_desempenho() -> void:
 	for m: String in ["gaia", "mercurio"]:
 		await comecar(m, 11.0)
 		for i in 4:
 			Jogo.jogador.camera.guinada = i * PI / 2
 			await seg(0.5)
-			print("%s dir %d: chamadas %d  triângulos %d  fps %d  nós %d" % [m, i, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Engine.get_frames_per_second(), Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
+			medir("%s dir %d" % [m, i])
+	Jogo.principal.trocar_mundo("gaia")
+	await seg(1.6)
+	Jogo.principal.abrir_forja()
+	await seg(1.0)
+	medir("tela da forja")
+
+func medir(nome: String) -> void:
+	var v := func(q: int) -> float: return Performance.get_monitor(q)
+	print("%s: chamadas %d  triângulos %d  textura %.1f MB  vídeo %.1f MB  nós %d" % [nome, v.call(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), v.call(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), v.call(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, v.call(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, v.call(Performance.OBJECT_NODE_COUNT)])

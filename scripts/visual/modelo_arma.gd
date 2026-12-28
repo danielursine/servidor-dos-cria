@@ -58,41 +58,54 @@ static func malha(it: Dictionary) -> ArrayMesh:
 			m.em(Vector3.ZERO).perfil(_esc(parte.molde.w, k), _esc(parte.molde.c, k), float(parte.molde.comp) * k, 0.05, Color(parte.props.cor), it.tipo != "peitoral")
 	return m.pronta()
 
-## O martelo do deus: cabeça pesada de duas faces, miolo rachado com brasa, cabo enfaixado.
+## O martelo do deus: bloco de ferro chanfrado, duas faces iguais, miolo rachado com brasa.
 static func _hefesto(m: Malha) -> void:
 	var y := 0.5
-	m.tex("gaia_madeira_casa", 0.2).em(Vector3(0, -0.12, 0)).cilindro(0.03, 0.03, 0.6, 8, Color("#8a5a34"))
-	m.tex("comum_couro_marrom", 0.2)
-	for i in 6: m.em(Vector3(0, -0.1 + i * 0.045, 0), Vector3(14 if i % 2 == 0 else -14, i * 40, 0)).cilindro(0.037, 0.037, 0.036, 8, Color("#7a4a2c"))
-	m.tex("gaia_forja_bigorna-ferro", 0.2)
-	var fer := Color("#5a5e6a")
-	m.em(Vector3(0, -0.17, 0)).cilindro(0.034, 0.045, 0.06, 8, fer)
-	m.em(Vector3(0, 0.17, 0)).cilindro(0.041, 0.041, 0.04, 8, fer)
-	m.em(Vector3(0, y - 0.135, 0)).cilindro(0.045, 0.055, 0.06, 8, fer)
-	m.em(Vector3(0, y + 0.075, 0)).cilindro(0.04, 0.028, 0.03, 8, fer.lightened(0.15))
-	m.em(Vector3(0, y, 0)).caixa(Vector3(0.2, 0.15, 0.13), fer)
+	var ferro := Color("#565b69"); var escuro := Color("#3b3e49"); var aro := Color("#6d7382")
+	m.varia = 0.02
+	m.tex("gaia_madeira_casa", 0.35).em(Vector3.ZERO).prisma([[-0.13, 0.026, 0.026, 0.011], [y - 0.07, 0.024, 0.024, 0.010]], Color("#8a5632"))
+	m.tex()
+	# Couro trançado: duas voltas cruzadas, sempre no mesmo passo.
+	for i in 5:
+		for s: float in [-1.0, 1.0]:
+			m.em(Vector3(0, -0.095 + i * 0.047, 0), Vector3(s * 16, 0, s * 9)).prisma([[-0.012, 0.032, 0.032, 0.013], [0.012, 0.032, 0.032, 0.013]], Color("#6b4128") if s > 0 else Color("#7d4e31"))
+	m.em(Vector3.ZERO)
+	m.prisma([[-0.175, 0.028, 0.028, 0.012], [-0.160, 0.042, 0.042, 0.017], [-0.125, 0.036, 0.036, 0.015]], ferro)
+	m.prisma([[0.128, 0.037, 0.037, 0.015], [0.165, 0.037, 0.037, 0.015]], aro)
+	m.prisma([[y - 0.135, 0.034, 0.034, 0.014], [y - 0.110, 0.050, 0.046, 0.018], [y - 0.075, 0.050, 0.046, 0.018]], ferro)
+	m.prisma([[y + 0.070, 0.046, 0.042, 0.017], [y + 0.092, 0.040, 0.036, 0.015], [y + 0.102, 0.026, 0.024, 0.010]], ferro)
+	var deitado := Vector3(0, 0, 90)
+	m.em(Vector3(0, y, 0), deitado).prisma([[-0.115, 0.078, 0.070, 0.022], [0.115, 0.078, 0.070, 0.022]], escuro)
 	for s: float in [-1.0, 1.0]:
-		m.em(Vector3(0.1 * s, y, 0), Vector3(0, 22.5, -90 * s)).cilindro(0.098, 0.115, 0.03, 8, fer.lightened(0.05))
-		m.em(Vector3(0.13 * s, y, 0), Vector3(0, 22.5, -90 * s)).cilindro(0.115, 0.115, 0.05, 8, fer)
-		m.em(Vector3(0.18 * s, y, 0), Vector3(0, 22.5, -90 * s)).cilindro(0.115, 0.085, 0.025, 8, fer.lightened(0.12))
+		m.em(Vector3(0.098 * s, y, 0), deitado).prisma([[-0.013, 0.088, 0.080, 0.027], [0.013, 0.088, 0.080, 0.027]], aro)
+		m.em(Vector3(0.112 * s, y, 0), Vector3(0, 0, -90 * s)).prisma([[0.0, 0.086, 0.078, 0.028], [0.016, 0.106, 0.098, 0.034], [0.070, 0.106, 0.098, 0.034], [0.096, 0.086, 0.078, 0.028]], ferro)
 	m.brasa()
+	var fendas: Array = [[[-0.084, 0.028], [-0.052, 0.004], [-0.024, 0.030], [0.004, 0.0], [0.034, 0.020], [0.058, -0.016], [0.084, -0.002]],
+		[[-0.052, 0.004], [-0.040, -0.052]], [[0.004, 0.0], [-0.004, -0.034], [0.014, -0.056]], [[0.034, 0.020], [0.028, 0.056]], [[-0.024, 0.030], [-0.034, 0.056]], [[0.058, -0.016], [0.052, -0.054]]]
 	for f: float in [-1.0, 1.0]:
-		for q: Array in [[-0.06, 0.03, 40, 0.07], [-0.025, 0.0, -35, 0.08], [0.02, 0.02, 50, 0.07], [0.055, -0.015, -20, 0.08], [0.0, -0.045, 80, 0.06], [-0.05, -0.04, 10, 0.05]]:
-			m.em(Vector3(q[0], y + q[1], 0.0655 * f), Vector3(0, 0, q[2])).caixa(Vector3(0.011, q[3], 0.004), Color("#ff7a1e"))
-			m.em(Vector3(q[0], y + q[1], 0.067 * f), Vector3(0, 0, q[2])).caixa(Vector3(0.004, q[3] * 0.8, 0.004), Color("#ffd75a"))
-	for q: Array in [[-0.04, 30], [0.03, -40]]: m.em(Vector3(q[0], y + 0.076, 0.03), Vector3(0, q[1], 0)).caixa(Vector3(0.01, 0.004, 0.06), Color("#ff7a1e"))
+		for l: Array in fendas:
+			var pts := l.map(func(q: Array) -> Array: return [q[0], y + q[1]])
+			m.risco(pts, 0.013, 0.070 * f, 0.004, Color("#e8501a"))
+			m.risco(pts, 0.006, 0.0712 * f, 0.004, Color("#ffc24d"))
 	m.tex()
 
-## Lâmina de garra: farpas de pena nas bordas e uma gema roxa acesa na guarda.
+## Lâmina de garra: farpas simétricas nas bordas e uma gema roxa acesa na guarda.
 static func _farpas(m: Malha, l: Dictionary, k: float, y: float) -> void:
 	var c := float(l.molde.comp) * k
 	var cor := Color("#4a505e")
-	for i in 7:
+	for i in 5:
+		var u := 0.05 + i * 0.13
+		var larg := float(l.molde.w[int(u * (l.molde.w.size() - 1))]) * k
 		for s: float in [-1.0, 1.0]:
-			m.em(Vector3(0.022 * s, y + 0.03 + i * c * 0.085, 0), Vector3(0, 0, -s * 28)).caixa(Vector3(0.03, 0.075 - i * 0.004, 0.012), cor.lightened(0.12 * (i % 2)), 0.15)
-	for s: float in [-1.0, 1.0]: m.em(Vector3(0.04 * s, y, 0), Vector3(0, 0, -s * 62)).cilindro(0.014, 0.0, 0.07, 4, cor.darkened(0.2))
-	m.brasa().em(Vector3(0, y + 0.01, 0), Vector3(0, 0, 45)).caixa(Vector3(0.034, 0.034, 0.05), Color("#a44aff"))
-	m.em(Vector3(0, y + 0.01, 0), Vector3(0, 0, 45)).caixa(Vector3(0.016, 0.016, 0.054), Color("#ecc8ff"))
+			m.em(Vector3(larg * 0.7 * s, y + 0.01 + u * c, 0), Vector3(0, 0, -s * 32), Vector3(1, 1, 0.4)).cilindro(0.017, 0.0, 0.062 - i * 0.006, 4, cor.lightened(0.06 if i % 2 else 0.0))
+	var fim := float(l.molde.w[-1]) * k
+	m.em(Vector3(0, y + c, 0), Vector3.ZERO, Vector3(1, 1, 0.45)).cilindro(maxf(fim, 0.008), 0.0, 0.07, 4, cor)
+	for s: float in [-1.0, 1.0]:
+		m.em(Vector3(0.018 * s, y, 0), Vector3(0, 0, -s * 68), Vector3(1, 1, 0.6)).cilindro(0.022, 0.0, 0.105, 4, cor.darkened(0.15))
+		m.em(Vector3(0.014 * s, y - 0.012, 0), Vector3(0, 0, -s * 118), Vector3(1, 1, 0.6)).cilindro(0.016, 0.0, 0.06, 4, cor.darkened(0.25))
+	m.em(Vector3(0, y, 0), Vector3(0, 0, 45)).caixa(Vector3(0.046, 0.046, 0.040), cor.darkened(0.3))
+	m.brasa().em(Vector3(0, y, 0), Vector3(0, 0, 45)).caixa(Vector3(0.034, 0.034, 0.050), Color("#a44aff"))
+	m.em(Vector3(0, y, 0), Vector3(0, 0, 45)).caixa(Vector3(0.015, 0.015, 0.054), Color("#ecc8ff"))
 	m.tex()
 
 static func _arcar(m: Malha, c: float, cor: Color, pos: Vector3, rot: Vector3) -> void:

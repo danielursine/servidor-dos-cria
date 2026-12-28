@@ -97,6 +97,34 @@ func caixa(tam: Vector3, cor: Color, afina := 1.0) -> Malha:
 		quad(p[i], p[(i + 1) % 4], p[(i + 1) % 4 + 4], p[i + 4], cor, o)
 	return self
 
+## Bloco de cantos chanfrados ao longo de Y. secoes = [[y, meia largura x, meia largura z, chanfro], ...]
+func prisma(secoes: Array, cor: Color) -> Malha:
+	var aneis: Array = []
+	for s: Array in secoes:
+		var x: float = s[1]; var z: float = s[2]; var b: float = minf(s[3], minf(x, z) * 0.99)
+		var y: float = s[0]
+		aneis.append([Vector3(x, y, -z + b), Vector3(x, y, z - b), Vector3(x - b, y, z), Vector3(-x + b, y, z), Vector3(-x, y, z - b), Vector3(-x, y, -z + b), Vector3(-x + b, y, -z), Vector3(x - b, y, -z)])
+	for i in aneis.size() - 1:
+		var o := Vector3(0, (float(secoes[i][0]) + float(secoes[i + 1][0])) * 0.5, 0)
+		for k in 8:
+			var q := (k + 1) % 8
+			# Os chanfros pegam luz: um tom acima das faces.
+			quad(aneis[i][k], aneis[i][q], aneis[i + 1][q], aneis[i + 1][k], cor.lightened(0.10) if k % 2 == 1 else cor, o)
+	for p: int in [0, aneis.size() - 1]:
+		var c := Vector3(0, secoes[p][0], 0)
+		var o := c + Vector3(0, 0.1 if p == 0 else -0.1, 0)
+		for k in 8: tri(c, aneis[p][k], aneis[p][(k + 1) % 8], cor.darkened(0.08) if p == 0 else cor.lightened(0.06), o)
+	return self
+
+## Linha quebrada desenhada como fita em relevo no plano XY, à altura z.
+func risco(pts: Array, larg: float, z: float, esp: float, cor: Color) -> Malha:
+	for i in pts.size() - 1:
+		var a := Vector3(pts[i][0], pts[i][1], z); var b := Vector3(pts[i + 1][0], pts[i + 1][1], z)
+		var d := b - a
+		t = Transform3D(Basis(Vector3.BACK, atan2(-d.x, d.y)), (a + b) * 0.5)
+		caixa(Vector3(larg, d.length() + larg * 0.6, esp), cor)
+	return self
+
 ## Cilindro/cone facetado, base em y=0.
 func cilindro(r0: float, r1: float, alt: float, lados: int, cor: Color, cor_topo := Color(0, 0, 0, 0)) -> Malha:
 	var o := Vector3(0, alt * 0.5, 0)

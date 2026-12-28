@@ -18,7 +18,9 @@ for a,b in zip(ph,th):
     vis|=(zd>D[Y*400+X]-.012)[:len(V)]
 print('visivel',vis.mean())
 S=(P0[F0][:,None]*np.array([[1,0,0],[0,1,0],[0,0,1],[.33,.33,.34],[.5,.5,0],[0,.5,.5],[.5,0,.5]])[None,:,:,None]).sum(2)
-i=T.query(S.reshape(-1,3),k=6)[1]; keep=vis[i].reshape(len(F0),-1).any(1); F1=F0[keep]; print('tris',len(F1))
+i=T.query(S.reshape(-1,3),k=6)[1]; keep=vis[i].reshape(len(F0),-1).any(1); F1=F0[keep]; 
+# o martelinho do cinto saiu deformado da escultura: fora
+lf=l[T.query(P0[F1].mean(1))[1]]; F1=F1[~np.isin(lf,[11,107,53,18])]; print('tris',len(F1))
 u=np.unique(F1); mp=np.full(len(P0),-1); mp[u]=range(len(u)); P1=P0[u].astype(float); F1=mp[F1]
 # o rosto ganha mais espaco na pintura
 ct=np.array([.008,.70,.07]); kr=1+1.6*sm(.10,.05,np.linalg.norm(P1-ct,axis=1)); Px=ct+(P1-ct)*kr[:,None]
@@ -42,53 +44,68 @@ import os; S_=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..',
 Image.fromarray(C_.astype('u1')).save(S_+'aprendiz_pintura.png',optimize=True); Image.merge('RGBA',[Image.fromarray(M_[...,q].astype('u1')).resize((512,512),Image.BOX) for q in range(4)]).save(S_+'aprendiz_mascara.png',optimize=True)
 # --- pesos
 n1=len(P1); lb=l[T.query(P1)[1]]; x,y,zz=P1.T
-J=['quadril','tronco','cabeca','braco_e','ante_e','braco_d','ante_d','coxa_e','canela_e','coxa_d','canela_d']; jx={k:i for i,k in enumerate(J)}
-W=np.zeros((n1,11)); 
+J=['quadril','tronco','peito','cabeca']+[f'{o}_{s}' for s in 'ed' for o in ('braco','ante','mao','dedos')]+[f'{o}_{s}' for s in 'ed' for o in ('coxa','canela','pe')]; jx={k:i for i,k in enumerate(J)}
+W=np.zeros((n1,len(J)))
 cab=np.isin(lb,[i for i in range(117) if g[i] in(ix['cabelo'],ix['faixa'])]+[9,101])
-quad=np.isin(lb,[14,0,36,49,70,31,108,91,100,110,116,79,109,102,111,21,104,19,25,11,107,53,18])
+quad=np.isin(lb,[14,0,36,49,70,31,108,91,100,110,116,79,109,102,111,21,104,19,25])
 # lado direito do personagem = x negativo no arquivo
 sup={'d':[15,16,106,29,93,35,5],'e':[17,10,94,92,39,4]}; per={'d':[12,20,23,85,27,2,33,59,52,6],'e':[13,24,22,26,3,34,57,61,8]}
 W[:,jx['tronco']]=1
 def poe(m,a): W[m]=0; W[m]=a[m]
 def cj(**k):
-    a=np.zeros((n1,11)); 
+    a=np.zeros((n1,len(J)))
     for q,v in k.items(): a[:,jx[q]]=v
     return a
-t=sm(.60,.66,y); poe((lb==44),cj(tronco=1-t,cabeca=t)); poe(cab,cj(cabeca=1))
+t=sm(.58,.65,y); poe((lb==44),cj(tronco=1-t,cabeca=t)); poe(cab,cj(cabeca=1))
 bacia=quad&~((lb==0)&(y>.13)); poe(bacia,cj(quadril=1))
 for s in'de':
     sg=-1 if s=='d' else 1
     k=sm(-.02,-.17,y)*sm(-.01,.05,sg*x); poe(np.isin(lb,[14,0,36,49,70])&(y<0)&(sg*x>-.01),cj(quadril=1-k,**{'coxa_'+s:k}))
-    a=sm(.27,.19,y); b=sm(.13,.20,sg*x+np.maximum(0,.40-y)); poe(np.isin(lb,sup[s]),cj(tronco=1-b,**{'braco_'+s:b*(1-a),'ante_'+s:b*a}))
-    a=sm(-.37,-.48,y); poe(np.isin(lb,per[s]),cj(**{'coxa_'+s:1-a,'canela_'+s:a}))
-rig=np.isin(lb,[11,107,53,18,25,19]) ; poe(rig,cj(quadril=1))
+    a=sm(.27,.20,y); b=sm(.13,.20,sg*x+np.maximum(0,.40-y)); m_=sm(.055,-.005,y); d_=sm(-.095,-.14,y)
+    poe(np.isin(lb,sup[s]),cj(tronco=1-b,**{'braco_'+s:b*(1-a),'ante_'+s:b*a*(1-m_),'mao_'+s:b*a*m_*(1-d_),'dedos_'+s:b*a*m_*d_}))
+    a=sm(-.37,-.48,y); f=sm(-.79,-.87,y); poe(np.isin(lb,per[s]),cj(**{'coxa_'+s:1-a,'canela_'+s:a*(1-f),'pe_'+s:a*f}))
+rig=np.isin(lb,[25,19]) ; poe(rig,cj(quadril=1))
 E1=np.unique(np.sort(np.vstack([F1[:,[0,1]],F1[:,[1,2]],F1[:,[2,0]]]),1),axis=0); A=coo_matrix((np.ones(len(E1)*2),(np.r_[E1[:,0],E1[:,1]],np.r_[E1[:,1],E1[:,0]])),(n1,n1)).tocsr(); D=diags(1/np.maximum(1,np.asarray(A.sum(1)).ravel()))@A
 fix=rig|cab
 for _ in range(4): W2=.5*W+.5*(D@W); W2[fix]=W[fix]; W=W2
-# --- juntas (coordenadas do arquivo -> jogo)
+# a coluna dobra em dois lugares: cintura (tronco) e peito
+u_=sm(.20,.36,y); W[:,jx['peito']]=W[:,jx['tronco']]*u_; W[:,jx['tronco']]*=1-u_
+# --- juntas medidas em fatias da escultura (coordenadas do arquivo -> jogo)
 K=1.8/1.9; z0=zz[np.isin(lb,[14,0])].mean(); conv=lambda p:np.stack([-p[...,0],p[...,1]+.95,-(p[...,2]-z0)],-1)*K
-cen=lambda ls,a,b:P1[np.isin(lb,ls)&(y>a)&(y<b)].mean(0)
-def hip(s): sg=-1 if s=='d' else 1; q=P1[np.isin(lb,[14,0])&(y<-.15)&(sg*x>.02)].mean(0); return np.array([sg*.095,-.06,q[2]])
-jt={'quadril':np.array([0,-.03,z0]),'tronco':np.array([0,.0,z0-.0]),'cabeca':np.array([.005,.60,-.055])}
+def meio(ls,h):
+    q=V[np.isin(l,ls)&(np.abs(V[:,1]-h)<.01)]; m=(q.min(0)+q.max(0))/2; m[1]=h; return m
+def hip(s): sg=-1 if s=='d' else 1; q=P1[np.isin(lb,[14,0])&(y<-.15)&(sg*x>.02)].mean(0); return np.array([sg*.105,-.06,q[2]])
+jt={'quadril':np.array([0,-.03,z0]),'tronco':np.array([0,.13,z0]),'peito':np.array([0,.29,z0-.015]),'cabeca':np.array([.005,.60,-.055])}
 for s in'de':
     sg=-1 if s=='d' else 1
-    omb=cen(sup[s],.42,.54); jt['braco_'+s]=np.array([sg*.195,.485,omb[2]]); jt['ante_'+s]=cen(sup[s][:1],.20,.26); jt['mao_'+s]=cen(sup[s][-1:],-.16,-.08)
-    jt['coxa_'+s]=hip(s); jt['canela_'+s]=cen(per[s][1:2],-.45,-.38); jt['pe_'+s]=cen(per[s][-1:],-1,0)*[1,1,1]
-jt={k:conv(v) for k,v in jt.items()}; print({k:v.round(3).tolist() for k,v in jt.items()})
-pai={'quadril':None,'tronco':'quadril','cabeca':'tronco',**{f'{a}_{s}':b for s in'de' for a,b in(('braco','tronco'),('ante','braco_'+s),('coxa','quadril'),('canela','coxa_'+s))}}
+    o_=meio(sup[s],.49); o_[0]=sg*.192; jt['braco_'+s]=o_; jt['ante_'+s]=meio(sup[s],.235); jt['mao_'+s]=meio(sup[s],.025); jt['dedos_'+s]=meio(sup[s],-.115)
+    jt['coxa_'+s]=hip(s); jt['canela_'+s]=meio(per[s],-.425); jt['pe_'+s]=meio(per[s],-.80)
+giro={}
+for s in'de':   # para onde aponta cada bota
+    q=V[np.isin(l,per[s])&(V[:,1]<-.88)][:,[0,2]]; w,u=np.linalg.eigh(np.cov((q-q.mean(0)).T)); d=u[:,1]*np.sign(u[1,1]); giro[s]=np.arctan2(d[0],d[1])
+jt={k:conv(v) for k,v in jt.items()}
+pai={'quadril':None,'tronco':'quadril','peito':'tronco','cabeca':'peito'}
+for s in'ed': pai.update({'braco_'+s:'peito','ante_'+s:'braco_'+s,'mao_'+s:'ante_'+s,'dedos_'+s:'mao_'+s,'coxa_'+s:'quadril','canela_'+s:'coxa_'+s,'pe_'+s:'canela_'+s})
 def rot(a,b):
     a=a/np.linalg.norm(a);b=b/np.linalg.norm(b);v=np.cross(a,b);c_=a@b;Q=np.array([[0,-v[2],v[1]],[v[2],0,-v[0]],[-v[1],v[0],0]]);return np.eye(3)+Q+Q@Q/(1+c_)
+# Repouso: membros retos para baixo e pés para a frente. A ligação guarda a pose medida
+# da escultura, então a malha sai endireitada e igual dos dois lados.
 baixo=np.array([0,-1.,0]); RB={k:np.eye(3) for k in J}; comp={}
+for a,b in(('braco','ante'),('ante','mao'),('mao','dedos'),('coxa','canela'),('canela','pe')):
+    for s in'de':
+        v=jt[f'{b}_{s}']-jt[f'{a}_{s}']; RB[f'{a}_{s}']=rot(baixo,v); comp.setdefault(a,[]).append(np.linalg.norm(v))
 for s in'de':
-    for a,b in(('braco','ante'),('ante','mao'),('coxa','canela'),('canela','pe')):
-        v=jt[f'{b}_{s}']-jt[f'{a}_{s}']; comp[f'{a}_{s}']=np.linalg.norm(v)
-        if a!='canela': RB[f'{a}_{s}']=rot(baixo,v)
-pos={}
-for k in J:
-    p=pai[k]
-    if p is None or p in('quadril','tronco') : pos[k]=jt[k]-(jt[p] if p else 0)
-    else: pos[k]=np.array([0,-comp[p],0])
-json.dump({'juntas':{k:v.round(4).tolist() for k,v in pos.items()},'mao':round(comp['ante_d'],4),'pe':[round(float(v),4) for v in jt['pe_d']-jt['canela_d']+[0,.075,0]]},open(S_+'aprendiz_juntas.json','w'),indent=1)
+    RB['dedos_'+s]=RB['mao_'+s]; c_,s_=np.cos(giro[s]),np.sin(giro[s]); RB['pe_'+s]=np.array([[c_,0,s_],[0,1,0],[-s_,0,c_]])
+comp={k:float(np.mean(v)) for k,v in comp.items()}
+par=lambda n:np.array([(jt[n+'_d'][0]-jt[n+'_e'][0])/2]+list((jt[n+'_d'][1:]+jt[n+'_e'][1:])/2))
+pos={'quadril':jt['quadril'],'tronco':jt['tronco']-jt['quadril'],'peito':jt['peito']-jt['tronco'],'cabeca':(jt['cabeca']-jt['peito'])*[0,1,1]}
+for s,sg in(('e',-1),('d',1)):
+    pos['braco_'+s]=(par('braco')-jt['peito'])*[sg,1,1]; pos['coxa_'+s]=(par('coxa')-jt['quadril'])*[sg,1,1]
+    for f_,p_ in(('ante','braco'),('mao','ante'),('dedos','mao'),('canela','coxa'),('pe','canela')): pos[f'{f_}_{s}']=np.array([0,-comp[p_],0])
+q=np.vstack([(conv(V[np.isin(l,per[s])&(V[:,1]<-.86)])-jt['pe_'+s])@RB['pe_'+s] for s in'de'])
+pe={'altura':-float(q[:,1].min()),'ponta':-float(q[:,2].min()),'calcanhar':float(q[:,2].max())}
+print('giro das botas',{k:round(float(np.degrees(v)),1) for k,v in giro.items()},'pe',pe); print({k:v.round(3).tolist() for k,v in pos.items()})
+json.dump({'juntas':{k:v.round(4).tolist() for k,v in pos.items()},'pe':{k:round(v,4) for k,v in pe.items()}},open(S_+'aprendiz_juntas.json','w'),indent=1)
 # --- glb
 def curto(P):
     Q=P.copy(); q=np.isin(lb,[i for i in range(117) if g[i]==ix['cabelo']]) ; cc=np.array([.005,.80,-.03]); d=P[q]-cc; rr=np.array([.108,.115,.125]); m=np.linalg.norm(d/rr,axis=1); f=np.minimum(1,(1.0+.35*(m-1))/m) ; Q[q]=cc+d*np.where(m>1,f,1)[:,None]; return Q
@@ -112,6 +129,6 @@ for k in J:
     f=[jx[q] for q in J if pai[q]==k]
     if f: nodes[jx[k]]['children']=f
 nodes+= [dict(name='corpo',mesh=0,skin=0),dict(name='corpo_curto',mesh=1,skin=0)]
-gl=dict(asset=dict(version='2.0'),scene=0,scenes=[dict(nodes=[0,11,12])],nodes=nodes,meshes=meshes,skins=[dict(joints=list(range(11)),inverseBindMatrices=ibA,skeleton=0)],accessors=acc,bufferViews=views,buffers=[dict(byteLength=sum(map(len,bufs)))])
+gl=dict(asset=dict(version='2.0'),scene=0,scenes=[dict(nodes=[0,len(J),len(J)+1])],nodes=nodes,meshes=meshes,skins=[dict(joints=list(range(len(J))),inverseBindMatrices=ibA,skeleton=0)],accessors=acc,bufferViews=views,buffers=[dict(byteLength=sum(map(len,bufs)))])
 js=json.dumps(gl).encode(); js+=b' '*(-len(js)%4); bb=b''.join(bufs)
 open(S_+'aprendiz.glb','wb').write(struct.pack('<4sII',b'glTF',2,28+len(js)+len(bb))+struct.pack('<I4s',len(js),b'JSON')+js+struct.pack('<I4s',len(bb),b'BIN\0')+bb)

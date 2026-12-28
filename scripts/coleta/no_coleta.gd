@@ -36,6 +36,16 @@ func montar(tipo: String, semente: int) -> void:
 		cs.position.y = cil.height * 0.5
 		_corpo.add_child(cs)
 		add_child(_corpo)
+		if def.forma == "arvore":     # a copa segura a câmera, não o jogador
+			var copa := StaticBody3D.new()
+			copa.collision_layer = 8
+			var cc := CollisionShape3D.new()
+			var esf := SphereShape3D.new()
+			esf.radius = 1.45
+			cc.shape = esf
+			cc.position.y = 3.3
+			copa.add_child(cc)
+			_malha.add_child(copa)
 	else:
 		raio = 0.3
 	inter = Interagivel.criar(self, Vector3.ZERO, _rotulo, _usar, raio + 1.5)

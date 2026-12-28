@@ -1,29 +1,49 @@
 class_name ModeloHumano
 extends Node3D
-## Boneco low poly articulado e animado por código (sem esqueleto nem arquivos).
+## Boneco low poly articulado e animado por código.
 ## Usado pelo jogador, NPCs e clientes; a aparência vem de um dicionário.
 ## Quem usa faixa (o aprendiz) veste a escultura de recursos/personagem, presa às
-## mesmas juntas por um esqueleto; os outros são blocos esculpidos aqui.
+## mesmas juntas por um esqueleto; os outros são blocos esculpidos aqui e costurados numa
+## malha só, para cada morador custar uma chamada de desenho e não dezesseis.
 
 var j := {}                  ## juntas: nome -> Node3D
-var fase := 0.0
-var _alvo := {}
+var animador := Animador.new()
 var material: ShaderMaterial
-var mao_d: Node3D
+var mao_d: Node3D            ## onde a arma encaixa: +Y é a ponta
 var mao_e: Node3D
 var _esq: Skeleton3D
-var _quadril := 0.82         ## altura do quadril em pé; as poses foram escritas para 0.82
+var _pecas: Array = []
+var _ossos: Array[Node3D] = []
+var _cab := 3
 
-const OSSOS := ["quadril", "tronco", "cabeca", "braco_e", "ante_e", "braco_d", "ante_d", "coxa_e", "canela_e", "coxa_d", "canela_d"]
+const PAIS := {"quadril": "", "tronco": "quadril", "peito": "tronco", "cabeca": "peito",
+	"braco_e": "peito", "ante_e": "braco_e", "mao_e": "ante_e", "dedos_e": "mao_e", "braco_d": "peito", "ante_d": "braco_d", "mao_d": "ante_d", "dedos_d": "mao_d",
+	"coxa_e": "quadril", "canela_e": "coxa_e", "pe_e": "canela_e", "coxa_d": "quadril", "canela_d": "coxa_d", "pe_d": "canela_d"}
 
 func montar(ap: Dictionary, contorno := 0.016) -> void:
 	for f in get_children(): f.queue_free()
 	j.clear()
 	_esq = null
-	_quadril = 0.82
-	if ap.has("faixa"):
-		_aprendiz(ap)
-		return
+	if ap.has("faixa"): _aprendiz(ap)
+	else: _blocos(ap, contorno)
+	# Medidas tiradas das próprias juntas: o mesmo animador serve a qualquer corpo.
+	var m := animador.med
+	m.quadril = j.quadril.position.y
+	m.anca = j.coxa_d.position.x; m.anca_y = j.coxa_d.position.y; m.anca_z = j.coxa_d.position.z
+	m.coxa = -j.canela_d.position.y; m.canela = -j.pe_d.position.y
+	m.braco = -j.ante_d.position.y; m.ante = -j.mao_d.position.y; m.mao = 0.11
+	m.costas = 0.17; m.cranio = 0.13 if ap.has("faixa") else 0.30
+	animador.j = j
+	animador.punho_d = mao_d; animador.punho_e = mao_e
+	animador.tempo = randf() * 20.0     # cada um respira no seu ritmo
+	animar("parado", 0.0, 0.016)
+
+func _punhos() -> void:
+	mao_d = _junta("punho_d", j.mao_d, Vector3(-0.03, -0.115, 0))
+	mao_e = _junta("punho_e", j.mao_e, Vector3(0.03, -0.115, 0))
+
+func _blocos(ap: Dictionary, contorno: float) -> void:
+	animador.med = {"altura": 0.10, "ponta": 0.19, "calcanhar": 0.09}
 	material = Malha.material_novo(contorno)
 	var pele := Color(ap.get("pele", "#d8a47c"))
 	var roupa := Color(ap.get("roupa", "#8a6a4a"))
@@ -32,14 +52,18 @@ func montar(ap: Dictionary, contorno := 0.016) -> void:
 	var couro := Color("#5e3d26")
 	var quadril := _junta("quadril", self, Vector3(0, 0.82, 0))
 	var tronco := _junta("tronco", quadril, Vector3(0, 0.05, 0))
+	var peito := _junta("peito", tronco, Vector3(0, 0.22, 0))
 	var m := Malha.new()
 	m.em(Vector3(0, 0.02, 0)).caixa(Vector3(0.36, 0.2, 0.24), calca)
 	_por(m, quadril)
 	m = Malha.new()
-	m.em(Vector3(0, 0.26, 0), Vector3(180, 0, 0)).caixa(Vector3(0.46, 0.5, 0.27), roupa, 0.76)
-	m.em(Vector3(0, 0.06, 0)).caixa(Vector3(0.38, 0.07, 0.28), couro)
+	m.em(Vector3(0, 0.13, 0), Vector3(180, 0, 0)).caixa(Vector3(0.39, 0.28, 0.25), roupa, 0.9)
+	m.em(Vector3(0, 0.03, 0)).caixa(Vector3(0.38, 0.07, 0.27), couro)
 	_por(m, tronco)
-	var cabeca := _junta("cabeca", tronco, Vector3(0, 0.55, 0))
+	m = Malha.new()
+	m.em(Vector3(0, 0.13, 0), Vector3(180, 0, 0)).caixa(Vector3(0.46, 0.27, 0.27), roupa, 0.86)
+	_por(m, peito)
+	var cabeca := _junta("cabeca", peito, Vector3(0, 0.33, 0))
 	m = Malha.new()
 	m.varia = 0.03
 	m.em(Vector3(0, 0, 0)).cilindro(0.07, 0.07, 0.08, 6, pele.darkened(0.12))
@@ -56,7 +80,7 @@ func montar(ap: Dictionary, contorno := 0.016) -> void:
 	_por(m, cabeca)
 	for s: float in [-1.0, 1.0]:
 		var l := "e" if s < 0 else "d"
-		var ombro := _junta("braco_" + l, tronco, Vector3(0.27 * s, 0.45, 0))
+		var ombro := _junta("braco_" + l, peito, Vector3(0.27 * s, 0.22, 0))
 		m = Malha.new()
 		m.em(Vector3(0, -0.13, 0)).caixa(Vector3(0.13, 0.3, 0.14), roupa.darkened(0.06))
 		_por(m, ombro)
@@ -64,40 +88,35 @@ func montar(ap: Dictionary, contorno := 0.016) -> void:
 		m = Malha.new()
 		m.em(Vector3(0, -0.11, 0)).caixa(Vector3(0.1, 0.24, 0.11), pele)
 		m.em(Vector3(0, -0.2, 0)).caixa(Vector3(0.12, 0.07, 0.13), couro)
-		m.em(Vector3(0, -0.285, 0)).caixa(Vector3(0.11, 0.11, 0.12), pele)
 		_por(m, ante)
-		var mao := _junta("mao_" + l, ante, Vector3(0, -0.28, 0))
-		if l == "d": mao_d = mao
-		else: mao_e = mao
+		var mao := _junta("mao_" + l, ante, Vector3(0, -0.225, 0))
+		m = Malha.new()
+		m.em(Vector3(0, -0.06, 0)).caixa(Vector3(0.10, 0.12, 0.12), pele)
+		_por(m, mao)
 		var coxa := _junta("coxa_" + l, quadril, Vector3(0.1 * s, -0.04, 0))
 		m = Malha.new()
 		m.em(Vector3(0, -0.19, 0)).caixa(Vector3(0.155, 0.4, 0.18), calca)
 		_por(m, coxa)
 		var canela := _junta("canela_" + l, coxa, Vector3(0, -0.38, 0))
 		m = Malha.new()
-		m.em(Vector3(0, -0.15, 0)).caixa(Vector3(0.13, 0.3, 0.15), calca.darkened(0.1))
-		m.em(Vector3(0, -0.3, 0)).caixa(Vector3(0.15, 0.14, 0.17), couro)
-		m.em(Vector3(0, -0.355, -0.05)).caixa(Vector3(0.15, 0.09, 0.27), couro.darkened(0.15))
+		m.em(Vector3(0, -0.13, 0)).caixa(Vector3(0.13, 0.28, 0.15), calca.darkened(0.1))
+		m.em(Vector3(0, -0.24, 0)).caixa(Vector3(0.15, 0.12, 0.17), couro)
 		_por(m, canela)
-		var pe := _junta("pe_" + l, canela, Vector3(0, -0.32, 0.05))
+		var pe := _junta("pe_" + l, canela, Vector3(0, -0.30, 0))
 		pe.set_meta("lado", s)
+		m = Malha.new()
+		m.em(Vector3(0, -0.045, -0.05)).caixa(Vector3(0.15, 0.11, 0.28), couro.darkened(0.15))
+		_por(m, pe)
+	_costurar()
+	_punhos()
 
 func _aprendiz(ap: Dictionary) -> void:
 	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://recursos/personagem/aprendiz_juntas.json"))
-	for n: String in OSSOS:
-		var pai: Node3D = self
-		if n in ["tronco", "coxa_e", "coxa_d"]: pai = j.quadril
-		elif n in ["cabeca", "braco_e", "braco_d"]: pai = j.tronco
-		elif n.begins_with("ante"): pai = j["braco_" + n.right(1)]
-		elif n.begins_with("canela"): pai = j["coxa_" + n.right(1)]
+	for n: String in PAIS:
 		var p: Array = info.juntas[n]
-		_junta(n, pai, Vector3(p[0], p[1], p[2]))
-	_quadril = float(info.juntas.quadril[1])
-	mao_d = _junta("mao_d", j.ante_d, Vector3(0, -float(info.mao), 0))
-	mao_e = _junta("mao_e", j.ante_e, Vector3(0, -float(info.mao), 0))
-	for s: float in [-1.0, 1.0]:
-		var l := "e" if s < 0 else "d"
-		_junta("pe_" + l, j["canela_" + l], Vector3(float(info.pe[0]) * s, info.pe[1], info.pe[2])).set_meta("lado", s)
+		_junta(n, self if n == "quadril" else j[PAIS[n]], Vector3(p[0], p[1], p[2]))
+	animador.med = info.pe.duplicate()
+	_punhos()
 	material = ShaderMaterial.new()
 	material.shader = load("res://recursos/sombreadores/personagem.gdshader")
 	material.set_shader_parameter("pintura", load("res://recursos/personagem/aprendiz_pintura.png"))
@@ -125,16 +144,16 @@ func _aprendiz(ap: Dictionary) -> void:
 		m.em(Vector3(0, 0.2, 0.13), Vector3(30, 0, 0)).bola(0.075, 7, 5, cor, 0.08, 2)
 		m.em(Vector3(0, 0.2, 0.17), Vector3(205, 0, 0)).cilindro(0.06, 0.015, 0.3, 6, cor)
 		m.no(j.cabeca)
-	_posar_ossos()
+	_ossos = []
+	for i in _esq.get_bone_count(): _ossos.append(j[_esq.get_bone_name(i)])
+	_cab = _esq.find_bone("cabeca")
 
 func _posar_ossos() -> void:
 	if _esq == null: return
-	for n: String in OSSOS:
-		var b := _esq.find_bone(n)
-		_esq.set_bone_pose_rotation(b, j[n].quaternion)
+	for i in _ossos.size(): _esq.set_bone_pose_rotation(i, _ossos[i].quaternion)
 	_esq.set_bone_pose_position(0, j.quadril.position)
 	# A câmera de dentro da cabeça esconde a junta; o osso encolhe junto.
-	_esq.set_bone_pose_scale(2, Vector3.ONE if j.cabeca.visible else Vector3.ONE * 0.01)
+	_esq.set_bone_pose_scale(_cab, Vector3.ONE if j.cabeca.visible else Vector3.ONE * 0.01)
 
 func _cabelo(m: Malha, estilo: int, cor: Color) -> void:
 	m.em(Vector3(0, 0.19, 0.075), Vector3(12, 0, 0), Vector3(1.0, 0.95, 0.8)).bola(0.185, 7, 4, cor, 0.06, 5)   # nuca
@@ -151,6 +170,50 @@ func _cabelo(m: Malha, estilo: int, cor: Color) -> void:
 			m.em(Vector3(0, 0.3, 0.2), Vector3(30, 0, 0)).bola(0.09, 6, 4, cor)
 			m.em(Vector3(0, 0.27, 0.24), Vector3(200, 0, 0)).cilindro(0.06, 0.02, 0.28, 5, cor)
 
+## Junta as peças numa malha com esqueleto. Cada vértice segue um osso só e fica no espaço dele.
+func _costurar() -> void:
+	_esq = Skeleton3D.new()
+	add_child(_esq)
+	_ossos = []
+	var pele := Skin.new()
+	for n: String in PAIS:
+		if not j.has(n): continue
+		var i := _esq.add_bone(n)
+		if PAIS[n] != "": _esq.set_bone_parent(i, _esq.find_bone(PAIS[n]))
+		_esq.set_bone_rest(i, Transform3D(Basis.IDENTITY, j[n].position))
+		_esq.reset_bone_pose(i)
+		_ossos.append(j[n])
+		pele.add_bind(i, Transform3D.IDENTITY)
+	_cab = _esq.find_bone("cabeca")
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	var v := PackedVector3Array(); var nn := PackedVector3Array(); var c := PackedColorArray(); var uv := PackedVector2Array()
+	var t := PackedFloat32Array(); var os := PackedInt32Array(); var ps := PackedFloat32Array()
+	for q: Array in _pecas:
+		var a: Array = q[0].pronta().surface_get_arrays(0)
+		var av: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var an: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		v.append_array(av); nn.append_array(an); c.append_array(a[Mesh.ARRAY_COLOR]); uv.append_array(a[Mesh.ARRAY_TEX_UV])
+		var o := _ossos.find(q[1])
+		for i in av.size():
+			var d := (av[i] + an[i] * 2.0).normalized()     # para onde o traço de contorno cresce
+			t.append_array([d.x, d.y, d.z, 1.0])
+			os.append_array([o, 0, 0, 0])
+			ps.append_array([1.0, 0.0, 0.0, 0.0])
+	_pecas.clear()
+	arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_NORMAL] = nn; arr[Mesh.ARRAY_COLOR] = c; arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_TANGENT] = t; arr[Mesh.ARRAY_BONES] = os; arr[Mesh.ARRAY_WEIGHTS] = ps
+	var malha := ArrayMesh.new()
+	malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mi := MeshInstance3D.new()
+	mi.mesh = malha
+	mi.skin = pele
+	mi.material_override = material
+	mi.custom_aabb = AABB(Vector3(-1.2, -0.3, -1.2), Vector3(2.4, 2.8, 2.4))
+	_esq.add_child(mi)
+	mi.skeleton = NodePath("..")
+	if material.next_pass: material.next_pass.set_shader_parameter("por_tangente", 1.0)
+
 func _junta(nome: String, pai: Node3D, pos: Vector3) -> Node3D:
 	var n := Node3D.new()
 	n.name = nome
@@ -160,104 +223,9 @@ func _junta(nome: String, pai: Node3D, pos: Vector3) -> Node3D:
 	return n
 
 func _por(m: Malha, pai: Node3D) -> void:
-	var mi := m.no(pai)
-	mi.material_override = material
+	_pecas.append([m, pai])
 
-func _p(nome: String, x: float, y := 0.0, z := 0.0) -> void:
-	_alvo[nome] = Vector3(x, y, z)
-
-func _aplicar(rapidez: float, delta: float) -> void:
-	var k := 1.0 - exp(-rapidez * delta)
-	for n: String in j:
-		if n.begins_with("mao") or n.begins_with("pe_"): continue
-		var a: Vector3 = _alvo.get(n, Vector3.ZERO)
-		j[n].rotation = j[n].rotation.lerp(a * (PI / 180.0), k)
-
-## Rotação positiva em X leva o membro para trás; negativa, para a frente.
-func animar(estado: String, vel: float, delta: float, prog := 0.0, anim := "", duas_maos := false) -> void:
-	_alvo.clear()
-	fase += delta * (3.0 + vel * 1.9)
-	var quad_y := 0.82
-	var s := sin(fase)
-	var rap := 14.0
-	match estado:
-		"andar":
-			var a := clampf(vel * 9.0, 0.0, 48.0)
-			_p("coxa_d", -s * a); _p("coxa_e", s * a)
-			_p("canela_d", maxf(0.0, cos(fase)) * a * 1.1 + 4); _p("canela_e", maxf(0.0, -cos(fase)) * a * 1.1 + 4)
-			_p("braco_e", -s * a * 0.8, 0, -8); _p("ante_e", -12 - vel * 6)
-			_p("braco_d", s * a * (0.35 if duas_maos else 0.7), 0, 8); _p("ante_d", -14 - vel * 6)
-			_p("tronco", -vel * 1.8, s * 5.0); _p("cabeca", vel * 1.2, -s * 3.0)
-			quad_y += absf(cos(fase)) * 0.03 * minf(vel * 0.3, 1.0)
-		"parado":
-			var r := sin(fase * 0.55)
-			_p("braco_e", 2 + r * 2, 0, -9); _p("braco_d", 2 - r * 2, 0, 9)
-			_p("ante_e", -12); _p("ante_d", -16)
-			_p("tronco", -1 + r * 1.2); _p("cabeca", r * 1.5, sin(fase * 0.13) * 8)
-			_p("coxa_e", 0, 0, -3); _p("coxa_d", 0, 0, 3)
-		"ar":
-			_p("coxa_d", -45); _p("coxa_e", 12); _p("canela_d", 60); _p("canela_e", 35)
-			_p("braco_e", -30, 0, -70); _p("braco_d", -30, 0, 70); _p("tronco", -8)
-		"voar":
-			_p("coxa_d", 22 + s * 4); _p("coxa_e", 12 - s * 4); _p("canela_d", 18); _p("canela_e", 26)
-			_p("braco_e", 20, 0, -82 + s * 5); _p("braco_d", 20, 0, 82 - s * 5); _p("tronco", -28); _p("cabeca", 22)
-		"rolar":
-			rap = 40.0
-			_p("coxa_d", -115); _p("coxa_e", -105); _p("canela_d", 120); _p("canela_e", 120)
-			_p("tronco", -55); _p("cabeca", -35); _p("braco_d", -70); _p("braco_e", -70); _p("ante_d", -90); _p("ante_e", -90)
-			quad_y = 0.5
-		"aparar":
-			rap = 30.0
-			_p("braco_d", -75, 45); _p("ante_d", -75); _p("braco_e", -70, -40); _p("ante_e", -80)
-			_p("coxa_d", -25); _p("canela_d", 30); _p("coxa_e", 18); _p("canela_e", 14); _p("tronco", -8)
-			quad_y = 0.76
-		"dano":
-			rap = 26.0
-			_p("tronco", 28); _p("cabeca", 18); _p("braco_d", 30, 0, 40); _p("braco_e", 30, 0, -40); _p("coxa_e", -20); _p("canela_e", 30)
-		"caido":
-			rap = 7.0
-			_p("quadril", 86); _p("braco_d", 0, 0, 60); _p("braco_e", 0, 0, -50); _p("coxa_d", -10)
-			quad_y = 0.16
-		"dormir":
-			_p("quadril", 88); quad_y = 0.4
-		"coletar":
-			rap = 24.0
-			var g := sin(clampf(prog, 0, 1) * PI)
-			var sobe := 1.0 if prog < 0.45 else 0.0
-			_p("braco_d", -40 - 110 * sobe, -15); _p("ante_d", -30 - 40 * sobe); _p("braco_e", -40 - 100 * sobe, 20); _p("ante_e", -45)
-			_p("tronco", -12 - 22 * (1.0 - sobe) * g, 12 * sobe); _p("coxa_d", -14); _p("canela_d", 20); _p("coxa_e", 14)
-		"pegar":
-			_p("tronco", -60); _p("coxa_d", -70); _p("canela_d", 95); _p("coxa_e", -20); _p("canela_e", 85); _p("braco_d", -50); quad_y = 0.55
-		"relogio":
-			rap = 11.0
-			_p("braco_e", -72, -30); _p("ante_e", -62, 0, 0); _p("cabeca", -18, 14); _p("braco_d", 2, 0, 9); _p("ante_d", -14)
-		"lancar":
-			rap = 26.0
-			_p("braco_d", -95); _p("ante_d", -10); _p("braco_e", 20, 0, -30); _p("tronco", -6, -22); _p("coxa_d", -22); _p("canela_d", 26); _p("coxa_e", 16)
-		"sentado":
-			_p("coxa_d", -88); _p("coxa_e", -88); _p("canela_d", 86); _p("canela_e", 86); _p("braco_d", -30); _p("braco_e", -30); _p("ante_d", -40); _p("ante_e", -40); quad_y = 0.5
-		"golpe":
-			rap = 34.0
-			_golpe(anim, prog)
-	_aplicar(rap, delta)
-	var q: Node3D = j.quadril
-	q.position.y = lerpf(q.position.y, quad_y * _quadril / 0.82, 1.0 - exp(-16.0 * delta))
+## estado: parado, andar, golpe, rolar, ar, voar... (ver Animador._calcular)
+func animar(estado: String, vel: float, delta: float, prog := 0.0, anim := "") -> void:
+	animador.passar(estado, vel, delta, prog, anim)
 	_posar_ossos()
-
-func _golpe(anim: String, p: float) -> void:
-	# p < 0.38 prepara, 0.38-0.62 golpeia, depois recolhe.
-	var prep := p < 0.36
-	_p("coxa_d", -28); _p("canela_d", 32); _p("coxa_e", 22); _p("canela_e", 14)
-	match anim:
-		"corte_d":
-			_p("tronco", -8, 48 if prep else -52); _p("braco_d", -70, 0, 75 if prep else -35); _p("ante_d", -35 if prep else -8); _p("braco_e", 15, 0, -35)
-		"corte_e":
-			_p("tronco", -8, -50 if prep else 46); _p("braco_d", -80, 0, -55 if prep else 70); _p("ante_d", -55 if prep else -8); _p("braco_e", 15, 0, -35)
-		"estocada":
-			_p("tronco", -14, 40 if prep else -30); _p("braco_d", 35 if prep else -92, 0, 12); _p("ante_d", -100 if prep else -4); _p("braco_e", -30, 0, -20)
-		"vertical":
-			_p("tronco", 16 if prep else -36); _p("braco_d", -190 if prep else -45, 0, 8); _p("ante_d", -40 if prep else -5); _p("braco_e", -185 if prep else -50, 0, -8); _p("ante_e", -45 if prep else -20)
-		"giro":
-			_p("tronco", -10, lerpf(70, -200, clampf((p - 0.25) * 2.2, 0, 1))); _p("braco_d", -85, 0, 70); _p("ante_d", -5); _p("braco_e", 0, 0, -60)
-		"disparo":
-			_p("tronco", 0, -60); _p("cabeca", 0, 55); _p("braco_e", -90, 0, -72); _p("ante_e", 0); _p("braco_d", -90, 0, -30 if p < 0.55 else 30); _p("ante_d", -120)
