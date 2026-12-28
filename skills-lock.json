@@ -420,6 +420,13 @@
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
       "sourceType": "github"
     },
+    "spriteai-skill": {
+      "commit": "df169e536095a09f995fdc5e8e77de3c393d1043",
+      "computedHash": "81e5c7767072ceba429881718677a51daad2d4854dd881c3501510a52d620e71",
+      "skillPath": "SKILL.md",
+      "source": "spriteai-org/spriteai-skill",
+      "sourceType": "github"
+    },
     "steam-publish": {
       "commit": "07bce98d05ba2a91b191a1e5fc543d9ea53dc6d1",
       "computedHash": "09eba3f3b5f9f50f811519fae604afee917b639f76588ce4950213bb9957046d",
