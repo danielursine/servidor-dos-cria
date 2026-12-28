@@ -1,0 +1,11 @@
+{
+  "fogo":      {"nome":"fogo","oposto":"gelo","adj":["Ígneo","Ígnea"],"verbo":"que Queima","cor":"#ff7a2a","tato":"morno ao toque","golpe":"queimar","reacao":"vapor"},
+  "gelo":      {"nome":"gelo","oposto":"fogo","adj":["Gélido","Gélida"],"verbo":"que Congela","cor":"#8fdcff","tato":"frio de doer o dente","golpe":"congelar","reacao":"vapor"},
+  "veneno":    {"nome":"veneno","oposto":"sagrado","adj":["Venenoso","Venenosa"],"verbo":"que Envenena","cor":"#9a5fd0","tato":"formiga a ponta do dedo","golpe":"envenenar","reacao":"purga"},
+  "sagrado":   {"nome":"sagrado","oposto":"demoniaco","adj":["Bento","Benta"],"verbo":"que Purifica","cor":"#fff0b0","tato":"zumbe baixinho, como reza","golpe":"purificar","reacao":"clarão"},
+  "demoniaco": {"nome":"demoníaco","oposto":"sagrado","adj":["Demoníaco","Demoníaca"],"verbo":"que Bebe Sangue","cor":"#c02040","tato":"parece respirar","golpe":"drenar","reacao":"clarão"},
+  "eletrico":  {"nome":"elétrico","oposto":"","adj":["Elétrico","Elétrica"],"verbo":"que Estala","cor":"#ffe95a","tato":"arrepia os pelos do braço","golpe":"atordoar","reacao":"faísca"},
+  "vento":     {"nome":"vento","oposto":"peso","adj":["Alado","Alada"],"verbo":"que Voa","cor":"#ffd9a0","tato":"quer escapar da mão","golpe":"empurrar","reacao":"redemoinho"},
+  "peso":      {"nome":"peso","oposto":"vento","adj":["Denso","Densa"],"verbo":"que Esmaga","cor":"#77808c","tato":"puxa a mão pra baixo","golpe":"esmagar","reacao":"redemoinho"},
+  "sono":      {"nome":"sono","oposto":"","adj":["Sonolento","Sonolenta"],"verbo":"que Adormece","cor":"#b79be8","tato":"dá vontade de bocejar","golpe":"adormecer","reacao":"torpor"}
+}

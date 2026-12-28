@@ -1,0 +1,27 @@
+{
+ "adaga":{"modos":{"base":{"leves":[
+   {"dur":0.30,"ativo":[0.09,0.18],"mult":0.8,"arco":70,"avanco":2.2,"anim":"corte_d"},
+   {"dur":0.28,"ativo":[0.08,0.17],"mult":0.8,"arco":70,"avanco":2.2,"anim":"corte_e"},
+   {"dur":0.30,"ativo":[0.10,0.18],"mult":0.95,"arco":60,"avanco":3.0,"anim":"estocada"},
+   {"dur":0.46,"ativo":[0.16,0.28],"mult":1.5,"arco":100,"avanco":4.0,"anim":"giro"}],
+  "pesado":{"dur":0.62,"ativo":[0.26,0.38],"mult":2.1,"arco":60,"avanco":7.0,"anim":"estocada"}}}},
+ "espada":{"modos":{"base":{"leves":[
+   {"dur":0.44,"ativo":[0.15,0.27],"mult":1.0,"arco":95,"avanco":2.0,"anim":"corte_d"},
+   {"dur":0.42,"ativo":[0.14,0.26],"mult":1.05,"arco":95,"avanco":2.0,"anim":"corte_e"},
+   {"dur":0.60,"ativo":[0.24,0.36],"mult":1.6,"arco":70,"avanco":3.0,"anim":"vertical"}],
+  "pesado":{"dur":0.86,"ativo":[0.40,0.54],"mult":2.4,"arco":150,"avanco":3.4,"anim":"giro"}}}},
+ "lanca":{"modos":{"base":{"leves":[
+   {"dur":0.48,"ativo":[0.18,0.28],"mult":1.0,"arco":32,"avanco":1.6,"anim":"estocada"},
+   {"dur":0.46,"ativo":[0.17,0.27],"mult":1.0,"arco":32,"avanco":1.6,"anim":"estocada"},
+   {"dur":0.62,"ativo":[0.24,0.38],"mult":1.4,"arco":150,"avanco":0.8,"anim":"giro"}],
+  "pesado":{"dur":0.92,"ativo":[0.44,0.58],"mult":2.5,"arco":34,"avanco":7.5,"anim":"estocada"}}}},
+ "martelo":{"modos":{"base":{"leves":[
+   {"dur":0.62,"ativo":[0.25,0.38],"mult":1.0,"arco":90,"avanco":1.6,"anim":"corte_d"},
+   {"dur":0.60,"ativo":[0.24,0.37],"mult":1.1,"arco":90,"avanco":1.6,"anim":"corte_e"},
+   {"dur":0.84,"ativo":[0.40,0.52],"mult":1.9,"arco":80,"avanco":2.2,"anim":"vertical"}],
+  "pesado":{"dur":1.10,"ativo":[0.56,0.70],"mult":3.0,"arco":120,"avanco":2.6,"anim":"vertical","quebra":true}}}},
+ "arco":{"modos":{"base":{"leves":[{"dur":0.55,"ativo":[0.30,0.34],"mult":1.0,"arco":0,"avanco":0,"anim":"disparo","projetil":true}],
+  "pesado":{"dur":1.05,"ativo":[0.78,0.82],"mult":2.2,"arco":0,"avanco":0,"anim":"disparo","projetil":true}}}},
+ "besta":{"modos":{"base":{"leves":[{"dur":0.95,"ativo":[0.22,0.26],"mult":1.0,"arco":0,"avanco":0,"anim":"disparo","projetil":true}],
+  "pesado":{"dur":1.25,"ativo":[0.50,0.54],"mult":1.7,"arco":0,"avanco":0,"anim":"disparo","projetil":true}}}}
+}

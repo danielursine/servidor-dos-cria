@@ -1,0 +1,55 @@
+class_name Estados
+extends RefCounted
+## Estados temporários (queimando, dormindo...) de qualquer criatura, inclusive o jogador.
+
+var ativos := {}     ## nome -> {tempo, forca}
+
+func por(nome: String, tempo: float, forca := 1.0) -> void:
+	var e: Dictionary = ativos.get(nome, {"tempo": 0.0, "forca": 0.0})
+	ativos[nome] = {"tempo": maxf(e.tempo, tempo), "forca": maxf(e.forca, forca)}
+
+func tem(nome: String) -> bool:
+	return ativos.has(nome)
+
+func forca(nome: String) -> float:
+	return float(ativos[nome].forca) if ativos.has(nome) else 0.0
+
+func tirar(nome: String) -> void:
+	ativos.erase(nome)
+
+## Avança o tempo e devolve o dano contínuo deste quadro.
+func passar(delta: float) -> float:
+	var dano := 0.0
+	for n: String in ativos.keys():
+		var e: Dictionary = ativos[n]
+		if n == "queimar": dano += 2.6 * e.forca * delta
+		elif n == "envenenar": dano += 1.7 * e.forca * delta
+		e.tempo -= delta
+		if e.tempo <= 0.0:
+			ativos.erase(n)
+	return dano
+
+func lentidao() -> float:
+	return 1.0 - clampf(forca("congelar") * 0.45, 0.0, 0.7)
+
+func parado() -> bool:
+	return tem("dormir") or tem("atordoar")
+
+## Traduz as naturezas de um golpe em estados. res: natureza -> resistência 0-1.
+func aplicar_golpe(nat: Dictionary, res := {}) -> void:
+	for n: String in nat:
+		var f := float(nat[n]) * (1.0 - clampf(float(res.get(n, 0.0)), 0.0, 0.9)) * Jogo.mare_celeste(n)
+		if f < 0.1:
+			continue
+		match n:
+			"fogo":
+				tirar("congelar")
+				por("queimar", 3.0, f)
+			"gelo":
+				tirar("queimar")
+				por("congelar", 2.5, f)
+			"veneno": por("envenenar", 5.0, f)
+			"eletrico":
+				if Jogo.rng.randf() < f * 0.4: por("atordoar", 0.7)
+			"sono":
+				if Jogo.rng.randf() < f * 0.22: por("dormir", 4.0)

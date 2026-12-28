@@ -1,0 +1,455 @@
+extends Node
+## Joga sozinho e tira fotos: serve para ver se nada quebrou na tela.
+##   godot --fixed-fps 60 res://testes/roteiro.tscn -- cenario=menu saida=/tmp/fotos
+## Cenários: menu, gaia, forja, paineis, mercurio, luta, serpente, poderes, toque, dedos, controle, loja, desempenho
+
+var saida := "user://"
+var cenario := "menu"
+var p: Node
+const SLOT := 2
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("saida="): saida = a.substr(6)
+		if a.begins_with("cenario="): cenario = a.substr(8)
+	process_mode = PROCESS_MODE_ALWAYS
+	RenderingServer.render_loop_enabled = cenario == "desempenho"
+	p = load("res://cenas/principal.tscn").instantiate()
+	add_child(p)
+	await seg(1.2)
+	await call("c_" + cenario)
+	print("FIM ", cenario)
+	get_tree().quit()
+
+func seg(t: float) -> void: await get_tree().create_timer(t, true, false, true).timeout
+
+func foto(nome: String) -> void:
+	# Só desenha os quadros da foto: sem placa de vídeo, desenhar tudo levaria minutos.
+	# Precisa de --fixed-fps 60; tirar se um dia houver partículas de GPU.
+	RenderingServer.render_loop_enabled = true
+	for i in 4: await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_jpg("%s/%s_%s.jpg" % [saida, cenario, nome], 0.85)
+	RenderingServer.render_loop_enabled = cenario == "desempenho"
+
+func acao(a: String, t := 0.08) -> void:
+	Input.action_press(a)
+	await seg(t)
+	Input.action_release(a)
+	await seg(0.05)
+
+func apertar(a: String, ap: bool) -> void:
+	var e := InputEventAction.new()
+	e.action = a
+	e.pressed = ap
+	Input.parse_input_event(e)
+
+func evento(a: String) -> void:
+	for ap: bool in [true, false]:
+		var e := InputEventAction.new()
+		e.action = a
+		e.pressed = ap
+		Input.parse_input_event(e)
+		await seg(0.12)
+
+func comecar(m := "gaia", hora := 10.0) -> void:
+	p.comecar(SLOT, "Teste", {})
+	await seg(1.4)
+	Jogo.d.hora = hora
+	if m != "gaia":
+		Jogo.d.contadores["pecas_forjadas"] = 1
+		p.trocar_mundo(m)
+		await seg(1.6)
+
+func levar(x: float, z: float, gui := 0.0) -> void:
+	Jogo.jogador.global_position = Jogo.mundo.no_chao(Vector2(x, z), 0.2)
+	Jogo.jogador.rotation.y = gui
+	Jogo.jogador.camera.guinada = gui
+	await seg(0.8)
+
+func item(tipo: String, mat: String, q := 3) -> Dictionary:
+	var ps := {}
+	for pa: Dictionary in Dados.tipos[tipo].partes.slice(0, 3):
+		ps[pa.id] = FabricaItem.parte_crua(tipo, pa.id, mat)
+		ps[pa.id].qualidade = q
+	var it := FabricaItem.novo_item(tipo, ps)
+	Jogo.d.itens.append(it)
+	return it
+
+func fechar() -> void:
+	for t in Jogo.ui.telas.get_children(): t.queue_free()
+	await seg(0.3)
+
+func c_menu() -> void:
+	await foto("1")
+	p._menu.slots(true)
+	await seg(0.4)
+	await foto("2")
+	p._menu._slot = SLOT   # não toca nos outros saves
+	p._menu.criar()
+	await seg(1.6)
+	await foto("3")
+	await evento("ui_accept")
+	await seg(2.0)
+	await foto("4")
+
+func c_gaia() -> void:
+	await comecar()
+	await foto("nascer")
+	await acao("mover_frente", 1.2)
+	await foto("andar")
+	await levar(0, 14, 0.0)
+	await foto("forja_fora")
+	await levar(20, 20, 2.0)
+	await foto("campo")
+	Jogo.d.vida = 37.0
+	Input.action_press("ver_vida")
+	await seg(1.2)
+	await foto("relogio")
+	Input.action_release("ver_vida")
+	await seg(0.6)
+	Jogo.d.hora = 18.0
+	await seg(1.0)
+	await foto("tarde")
+	Jogo.d.hora = 23.0
+	await seg(1.0)
+	await foto("noite")
+
+func c_mercurio() -> void:
+	await comecar("mercurio", 11.0)
+	await foto("chegada")
+	Jogo.jogador.camera.guinada += PI
+	await seg(0.6)
+	await foto("chegada2")
+	for e: Dictionary in Jogo.mundo.def.estruturas:
+		var v := Dados.v2(e.pos)
+		await levar(v.x, v.y + 13, 0.0)
+		await foto("%s_%d_%d" % [e.tipo, v.x, v.y])
+	var g: Dictionary = Jogo.mundo.def.mobs[0]
+	await levar(g.centro[0], g.centro[1] + 8, 0.0)
+	await foto("bichos")
+
+func c_forja() -> void:
+	await comecar()
+	for m: String in ["minerio_ferro", "madeira_carvalho", "couro_javali", "pena_dodo", "garra_dodo", "chifre_demonio"]: Jogo.dar(m, 9, true)
+	p.abrir_forja()
+	await seg(1.2)
+	var f: TelaForja = p._forja
+	await foto("1intencao")
+	f.tipo = "adaga"
+	f._ir(TelaForja.F.INTENCAO)
+	await seg(0.3)
+	await foto("2partes")
+	f._escolher_parte("lamina")
+	await seg(0.3)
+	for i in 3:
+		f._pegar("minerio_ferro")
+		await seg(0.1)
+	await foto("3montar")
+	await evento("interagir")
+	await seg(0.3)
+	if f.fase == TelaForja.F.MONTAR: f._ao_fogo()
+	Input.action_press("atacar")
+	await seg(3.5)
+	await foto("4fogo")
+	while f.s.estado_calor() < 0.75: await seg(0.05)
+	Input.action_release("atacar")
+	await foto("5quente")
+	f._ir(TelaForja.F.BIGORNA)
+	await seg(0.4)
+	for i in 10:
+		f._cursor = Vector2(-9 + i * 2, 0)
+		apertar("atacar", true)
+		await seg(0.4)
+		if i == 4: await foto("6erguido")
+		apertar("atacar", false)
+		await seg(0.14)
+		if i == 4: await foto("7bateu")
+	await foto("8martelado")
+	print("golpes ", f.s.golpes, " forma ", f.s.forma(), " trinca ", f.s.trinca)
+	f._ir(TelaForja.F.TEMPERA)
+	await seg(0.4)
+	await foto("9tempera")
+	f._mergulhar("agua")
+	await seg(0.5)
+	await foto("a_mergulho")
+	await seg(2.5)
+	await foto("b_acabar")
+	f._ir(TelaForja.F.REVELAR)
+	await seg(1.2)
+	await foto("c_revelar")
+	f.sair()
+	await seg(1.0)
+	await foto("d_volta")
+
+func c_paineis() -> void:
+	await comecar()
+	for m: String in ["minerio_ferro", "madeira_carvalho", "couro_javali", "pena_dodo", "garra_dodo", "chifre_demonio", "carne_dodo", "erva_cura", "pele_dodo"]:
+		if Dados.materiais.has(m): Jogo.dar(m, 9, true)
+	Jogo.d.ouro = 900
+	item("espada", "minerio_ferro", 4)
+	Jogo.equipar(item("sandalias", "pena_dodo", 4))
+	Jogo.equipar(item("peitoral", "couro_javali", 3))
+	item("adaga", "pena_dodo", 3)
+	for t: Array in [["pausa", TelaPausa], ["opcoes", TelaOpcoes], ["inventario", TelaInventario], ["pedidos", TelaPedidos], ["bancada", TelaBancada], ["vitrine", TelaVitrine], ["secador", TelaSecador], ["encantar", TelaEncantamento], ["alquimia", TelaAlquimia]]:
+		var tela: Control = Jogo.ui.abrir(t[1].new())
+		await seg(0.6)
+		await foto(t[0])
+		if t[0] == "inventario":
+			for i in tela._abas.size() - 1 if "_abas" in tela else 0:
+				await evento("correr")
+				await seg(0.4)
+				await foto("inventario%d" % (i + 2))
+		await fechar()
+	for n in get_tree().get_nodes_in_group("npc"):
+		Jogo.ui.abrir_dialogo(n, "E então, aprendiz? O ferro não se bate sozinho.")
+		await seg(0.4)
+		await foto("dialogo")
+		await fechar()
+		break
+	for nid: String in Dados.npcs.moradores:
+		if Dados.npcs.moradores[nid].has("vende"):
+			Jogo.ui.abrir_loja(nid)
+			await seg(0.4)
+			await foto("loja")
+			await fechar()
+			break
+
+func c_luta() -> void:
+	await comecar("mercurio", 12.0)
+	var g: Dictionary = Jogo.mundo.def.mobs[0]
+	await levar(g.centro[0], g.centro[1], 0.0)
+	Jogo.d.vida = 60.0
+	var n := 0
+	for k in 60:
+		var a: Node3D = Combate.mais_perto(Jogo.jogador.global_position, Jogo.jogador.camera.frente(), 30.0, 360.0)
+		if a == null: await seg(0.2); continue
+		var d := a.global_position - Jogo.jogador.global_position
+		Jogo.jogador.camera.guinada = atan2(-d.x, -d.z)
+		if d.length() > 1.9:
+			Input.action_press("mover_frente"); Input.action_press("correr")
+			await seg(0.12)
+		else:
+			Input.action_release("mover_frente"); Input.action_release("correr")
+			await acao("atacar" if k % 4 else "atacar_forte", 0.06)
+			await seg(0.1)
+			n += 1
+			if n in [1, 2, 3, 5, 8]: await foto("golpe%d" % n)
+			await seg(0.2)
+		if Jogo.d.vida < 20: Jogo.d.vida = 60.0
+	for a: String in ["mover_frente", "correr"]: Input.action_release(a)
+	print("golpes ", n, " materiais ", Jogo.d.materiais, " contadores ", Jogo.d.contadores, " vida ", Jogo.d.vida)
+	await foto("depois")
+	await acao("mover_direita", 0.05)
+	await acao("desviar")
+	await seg(0.12)
+	await foto("rolar")
+	await seg(0.6)
+	Input.action_press("aparar")
+	await seg(0.25)
+	await foto("aparar")
+	Input.action_release("aparar")
+
+func c_serpente() -> void:
+	await comecar("mercurio", 12.0)
+	var b: Dictionary = Jogo.mundo.def.boss
+	await levar(b.pos[0], b.pos[1] + 13.0, 0.0)
+	await foto("antes")
+	for i in 7:
+		Jogo.d.vida = 60.0
+		await seg(1.2)
+		await foto("luta%d" % i)
+	for v in 60:
+		Jogo.d.vida = 60.0
+		for c in get_tree().get_nodes_in_group("alvo"):
+			if c is CabecaSerpente: c.levar_golpe({"dano": 14.0, "naturezas": {}, "origem": Jogo.jogador.global_position, "autor": Jogo.jogador, "empurra": 1.0})
+		await seg(0.3)
+		if Jogo.d.bosses.size() > 0: break
+	await seg(1.0)
+	print("bosses ", Jogo.d.bosses, " mats ", Jogo.d.materiais, " magias ", Jogo.d.runas)
+	await foto("morta")
+
+func c_poderes() -> void:
+	await comecar("mercurio", 12.0)
+	await levar(0, 30, 0.0)
+	Jogo.equipar(item("sandalias", "pena_dodo", 4))
+	await seg(0.4)
+	Input.action_press("pular"); Input.action_press("mover_frente")
+	await seg(0.12)
+	Input.action_release("pular")
+	await seg(0.1)
+	Input.action_press("pular")
+	for i in 3:
+		await seg(0.5)
+		await foto("voar%d" % i)
+	print("altura ", Jogo.jogador.global_position.y - Jogo.mundo.altura(Jogo.jogador.global_position.x, Jogo.jogador.global_position.z))
+	Input.action_release("pular"); Input.action_release("mover_frente")
+	await seg(2.0)
+	for t: Array in [["adaga", "pena_dodo"], ["cajado", "cristal"], ["arco", "madeira_prateada"], ["lanca", "minerio_ferro"], ["machado", "minerio_ferro"], ["espada", "minerio_ferro"]]:
+		Jogo.equipar(item(t[0], t[1], 4))
+		await seg(0.4)
+		await foto(t[0] + "_mao")
+		await acao("atacar")
+		await seg(0.12)
+		await foto(t[0] + "_golpe")
+		await seg(0.7)
+		await acao("habilidade", 0.3)
+		await foto(t[0] + "_poder")
+		await seg(0.6)
+		Jogo.d.mana = 30.0
+
+func c_toque() -> void:
+	await comecar()
+	Acoes.dispositivo = "toque"
+	Acoes.dispositivo_mudou.emit("toque")
+	await seg(0.5)
+	await foto("jogo")
+	Jogo.ui.abrir(TelaInventario.new())
+	await seg(0.4)
+	await foto("inventario")
+	await fechar()
+	get_window().size = Vector2i(720, 1280)
+	await seg(0.5)
+	await foto("em_pe")
+
+func botao(b: JoyButton) -> void:
+	for ap: bool in [true, false]:
+		var e := InputEventJoypadButton.new()
+		e.button_index = b
+		e.pressed = ap
+		Input.parse_input_event(e)
+		await seg(0.15)
+
+## A forja inteira só com o controle, do botão Y ao item pronto.
+func c_controle() -> void:
+	await comecar()
+	Jogo.dar("minerio_ferro", 4, true)
+	Jogo.dar("madeira_carvalho", 2, true)
+	await levar(-0.6, 0.6, 0.0)
+	for q in 40:
+		var i: Variant = Jogo.jogador.interagivel
+		if is_instance_valid(i) and i.rotulo() == "Forjar": break
+		var a: Vector3 = Vector3.ZERO
+		for x in get_tree().get_nodes_in_group("interagivel"):
+			if x.rotulo() == "Forjar": a = x.global_position
+		Jogo.jogador.global_position = Vector3(a.x, Jogo.jogador.global_position.y, a.z + 1.0)
+		await seg(0.2)
+	await botao(JOY_BUTTON_Y)
+	await seg(1.2)
+	var f: TelaForja = p._forja
+	print("forja aberta ", is_instance_valid(f), " dispositivo ", Acoes.dispositivo)
+	await botao(JOY_BUTTON_A)      # Adaga
+	await botao(JOY_BUTTON_A)      # Lâmina
+	print("fase montar ", f.fase == TelaForja.F.MONTAR, " ", f.tipo, " ", f.parte)
+	for i in 2:
+		await botao(JOY_BUTTON_A)  # pega o minério
+		await botao(JOY_BUTTON_A)  # solta
+	print("colocados ", f.s.colocados.size())
+	await foto("montar")
+	await botao(JOY_BUTTON_Y)
+	print("fase fogo ", f.fase == TelaForja.F.FOGO)
+	apertar_pad(JOY_BUTTON_X, true)
+	while f.s.estado_calor() < 0.8: await seg(0.05)
+	apertar_pad(JOY_BUTTON_X, false)
+	await botao(JOY_BUTTON_Y)
+	for i in 8:
+		apertar_pad(JOY_BUTTON_X, true)
+		await seg(0.4)
+		apertar_pad(JOY_BUTTON_X, false)
+		f._cursor.x = -8 + i * 2
+		await seg(0.2)
+	print("golpes ", f.s.golpes)
+	await botao(JOY_BUTTON_Y)
+	await botao(JOY_BUTTON_A)      # Água
+	await seg(2.5)
+	print("fase acabar ", f.fase == TelaForja.F.ACABAR)
+	await foto("acabar")
+	for i in 2: await botao(JOY_BUTTON_DPAD_DOWN)
+	await botao(JOY_BUTTON_A)      # Revelar
+	await seg(0.6)
+	print("itens ", Jogo.d.itens.map(func(x: Dictionary) -> String: return x.nome))
+	await foto("revelar")
+	await botao(JOY_BUTTON_A)      # Vestir agora
+	await seg(1.2)
+	print("arma ", Jogo.equipado("arma").nome, " | forja fechada ", not is_instance_valid(p._forja))
+	await foto("volta")
+	await botao(JOY_BUTTON_BACK)
+	print("caderno aberto ", Jogo.ui.tem_tela())
+	await botao(JOY_BUTTON_B)
+	await botao(JOY_BUTTON_START)
+	print("pausa aberta ", Jogo.ui.tem_tela(), " jogo parado ", get_tree().paused)
+	await botao(JOY_BUTTON_B)
+	print("voltou ", not Jogo.ui.tem_tela())
+	var ouro := 77
+	Jogo.d.ouro = ouro
+	var onde: Vector3 = Jogo.jogador.global_position
+	Jogo.salvar()
+	p.voltar_menu()
+	await seg(0.8)
+	p.continuar(SLOT)
+	await seg(1.4)
+	print("continuou: ouro ", Jogo.d.ouro == ouro, " lugar ", Jogo.jogador.global_position.distance_to(onde) < 1.0, " arma ", Jogo.equipado("arma").nome)
+
+func apertar_pad(b: JoyButton, ap: bool) -> void:
+	var e := InputEventJoypadButton.new()
+	e.button_index = b
+	e.pressed = ap
+	Input.parse_input_event(e)
+
+func dedo(i: int, pos: Vector2, ap: bool) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = i
+	e.position = pos
+	e.pressed = ap
+	Input.parse_input_event(e)
+
+func arrasto(i: int, pos: Vector2, rel: Vector2) -> void:
+	var e := InputEventScreenDrag.new()
+	e.index = i
+	e.position = pos
+	e.relative = rel
+	Input.parse_input_event(e)
+
+## Dois dedos ao mesmo tempo: andar e bater, depois girar a câmera.
+func c_dedos() -> void:
+	await comecar()
+	await levar(20, 20, 0.0)
+	dedo(0, Vector2(150, 560), true)
+	await seg(0.3)
+	var ini: Vector3 = Jogo.jogador.global_position
+	arrasto(0, Vector2(150, 430), Vector2(0, -130))
+	await seg(1.0)
+	print("andou ", Jogo.jogador.global_position.distance_to(ini), " correndo ", Input.is_action_pressed("correr"))
+	var b: Array = Jogo.ui.toque._botoes[0]
+	dedo(1, b[1], true)
+	await seg(0.15)
+	print("golpe ", Jogo.jogador.estado)
+	await foto("andar_bater")
+	dedo(1, b[1], false)
+	dedo(0, Vector2(150, 430), false)
+	var g: float = Jogo.jogador.camera.guinada
+	dedo(2, Vector2(800, 200), true)
+	arrasto(2, Vector2(900, 200), Vector2(100, 0))
+	await seg(0.2)
+	print("camera girou ", absf(Jogo.jogador.camera.guinada - g) > 0.2)
+	dedo(2, Vector2(900, 200), false)
+
+func c_loja() -> void:
+	await comecar()
+	for i in 3:
+		var it := item(["espada", "adaga", "machado"][i], "minerio_ferro", 3)
+		Jogo.d.vitrine.append({"item": it.uid, "preco": [40, 25, 900][i]})
+	Jogo.d.loja_aberta = true
+	Jogo.vitrine_mudou.emit()
+	await levar(6, 6, -0.6)
+	for i in 8:
+		await seg(4.0)
+		await foto("t%d" % i)
+	print("ouro ", Jogo.d.ouro, " vitrine ", Jogo.d.vitrine.size(), " clientes ", get_tree().get_nodes_in_group("cliente").size())
+
+func c_desempenho() -> void:
+	for m: String in ["gaia", "mercurio"]:
+		await comecar(m, 11.0)
+		for i in 4:
+			Jogo.jogador.camera.guinada = i * PI / 2
+			await seg(0.5)
+			print("%s dir %d: chamadas %d  triângulos %d  fps %d  nós %d" % [m, i, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Engine.get_frames_per_second(), Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])

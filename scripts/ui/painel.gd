@@ -1,0 +1,171 @@
+class_name Painel
+extends Control
+## Base de toda tela de menu: papel com título, lista à esquerda e detalhe à direita.
+## Navegável por controle (foco), toque e mouse. Filhas implementam atualizar().
+
+signal fechou
+
+var titulo := ""
+var pode_fechar := true
+var largura := 1080.0
+var esq: VBoxContainer
+var dir: VBoxContainer
+var topo: HBoxContainer
+var rolagem: ScrollContainer
+var _tit: Label
+var _ouro: Label
+var _foco := 0
+var _botoes: Array[Button] = []
+
+func _ready() -> void:
+	theme = Tema.pegar()
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	process_mode = PROCESS_MODE_ALWAYS
+	var fundo := ColorRect.new()
+	fundo.color = Color(0.07, 0.045, 0.03, 0.62)
+	fundo.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	add_child(fundo)
+	var centro := MarginContainer.new()
+	centro.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	for m: String in ["left", "right"]: centro.add_theme_constant_override("margin_" + m, 70)
+	for m: String in ["top", "bottom"]: centro.add_theme_constant_override("margin_" + m, 26)
+	add_child(centro)
+	var pc := PanelContainer.new()
+	pc.size_flags_horizontal = SIZE_SHRINK_CENTER
+	pc.custom_minimum_size.x = largura
+	centro.add_child(pc)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	pc.add_child(v)
+	topo = HBoxContainer.new()
+	topo.add_theme_constant_override("separation", 12)
+	v.add_child(topo)
+	_tit = Tema.rotulo(titulo, 38, Tema.TINTA, Tema.titulo())
+	_tit.size_flags_horizontal = SIZE_EXPAND_FILL
+	topo.add_child(_tit)
+	_ouro = Tema.rotulo("", 26, Color("#9a5a12"), Tema.negrito())
+	topo.add_child(_ouro)
+	if pode_fechar:
+		var x := Button.new()
+		x.text = "Voltar"
+		x.focus_mode = FOCUS_NONE
+		x.pressed.connect(fechar)
+		topo.add_child(x)
+	var h := HBoxContainer.new()
+	h.size_flags_vertical = SIZE_EXPAND_FILL
+	h.add_theme_constant_override("separation", 22)
+	v.add_child(h)
+	rolagem = ScrollContainer.new()
+	rolagem.size_flags_horizontal = SIZE_EXPAND_FILL
+	rolagem.size_flags_stretch_ratio = 1.05
+	rolagem.follow_focus = true
+	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	h.add_child(rolagem)
+	esq = VBoxContainer.new()
+	esq.size_flags_horizontal = SIZE_EXPAND_FILL
+	esq.add_theme_constant_override("separation", 7)
+	rolagem.add_child(esq)
+	var rd := ScrollContainer.new()
+	rd.size_flags_horizontal = SIZE_EXPAND_FILL
+	rd.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rd.follow_focus = true
+	h.add_child(rd)
+	dir = VBoxContainer.new()
+	dir.size_flags_horizontal = SIZE_EXPAND_FILL
+	dir.add_theme_constant_override("separation", 9)
+	rd.add_child(dir)
+	refazer()
+
+func atualizar() -> void: pass
+
+func refazer() -> void:
+	# Lembra onde estava o foco, para o polegar não se perder ao comprar várias vezes.
+	for i in _botoes.size():
+		if is_instance_valid(_botoes[i]) and _botoes[i].has_focus(): _foco = i
+	for c: Container in [esq, dir]:
+		for f in c.get_children():
+			c.remove_child(f)
+			f.queue_free()
+	_botoes.clear()
+	_ouro.text = "%d de ouro" % int(Jogo.d.ouro) if Jogo.slot >= 0 else ""
+	atualizar()
+	_tit.text = titulo
+	_focar.call_deferred()
+
+func _focar() -> void:
+	if _botoes.is_empty() or not is_inside_tree(): return
+	var i := clampi(_foco, 0, _botoes.size() - 1)
+	while i < _botoes.size() and _botoes[i].disabled: i += 1
+	if i >= _botoes.size(): i = 0
+	if not _botoes[i].disabled: _botoes[i].grab_focus()
+
+func botao(pai: Container, texto: String, f: Callable, ativo := true, ao_focar := Callable()) -> Button:
+	var b := Button.new()
+	b.text = texto
+	b.custom_minimum_size.y = 52
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	b.size_flags_horizontal = SIZE_EXPAND_FILL
+	b.disabled = not ativo
+	b.mouse_filter = MOUSE_FILTER_PASS
+	b.pressed.connect(func() -> void:
+		Som.tocar("menu")
+		_foco = _botoes.find(b)
+		f.call())
+	if ao_focar.is_valid(): b.focus_entered.connect(ao_focar)
+	pai.add_child(b)
+	_botoes.append(b)
+	return b
+
+func texto(pai: Container, t: String, tam := 23, cor := Tema.TINTA) -> Label:
+	var l := Tema.rotulo(t, tam, cor)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_horizontal = SIZE_EXPAND_FILL
+	pai.add_child(l)
+	return l
+
+func cabeca(pai: Container, t: String) -> Label:
+	var l := Tema.rotulo(t, 29, Tema.BRASA.darkened(0.25), Tema.titulo())
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_horizontal = SIZE_EXPAND_FILL
+	pai.add_child(l)
+	return l
+
+func limpar_dir() -> void:
+	for f in dir.get_children():
+		if f is Button: _botoes.erase(f)
+		dir.remove_child(f)
+		f.queue_free()
+
+func ficha_item(it: Dictionary) -> void:
+	limpar_dir()
+	cabeca(dir, it.nome)
+	var foto := FotoItem.new()
+	foto.item = it
+	dir.add_child(foto)
+	texto(dir, FabricaItem.descrever(it), 22)
+	var ps := PackedStringArray()
+	for d: Dictionary in Dados.tipos[it.tipo].partes:
+		if it.partes.has(d.id):
+			var p: Dictionary = it.partes[d.id]
+			ps.append("%s: %s, %s" % [d.nome, Dados.material(p.props.principal).curto, str(Dados.qualidade(p.qualidade).nome).to_lower()])
+	texto(dir, "\n".join(ps), 20, Color(Tema.TINTA, 0.7))
+
+func ficha_material(id: String) -> void:
+	limpar_dir()
+	var m := Dados.material(id)
+	cabeca(dir, m.nome)
+	texto(dir, Materiais.sentir(m))
+	texto(dir, "Você tem %d." % Jogo.qtd(id), 20, Color(Tema.TINTA, 0.7))
+
+func fechar() -> void:
+	if not pode_fechar: return
+	Som.tocar("menu", 0.8)
+	fechou.emit()
+	queue_free()
+
+func _unhandled_input(e: InputEvent) -> void:
+	if not is_visible_in_tree() or get_parent().get_child(-1) != self: return
+	if e.is_action_pressed("ui_cancel") or e.is_action_pressed("pausar") or e.is_action_pressed("inventario"):
+		get_viewport().set_input_as_handled()
+		fechar()

@@ -1,0 +1,114 @@
+class_name MenuPrincipal
+extends Control
+## Título, slots e criação do aprendiz.
+
+var _v: VBoxContainer
+var _direita: VBoxContainer
+var _slot := 0
+var _ap := {}
+var _nome := "Aprendiz"
+var _boneco: ModeloHumano
+var _t := 0.0
+
+const ROUPAS := ["#8a6a4a", "#5a6a4a", "#7a4a3a", "#4a5a6a"]
+const CABELOS := ["#1a1620", "#4a2c1a", "#8a3a1a", "#c8b48a"]
+const FAIXAS := ["#2f6fd0", "#b03a2a", "#3a8a5a", "#d8a83a"]
+const PELES := ["#d8a47c", "#b07850", "#8a5a3a", "#5e3c28", "#f0c8a4"]
+const CORTES := ["Bagunçado", "Curto", "Preso"]
+
+func _ready() -> void:
+	theme = Tema.pegar()
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	mouse_filter = MOUSE_FILTER_IGNORE
+	_v = VBoxContainer.new()
+	_v.set_anchors_and_offsets_preset(PRESET_LEFT_WIDE)
+	_v.offset_left = 80; _v.offset_right = 500; _v.offset_top = 40; _v.offset_bottom = -40
+	_v.alignment = BoxContainer.ALIGNMENT_CENTER
+	_v.add_theme_constant_override("separation", 12)
+	add_child(_v)
+	inicio()
+
+func _limpar() -> void:
+	for f in _v.get_children():
+		_v.remove_child(f)
+		f.queue_free()
+
+func _titulo(t: String, tam: int) -> void:
+	var l := Tema.rotulo(t, tam, Tema.CLARO, Tema.titulo())
+	l.add_theme_color_override("font_outline_color", Color(0.1, 0.06, 0.04))
+	l.add_theme_constant_override("outline_size", 10)
+	_v.add_child(l)
+
+func _bt(t: String, f: Callable, ativo := true) -> Button:
+	var b := Button.new()
+	b.text = t
+	b.custom_minimum_size.y = 58
+	b.disabled = not ativo
+	b.pressed.connect(func() -> void: Som.tocar("menu"); f.call())
+	_v.add_child(b)
+	return b
+
+func inicio() -> void:
+	_limpar()
+	_titulo("Aprendiz\nde Hefesto", 74)
+	var rec := SaveSistema.mais_recente()
+	var c := _bt("Continuar", func() -> void: Jogo.principal.continuar(rec), rec >= 0)
+	var n := _bt("Novo jogo", func() -> void: slots(true))
+	_bt("Carregar", func() -> void: slots(false), rec >= 0)
+	_bt("Opções", func() -> void: Jogo.principal.abrir_avulsa(TelaOpcoes.new(), n))
+	(c if rec >= 0 else n).grab_focus.call_deferred()
+
+func slots(novo: bool) -> void:
+	_limpar()
+	_titulo("Onde guardar?" if novo else "Qual vida?", 52)
+	var primeiro: Button = null
+	for i in SaveSistema.SLOTS:
+		var d := SaveSistema.ler(i)
+		var t := "Vazio" if d.is_empty() else "%s, dia %d, %s" % [d.nome, int(d.dia), Dados.mundos[d.mundo].nome]
+		var b := _bt("%d.  %s" % [i + 1, t], func() -> void:
+			if not novo: Jogo.principal.continuar(i)
+			elif d.is_empty(): _slot = i; criar()
+			else: _apagar(i, t), novo or not d.is_empty())
+		if primeiro == null and not b.disabled: primeiro = b
+	var v := _bt("Voltar", inicio)
+	(primeiro if primeiro else v).grab_focus.call_deferred()
+
+func _apagar(i: int, t: String) -> void:
+	_limpar()
+	_titulo("Apagar esta vida?", 48)
+	_titulo(t, 28)
+	_bt("Apagar e começar de novo", func() -> void: _slot = i; criar())
+	_bt("Voltar", func() -> void: slots(true)).grab_focus.call_deferred()
+
+func criar() -> void:
+	if _ap.is_empty(): _ap = Jogo.estado_novo().aparencia
+	_limpar()
+	_titulo("Quem é você?", 48)
+	var e := LineEdit.new()
+	e.text = _nome
+	e.max_length = 16
+	e.custom_minimum_size.y = 54
+	e.text_changed.connect(func(t: String) -> void: _nome = t)
+	_v.add_child(e)
+	var ciclo := func(rot: String, chave: String, l: Array) -> void:
+		_bt(rot, func() -> void:
+			_ap[chave] = l[(l.find(_ap[chave]) + 1) % l.size()]
+			_mostrar())
+	_bt("Corte de cabelo", func() -> void: _ap.cabelo = (int(_ap.cabelo) + 1) % CORTES.size(); _mostrar())
+	ciclo.call("Cor do cabelo", "cor_cabelo", CABELOS)
+	ciclo.call("Pele", "pele", PELES)
+	ciclo.call("Faixa", "faixa", FAIXAS)
+	ciclo.call("Roupa", "roupa", ROUPAS)
+	_bt("Acender a forja", func() -> void:
+		Jogo.principal.comecar(_slot, _nome.strip_edges() if _nome.strip_edges() != "" else "Aprendiz", _ap)).grab_focus.call_deferred()
+	_bt("Voltar", func() -> void: slots(true))
+	_mostrar()
+
+func _mostrar() -> void:
+	if is_instance_valid(_boneco): _boneco.montar(_ap)
+	else:
+		_boneco = Jogo.principal.boneco_menu()
+		_boneco.montar(_ap)
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e.is_action_pressed("ui_cancel") and not Jogo.principal.tem_avulsa(): inicio()

@@ -1,0 +1,216 @@
+extends Node
+## Estado da partida (tudo que vai para o save fica em `d`) e sinais globais.
+
+signal aviso(texto: String, cor: Color)
+signal conquista(c: Dictionary)
+signal caderno_novo(texto: String)
+signal equipamento_mudou
+signal upgrades_mudaram
+signal dia_virou
+signal vitrine_mudou
+
+const DIA_SEGUNDOS := 720.0   ## um dia inteiro do jogo, em segundos reais
+
+var d: Dictionary = {}
+var slot := -1
+var mundo: Node3D             ## Mundo carregado agora
+var jogador: Node3D
+var ui: CanvasLayer
+var principal: Node
+var rng := RandomNumberGenerator.new()
+
+var opcoes := {"volume": 0.8, "sensibilidade": 1.0, "inverter_y": false, "sombras": true, "vibrar": true, "escala_3d": 1.0, "tamanho_toque": 1.0}
+
+func _ready() -> void:
+	rng.randomize()
+	d = estado_novo()
+	_ler_opcoes()
+
+func estado_novo() -> Dictionary:
+	return {
+		"nome": "Aprendiz", "aparencia": {"cabelo": 0, "cor_cabelo": "#1a1620", "roupa": "#8a6a4a", "faixa": "#2f6fd0", "pele": "#d8a47c"},
+		"mundo": "gaia", "pos": null, "hora": 8.0, "dia": 1, "tempo_jogado": 0.0,
+		"ouro": 20, "reputacao": 0, "vida": 60.0, "mana": 30.0,
+		"materiais": {}, "escorias": {}, "itens": [], "partes": [], "na_mao": "", "consumiveis": {}, "equipado": {}, "prox_uid": 1,
+		"uso": {}, "contadores": {}, "conquistas": [], "caderno": [],
+		"mundos_livres": ["gaia"], "bosses": [], "marcas": {},
+		"npcs": {}, "contratados": {}, "pedidos": [], "vitrine": [], "loja_aberta": false,
+		"upgrades": [], "secador": [], "runas": {}, "magias": [], "magia_atual": 0, "afinidade": {},
+	}
+
+# ---------------------------------------------------------------- partida
+func nova_partida(s: int, nome: String, aparencia: Dictionary) -> void:
+	slot = s
+	d = estado_novo()
+	d.nome = nome
+	d.aparencia.merge(aparencia, true)
+	var ini: Dictionary = Dados.forja.inicial
+	var m := FabricaItem.inicial("martelo_hefesto", ini.martelo_hefesto)
+	d.itens.append(m)
+	d.equipado["arma"] = m.uid
+	for camada: String in ["formas", "efeitos", "modificadores"]:
+		for id: String in Dados.magia[camada]:
+			if Dados.magia[camada][id].get("inicial", false):
+				d.runas[camada + "/" + id] = 2
+	salvar()
+
+func carregar(s: int) -> bool:
+	var lido := SaveSistema.ler(s)
+	if lido.is_empty():
+		return false
+	slot = s
+	d = lido
+	return true
+
+func salvar() -> bool:
+	if slot < 0:
+		return false
+	if is_instance_valid(jogador) and jogador.is_inside_tree() and d.vida > 0:
+		d.pos = jogador.global_position
+	var ok := SaveSistema.gravar(slot, d)
+	if not ok:
+		avisar("Não consegui salvar. Falta espaço no aparelho?", Color("#e06050"))
+	return ok
+
+func novo_uid() -> int:
+	d.prox_uid = int(d.prox_uid) + 1
+	return int(d.prox_uid) - 1
+
+func avisar(texto: String, cor := Color("#f3e6c8")) -> void:
+	# Cor escura demais some no fundo: clareia até dar para ler.
+	while cor.get_luminance() < 0.72: cor = cor.lerp(Color("#fff4dc"), 0.2)
+	aviso.emit(texto, cor)
+
+# ---------------------------------------------------------------- inventário
+func qtd(id: String) -> int:
+	return int(d.materiais.get(id, 0))
+
+func dar(id: String, n := 1, silencio := false) -> void:
+	if n <= 0:
+		return
+	d.materiais[id] = qtd(id) + n
+	var m := Dados.material(id)
+	if not silencio:
+		avisar("+%d %s" % [n, m.nome], Color(m.cor).lightened(0.35))
+	if Dados.materiais.has(id):
+		Caderno.anotar("material", id, "%s: %s" % [m.nome, Materiais.sentir(m)], false)
+
+func tirar(id: String, n := 1) -> bool:
+	if qtd(id) < n:
+		return false
+	d.materiais[id] = qtd(id) - n
+	if d.materiais[id] <= 0:
+		d.materiais.erase(id)
+	return true
+
+func dar_consumivel(id: String, potencia: int, n := 1) -> void:
+	var k := "%s:%d" % [id, potencia]
+	d.consumiveis[k] = int(d.consumiveis.get(k, 0)) + n
+
+func item(uid: Variant) -> Dictionary:
+	if uid == null:
+		return {}
+	for i: Dictionary in d.itens:
+		if int(i.uid) == int(uid):
+			return i
+	return {}
+
+func equipado(espaco: String) -> Dictionary:
+	return item(d.equipado.get(espaco))
+
+func esta_equipado(uid: int) -> bool:
+	return d.equipado.values().has(uid)
+
+func remover_item(uid: int) -> void:
+	for e: String in d.equipado.keys():
+		if int(d.equipado[e]) == uid:
+			d.equipado.erase(e)
+	for i in d.itens.size():
+		if int(d.itens[i].uid) == uid:
+			d.itens.remove_at(i)
+			break
+	equipamento_mudou.emit()
+
+func equipar(it: Dictionary) -> void:
+	var e: String = Dados.tipos[it.tipo].espaco
+	if d.equipado.get(e) == it.uid:
+		d.equipado.erase(e)
+	else:
+		d.equipado[e] = it.uid
+	equipamento_mudou.emit()
+
+func ganhar_ouro(n: int) -> void:
+	d.ouro = maxi(0, int(d.ouro) + n)
+
+func tem_upgrade(id: String) -> bool:
+	return d.upgrades.has(id)
+
+## Soma do efeito de todos os upgrades comprados.
+func efeito_forja(chave: String) -> float:
+	var s := 0.0
+	for u: String in d.upgrades:
+		s += float(Dados.upgrades[u].efeito.get(chave, 0.0))
+	return s
+
+# ---------------------------------------------------------------- Sol e Lua
+func avancar_tempo(delta: float) -> void:
+	d.tempo_jogado += delta
+	d.hora += delta * 24.0 / DIA_SEGUNDOS
+	if d.hora >= 24.0:
+		d.hora -= 24.0
+		virar_dia()
+
+func virar_dia() -> void:
+	d.dia = int(d.dia) + 1
+	Contratos.novo_dia()
+	Pedidos.novo_dia()
+	dia_virou.emit()
+
+func dormir() -> void:
+	if d.hora >= 6.0:
+		virar_dia()
+	d.hora = 6.5
+	salvar()
+
+func de_noite() -> bool:
+	return d.hora < 5.5 or d.hora >= 18.5
+
+## -1 (lua cheia no alto) a +1 (sol a pino). Forja, materiais e magia usam isto.
+func forca_do_sol() -> float:
+	return sin((float(d.hora) - 6.0) / 24.0 * TAU)
+
+## Quanto o céu favorece uma natureza agora: fogo e sagrado de dia; gelo, sono e veneno à noite.
+func mare_celeste(natureza: String) -> float:
+	var s := forca_do_sol()
+	if natureza in ["fogo", "sagrado", "vento"]:
+		return 1.0 + 0.15 * s
+	if natureza in ["gelo", "sono", "veneno", "demoniaco"]:
+		return 1.0 - 0.15 * s
+	return 1.0
+
+# ---------------------------------------------------------------- opções
+func _ler_opcoes() -> void:
+	var c := ConfigFile.new()
+	if c.load("user://opcoes.cfg") == OK:
+		for k: String in opcoes:
+			opcoes[k] = c.get_value("opcoes", k, opcoes[k])
+	aplicar_opcoes()
+
+func gravar_opcoes() -> void:
+	var c := ConfigFile.new()
+	for k: String in opcoes:
+		c.set_value("opcoes", k, opcoes[k])
+	c.save("user://opcoes.cfg")
+	aplicar_opcoes()
+
+func aplicar_opcoes() -> void:
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(float(opcoes.volume), 0.0001)))
+	get_viewport().scaling_3d_scale = clampf(float(opcoes.escala_3d), 0.5, 1.0)
+	if is_instance_valid(mundo) and mundo.has_method("aplicar_opcoes"):
+		mundo.aplicar_opcoes()
+
+func _notification(what: int) -> void:
+	# No celular o sistema pode matar o jogo a qualquer momento em segundo plano.
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		if slot >= 0 and is_instance_valid(mundo):
+			salvar()

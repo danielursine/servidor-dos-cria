@@ -1,0 +1,9 @@
+{
+ "fornalha":{"nome":"Fornalha de Tijolo","texto":"Aguenta fogo mais alto e segura o calor por mais tempo.","ouro":120,"materiais":{"pedra":10,"minerio_ferro":3},"efeito":{"calor_max":0.2,"calor_perda":0.6}},
+ "bigorna":{"nome":"Bigorna de Duas Pontas","texto":"O golpe cai onde você mira, e a peça não foge.","ouro":150,"materiais":{"minerio_ferro":8},"efeito":{"controle":0.35}},
+ "bancada":{"nome":"Bancada de Montagem","texto":"Espaço e garras para prender mais uma parte em cada peça.","ouro":200,"materiais":{"madeira_carvalho":12,"minerio_ferro":4},"efeito":{"quarta_parte":1}},
+ "encantamento":{"nome":"Mesa de Encantamento","texto":"Um círculo de prata onde runas e gemas aceitam morar no metal.","ouro":160,"materiais":{"cristal":2,"madeira_carvalho":6},"efeito":{"mesa_encantamento":1}},
+ "laboratorio":{"nome":"Laboratório de Alquimia","texto":"Caldeirão, frascos e um cheiro que não sai da roupa.","ouro":100,"materiais":{"pedra":6,"erva_verde":4},"efeito":{"laboratorio":1}},
+ "vitrine":{"nome":"Vitrine Grande","texto":"Mais lugar à mostra. Gente com mais ouro para na porta.","ouro":180,"materiais":{"madeira_carvalho":10,"cristal":1},"efeito":{"vitrine":3,"clientes":1}},
+ "quartos":{"nome":"Quartos","texto":"Camas para quem trabalha com você.","ouro":220,"materiais":{"madeira_carvalho":16,"fibra":8},"efeito":{"vagas":2}}
+}

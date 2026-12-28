@@ -1,0 +1,97 @@
+class_name Efeitos
+## Partículas e marcas curtas, todas de CPU e com poucas unidades.
+
+static func _part(pos: Vector3, cor: Color, n: int, vida: float, vel: float, grav: float, tam: float, abertura := 180.0) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	var m := BoxMesh.new()
+	m.size = Vector3.ONE * tam
+	p.mesh = m
+	p.material_override = Malha.brilhante(cor)
+	p.amount = n
+	p.lifetime = vida
+	p.one_shot = true
+	p.explosiveness = 0.95
+	p.spread = abertura
+	p.direction = Vector3.UP
+	p.initial_velocity_min = vel * 0.4
+	p.initial_velocity_max = vel
+	p.gravity = Vector3(0, -grav, 0)
+	p.scale_amount_min = 0.4
+	p.scale_amount_max = 1.2
+	var c := Curve.new()
+	c.add_point(Vector2(0, 1)); c.add_point(Vector2(1, 0))
+	p.scale_amount_curve = c
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return p
+
+static func estouro(pos: Vector3, cor: Color, n := 10, vel := 4.0, tam := 0.09, grav := 9.0, pai: Node = null) -> void:
+	var onde: Node = pai if pai else Jogo.mundo
+	if not is_instance_valid(onde): return
+	var p := _part(pos, cor, n, 0.55, vel, grav, tam)
+	onde.add_child(p)
+	p.global_position = pos
+	p.emitting = true
+	p.finished.connect(p.queue_free)
+
+## Anel que cresce no chão: aviso de ataque em área ou onda.
+static func anel(pos: Vector3, r: float, cor: Color, tempo: float) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var t := TorusMesh.new()
+	t.inner_radius = 0.92; t.outer_radius = 1.0; t.rings = 24; t.ring_segments = 4
+	mi.mesh = t
+	mi.material_override = Malha.brilhante(cor, 0.8)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	Jogo.mundo.add_child(mi)
+	mi.global_position = pos + Vector3.UP * 0.08
+	mi.scale = Vector3.ONE * 0.1
+	var tw := mi.create_tween()
+	tw.tween_property(mi, "scale", Vector3(r, 1, r), tempo)
+	tw.tween_callback(mi.queue_free)
+	return mi
+
+## Área de perigo preenchida, que enche até o golpe cair.
+static func zona(pos: Vector3, r: float, cor: Color, tempo: float) -> Node3D:
+	var n := Node3D.new()
+	Jogo.mundo.add_child(n)
+	n.global_position = pos + Vector3.UP * 0.1
+	for i in 2:
+		var mi := MeshInstance3D.new()
+		var c := CylinderMesh.new()
+		c.top_radius = r; c.bottom_radius = r; c.height = 0.02; c.radial_segments = 20; c.rings = 0
+		mi.mesh = c
+		mi.material_override = Malha.brilhante(cor, 0.22 if i == 0 else 0.45)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position.y = i * 0.03
+		n.add_child(mi)
+		if i == 1:
+			mi.scale = Vector3(0.05, 1, 0.05)
+			mi.create_tween().tween_property(mi, "scale", Vector3.ONE, tempo)
+	n.create_tween().tween_callback(n.queue_free).set_delay(tempo + 0.12)
+	return n
+
+static func rastro_continuo(cor: Color, n: int, vida: float, vel: float, tam: float, grav := -1.0) -> CPUParticles3D:
+	var p := _part(Vector3.ZERO, cor, n, vida, vel, grav, tam, 25.0)
+	p.one_shot = false
+	p.explosiveness = 0.0
+	return p
+
+## Balão de fala/reação curto acima de alguém.
+static func fala(alvo: Node3D, texto: String, alt := 2.3, tempo := 2.6, cor := Color("#fff4da")) -> void:
+	var l := Label3D.new()
+	l.text = texto
+	l.font = load("res://recursos/fontes/alegreya-latin-700-normal.woff2")
+	l.font_size = 44
+	l.outline_size = 14
+	l.outline_modulate = Color("#2a1c14")
+	l.modulate = cor
+	l.pixel_size = 0.0055
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.width = 620
+	alvo.add_child(l)
+	l.position = Vector3(0, alt, 0)
+	var tw := l.create_tween()
+	tw.tween_property(l, "position:y", alt + 0.25, tempo)
+	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.5).set_delay(tempo - 0.5)
+	tw.tween_callback(l.queue_free)

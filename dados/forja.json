@@ -1,0 +1,41 @@
+{
+ "qualidades":[
+  {"nome":"Escória","mult":0.5,"slots":0,"cor":"#7b746c","preco":0.15},
+  {"nome":"Tosca","mult":0.78,"slots":0,"cor":"#a08a6c","preco":0.6},
+  {"nome":"Comum","mult":1.0,"slots":0,"cor":"#d8cfb8","preco":1.0},
+  {"nome":"Boa","mult":1.18,"slots":1,"cor":"#7fc06a","preco":1.7},
+  {"nome":"Obra-prima","mult":1.4,"slots":2,"cor":"#5aa7e0","preco":3.0},
+  {"nome":"Lendária","mult":1.75,"slots":3,"cor":"#ffb52e","preco":6.0}],
+ "liquidos":{
+  "agua":{"nome":"Água","material":"","severidade":0.5,"cor":"#5aa0c8","natureza":{}},
+  "oleo":{"nome":"Óleo","material":"","severidade":0.26,"cor":"#8a6a1e","natureza":{}},
+  "oleo_fino":{"nome":"Óleo Fino","material":"oleo_fino","severidade":0.36,"cor":"#caa53a","natureza":{},"bonus":0.12},
+  "neve":{"nome":"Neve","material":"neve","severidade":0.78,"cor":"#eaf7ff","natureza":{"gelo":0.35}},
+  "agua_benta":{"nome":"Água Benta","material":"agua_benta","severidade":0.45,"cor":"#fff3c4","natureza":{"sagrado":0.35}},
+  "sangue_serpente":{"nome":"Sangue de Boss","material":"sangue_serpente","severidade":0.42,"cor":"#7a1038","natureza":{"demoniaco":0.25,"veneno":0.25}}},
+ "defeitos":{
+  "trincada":{"nome":["Trincado","Trincada"],"texto":"Uma trinca corre por dentro. Vai gastar rápido.","dur":0.55},
+  "torta":{"nome":["Torto","Torta"],"texto":"Entortou. Puxa para o lado na hora do golpe.","desvio":0.22},
+  "cega_rapido":{"nome":["Mole","Mole"],"texto":"Ficou mole: perde o corte depressa.","dur":0.65,"dano":0.92},
+  "queimada":{"nome":["Queimado","Queimada"],"texto":"O fogo comeu o que o material tinha de especial."},
+  "ponto_fraco":{"nome":["Frágil","Frágil"],"texto":"Há um ponto fino demais, batido vezes demais.","dur":0.7},
+  "vazada":{"nome":["Falhado","Falhada"],"texto":"Faltou material: há buracos na forma.","dano":0.85,"dur":0.8},
+  "instavel":{"nome":["Instável","Instável"],"texto":"Às vezes a força volta em quem segura.","revide":0.12}},
+ "causas":{
+  "frio":"rachou porque foi martelada fria.",
+  "quente":"rachou porque passou do ponto no fogo.",
+  "repetido":"partiu onde foi batida vezes demais no mesmo lugar.",
+  "falta":"não virou nada: faltou material para cobrir a forma.",
+  "tempera_quente":"estourou no mergulho: quente demais para esse líquido.",
+  "tempera_fragil":"trincou no mergulho: material duro demais para um choque desses.",
+  "oposto":"explodiu em vapor: o líquido e o material se odeiam.",
+  "forma":"ficou longe demais da forma pretendida."},
+ "identidades":[
+  {"id":"adagas_voadoras","nome":"Adagas Voadoras","tipo":"adaga","material":{"lamina":"garra_dodo"},"natureza":{"vento":0.3},"prefixo":true},
+  {"id":"sandalias_aladas","nome":"Sandálias Aladas de Hermes","tipo":"sandalias","natureza":{"vento":0.35},"dom_ou_material":"pena_dodo"},
+  {"id":"cetro_hermes","nome":"Cetro de Hermes","tipo":"cajado","dom":"hermes"}],
+ "inicial":{
+  "martelo_hefesto":{"nome":"Martelo de Hefesto","tipo":"martelo","dano":13,"forja_chance":0.10,"forja_estrelas":2,"materiais":{"cabeca":"minerio_ferro","reforco":"couro_javali","cabo":"madeira_carvalho"},"qualidade":3},
+  "machado":{"tipo":"machado","materiais":{"cabeca":"minerio_ferro","reforco":"fibra","cabo":"madeira_carvalho"},"qualidade":2,"dano":9},
+  "picareta":{"tipo":"picareta","materiais":{"cabeca":"minerio_ferro","reforco":"fibra","cabo":"madeira_carvalho"},"qualidade":2,"dano":8}}
+}

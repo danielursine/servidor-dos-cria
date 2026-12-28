@@ -1,0 +1,1152 @@
+{
+ "madeira_carvalho": {
+  "nome": "Madeira de Carvalho",
+  "curto": "Carvalho",
+  "g": "m",
+  "cor": "#8a5a34",
+  "tipo": "madeira",
+  "forma": {
+   "comp": 40,
+   "larg": 5,
+   "esp": 3,
+   "ponta": 0,
+   "curva": 0.03
+  },
+  "oco": 0,
+  "flex": 0.45,
+  "dureza": 0.3,
+  "resistencia": 0.5,
+  "peso": 0.3,
+  "condutividade": 0.2,
+  "instabilidade": 0.03,
+  "calor": [
+   0.16,
+   0.32
+  ],
+  "valor": 3,
+  "natureza": {},
+  "alquimia": {}
+ },
+ "pedra": {
+  "nome": "Pedra",
+  "curto": "Pedra",
+  "g": "f",
+  "cor": "#8d8a82",
+  "tipo": "pedra",
+  "forma": {
+   "comp": 13,
+   "larg": 10,
+   "esp": 5,
+   "ponta": 0.1,
+   "curva": 0
+  },
+  "oco": 0,
+  "flex": 0.02,
+  "dureza": 0.5,
+  "resistencia": 0.25,
+  "peso": 0.65,
+  "condutividade": 0.1,
+  "instabilidade": 0.12,
+  "calor": [
+   0.3,
+   0.5
+  ],
+  "valor": 2,
+  "natureza": {},
+  "alquimia": {}
+ },
+ "minerio_ferro": {
+  "nome": "Minério de Ferro",
+  "curto": "Ferro",
+  "g": "m",
+  "cor": "#8c8178",
+  "tipo": "metal",
+  "forma": {
+   "comp": 20,
+   "larg": 7,
+   "esp": 3,
+   "ponta": 0,
+   "curva": 0
+  },
+  "oco": 0,
+  "flex": 0.25,
+  "dureza": 0.62,
+  "resistencia": 0.65,
+  "peso": 0.7,
+  "condutividade": 0.25,
+  "instabilidade": 0.04,
+  "calor": [
+   0.55,
+   0.76
+  ],
+  "valor": 9,
+  "natureza": {},
+  "alquimia": {}
+ },
+ "carvao": {
+  "nome": "Carvão",
+  "curto": "Carvão",
+  "g": "m",
+  "cor": "#33302e",
+  "tipo": "pedra",
+  "forma": {
+   "comp": 9,
+   "larg": 8,
+   "esp": 5,
+   "ponta": 0,
+   "curva": 0
+  },
+  "oco": 0,
+  "flex": 0.02,
+  "dureza": 0.15,
+  "resistencia": 0.08,
+  "peso": 0.25,
+  "condutividade": 0.1,
+  "instabilidade": 0.3,
+  "calor": [
+   0.2,
+   0.4
+  ],
+  "valor": 4,
+  "natureza": {
+   "fogo": 0.3
+  },
+  "alquimia": {
+   "volatil": 0.5
+  }
+ },
+ "fibra": {
+  "nome": "Fibra de Cânhamo",
+  "curto": "Cânhamo",
+  "g": "m",
+  "cor": "#c2b077",
+  "tipo": "fibra",
+  "forma": {
+   "comp": 70,
+   "larg": 1.2,
+   "esp": 0.8,
+   "ponta": 0,
+   "curva": 0
+  },
+  "oco": 0,
+  "flex": 0.95,
+  "dureza": 0.05,
+  "resistencia": 0.5,
+  "peso": 0.08,
+  "condutividade": 0.15,
+  "instabilidade": 0.02,
+  "calor": [
+   0.08,
+   0.22
+  ],
+  "valor": 2,
+  "natureza": {},
+  "alquimia": {}
+ },
+ "cristal": {
+  "nome": "Cristal de Quartzo",
+  "curto": "Cristal",
+  "g": "m",
+  "cor": "#bfe7ee",
+  "tipo": "cristal",
+  "forma": {
+   "comp": 12,
+   "larg": 5,
+   "esp": 4,
+   "ponta": 0.75,
+   "curva": 0
+  },
+  "oco": 0,
+  "flex": 0,
+  "dureza": 0.75,
+  "resistencia": 0.2,
+  "peso": 0.45,
+  "condutividade": 0.85,
+  "instabilidade": 0.18,
+  "calor": [
+   0.38,
+   0.52
+  ],
+  "valor": 16,
+  "natureza": {
+   "sagrado": 0.12
+  },
+  "alquimia": {
+   "mana": 0.6
+  },
+  "encaixe": true
+ },
+ "erva_verde": {
+  "nome": "Erva-de-Gaia",
+  "curto": "Erva",
+  "g": "f",
+  "cor": "#5fae4a",
+  "tipo": "planta",
+  "forma": {
+   "comp": 18,
+   "larg": 4,
+   "esp": 0.5,
+   "ponta": 0.4,
+   "curva": 0.2
+  },
+  "oco": 0,
+  "flex": 0.9,
+  "dureza": 0.02,
+  "resistencia": 0.1,
+  "peso": 0.03,
+  "condutividade": 0.3,
+  "instabilidade": 0.02,
+  "calor": [
+   0.06,
+   0.16
+  ],
+  "valor": 3,
+  "natureza": {},
+  "alquimia": {
+   "vida": 0.8,
+   "toxina": 0.05
+  }
+ },
+ "cogumelo": {
+  "nome": "Cogumelo Pintado",
+  "curto": "Cogumelo",
+  "g": "m",
+  "cor": "#c8553d",
+  "tipo": "planta",
+  "forma": {
+   "comp": 8,
+   "larg": 8,
+   "esp": 4,
+   "ponta": 0,
+   "curva": 0
+  },
+  "oco": 0.3,
+  "flex": 0.6,
+  "dureza": 0.02,
+  "resistencia": 0.08,
+  "peso": 0.08,
+  "condutividade": 0.4,
+  "instabilidade": 0.15,
+  "calor": [
+   0.06,
+   0.16
+  ],
+  "valor": 4,
+  "natureza": {
+   "veneno": 0.15
+  },
+  "alquimia": {
+   "mana": 0.5,
+   "toxina": 0.45,
+   "volatil": 0.2
+  }
+ },
+ "resina": {
+  "nome": "Resina de Carvalho",
+  "curto": "Resina",
+  "g": "f",
+  "cor": "#d89a35",
+  "tipo": "planta",
+  "forma": {
+   "comp": 8,
+   "larg": 6,
+   "esp": 3,
+   "ponta": 0,
+   "curva": 0
+  },
+  "oco": 0,
+  "flex": 0.8,
+  "dureza": 0.05,
+  "resistencia": 0.2,
+  "peso": 0.1,
+  "condutividade": 0.25,
+  "instabilidade": 0.15,
+  "calor": [
+   0.06,
+   0.18
+  ],
+  "valor": 4,
+  "natureza": {
+   "fogo": 0.15
+  },
+  "alquimia": {
+   "oleo": 0.85,
+   "volatil": 0.2
+  }
+ },
+ "presa_javali": {
+  "nome": "Presa de Javali",
+  "curto": "Presa",
+  "g": "f",
+  "cor": "#e8dcc0",
+  "tipo": "osso",
+  "forma": {
+   "comp": 17,
+   "larg": 3.6,
+   "esp": 3,
+   "ponta": 0.9,
+   "curva": 0.3
+  },
+  "oco": 0.1,
+  "flex": 0.05,
+  "dureza": 0.55,
+  "resistencia": 0.45,
+  "peso": 0.35,
+  "condutividade": 0.3,
+  "instabilidade": 0.06,
+  "calor": [
+   0.28,
+   0.44
+  ],
+  "valor": 8,
+  "natureza": {},
+  "alquimia": {}
+ },
+ "pele_javali": {
+  "nome": "Pele de Javali",
+  "curto": "Pele",
+  "g": "f",
+  "cor": "#6e4a36",
+  "tipo": "pele",
+  "forma": {
+   "comp": 60,
+   "larg": 36,
+   "esp": 1,
+   "ponta": 0,
+   "curva": 0
+  },
+  "oco": 0,
+  "flex": 0.85,
+  "dureza": 0.1,
+  "resistencia": 0.45,
+  "peso": 0.2,
+  "condutividade": 0.15,
+  "instabilidade": 0.04,
+  "calor": [
+   0.12,
+   0.24
+  ],
+  "valor": 6,
+  "natureza": {},
+  "alquimia": {},
+  "seca_em": "couro_javali"
+ },
+ "couro_javali": {
+  "nome": "Couro de Javali",
+  "curto": "Couro",
+  "g": "m",
+  "cor": "#7c4a2c",
+  "tipo": "couro",
+  "forma": {
+   "comp": 60,
+   "larg": 38,
+   "esp": 0.9,
+   "ponta": 0,
+   "curva": 0
+  },
+  "oco": 0,
+  "flex": 0.75,
+  "dureza": 0.22,
+  "resistencia": 0.75,
+  "peso": 0.22,
+  "condutividade": 0.2,
+  "instabilidade": 0.02,
+  "calor": [
+   0.14,
+   0.3
+  ],
+  "valor": 14,
+  "natureza": {},
+  "alquimia": {}
+ },
+ "madeira_prateada": {
+  "nome": "Madeira Prateada",
+  "curto": "Madeira Prateada",
+  "g": "f",
+  "cor": "#b9bcc0",
+  "tipo": "madeira",
+  "forma": {
+   "comp": 46,
+   "larg": 5,
+   "esp": 3,
+   "ponta": 0,
+   "curva": 0.06
+  },
+  "oco": 0,
+  "flex": 0.62,
+  "dureza": 0.36,
+  "resistencia": 0.6,
+  "peso": 0.22,
+  "condutividade": 0.55,
+  "instabilidade": 0.05,
+  "calor": [
+   0.18,
+   0.36
+  ],
+  "valor": 9,
+  "natureza": {},
+  "alquimia": {}
+ },
+ "minerio_mercurio": {
+  "nome": "Minério de Mercúrio",
+  "curto": "Mercúrio",
+  "g": "m",
+  "cor": "#c9d2dc",
+  "tipo": "metal",
+  "forma": {
+   "comp": 18,
+   "larg": 8,
+   "esp": 3,
+   "ponta": 0,
+   "curva": 0
+  },
+  "oco": 0,
+  "flex": 0.7,
+  "dureza": 0.4,
+  "resistencia": 0.55,
+  "peso": 0.9,
+  "condutividade": 0.7,
+  "instabilidade": 0.22,
+  "calor": [
+   0.14,
+   0.3
+  ],
+  "valor": 18,
+  "natureza": {
+   "veneno": 0.25
+  },
+  "alquimia": {
+   "toxina": 0.7,
+   "mana": 0.3
+  }
+ },
+ "garra_dodo": {
+  "nome": "Garra de Dodô",
+  "curto": "Garra",
+  "g": "f",
+  "cor": "#4a4d57",
+  "tipo": "osso",
+  "forma": {
+   "comp": 27,
+   "larg": 4.4,
+   "esp": 1.8,
+   "ponta": 0.95,
+   "curva": 0.2
+  },
+  "oco": 0,
+  "flex": 0.12,
+  "dureza": 0.68,
+  "resistencia": 0.55,
+  "peso": 0.3,
+  "condutividade": 0.35,
+  "instabilidade": 0.05,
+  "calor": [
+   0.3,
+   0.5
+  ],
+  "valor": 12,
+  "natureza": {},
+  "alquimia": {}
+ },
+ "pena_dodo": {
+  "nome": "Pena de Dodô",
+  "curto": "Pena",
+  "g": "f",
+  "cor": "#ff9a2e",
+  "tipo": "pena",
+  "forma": {
+   "comp": 30,
+   "larg": 8,
+   "esp": 0.4,
+   "ponta": 0.5,
+   "curva": 0.12
+  },
+  "oco": 0.4,
+  "flex": 0.9,
+  "dureza": 0.04,
+  "resistencia": 0.22,
+  "peso": 0.01,
+  "condutividade": 0.5,
+  "instabilidade": 0.05,
+  "calor": [
+   0.1,
+   0.24
+  ],
+  "valor": 7,
+  "natureza": {
+   "vento": 0.75
+  },
+  "alquimia": {
+   "volatil": 0.3
+  }
+ },
+ "carne_dodo": {
+  "nome": "Carne de Dodô",
+  "curto": "Carne",
+  "g": "f",
+  "cor": "#d8604a",
+  "tipo": "carne",
+  "forma": {
+   "comp": 24,
+   "larg": 16,
+   "esp": 4,
+   "ponta": 0,
+   "curva": 0
+  },
+  "oco": 0,
+  "flex": 0.8,
+  "dureza": 0.02,
+  "resistencia": 0.08,
+  "peso": 0.3,
+  "condutividade": 0.05,
+  "instabilidade": 0.2,
+  "calor": [
+   0.05,
+   0.14
+  ],
+  "valor": 5,
+  "natureza": {},
+  "alquimia": {
+   "vida": 0.3,
+   "oleo": 0.3
+  },
+  "seca_em": "couro_dodo"
+ },
+ "couro_dodo": {
+  "nome": "Couro de Dodô",
+  "curto": "Couro",
+  "g": "m",
+  "cor": "#d9772b",
+  "tipo": "couro",
+  "forma": {
+   "comp": 56,
+   "larg": 40,
+   "esp": 0.9,
+   "ponta": 0,
+   "curva": 0
+  },
+  "oco": 0,
+  "flex": 0.8,
+  "dureza": 0.24,
+  "resistencia": 0.7,
+  "peso": 0.18,
+  "condutividade": 0.3,
+  "instabilidade": 0.02,
+  "calor": [
+   0.14,
+   0.3
+  ],
+  "valor": 18,
+  "natureza": {},
+  "alquimia": {}
+ },
+ "flor_roxa": {
+  "nome": "Flor-de-Hermes",
+  "curto": "Flor",
+  "g": "f",
+  "cor": "#9b59c4",
+  "tipo": "planta",
+  "forma": {
+   "comp": 14,
+   "larg": 6,
+   "esp": 0.4,
+   "ponta": 0.1,
+   "curva": 0.1
+  },
+  "oco": 0,
+  "flex": 0.9,
+  "dureza": 0.01,
+  "resistencia": 0.08,
+  "peso": 0.02,
+  "condutividade": 0.6,
+  "instabilidade": 0.05,
+  "calor": [
+   0.05,
+   0.14
+  ],
+  "valor": 6,
+  "natureza": {
+   "sono": 0.35
+  },
+  "alquimia": {
+   "mana": 0.85,
+   "toxina": 0.1
+  }
+ },
+ "cacto_acafrao": {
+  "nome": "Açafrão-do-Vento",
+  "curto": "Açafrão",
+  "g": "m",
+  "cor": "#f2a51d",
+  "tipo": "planta",
+  "forma": {
+   "comp": 16,
+   "larg": 5,
+   "esp": 1,
+   "ponta": 0.3,
+   "curva": 0
+  },
+  "oco": 0,
+  "flex": 0.8,
+  "dureza": 0.02,
+  "resistencia": 0.1,
+  "peso": 0.03,
+  "condutividade": 0.4,
+  "instabilidade": 0.06,
+  "calor": [
+   0.05,
+   0.15
+  ],
+  "valor": 6,
+  "natureza": {
+   "fogo": 0.25
+  },
+  "alquimia": {
+   "vida": 0.45,
+   "calor": 0.8
+  }
+ },
+ "presa_cobrinha": {
+  "nome": "Presa de Cobrinha",
+  "curto": "Presa",
+  "g": "f",
+  "cor": "#dfe6ea",
+  "tipo": "osso",
+  "forma": {
+   "comp": 10,
+   "larg": 1.8,
+   "esp": 1.2,
+   "ponta": 0.98,
+   "curva": 0.25
+  },
+  "oco": 0.6,
+  "flex": 0.08,
+  "dureza": 0.6,
+  "resistencia": 0.35,
+  "peso": 0.15,
+  "condutividade": 0.4,
+  "instabilidade": 0.08,
+  "calor": [
+   0.26,
+   0.42
+  ],
+  "valor": 10,
+  "natureza": {
+   "veneno": 0.6
+  },
+  "alquimia": {
+   "toxina": 0.8
+  }
+ },
+ "escama_prata": {
+  "nome": "Escama Prateada",
+  "curto": "Escama",
+  "g": "f",
+  "cor": "#aeb9c4",
+  "tipo": "osso",
+  "forma": {
+   "comp": 12,
+   "larg": 11,
+   "esp": 0.7,
+   "ponta": 0.2,
+   "curva": 0.1
+  },
+  "oco": 0,
+  "flex": 0.3,
+  "dureza": 0.55,
+  "resistencia": 0.6,
+  "peso": 0.3,
+  "condutividade": 0.45,
+  "instabilidade": 0.06,
+  "calor": [
+   0.3,
+   0.5
+  ],
+  "valor": 11,
+  "natureza": {
+   "veneno": 0.1
+  },
+  "alquimia": {}
+ },
+ "pena_mensageira": {
+  "nome": "Pena Mensageira",
+  "curto": "Pena",
+  "g": "f",
+  "cor": "#eef0f4",
+  "tipo": "pena",
+  "forma": {
+   "comp": 22,
+   "larg": 5,
+   "esp": 0.3,
+   "ponta": 0.6,
+   "curva": 0.15
+  },
+  "oco": 0.4,
+  "flex": 0.9,
+  "dureza": 0.05,
+  "resistencia": 0.25,
+  "peso": 0.01,
+  "condutividade": 0.75,
+  "instabilidade": 0.06,
+  "calor": [
+   0.1,
+   0.22
+  ],
+  "valor": 14,
+  "natureza": {
+   "vento": 0.6,
+   "eletrico": 0.3
+  },
+  "alquimia": {
+   "volatil": 0.4
+  }
+ },
+ "chifre_demonio": {
+  "nome": "Chifre de Demônio",
+  "curto": "Chifre",
+  "g": "m",
+  "cor": "#a02c22",
+  "tipo": "osso",
+  "forma": {
+   "comp": 27,
+   "larg": 4.8,
+   "esp": 4,
+   "ponta": 0.92,
+   "curva": 0.22
+  },
+  "oco": 0.15,
+  "flex": 0.03,
+  "dureza": 0.74,
+  "resistencia": 0.5,
+  "peso": 0.5,
+  "condutividade": 0.55,
+  "instabilidade": 0.2,
+  "calor": [
+   0.45,
+   0.68
+  ],
+  "valor": 70,
+  "natureza": {
+   "fogo": 0.75,
+   "demoniaco": 0.2
+  },
+  "alquimia": {}
+ },
+ "cobre": {
+  "nome": "Cobre de Vênus",
+  "curto": "Cobre",
+  "g": "m",
+  "cor": "#d07a4a",
+  "tipo": "metal",
+  "forma": {
+   "comp": 20,
+   "larg": 7,
+   "esp": 3,
+   "ponta": 0,
+   "curva": 0
+  },
+  "oco": 0,
+  "flex": 0.55,
+  "dureza": 0.42,
+  "resistencia": 0.6,
+  "peso": 0.72,
+  "condutividade": 0.8,
+  "instabilidade": 0.03,
+  "calor": [
+   0.4,
+   0.62
+  ],
+  "valor": 22,
+  "natureza": {},
+  "alquimia": {}
+ },
+ "neve": {
+  "nome": "Neve Engarrafada",
+  "curto": "Neve",
+  "g": "f",
+  "cor": "#eaf7ff",
+  "tipo": "liquido",
+  "forma": {
+   "comp": 9,
+   "larg": 9,
+   "esp": 4,
+   "ponta": 0,
+   "curva": 0
+  },
+  "oco": 0,
+  "flex": 0.5,
+  "dureza": 0.02,
+  "resistencia": 0.05,
+  "peso": 0.1,
+  "condutividade": 0.4,
+  "instabilidade": 0.15,
+  "calor": [
+   0.02,
+   0.05
+  ],
+  "valor": 15,
+  "natureza": {
+   "gelo": 0.8
+  },
+  "alquimia": {
+   "frio": 0.8
+  }
+ },
+ "agua_benta": {
+  "nome": "Água Benta",
+  "curto": "Água Benta",
+  "g": "f",
+  "cor": "#fff3c4",
+  "tipo": "liquido",
+  "forma": {
+   "comp": 8,
+   "larg": 8,
+   "esp": 3,
+   "ponta": 0,
+   "curva": 0
+  },
+  "oco": 0,
+  "flex": 1,
+  "dureza": 0,
+  "resistencia": 0,
+  "peso": 0.1,
+  "condutividade": 0.8,
+  "instabilidade": 0.05,
+  "calor": [
+   0.02,
+   0.1
+  ],
+  "valor": 24,
+  "natureza": {
+   "sagrado": 0.8
+  },
+  "alquimia": {
+   "vida": 0.4,
+   "mana": 0.3
+  }
+ },
+ "oleo_fino": {
+  "nome": "Óleo Fino de Têmpera",
+  "curto": "Óleo",
+  "g": "m",
+  "cor": "#caa53a",
+  "tipo": "liquido",
+  "forma": {
+   "comp": 8,
+   "larg": 8,
+   "esp": 3,
+   "ponta": 0,
+   "curva": 0
+  },
+  "oco": 0,
+  "flex": 1,
+  "dureza": 0,
+  "resistencia": 0,
+  "peso": 0.1,
+  "condutividade": 0.2,
+  "instabilidade": 0.1,
+  "calor": [
+   0.02,
+   0.1
+  ],
+  "valor": 12,
+  "natureza": {},
+  "alquimia": {
+   "oleo": 1
+  }
+ },
+ "runa_brasa": {
+  "nome": "Runa da Brasa",
+  "curto": "Runa",
+  "g": "f",
+  "cor": "#ff8a3c",
+  "tipo": "runa",
+  "forma": {
+   "comp": 7,
+   "larg": 6,
+   "esp": 1.5,
+   "ponta": 0,
+   "curva": 0
+  },
+  "oco": 0,
+  "flex": 0,
+  "dureza": 0.6,
+  "resistencia": 0.4,
+  "peso": 0.4,
+  "condutividade": 0.9,
+  "instabilidade": 0.15,
+  "calor": [
+   0.5,
+   0.7
+  ],
+  "valor": 45,
+  "natureza": {
+   "fogo": 0.6
+  },
+  "alquimia": {},
+  "encaixe": true
+ },
+ "runa_geada": {
+  "nome": "Runa da Geada",
+  "curto": "Runa",
+  "g": "f",
+  "cor": "#9adcff",
+  "tipo": "runa",
+  "forma": {
+   "comp": 7,
+   "larg": 6,
+   "esp": 1.5,
+   "ponta": 0,
+   "curva": 0
+  },
+  "oco": 0,
+  "flex": 0,
+  "dureza": 0.6,
+  "resistencia": 0.4,
+  "peso": 0.4,
+  "condutividade": 0.9,
+  "instabilidade": 0.15,
+  "calor": [
+   0.5,
+   0.7
+  ],
+  "valor": 45,
+  "natureza": {
+   "gelo": 0.6
+  },
+  "alquimia": {},
+  "encaixe": true
+ },
+ "gema_sol": {
+  "nome": "Gema do Sol",
+  "curto": "Gema",
+  "g": "f",
+  "cor": "#ffd04a",
+  "tipo": "gema",
+  "forma": {
+   "comp": 5,
+   "larg": 5,
+   "esp": 3,
+   "ponta": 0.3,
+   "curva": 0
+  },
+  "oco": 0,
+  "flex": 0,
+  "dureza": 0.85,
+  "resistencia": 0.4,
+  "peso": 0.4,
+  "condutividade": 0.95,
+  "instabilidade": 0.12,
+  "calor": [
+   0.5,
+   0.62
+  ],
+  "valor": 80,
+  "natureza": {
+   "sagrado": 0.4,
+   "fogo": 0.25
+  },
+  "alquimia": {
+   "vida": 0.5
+  },
+  "encaixe": true,
+  "astro": "sol"
+ },
+ "gema_lua": {
+  "nome": "Gema da Lua",
+  "curto": "Gema",
+  "g": "f",
+  "cor": "#c8d4ff",
+  "tipo": "gema",
+  "forma": {
+   "comp": 5,
+   "larg": 5,
+   "esp": 3,
+   "ponta": 0.3,
+   "curva": 0
+  },
+  "oco": 0,
+  "flex": 0,
+  "dureza": 0.85,
+  "resistencia": 0.4,
+  "peso": 0.4,
+  "condutividade": 0.95,
+  "instabilidade": 0.12,
+  "calor": [
+   0.5,
+   0.62
+  ],
+  "valor": 80,
+  "natureza": {
+   "sono": 0.4,
+   "gelo": 0.25
+  },
+  "alquimia": {
+   "mana": 0.8
+  },
+  "encaixe": true,
+  "astro": "lua"
+ },
+ "escama_serpente": {
+  "nome": "Escama da Serpente Dupla",
+  "curto": "Escama",
+  "g": "f",
+  "cor": "#e8edf2",
+  "tipo": "osso",
+  "forma": {
+   "comp": 22,
+   "larg": 18,
+   "esp": 1.2,
+   "ponta": 0.2,
+   "curva": 0.1
+  },
+  "oco": 0,
+  "flex": 0.4,
+  "dureza": 0.72,
+  "resistencia": 0.8,
+  "peso": 0.4,
+  "condutividade": 0.6,
+  "instabilidade": 0.06,
+  "calor": [
+   0.36,
+   0.56
+  ],
+  "valor": 40,
+  "natureza": {
+   "veneno": 0.2
+  },
+  "alquimia": {}
+ },
+ "presa_serpente": {
+  "nome": "Presa da Serpente Veloz",
+  "curto": "Presa",
+  "g": "f",
+  "cor": "#f4f0e2",
+  "tipo": "osso",
+  "forma": {
+   "comp": 34,
+   "larg": 5,
+   "esp": 3,
+   "ponta": 0.98,
+   "curva": 0.25
+  },
+  "oco": 0.5,
+  "flex": 0.08,
+  "dureza": 0.82,
+  "resistencia": 0.6,
+  "peso": 0.35,
+  "condutividade": 0.5,
+  "instabilidade": 0.1,
+  "calor": [
+   0.36,
+   0.54
+  ],
+  "valor": 60,
+  "natureza": {
+   "veneno": 0.7
+  },
+  "alquimia": {}
+ },
+ "olho_hipnotico": {
+  "nome": "Olho Hipnótico",
+  "curto": "Olho",
+  "g": "m",
+  "cor": "#d9a7ff",
+  "tipo": "gema",
+  "forma": {
+   "comp": 7,
+   "larg": 7,
+   "esp": 5,
+   "ponta": 0,
+   "curva": 0
+  },
+  "oco": 0,
+  "flex": 0.2,
+  "dureza": 0.4,
+  "resistencia": 0.3,
+  "peso": 0.3,
+  "condutividade": 0.95,
+  "instabilidade": 0.2,
+  "calor": [
+   0.12,
+   0.26
+  ],
+  "valor": 75,
+  "natureza": {
+   "sono": 0.85
+  },
+  "alquimia": {
+   "mana": 0.6
+  },
+  "encaixe": true
+ },
+ "sangue_serpente": {
+  "nome": "Sangue de Serpente Dupla",
+  "curto": "Sangue",
+  "g": "m",
+  "cor": "#7a1038",
+  "tipo": "liquido",
+  "forma": {
+   "comp": 8,
+   "larg": 8,
+   "esp": 3,
+   "ponta": 0,
+   "curva": 0
+  },
+  "oco": 0,
+  "flex": 1,
+  "dureza": 0,
+  "resistencia": 0,
+  "peso": 0.2,
+  "condutividade": 0.8,
+  "instabilidade": 0.35,
+  "calor": [
+   0.02,
+   0.1
+  ],
+  "valor": 50,
+  "natureza": {
+   "demoniaco": 0.35,
+   "veneno": 0.4
+  },
+  "alquimia": {
+   "toxina": 0.6,
+   "vida": 0.6
+  }
+ },
+ "essencia_hermes": {
+  "nome": "Essência das Duas Serpentes",
+  "curto": "Essência",
+  "g": "f",
+  "cor": "#ffb45a",
+  "tipo": "essencia",
+  "forma": {
+   "comp": 9,
+   "larg": 7,
+   "esp": 5,
+   "ponta": 0,
+   "curva": 0
+  },
+  "oco": 0.2,
+  "flex": 0.4,
+  "dureza": 0.6,
+  "resistencia": 0.8,
+  "peso": 0.1,
+  "condutividade": 1,
+  "instabilidade": 0.1,
+  "calor": [
+   0.3,
+   0.55
+  ],
+  "valor": 150,
+  "natureza": {
+   "vento": 0.45,
+   "sono": 0.45
+  },
+  "alquimia": {
+   "mana": 1
+  },
+  "encaixe": true,
+  "dom": "hermes"
+ }
+}

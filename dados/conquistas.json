@@ -1,0 +1,12 @@
+{
+ "extintor_dodo":{"nome":"Extintor de Dodô","contador":"mortes_dodo","meta":100,"texto":"Cem dodôs. Você conhece cada passo bobo deles.","efeito":{"dano_contra_dodo":0.7}},
+ "pele_couro":{"nome":"Pele de Couro","contador":"dano_sofrido","meta":250,"texto":"De tanto apanhar, o corpo aprendeu.","efeito":{"resistencia":0.15}},
+ "mao_firme":{"nome":"Mão Firme","contador":"pecas_forjadas","meta":12,"texto":"O martelo já não treme.","efeito":{"faixa_calor":0.04}},
+ "amigo_escoria":{"nome":"Amigo da Escória","contador":"escorias","meta":6,"texto":"Você aprendeu a ouvir o que sobrou.","efeito":{"escoria_guarda":0.2}},
+ "lenhador":{"nome":"Conversa com Árvores","contador":"arvores","meta":30,"texto":"Você sabe para que lado cada uma quer cair.","efeito":{"madeira_extra":1}},
+ "mineiro":{"nome":"Ouvido de Pedra","contador":"minerios","meta":30,"texto":"A pedra oca soa diferente. Agora você escuta.","efeito":{"minerio_extra":1}},
+ "bronze":{"nome":"Reflexo de Bronze","contador":"aparadas","meta":20,"texto":"O golpe chega e a mão já estava lá.","efeito":{"janela_aparar":0.06}},
+ "vento_pes":{"nome":"Filho da Estrada","contador":"metros","meta":6000,"texto":"As pernas pararam de reclamar.","efeito":{"folego":0.25}},
+ "mercador":{"nome":"Língua de Prata","contador":"vendas","meta":25,"texto":"Você sente o preço antes do cliente abrir a boca.","efeito":{"preco":0.08}},
+ "cobra":{"nome":"Duas Cabeças a Menos","contador":"mortes_serpente","meta":1,"texto":"O buraco do monte ficou em silêncio.","efeito":{"dano":0.05}}
+}

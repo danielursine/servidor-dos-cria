@@ -1,0 +1,1178 @@
+{
+ "adaga": {
+  "nome": "Adaga",
+  "g": "f",
+  "grupo": "lamina",
+  "espaco": "arma",
+  "partes": [
+   {
+    "id": "lamina",
+    "nome": "Lâmina",
+    "classe": "principal",
+    "comp": 25,
+    "perfil": [
+     1.8,
+     2.2,
+     2.3,
+     2.1,
+     1.7,
+     1.1,
+     0.3
+    ],
+    "esp": 0.9,
+    "curva": 0
+   },
+   {
+    "id": "guarda",
+    "nome": "Guarda",
+    "classe": "ligacao",
+    "comp": 13,
+    "perfil": [
+     0.9,
+     1.2,
+     1.6,
+     1.2,
+     0.9
+    ],
+    "esp": 1.2,
+    "curva": 0
+   },
+   {
+    "id": "cabo",
+    "nome": "Cabo",
+    "classe": "contato",
+    "comp": 11,
+    "perfil": [
+     1.3,
+     1.6,
+     1.4,
+     1.5,
+     1.3
+    ],
+    "esp": 1.6,
+    "curva": 0
+   },
+   {
+    "id": "pomo",
+    "nome": "Pomo",
+    "classe": "nucleo",
+    "comp": 6,
+    "perfil": [
+     1.2,
+     2.1,
+     2.3,
+     2.0,
+     1
+    ],
+    "esp": 2,
+    "curva": 0
+   }
+  ],
+  "dano": 9,
+  "vel": 1.35,
+  "alcance": 1.7,
+  "movimento": "adaga",
+  "ligacao_nome": "guarda"
+ },
+ "espada": {
+  "nome": "Espada",
+  "g": "f",
+  "grupo": "lamina",
+  "espaco": "arma",
+  "partes": [
+   {
+    "id": "lamina",
+    "nome": "Lâmina",
+    "classe": "principal",
+    "comp": 76,
+    "perfil": [
+     2.8,
+     3,
+     3,
+     2.9,
+     2.7,
+     2.3,
+     0.5
+    ],
+    "esp": 0.9,
+    "curva": 0
+   },
+   {
+    "id": "guarda",
+    "nome": "Guarda",
+    "classe": "ligacao",
+    "comp": 20,
+    "perfil": [
+     1,
+     1.5,
+     2,
+     1.5,
+     1
+    ],
+    "esp": 1.4,
+    "curva": 0
+   },
+   {
+    "id": "cabo",
+    "nome": "Cabo",
+    "classe": "contato",
+    "comp": 17,
+    "perfil": [
+     1.3,
+     1.6,
+     1.4,
+     1.5,
+     1.3
+    ],
+    "esp": 1.6,
+    "curva": 0
+   },
+   {
+    "id": "pomo",
+    "nome": "Pomo",
+    "classe": "nucleo",
+    "comp": 6,
+    "perfil": [
+     1.2,
+     2.1,
+     2.3,
+     2.0,
+     1
+    ],
+    "esp": 2,
+    "curva": 0
+   }
+  ],
+  "dano": 13,
+  "vel": 1.0,
+  "alcance": 2.4,
+  "movimento": "espada"
+ },
+ "lanca": {
+  "nome": "Lança",
+  "g": "f",
+  "grupo": "haste",
+  "espaco": "arma",
+  "partes": [
+   {
+    "id": "ponta",
+    "nome": "Ponta",
+    "classe": "principal",
+    "comp": 32,
+    "perfil": [
+     1.4,
+     2.4,
+     3.4,
+     3,
+     2,
+     1,
+     0.2
+    ],
+    "esp": 1.1,
+    "curva": 0
+   },
+   {
+    "id": "reforco",
+    "nome": "Reforço",
+    "classe": "ligacao",
+    "comp": 12,
+    "perfil": [
+     1.8,
+     2,
+     2,
+     1.8
+    ],
+    "esp": 1.6,
+    "curva": 0
+   },
+   {
+    "id": "haste",
+    "nome": "Haste",
+    "classe": "contato",
+    "comp": 150,
+    "perfil": [
+     1.6,
+     1.6,
+     1.6,
+     1.6
+    ],
+    "esp": 2.2,
+    "curva": 0
+   },
+   {
+    "id": "contrapeso",
+    "nome": "Contrapeso",
+    "classe": "nucleo",
+    "comp": 9,
+    "perfil": [
+     1,
+     2,
+     2,
+     0.6
+    ],
+    "esp": 2,
+    "curva": 0
+   }
+  ],
+  "dano": 12,
+  "vel": 0.85,
+  "alcance": 3.2,
+  "movimento": "lanca"
+ },
+ "martelo": {
+  "nome": "Martelo",
+  "g": "m",
+  "grupo": "impacto",
+  "espaco": "arma",
+  "partes": [
+   {
+    "id": "cabeca",
+    "nome": "Cabeça",
+    "classe": "principal",
+    "comp": 20,
+    "perfil": [
+     4.6,
+     4.6,
+     4.2,
+     4.2,
+     4.6,
+     4.6
+    ],
+    "esp": 4.5,
+    "curva": 0
+   },
+   {
+    "id": "reforco",
+    "nome": "Reforço",
+    "classe": "ligacao",
+    "comp": 10,
+    "perfil": [
+     2.2,
+     2.4,
+     2.4,
+     2.2
+    ],
+    "esp": 1.6,
+    "curva": 0
+   },
+   {
+    "id": "cabo",
+    "nome": "Cabo",
+    "classe": "contato",
+    "comp": 42,
+    "perfil": [
+     1.3,
+     1.6,
+     1.4,
+     1.5,
+     1.3
+    ],
+    "esp": 1.6,
+    "curva": 0
+   },
+   {
+    "id": "nucleo",
+    "nome": "Núcleo",
+    "classe": "nucleo",
+    "comp": 6,
+    "perfil": [
+     1.6,
+     2.2,
+     2.2,
+     1.6
+    ],
+    "esp": 2,
+    "curva": 0
+   }
+  ],
+  "dano": 15,
+  "vel": 0.72,
+  "alcance": 2.1,
+  "movimento": "martelo",
+  "forja": true
+ },
+ "machado": {
+  "nome": "Machado",
+  "g": "m",
+  "grupo": "impacto",
+  "espaco": "arma",
+  "partes": [
+   {
+    "id": "cabeca",
+    "nome": "Cabeça",
+    "classe": "principal",
+    "comp": 20,
+    "perfil": [
+     2,
+     3,
+     5,
+     7,
+     7.6,
+     6.4
+    ],
+    "esp": 1.8,
+    "curva": 0
+   },
+   {
+    "id": "reforco",
+    "nome": "Reforço",
+    "classe": "ligacao",
+    "comp": 10,
+    "perfil": [
+     2,
+     2.4,
+     2.4,
+     2
+    ],
+    "esp": 1.6,
+    "curva": 0
+   },
+   {
+    "id": "cabo",
+    "nome": "Cabo",
+    "classe": "contato",
+    "comp": 48,
+    "perfil": [
+     1.3,
+     1.6,
+     1.4,
+     1.5,
+     1.3
+    ],
+    "esp": 1.6,
+    "curva": 0
+   },
+   {
+    "id": "nucleo",
+    "nome": "Núcleo",
+    "classe": "nucleo",
+    "comp": 6,
+    "perfil": [
+     1.6,
+     2.2,
+     2.2,
+     1.6
+    ],
+    "esp": 2,
+    "curva": 0
+   }
+  ],
+  "dano": 13,
+  "vel": 0.82,
+  "alcance": 2.1,
+  "movimento": "martelo",
+  "ferramenta": "machado"
+ },
+ "picareta": {
+  "nome": "Picareta",
+  "g": "f",
+  "grupo": "impacto",
+  "espaco": "arma",
+  "partes": [
+   {
+    "id": "cabeca",
+    "nome": "Cabeça",
+    "classe": "principal",
+    "comp": 46,
+    "perfil": [
+     0.5,
+     1.8,
+     2.6,
+     3,
+     2.6,
+     1.8,
+     0.5
+    ],
+    "esp": 2.2,
+    "curva": 0.12
+   },
+   {
+    "id": "reforco",
+    "nome": "Reforço",
+    "classe": "ligacao",
+    "comp": 10,
+    "perfil": [
+     2,
+     2.4,
+     2.4,
+     2
+    ],
+    "esp": 1.6,
+    "curva": 0
+   },
+   {
+    "id": "cabo",
+    "nome": "Cabo",
+    "classe": "contato",
+    "comp": 52,
+    "perfil": [
+     1.3,
+     1.6,
+     1.4,
+     1.5,
+     1.3
+    ],
+    "esp": 1.6,
+    "curva": 0
+   },
+   {
+    "id": "nucleo",
+    "nome": "Núcleo",
+    "classe": "nucleo",
+    "comp": 6,
+    "perfil": [
+     1.6,
+     2.2,
+     2.2,
+     1.6
+    ],
+    "esp": 2,
+    "curva": 0
+   }
+  ],
+  "dano": 11,
+  "vel": 0.8,
+  "alcance": 2.1,
+  "movimento": "martelo",
+  "ferramenta": "picareta"
+ },
+ "arco": {
+  "nome": "Arco",
+  "g": "m",
+  "grupo": "distancia",
+  "espaco": "arma",
+  "partes": [
+   {
+    "id": "bracos",
+    "nome": "Braços",
+    "classe": "principal",
+    "comp": 96,
+    "perfil": [
+     0.8,
+     1.4,
+     1.8,
+     2,
+     1.8,
+     1.4,
+     0.8
+    ],
+    "esp": 1.5,
+    "curva": 0
+   },
+   {
+    "id": "corda",
+    "nome": "Corda",
+    "classe": "ligacao",
+    "comp": 90,
+    "perfil": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "esp": 0.5,
+    "curva": 0
+   },
+   {
+    "id": "empunhadura",
+    "nome": "Empunhadura",
+    "classe": "contato",
+    "comp": 14,
+    "perfil": [
+     1.8,
+     2.2,
+     2.2,
+     1.8
+    ],
+    "esp": 2,
+    "curva": 0
+   },
+   {
+    "id": "nucleo",
+    "nome": "Núcleo",
+    "classe": "nucleo",
+    "comp": 6,
+    "perfil": [
+     1.6,
+     2.2,
+     2.2,
+     1.6
+    ],
+    "esp": 2,
+    "curva": 0
+   }
+  ],
+  "dano": 10,
+  "vel": 1.0,
+  "alcance": 26,
+  "movimento": "arco",
+  "municao": "flecha"
+ },
+ "besta": {
+  "nome": "Besta",
+  "g": "f",
+  "grupo": "distancia",
+  "espaco": "arma",
+  "partes": [
+   {
+    "id": "bracos",
+    "nome": "Braços",
+    "classe": "principal",
+    "comp": 56,
+    "perfil": [
+     1.2,
+     2,
+     2.6,
+     2.6,
+     2,
+     1.2
+    ],
+    "esp": 2,
+    "curva": 0
+   },
+   {
+    "id": "corda",
+    "nome": "Corda",
+    "classe": "ligacao",
+    "comp": 52,
+    "perfil": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "esp": 0.6,
+    "curva": 0
+   },
+   {
+    "id": "coronha",
+    "nome": "Coronha",
+    "classe": "contato",
+    "comp": 52,
+    "perfil": [
+     2.2,
+     2.4,
+     2.8,
+     3.4
+    ],
+    "esp": 3,
+    "curva": 0
+   },
+   {
+    "id": "nucleo",
+    "nome": "Núcleo",
+    "classe": "nucleo",
+    "comp": 6,
+    "perfil": [
+     1.6,
+     2.2,
+     2.2,
+     1.6
+    ],
+    "esp": 2,
+    "curva": 0
+   }
+  ],
+  "dano": 17,
+  "vel": 0.55,
+  "alcance": 24,
+  "movimento": "besta",
+  "municao": "flecha"
+ },
+ "flecha": {
+  "nome": "Feixe de Flechas",
+  "g": "m",
+  "grupo": "municao",
+  "espaco": "municao",
+  "partes": [
+   {
+    "id": "ponta",
+    "nome": "Ponta",
+    "classe": "principal",
+    "comp": 9,
+    "perfil": [
+     1,
+     1.7,
+     1.4,
+     0.8,
+     0.15
+    ],
+    "esp": 0.8,
+    "curva": 0
+   },
+   {
+    "id": "haste",
+    "nome": "Haste",
+    "classe": "ligacao",
+    "comp": 66,
+    "perfil": [
+     0.6,
+     0.6,
+     0.6
+    ],
+    "esp": 0.7,
+    "curva": 0
+   },
+   {
+    "id": "pena",
+    "nome": "Empenagem",
+    "classe": "contato",
+    "comp": 13,
+    "perfil": [
+     1.1,
+     1.7,
+     1.7,
+     0.9
+    ],
+    "esp": 0.3,
+    "curva": 0
+   },
+   {
+    "id": "nucleo",
+    "nome": "Núcleo",
+    "classe": "nucleo",
+    "comp": 4,
+    "perfil": [
+     0.8,
+     1,
+     0.8
+    ],
+    "esp": 0.8,
+    "curva": 0
+   }
+  ],
+  "dano": 5,
+  "vel": 1,
+  "alcance": 0,
+  "movimento": "",
+  "unidades": 20
+ },
+ "cajado": {
+  "nome": "Cajado",
+  "g": "m",
+  "grupo": "magica",
+  "espaco": "arma",
+  "partes": [
+   {
+    "id": "nucleo",
+    "nome": "Núcleo",
+    "classe": "principal",
+    "comp": 11,
+    "perfil": [
+     1.8,
+     3.2,
+     3.4,
+     3,
+     1
+    ],
+    "esp": 3.4,
+    "curva": 0
+   },
+   {
+    "id": "haste",
+    "nome": "Haste",
+    "classe": "contato",
+    "comp": 140,
+    "perfil": [
+     1.7,
+     1.7,
+     1.7,
+     1.9
+    ],
+    "esp": 2.4,
+    "curva": 0
+   },
+   {
+    "id": "foco",
+    "nome": "Foco",
+    "classe": "ligacao",
+    "comp": 16,
+    "perfil": [
+     1.4,
+     2.4,
+     3,
+     2.4,
+     1.4
+    ],
+    "esp": 1.6,
+    "curva": 0
+   },
+   {
+    "id": "asa",
+    "nome": "Ornamento",
+    "classe": "nucleo",
+    "comp": 20,
+    "perfil": [
+     1,
+     2.6,
+     3,
+     1.4,
+     0.4
+    ],
+    "esp": 0.8,
+    "curva": 0
+   }
+  ],
+  "dano": 6,
+  "vel": 0.95,
+  "alcance": 2.4,
+  "movimento": "lanca",
+  "magico": true
+ },
+ "orbe": {
+  "nome": "Orbe",
+  "g": "m",
+  "grupo": "magica",
+  "espaco": "arma",
+  "partes": [
+   {
+    "id": "nucleo",
+    "nome": "Esfera",
+    "classe": "principal",
+    "comp": 12,
+    "perfil": [
+     2,
+     4.6,
+     5.4,
+     4.6,
+     2
+    ],
+    "esp": 6,
+    "curva": 0
+   },
+   {
+    "id": "aro",
+    "nome": "Aro",
+    "classe": "ligacao",
+    "comp": 26,
+    "perfil": [
+     0.8,
+     0.8,
+     0.8
+    ],
+    "esp": 1,
+    "curva": 0
+   },
+   {
+    "id": "suporte",
+    "nome": "Suporte",
+    "classe": "contato",
+    "comp": 12,
+    "perfil": [
+     2,
+     2.2,
+     2
+    ],
+    "esp": 1.4,
+    "curva": 0
+   },
+   {
+    "id": "semente",
+    "nome": "Semente",
+    "classe": "nucleo",
+    "comp": 5,
+    "perfil": [
+     1,
+     1.6,
+     1
+    ],
+    "esp": 1.6,
+    "curva": 0
+   }
+  ],
+  "dano": 4,
+  "vel": 1.2,
+  "alcance": 1.8,
+  "movimento": "adaga",
+  "magico": true
+ },
+ "escudo": {
+  "nome": "Escudo",
+  "g": "m",
+  "grupo": "defesa",
+  "espaco": "escudo",
+  "partes": [
+   {
+    "id": "placa",
+    "nome": "Placa",
+    "classe": "principal",
+    "comp": 58,
+    "perfil": [
+     13,
+     21,
+     24,
+     24,
+     21,
+     14,
+     4
+    ],
+    "esp": 1.4,
+    "curva": 0
+   },
+   {
+    "id": "correia",
+    "nome": "Correias",
+    "classe": "ligacao",
+    "comp": 40,
+    "perfil": [
+     1.8,
+     1.8,
+     1.8
+    ],
+    "esp": 0.6,
+    "curva": 0
+   },
+   {
+    "id": "forro",
+    "nome": "Forro",
+    "classe": "contato",
+    "comp": 34,
+    "perfil": [
+     10,
+     13,
+     13,
+     9
+    ],
+    "esp": 1,
+    "curva": 0
+   },
+   {
+    "id": "nucleo",
+    "nome": "Bossa",
+    "classe": "nucleo",
+    "comp": 10,
+    "perfil": [
+     2,
+     4,
+     4,
+     2
+    ],
+    "esp": 3,
+    "curva": 0
+   }
+  ],
+  "defesa": 6
+ },
+ "peitoral": {
+  "nome": "Peitoral",
+  "g": "m",
+  "grupo": "armadura",
+  "espaco": "peito",
+  "partes": [
+   {
+    "id": "placas",
+    "nome": "Placas",
+    "classe": "principal",
+    "comp": 56,
+    "perfil": [
+     17,
+     22,
+     24,
+     23,
+     21,
+     20
+    ],
+    "esp": 1.2,
+    "curva": 0
+   },
+   {
+    "id": "correias",
+    "nome": "Correias",
+    "classe": "ligacao",
+    "comp": 60,
+    "perfil": [
+     1.8,
+     1.8,
+     1.8
+    ],
+    "esp": 0.5,
+    "curva": 0
+   },
+   {
+    "id": "forro",
+    "nome": "Forro",
+    "classe": "contato",
+    "comp": 50,
+    "perfil": [
+     15,
+     19,
+     20,
+     18
+    ],
+    "esp": 0.9,
+    "curva": 0
+   },
+   {
+    "id": "nucleo",
+    "nome": "Núcleo",
+    "classe": "nucleo",
+    "comp": 8,
+    "perfil": [
+     1.6,
+     3,
+     3,
+     1.6
+    ],
+    "esp": 2,
+    "curva": 0
+   }
+  ],
+  "defesa": 8
+ },
+ "manto": {
+  "nome": "Manto",
+  "g": "m",
+  "grupo": "armadura",
+  "espaco": "peito",
+  "partes": [
+   {
+    "id": "tecido",
+    "nome": "Pano",
+    "classe": "principal",
+    "comp": 80,
+    "perfil": [
+     12,
+     18,
+     22,
+     26,
+     28
+    ],
+    "esp": 0.7,
+    "curva": 0
+   },
+   {
+    "id": "correias",
+    "nome": "Fechos",
+    "classe": "ligacao",
+    "comp": 18,
+    "perfil": [
+     1.4,
+     1.4
+    ],
+    "esp": 0.6,
+    "curva": 0
+   },
+   {
+    "id": "forro",
+    "nome": "Forro",
+    "classe": "contato",
+    "comp": 60,
+    "perfil": [
+     12,
+     16,
+     18,
+     18
+    ],
+    "esp": 0.7,
+    "curva": 0
+   },
+   {
+    "id": "nucleo",
+    "nome": "Núcleo",
+    "classe": "nucleo",
+    "comp": 8,
+    "perfil": [
+     1.6,
+     3,
+     3,
+     1.6
+    ],
+    "esp": 2,
+    "curva": 0
+   }
+  ],
+  "defesa": 4,
+  "magico": true
+ },
+ "sandalias": {
+  "nome": "Sandálias",
+  "g": "fp",
+  "grupo": "calcado",
+  "espaco": "pes",
+  "partes": [
+   {
+    "id": "sola",
+    "nome": "Sola",
+    "classe": "principal",
+    "comp": 27,
+    "perfil": [
+     3.4,
+     4.2,
+     3.8,
+     4.2,
+     4.8,
+     3.4
+    ],
+    "esp": 1,
+    "curva": 0
+   },
+   {
+    "id": "tiras",
+    "nome": "Tiras",
+    "classe": "ligacao",
+    "comp": 44,
+    "perfil": [
+     1.2,
+     1.2,
+     1.2
+    ],
+    "esp": 0.5,
+    "curva": 0
+   },
+   {
+    "id": "forro",
+    "nome": "Palmilha",
+    "classe": "contato",
+    "comp": 24,
+    "perfil": [
+     3,
+     3.8,
+     3.4,
+     3.8,
+     4.2,
+     3
+    ],
+    "esp": 0.5,
+    "curva": 0
+   },
+   {
+    "id": "asas",
+    "nome": "Asas",
+    "classe": "nucleo",
+    "comp": 18,
+    "perfil": [
+     1,
+     2.4,
+     3,
+     2,
+     0.4
+    ],
+    "esp": 0.5,
+    "curva": 0
+   }
+  ],
+  "defesa": 2
+ },
+ "anel": {
+  "nome": "Anel",
+  "g": "m",
+  "grupo": "acessorio",
+  "espaco": "anel",
+  "partes": [
+   {
+    "id": "aro",
+    "nome": "Aro",
+    "classe": "principal",
+    "comp": 7,
+    "perfil": [
+     0.9,
+     0.9,
+     1.2,
+     0.9,
+     0.9
+    ],
+    "esp": 0.5,
+    "curva": 0
+   },
+   {
+    "id": "pedra",
+    "nome": "Pedra",
+    "classe": "nucleo",
+    "comp": 3,
+    "perfil": [
+     0.9,
+     1.4,
+     0.9
+    ],
+    "esp": 1.4,
+    "curva": 0
+   },
+   {
+    "id": "essencia",
+    "nome": "Essência",
+    "classe": "ligacao",
+    "comp": 3,
+    "perfil": [
+     0.7,
+     1,
+     0.7
+    ],
+    "esp": 0.8,
+    "curva": 0
+   },
+   {
+    "id": "gravura",
+    "nome": "Gravura",
+    "classe": "contato",
+    "comp": 5,
+    "perfil": [
+     0.5,
+     0.5
+    ],
+    "esp": 0.2,
+    "curva": 0
+   }
+  ],
+  "defesa": 1
+ },
+ "amuleto": {
+  "nome": "Amuleto",
+  "g": "m",
+  "grupo": "acessorio",
+  "espaco": "anel",
+  "partes": [
+   {
+    "id": "base",
+    "nome": "Base",
+    "classe": "principal",
+    "comp": 9,
+    "perfil": [
+     2,
+     3.6,
+     4,
+     3.6,
+     2
+    ],
+    "esp": 0.8,
+    "curva": 0
+   },
+   {
+    "id": "pedra",
+    "nome": "Pedra",
+    "classe": "nucleo",
+    "comp": 4,
+    "perfil": [
+     1.2,
+     1.8,
+     1.2
+    ],
+    "esp": 1.6,
+    "curva": 0
+   },
+   {
+    "id": "essencia",
+    "nome": "Essência",
+    "classe": "ligacao",
+    "comp": 3,
+    "perfil": [
+     0.7,
+     1,
+     0.7
+    ],
+    "esp": 0.8,
+    "curva": 0
+   },
+   {
+    "id": "cordao",
+    "nome": "Cordão",
+    "classe": "contato",
+    "comp": 52,
+    "perfil": [
+     0.5,
+     0.5
+    ],
+    "esp": 0.4,
+    "curva": 0
+   }
+  ],
+  "defesa": 1
+ }
+}

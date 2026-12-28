@@ -1,0 +1,13 @@
+{
+ "resultados":{
+  "cura":{"nome":"Poção de Cura","eixo":"vida","cor":"#d84a4a","valor":18,"uso":"cura"},
+  "mana":{"nome":"Poção de Mana","eixo":"mana","cor":"#5a7ae0","valor":18,"uso":"mana"},
+  "veneno":{"nome":"Veneno de Lâmina","eixo":"toxina","cor":"#8a4fc0","valor":20,"uso":"untar_veneno"},
+  "oleo_ardente":{"nome":"Óleo Ardente","eixo":"oleo","cor":"#e0a030","valor":20,"uso":"untar_fogo"},
+  "tonico_calor":{"nome":"Tônico contra o Frio","eixo":"calor","cor":"#f28a2a","valor":22,"uso":"resistir_gelo"},
+  "tonico_frio":{"nome":"Tônico contra o Fogo","eixo":"frio","cor":"#9adcff","valor":22,"uso":"resistir_fogo"},
+  "explosivo":{"nome":"Frasco Explosivo","eixo":"volatil","cor":"#ff5a2a","valor":26,"uso":"explodir"},
+  "lodo":{"nome":"Lodo Esquisito","eixo":"","cor":"#6a6a4a","valor":3,"uso":"lodo"}},
+ "opostos":[["vida","toxina"],["calor","frio"]],
+ "palavras":{"vida":"cheira a mato depois da chuva","mana":"deixa um brilho nos dedos","toxina":"a língua adormece só de chegar perto","oleo":"escorre devagar, gorduroso","volatil":"chia sozinho","calor":"arde no nariz","frio":"embaça o vidro"}
+}

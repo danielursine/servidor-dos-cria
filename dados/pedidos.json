@@ -1,0 +1,30 @@
+{
+ "pedidos":[
+  {"id":"foice","quem":"Camponês","texto":"Minha faca quebrou. Qualquer coisa que corte serve, até torta.","grupos":["lamina"],"qualidade":0,"paga":1.4,"base":18,"dias":4,"rep":1,"rep_min":0},
+  {"id":"batedor","quem":"Pedreiro","texto":"Preciso de peso na ponta do braço. Pra bater, não pra cortar.","grupos":["impacto"],"qualidade":1,"paga":1.5,"base":24,"dias":4,"rep":1,"rep_min":0},
+  {"id":"quente","quem":"Viajante do Norte","texto":"Uma lâmina que não congele. Pago o dobro, em 3 dias.","grupos":["lamina","haste"],"natureza":"fogo","qualidade":1,"paga":2.0,"base":45,"dias":3,"rep":2,"rep_min":0},
+  {"id":"leve","quem":"Mensageira","texto":"Algo pros pés que não me segure no chão.","tipos":["sandalias"],"natureza":"vento","qualidade":1,"paga":2.0,"base":40,"dias":4,"rep":2,"rep_min":2,"premio":["pena_mensageira",2]},
+  {"id":"pantano","quem":"Guarda da Estrada","texto":"Um escudo do que você achar por aí. Só não me venha com ferro.","tipos":["escudo"],"sem_material":"minerio_ferro","qualidade":1,"paga":1.8,"base":38,"dias":4,"rep":2,"rep_min":1},
+  {"id":"absurda","quem":"Colecionador","texto":"A arma mais absurda que conseguir. Me surpreenda.","grupos":["lamina","haste","impacto","distancia","magica"],"absurda":3,"qualidade":0,"paga":2.4,"base":60,"dias":5,"rep":3,"rep_min":3,"premio":["gema_lua",1]},
+  {"id":"peitoral","quem":"Capitão da Guilda","texto":"Meu peito já levou o que tinha que levar. Quero algo bem feito na frente dele.","grupos":["armadura"],"qualidade":3,"paga":2.0,"base":70,"dias":5,"rep":3,"rep_min":5},
+  {"id":"veneno","quem":"Alguém de capuz","texto":"Pequena. Discreta. E que o corte não precise ser fundo.","tipos":["adaga"],"natureza":"veneno","qualidade":2,"paga":2.4,"base":60,"dias":3,"rep":2,"rep_min":4},
+  {"id":"nobre","quem":"Nobre de Prata","texto":"Quero uma joia que faça os outros perguntarem.","grupos":["acessorio"],"qualidade":3,"paga":2.4,"base":80,"dias":5,"rep":4,"rep_min":7,"premio":["gema_sol",1]},
+  {"id":"longe","quem":"Vigia da Torre","texto":"Enxergo longe. Queria alcançar o que enxergo.","grupos":["distancia"],"qualidade":2,"paga":1.8,"base":50,"dias":4,"rep":2,"rep_min":3},
+  {"id":"lendario","quem":"Caçadora Lendária","texto":"Só uso o que canções vão lembrar.","grupos":["lamina","haste","impacto","distancia"],"qualidade":4,"paga":3.0,"base":120,"dias":7,"rep":6,"rep_min":12,"premio":["essencia_hermes",1]}],
+ "clientes":[
+  {"nome":"Camponês","rep_min":0,"peso":4,"tolerancia":0.85,"bolsa":45,"aceita_defeito":true,"qualidade":0,"cor":"#8a7a4a"},
+  {"nome":"Desesperado","rep_min":0,"peso":2,"tolerancia":1.15,"bolsa":60,"aceita_defeito":true,"qualidade":0,"cor":"#6a5a5a"},
+  {"nome":"Ferreiro de fora","rep_min":0,"peso":2,"tolerancia":1.1,"bolsa":80,"aceita_defeito":true,"qualidade":0,"escoria":true,"cor":"#5a4a40"},
+  {"nome":"Viajante","rep_min":1,"peso":3,"tolerancia":1.1,"bolsa":130,"aceita_defeito":false,"qualidade":1,"cor":"#4a7a9a"},
+  {"nome":"Guilda de Caça","rep_min":5,"peso":3,"tolerancia":1.25,"bolsa":320,"aceita_defeito":false,"qualidade":2,"cor":"#a04a2a"},
+  {"nome":"Nobre","rep_min":9,"peso":2,"tolerancia":1.6,"bolsa":900,"aceita_defeito":false,"qualidade":3,"cor":"#7a4aa0"},
+  {"nome":"Caçador Lendário","rep_min":15,"peso":1,"tolerancia":1.8,"bolsa":2500,"aceita_defeito":false,"qualidade":4,"cor":"#e0b040"}],
+ "reacoes":{
+  "barato":["Fecha! Embrulha antes que você mude de ideia!","Só isso? Levo!"],
+  "justo":["Preço honesto. Levo.","É isso que vale. Negócio feito."],
+  "caro":["Hmm... tá salgado.","Bonito. O preço é que não é."],
+  "absurdo":["Isso é ouro ou é piada?!","Tá doido, menino?"],
+  "defeito":["Isso aí tá torto. Eu vi.","Não ponho minha vida nisso."],
+  "vazio":["Prateleira vazia... volto outro dia."],
+  "pobre":["Quem me dera ter esse ouro.","Um dia, quem sabe."]}
+}

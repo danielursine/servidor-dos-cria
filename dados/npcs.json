@@ -1,0 +1,27 @@
+{
+ "moradores":{
+  "nilo":{"nome":"Nilo","mundo":"gaia","papel":"aprendiz","visual":{"pele":"#d8a47c","roupa":"#8a9a4a","cabelo":"#5a3420"},"rotina":[{"hora":6,"pos":[36,-18]},{"hora":12,"pos":[43,-21]},{"hora":18,"pos":[50,-23]}],
+    "falas":["Minha mãe diz que ferro frio guarda rancor.","O velho ferreiro batia três vezes e parava pra escutar.","Um dia eu vou carregar seu martelo. Só carregar já tá bom."],"noite":["Tô quase dormindo em pé."],"contrato":"aprendiz"},
+  "dona_cora":{"nome":"Dona Cora","mundo":"gaia","papel":"loja","visual":{"pele":"#b07850","roupa":"#a04a6a","cabelo":"#d8d0c8"},"rotina":[{"hora":6,"pos":[33,-19]}],
+    "falas":["Compro o que presta e o que não presta. O preço é que muda.","Couro molhado de carne não serve pra nada até secar direito."],"noite":["De noite a vela gasta, mas o ouro brilha igual."],"loja":["fibra","carvao","madeira_carvalho","minerio_ferro","erva_verde","oleo_fino"]},
+  "baltar":{"nome":"Baltar","mundo":"gaia","papel":"contrato","visual":{"pele":"#c89070","roupa":"#5a6a7a","cabelo":"#e0e0e0","barba":true},"rotina":[{"hora":6,"pos":[44,-27]},{"hora":14,"pos":[39,-25]},{"hora":19,"pos":[47,-29]}],
+    "falas":["Quarenta anos de mina. As costas foram, o ouvido ficou.","Bati muita pedra pra descobrir que a cor do metal fala mais que o mestre."],"noite":["Pedra também dorme."],"contrato":"mineiro"},
+  "salvia":{"nome":"Sálvia","mundo":"gaia","papel":"contrato","visual":{"pele":"#9a6844","roupa":"#4a8a5a","cabelo":"#2a1a14"},"rotina":[{"hora":6,"pos":[30,-26]},{"hora":13,"pos":[45,-15]},{"hora":18,"pos":[41,-13]}],
+    "falas":["O que cura e o que mata crescem no mesmo canteiro.","Cogumelo sozinho dá dor de barriga. Acompanhado, conversa."],"noite":["Tem planta que só abre pra lua."],"contrato":"herborista"},
+  "iris":{"nome":"Íris","mundo":"mercurio","papel":"loja","visual":{"pele":"#d8a47c","roupa":"#f58220","cabelo":"#c0c8d0"},"rotina":[{"hora":0,"pos":[-8,-26]}],
+    "falas":["Tudo que existe passa por uma encruzilhada. Tudo que passa por aqui tem preço.","Esse chifre? Não pergunte de quem era."],"noite":["Hermes não dorme. Eu durmo de olho aberto."],"loja":["neve","agua_benta","oleo_fino","cristal","runa_brasa","runa_geada","gema_sol","gema_lua","chifre_demonio","minerio_ferro"]},
+  "dolon":{"nome":"Dolon","mundo":"mercurio","papel":"loja","visual":{"pele":"#8a5a3a","roupa":"#c9d2dc","cabelo":"#1a1a20"},"rotina":[{"hora":0,"pos":[8,-26]}],
+    "falas":["Compro arma torta, elmo furado, bota sem par.","Peça ruim tem dono certo. Só não é quem reclama."],"noite":["Ouro pesa mais de noite."],"loja":["madeira_prateada","minerio_mercurio","couro_dodo","pena_dodo","garra_dodo","fibra"]},
+  "lena":{"nome":"Lena","mundo":"mercurio","papel":"contrato","visual":{"pele":"#c89070","roupa":"#e0a030","cabelo":"#8a3a1a"},"rotina":[{"hora":6,"pos":[-3,-30]},{"hora":15,"pos":[4,-33]},{"hora":20,"pos":[-9,-37]}],
+    "falas":["Preço é teatro. O cliente quer sair achando que ganhou.","Se ele olha pro teto, tá caro. Se ele agarra e corre, você perdeu dinheiro."],"noite":["A rua vazia também compra, só que devagar."],"contrato":"vendedora"},
+  "bran":{"nome":"Bran","mundo":"mercurio","papel":"contrato","visual":{"pele":"#a07050","roupa":"#6a3a2a","cabelo":"#3a2a20","barba":true},"rotina":[{"hora":6,"pos":[5,-42]},{"hora":16,"pos":[-4,-22]}],
+    "falas":["O dodô cisca duas vezes antes de correr. É bobo, mas pesa.","Lá no monte tem um buraco que respira. Duas respirações.","Quando uma cabeça cala, a outra grita."],"noite":["De noite a cobra canta. Não olhe pro olho dela."],"contrato":"cacador"},
+  "teofrasto":{"nome":"Teofrasto","mundo":"mercurio","papel":"mago","visual":{"pele":"#e0b090","roupa":"#5a4a8a","cabelo":"#f0f0f0","barba":true,"chapeu":true},"rotina":[{"hora":6,"pos":[-3,-50]},{"hora":18,"pos":[3,-48]}],
+    "falas":["Meia palavra na pedra, meia palavra noutra pedra. O vento junta as duas.","Cristal vazio aguenta sussurro. Você quer gritar com ele?","Quem só acende fogo esquece como se faz frio.","A lua gosta de sono e de gelo. O sol, do resto."],"noite":["Agora sim. De noite a palavra pesa menos."],"ensina":"efeitos/luz"}},
+ "contratados":{
+  "aprendiz":{"nome":"Nilo, aprendiz da vila","origem":"Gaia","funcao":"forja","horario":[6,18],"salario":6,"custo":15,"limite":"Erra bastante no começo. Melhora com os dias.","traz":[["carvao",0.7,1,2],["escoria_nova",0.35,1,1],["madeira_carvalho",0.7,1,3]]},
+  "mineiro":{"nome":"Baltar, mineiro aposentado","origem":"Gaia","funcao":"mina","horario":[7,16],"salario":12,"custo":40,"limite":"Só trabalha em área segura.","traz":[["minerio_ferro",1.0,2,4],["pedra",0.9,2,3],["cristal",0.15,1,1]]},
+  "herborista":{"nome":"Sálvia, herborista","origem":"Gaia","funcao":"plantas","horario":[5,17],"salario":10,"custo":35,"limite":"Não chega perto de mob.","traz":[["erva_verde",1.0,2,4],["cogumelo",0.8,1,2],["flor_roxa",0.4,1,2],["fibra",0.8,1,3]]},
+  "vendedora":{"nome":"Lena, vendedora","origem":"Encruzilhada de Hermes","funcao":"loja","horario":[8,20],"salario":18,"custo":70,"limite":"Não aceita vender por menos do que você marcou.","traz":[]},
+  "cacador":{"nome":"Bran, caçador veterano","origem":"Encruzilhada de Hermes","funcao":"caca","horario":[6,20],"salario":22,"custo":90,"limite":"Não enfrenta boss.","traz":[["pena_dodo",0.9,1,3],["garra_dodo",0.6,1,2],["carne_dodo",0.7,1,2],["pele_javali",0.6,1,2]]}}
+}

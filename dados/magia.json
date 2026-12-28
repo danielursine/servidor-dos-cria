@@ -1,0 +1,27 @@
+{
+ "formas":{
+  "projetil":{"nome":"Projétil","custo":8,"pronta":true,"inicial":true},
+  "toque":{"nome":"Toque","custo":4,"pronta":true,"inicial":true},
+  "area":{"nome":"Área","custo":15,"pronta":true},
+  "escudo":{"nome":"Escudo","custo":12,"pronta":true},
+  "feixe":{"nome":"Feixe","custo":14,"pronta":true},
+  "invocacao":{"nome":"Invocação","custo":25,"pronta":false},
+  "armadilha":{"nome":"Armadilha","custo":12,"pronta":false}},
+ "efeitos":{
+  "fogo":{"nome":"Fogo","custo":1.0,"dano":9,"natureza":"fogo","oposto":"gelo","cor":"#ff7a2a","pronta":true,"inicial":true},
+  "gelo":{"nome":"Gelo","custo":1.1,"dano":6,"natureza":"gelo","oposto":"fogo","cor":"#8fdcff","pronta":true},
+  "raio":{"nome":"Raio","custo":1.3,"dano":11,"natureza":"eletrico","oposto":"","cor":"#ffe95a","pronta":true},
+  "cura":{"nome":"Cura","custo":1.6,"dano":0,"cura":9,"natureza":"","oposto":"dreno","cor":"#8fe07a","pronta":true},
+  "empurrao":{"nome":"Empurrão","custo":0.7,"dano":2,"natureza":"vento","oposto":"peso","cor":"#ffe0b0","pronta":true,"inicial":true},
+  "veneno":{"nome":"Veneno","custo":1.0,"dano":3,"natureza":"veneno","oposto":"","cor":"#9a5fd0","pronta":true},
+  "luz":{"nome":"Luz","custo":0.5,"dano":1,"natureza":"sagrado","oposto":"","cor":"#fff0b0","pronta":true},
+  "dreno":{"nome":"Dreno","custo":1.5,"dano":6,"natureza":"demoniaco","oposto":"cura","cor":"#c02040","pronta":true},
+  "peso":{"nome":"Peso","custo":1.2,"dano":4,"natureza":"peso","oposto":"empurrao","cor":"#77808c","pronta":false}},
+ "modificadores":{
+  "explode":{"nome":"Explode","custo":1.5,"instabilidade":0.10,"pronta":true},
+  "persegue":{"nome":"Persegue o alvo","custo":1.35,"instabilidade":0.05,"pronta":true},
+  "dura":{"nome":"Dura mais","custo":1.3,"instabilidade":0.03,"pronta":true},
+  "barata":{"nome":"Custa menos","custo":0.65,"instabilidade":0.12,"pronta":true,"inicial":true},
+  "cadeia":{"nome":"Atinge em cadeia","custo":1.6,"instabilidade":0.10,"pronta":false}},
+ "limites":{"efeitos":2,"modificadores":2,"mana_base":30,"mana_regen":2.2,"exaustao_queda":0.05}
+}
