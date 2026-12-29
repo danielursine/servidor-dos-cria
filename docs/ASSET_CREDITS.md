@@ -8,8 +8,9 @@ Regra: só entra no jogo com licença lida no arquivo do pacote ou na página do
 | Universal Animation Library, Standard (43 clipes) | Quaternius | CC0 1.0, lida em `License.txt` | zip enviado pelo Daniel | base de animação, ainda fora do jogo |
 | Universal Animation Library 2, Standard (43 clipes, manequim feminino) | Quaternius | CC0 1.0, lida em `License.txt` | zip enviado pelo Daniel | base de animação, ainda fora do jogo |
 | KayKit Adventurers 1.0 (76 clipes, armas) | Kay Lousberg | CC0 1.0, lida em `LICENSE.txt` | github.com/KayKit-Game-Assets (repositório do autor) | só pose e tempo, fora do jogo |
-| Modular Character Outfits - Fantasy, Standard (Peasant e Ranger, masculino e feminino, 2 cores cada na prancha) | Quaternius | CC0, escrita na prancha oficial "Standard" do autor; falta ler o arquivo do pacote | quaternius.itch.io/modular-character-outfits-fantasy | o Daniel baixa e envia |
-| Universal Base Characters, Standard completo (corpos masculino e feminino, 5 cabelos) | Quaternius | CC0, idem | quaternius.itch.io/universal-base-characters | o Daniel baixa e envia, pelos cabelos |
+| Modular Character Outfits - Fantasy, Standard (Peasant masculino: camisa, mangas, cinto, calça, botas) | Quaternius | CC0 1.0, lida em `License_Standard.txt` do pacote | zip enviado pelo Daniel; origem quaternius.itch.io/modular-character-outfits-fantasy | roupa do ferreiro montado, recolorida; ainda fora do jogo |
+| Universal Base Characters, Standard (cabelos: Buzzed como touca, mechas soltas de Buns) | Quaternius | CC0 1.0, lida em `License_Standard.txt` do pacote | zip enviado pelo Daniel; origem quaternius.itch.io/universal-base-characters | cabelo do ferreiro montado; ainda fora do jogo |
+| meshoptimizer (só ferramenta, reduz triângulos) | Arseny Kapoulkine | MIT | npm `meshoptimizer` | não vai no jogo |
 | Alegreya e IM Fell English (fontes) | ver arquivos | `recursos/fontes/LICENCA-*.txt` | no projeto | no jogo |
 
 O que a versão gratuita **não** traz, pela prancha oficial: corpo adolescente (só há o adulto atlético) e os outros 15 cabelos. São da versão paga e ficam de fora.

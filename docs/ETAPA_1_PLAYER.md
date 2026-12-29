@@ -58,7 +58,6 @@ Roupa escolhida como base para A/B/C: **Peasant masculino claro** (camisa clara 
 
 ## Estado em 29/12/2026, plano definitivo recebido
 - Silhuetas A/B/C já mostradas (estudo de proporção). **Reprovadas pelo Daniel** (ver abaixo).
-- Falta a roupa base (Modular Character Outfits - Fantasy, Standard) e os cabelos (Universal Base Characters, Standard).
 - Movimentos separados por ação em `docs/MAPA_MOVIMENTOS.md`, com vídeo no manequim. Nada disso está no jogo.
 
 ## Decisão do Daniel depois do vídeo de movimentos
@@ -66,4 +65,13 @@ Roupa escolhida como base para A/B/C: **Peasant masculino claro** (camisa clara 
 - "Animação UAL2 aprovada no peso/tempo/mão."
 - "Luva na esquerda dele por enquanto."
 - "Monta player da base pronta vestida, sem esculpir silhueta feia, recolorindo para nosso ferreiro chubby Zelda moderno retrô, e mostra foto frente/três quartos/lado/costas antes de animar."
-- O anexo com Peasant masculino, texturas, cabelos e licenças **não chegou** na mensagem: pedir de novo. Sem ele não montar substituto esculpido.
+- O anexo com Peasant masculino, texturas, cabelos e licenças chegou na mensagem seguinte.
+
+## Ferreiro montado na base pronta (aguardando o sim do Daniel, sem animação ainda)
+- Gerador: `ferramentas/personagem/montar.py` (peças, rosto, proporção), `montar_cabelo.py`, `montar_acessorios.py`, `montar_cor.py`, `simplificar.mjs`, `gltf_pecas.py`.
+- Pronto do Quaternius (CC0): cabeça, mãos, camisa, mangas, cinto, calça, botas, mechas do cabelo. A luva é a mão da base, com punho nosso.
+- Nosso, peças simples: X de couro, avental, fivelas, bandana com nó, bolsa, punho da luva, relógio, martelo da cintura, remendo.
+- Proporção por escala dos ossos, sem girar juntas: os clipes do UAL entram direto. Rosto: a cabeça pronta deformada (olho maior, nariz menor, bochecha), não esculpida.
+- Medidas: 1,70 m com cabelo; cabeça 1/5,8; 13.999 triângulos; 6 materiais (a meta é 3: juntar na próxima etapa).
+- Conferido só em foto parada de três poses (corrida, golpe, rolamento): roupa e acessórios acompanham. Avental entra na coxa quando o joelho sobe muito. Mão com arma e vídeo ainda não provados.
+- Falta melhorar: manga curta por cima da manga dobrada (vem da roupa pronta), bota mais alta que a da referência, sem fivela, cabelo quase sem brilho.
