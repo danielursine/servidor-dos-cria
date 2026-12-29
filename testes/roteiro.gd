@@ -1432,3 +1432,20 @@ func c_forja_medida() -> void:
 	f._escolher_liquido("oleo"); f._t = 1.0; f._entrar()
 	await seg(0.3)
 	await pior.call("têmpera")
+
+## Todo som do jogo até o fim, em três afinações. Rodar com o alocador que imita o do Android.
+func c_sons() -> void:
+	var nomes: Array = Som.RECEITAS.keys()
+	for f in DirAccess.get_files_at("res://recursos/sons"):
+		if f.ends_with(".wav.import"): nomes.append(f.trim_suffix(".wav.import"))
+	print("sons ", nomes.size())
+	for tom: float in [1.0, 0.83, 1.37]:
+		Som.laco("fogo", 0.3, tom)
+		for i in range(0, nomes.size(), 10):
+			for n: String in nomes.slice(i, i + 10):
+				if Som.RECEITAS.has(n): Som.tocar(n, tom)
+				else: Som.nota(n, tom)
+			# O som corre em tempo de verdade, não no relógio acelerado do teste.
+			OS.delay_msec(2600)
+			await get_tree().process_frame
+	print("todos tocados")

@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["dados", "sombreadores", "relogio", "vigia", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "loja", "pedidos", "contratos", "conquistas", "tela", "corpo", "gente", "save"]:
+	for f: String in ["dados", "sombreadores", "relogio", "vigia", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "loja", "pedidos", "contratos", "conquistas", "tela", "corpo", "gente", "save"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -717,3 +717,13 @@ func t_vigia() -> void:
 	ok("aviso do teste da caixa-preta" in FileAccess.get_file_as_string(Vigia.AGORA), "erro do motor entra na caixa-preta")
 	ok("--- agora ---" in Vigia.relatorio(), "relatório monta")
 	ok(not ProjectSettings.get_setting("application/config/quit_on_go_back"), "voltar do Android não fecha o jogo")
+
+func t_sons() -> void:
+	for nome: String in Som.RECEITAS:
+		var w: AudioStreamWAV = Som._sintetizar(Som.RECEITAS[nome], false)
+		var n := int(float(Som.RECEITAS[nome][0]) * Som.HZ)
+		ok(w.data.size() / 2 >= n + 4, "som com folga no fim: " + nome, w.data.size() / 2 - n)
+	Som.laco("fogo", 0.2)
+	var f: AudioStreamWAV = Som._lacos.fogo.stream
+	ok(f.data.size() / 2 >= f.loop_end + 4, "laço do fogo com folga depois da volta", f.data.size() / 2 - f.loop_end)
+	Som.laco("fogo", 0.0)

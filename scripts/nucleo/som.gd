@@ -3,6 +3,10 @@ extends Node
 ## Para trocar por gravações, basta colocar AudioStream em `_banco` com o mesmo nome.
 
 const HZ := 22050
+## Amostras além do fim. O motor lê a amostra seguinte para suavizar, inclusive na última: sem esta
+## folga ele lê fora do bloco. No Android, som com mais de 64 KB fica encostado em memória proibida
+## e essa leitura fecha o jogo (era o que derrubava a forja no laço do fogo).
+const FOLGA := 32
 var _banco := {}
 var _vozes: Array[AudioStreamPlayer] = []
 var _i := 0
@@ -91,7 +95,7 @@ func laco(nome: String, volume: float, tom := 1.0) -> void:
 func _sintetizar(r: Array, em_laco: bool) -> AudioStreamWAV:
 	var n := int(float(r[0]) * HZ)
 	var bytes := PackedByteArray()
-	bytes.resize(n * 2)
+	bytes.resize((n + FOLGA) * 2)
 	var fase := 0.0
 	var grave := 0.0
 	for i in n:
@@ -106,6 +110,8 @@ func _sintetizar(r: Array, em_laco: bool) -> AudioStreamWAV:
 		if em_laco:
 			env = minf(1.0, minf(i / 800.0, (n - i) / 800.0))
 		bytes.encode_s16(i * 2, int(clampf(s * env * float(r[6]), -1, 1) * 32000))
+	# No laço a folga repete o começo, para a emenda não estalar; fora dele é silêncio.
+	for i in FOLGA: bytes.encode_s16((n + i) * 2, bytes.decode_s16(i * 2) if em_laco else 0)
 	var w := AudioStreamWAV.new()
 	w.format = AudioStreamWAV.FORMAT_16_BITS
 	w.mix_rate = HZ
