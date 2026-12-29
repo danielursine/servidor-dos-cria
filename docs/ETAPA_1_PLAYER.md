@@ -75,3 +75,8 @@ Roupa escolhida como base para A/B/C: **Peasant masculino claro** (camisa clara 
 - Medidas: 1,70 m com cabelo; cabeça 1/5,8; 13.999 triângulos; 6 materiais (a meta é 3: juntar na próxima etapa).
 - Conferido só em foto parada de três poses (corrida, golpe, rolamento): roupa e acessórios acompanham. Avental entra na coxa quando o joelho sobe muito. Mão com arma e vídeo ainda não provados.
 - Falta melhorar: manga curta por cima da manga dobrada (vem da roupa pronta), bota mais alta que a da referência, sem fivela, cabelo quase sem brilho.
+
+## Ferreiro Quaternius vestido: REPROVADO pelo Daniel (`PROMPT_12_PLAYER_ORIGINAL.md`)
+Parado. `montar*.py` não é mais base de nada visual. A base oficial volta a ser o primeiro player do jogo, sem trocar modelo, roupa, rosto ou cabelo.
+Versões que já estiveram no jogo (dá para recuperar todas do histórico): `98875eb` blocos; `53f8e02` aprendiz de regata e bermuda (`57199ee`: mesmo visual, esqueleto novo); `2420da1` aprendiz de calça e manga; `141edf8` ferreiro chubby.
+Falta o Daniel confirmar o número na prancha antes de mexer.

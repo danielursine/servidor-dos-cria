@@ -6,3 +6,4 @@ Pedidos anteriores do Daniel: `docs/PROMPT_*.md`. Vale o mais novo quando discor
 Motor: Godot 4.5.2, GL Compatibility, celular Galaxy S21+. Não apague skills.
 Antes de modelar, riggar, vestir ou animar qualquer personagem, use a skill `personagem-3d` (`.claude/skills/personagem-3d/SKILL.md`).
 Decisão mais nova do Daniel: base pronta gratuita com licença clara, sem esculpir personagem do zero (`docs/PROMPT_10_GRATUITO.md`). Registre todo asset em `docs/ASSET_CREDITS.md`.
+Player: vale `docs/PROMPT_12_PLAYER_ORIGINAL.md`, acima do que os pedidos 10 e 11 dizem sobre o corpo do player. Volta ao primeiro player do jogo, sem trocar modelo, roupa, rosto ou cabelo.
