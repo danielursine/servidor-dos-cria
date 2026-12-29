@@ -29,7 +29,7 @@ Conferida no código em 29/12/2026, já com a HUD nova e a forja intuitiva (`PRO
 
 - **Causa:** o som contínuo do fogo, o único em laço feito na hora e que só toca na forja, tinha 70.560 bytes sem folga no fim. O motor lê a amostra seguinte à última para suavizar, ou seja, 2 bytes fora do bloco. No Android, bloco acima de 65.552 bytes fica encostado em página proibida: a leitura fecha o jogo quando o fogo completa a primeira volta (cerca de 1,6 s). No PC a mesma leitura passa em silêncio.
 - **Reproduzido:** no conteúdo do APK 0.3, com `testes/guarda` (imita essa regra do alocador), o jogo cai com sinal 11 na linha de som, no mesmo endereço que o valgrind apontou como leitura inválida. O motor 4.5.2 tem o mesmo defeito; trocar de motor não resolvia.
-- **Correção:** `Som._sintetizar` deixa 32 amostras de folga. O teste `t_sons` confere os 48 sons feitos na hora e o laço do fogo.
+- **Correção:** `Som._sintetizar` deixa 32 amostras de folga. O teste `t_sons` confere todos os sons feitos na hora e o laço do fogo.
 - **Segundo fechamento, também reproduzido:** o "voltar" do Android encerrava o jogo na hora, sem salvar. Agora recua uma tela.
 - **Outras melhorias:** motor 4.5.2, argolas do alvo num sombreador só, mundo escondido com a forja aberta.
 - **Caixa-preta:** `scripts/nucleo/vigia.gd` anota cada passo; se o jogo cair, `TelaQueda` abre na volta com o relatório para copiar. Forja em modo leve nas Opções.
