@@ -2,7 +2,7 @@ class_name TelaOpcoes
 extends Painel
 ## Configurações em cinco páginas. LB e RB trocam de página; tudo vale na hora e fica gravado.
 
-const ABAS := ["Controles", "Toque", "Imagem", "Tela", "Som e forja"]
+const ABAS := ["Controles", "Toque", "Imagem", "Tela", "Som e jogo"]
 const ICONES := ["trocar", "usar", "opcoes", "poder", "forjar"]
 const EXPLICA := [
 	"Celular quente ou travando: menos nitidez, sem sombra, pouca grama.",
@@ -147,6 +147,8 @@ func _som() -> void:
 	_barra("Atraso do ritmo na forja", "atraso_ritmo", -100.0, 200.0, 10.0, func(v: float) -> String: return "%d ms" % int(v), Callable(), esq)
 	_liga("Dicas durante a forja", "dicas", esq)
 	_liga("Forja em modo leve", "forja_leve", esq)
+	_liga("Modo criativo em jogo novo", "criativo", esq)
+	texto(esq, "Ligue antes de criar o jogo. Ele abre o catálogo de tudo e fica num save CRIATIVO, separado.", 20, Color(Tema.TINTA, 0.75))
 	cabeca(dir, "Se algo falhar")
 	texto(dir, "Se a pancada soa antes ou depois do desenho, mexa no atraso do ritmo.", 21)
 	botao(dir, "Relatório de falhas", func() -> void: get_parent().add_child(TelaQueda.new()), true, Callable(), "diario")

@@ -2462,3 +2462,28 @@ func c_lendas() -> void:
 				else: await acao("atacar_forte", 0.75)
 			await seg(0.52 if id == "meteoro" else 0.30); await foto("golpe_" + id)
 			await seg(1.5); m.queue_free()
+
+## Catálogo criativo, página por página, e bichos criados na hora.
+func c_criativo() -> void:
+	Jogo.opcoes.criativo = true
+	if quer("menu"):
+		p._menu.slots(true); await seg(0.4); await foto("menu")
+	p.comecar(12, "Teste", {}, true); await seg(1.4)
+	Jogo.d.hora = 10.0
+	var t := TelaCriativo.new()
+	Jogo.ui.abrir(t); await seg(0.3)
+	for i in 6:
+		if not quer(str(i)): continue
+		t._mudar(i); await seg(0.3)
+		if i < 5: t._botoes[-6 if i == 4 else -3].grab_focus(); await seg(0.3)
+		await foto("%d" % i)
+	if quer("tipos"):
+		t._mudar(0); t._tipo = "machado"; t.refazer(); await seg(0.3); t._botoes[-2].grab_focus(); await seg(0.4); await foto("machado")
+	await fechar()
+	if quer("nasce"):
+		await levar(-10, 40)
+		for id: String in ["javali", "slime", "dodo", "cobrinha"]: Criativo.criar_bicho(id, 1); await seg(0.1)
+		Criativo.criar_bicho("morcego", 1); Criativo.criar_gente("tico")
+		Jogo.jogador.camera.guinada = PI * 0.0
+		await seg(0.6); await foto("nasce")
+	SaveSistema.apagar(12)

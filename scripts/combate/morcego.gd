@@ -33,6 +33,11 @@ func empoleirar(pos: Vector3, giro: float, casa_dele: Node3D = null) -> void:
 	_sentido = 1.0 if randf() < 0.5 else -1.0
 	for i in 40: modelo.animar("pendurado", 0.0, 0.05)
 
+## Solto no ar, sem galho: já nasce caçando (modo criativo).
+func soltar(pos: Vector3) -> void:
+	empoleirar(pos + Vector3.UP * ALTO, 0.0)
+	_ir(M.VOAR, 3.0)
+
 static func noite() -> bool: return float(Jogo.d.hora) >= 19.0 or float(Jogo.d.hora) < 5.2
 
 func _ir(m: M, t: float) -> void:

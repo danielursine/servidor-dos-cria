@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["dados", "sombreadores", "relogio", "vigia", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "save", "prontos", "lendas"]:
+	for f: String in ["dados", "sombreadores", "relogio", "vigia", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "save", "prontos", "lendas", "criativo"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -317,7 +317,7 @@ func t_ajustes() -> void:
 	o.mapa["x"] = 1
 	ok(Ajustes.PADRAO.mapa.is_empty(), "o padrão não é estragado pelo uso")
 	# Todo ajuste pertence a uma página ou é da página de som.
-	for k: String in Ajustes.PADRAO: ok(k in Ajustes.DE_GRAFICO + Ajustes.DE_CONTROLES + Ajustes.DE_TOQUE + Ajustes.DE_TELA + ["volume", "atraso_ritmo", "forja_leve", "dicas"], "ajuste com página: " + k)
+	for k: String in Ajustes.PADRAO: ok(k in Ajustes.DE_GRAFICO + Ajustes.DE_CONTROLES + Ajustes.DE_TOQUE + Ajustes.DE_TELA + ["volume", "atraso_ritmo", "forja_leve", "dicas", "criativo"], "ajuste com página: " + k)
 	# Remapear.
 	Acoes.aplicar_mapa({})
 	ok(Acoes.mapear("desviar", "pad", JOY_BUTTON_X) == "atacar", "botão ocupado troca")
@@ -1039,3 +1039,32 @@ func t_lendas() -> void:
 			nomes[it.nome] = true
 	Modelos.desligado = false
 	ok(nomes.size() == Lendas.TODAS.size() and nomes.size() == 8, "oito nomes diferentes")
+
+func t_criativo() -> void:
+	ok(not Criativo.ligado() and not Criativo.tem("vida"), "save normal não é criativo")
+	Jogo.nova_partida(-1, "Teste", {}, true)
+	Jogo.slot = -1
+	ok(Criativo.ligado() and Jogo.d.mundos_livres.has("mercurio"), "save criativo marcado, biomas abertos")
+	for s: int in Criativo.SLOTS: ok(s >= SaveSistema.SLOTS, "arquivo separado do normal")
+	Jogo.d.criativo.parado = true
+	var h := float(Jogo.d.hora)
+	Jogo.avancar_tempo(60.0)
+	ok(is_equal_approx(h, Jogo.d.hora), "relógio parado")
+	for i in Jogo.CLIMAS.size():
+		Jogo.d.criativo.clima = i
+		ok(Jogo.clima()[0] == Jogo.CLIMAS[i][0], "clima escolhido " + Jogo.CLIMAS[i][0])
+	var uid := int(Jogo.d.prox_uid)
+	var n := 0; var ruins := 0
+	for t: String in Dados.tipos:
+		for m: String in Criativo.materias():
+			var it := Criativo.simples(t, m, 1 + n % 5)
+			n += 1
+			if str(it.nome) == "" or it.partes.size() != Dados.tipos[t].partes.size() or not (it.atributos.has("dano") or it.atributos.has("defesa")): ruins += 1
+	ok(ruins == 0 and n > 300, "todo tipo se monta com toda matéria (%d peças)" % n, ruins)
+	ok(uid == int(Jogo.d.prox_uid), "olhar o catálogo não gasta número")
+	for d: String in Dados.forja.defeitos:
+		var it := Criativo.monta("espada", {"lamina": "minerio_ferro"}, 3, {"defeito": d, "feitio": "katana", "maldito": true})
+		ok(d in it.defeitos and it.maldito and "Katana" in it.nome, "defeito, feitio e maldição: " + d, it.nome)
+	var g := Criativo.pegar(Criativo.lenda("gelo"))
+	Jogo.equipar(g)
+	ok(Jogo.equipado("arma").get("lenda", "") == "gelo" and int(g.uid) >= uid, "peça do catálogo vai para a bolsa e se equipa")

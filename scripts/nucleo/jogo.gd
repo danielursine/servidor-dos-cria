@@ -37,13 +37,17 @@ func estado_novo() -> Dictionary:
 		"uso": {}, "contadores": {}, "conquistas": [], "caderno": [], "dicas": {},
 		"mundos_livres": ["gaia"], "bosses": [], "marcas": {},
 		"npcs": {}, "contratados": {}, "encomendas": [], "entregas": [], "pedidos": [], "vitrine": [], "loja_aberta": false,
-		"upgrades": [], "secador": [], "receitas": {}, "runas": {}, "magias": [], "magia_atual": 0, "afinidade": {}, "explorado": {}, "especial": "",
+		"upgrades": [], "secador": [], "receitas": {}, "runas": {}, "magias": [], "magia_atual": 0, "afinidade": {}, "explorado": {}, "especial": "", "criativo": {},
 	}
 
 # ---------------------------------------------------------------- partida
-func nova_partida(s: int, nome: String, aparencia: Dictionary) -> void:
+func nova_partida(s: int, nome: String, aparencia: Dictionary, criativo := false) -> void:
 	slot = s
 	d = estado_novo()
+	if criativo:
+		d.criativo = Criativo.NOVO.duplicate()
+		d.contadores["pecas_forjadas"] = 1
+		d.mundos_livres = Dados.mundos.keys().filter(func(m: String) -> bool: return Dados.mundos[m].implementado)
 	d.nome = nome
 	d.aparencia.merge(aparencia, true)
 	var ini: Dictionary = Dados.forja.inicial
@@ -157,6 +161,7 @@ func efeito_forja(chave: String) -> float:
 # ---------------------------------------------------------------- Sol e Lua
 func avancar_tempo(delta: float) -> void:
 	d.tempo_jogado += delta
+	if Criativo.tem("parado"): return
 	d.hora += delta * 24.0 / DIA_SEGUNDOS
 	if d.hora >= 24.0:
 		d.hora -= 24.0
@@ -186,7 +191,9 @@ const CLIMAS := [["limpo", "Limpo"], ["nublado", "Nublado"], ["neblina", "Neblin
 func estacao() -> Array: return ESTACOES[(maxi(int(d.dia), 1) - 1) / DIAS_ESTACAO % 4]
 
 ## [ícone, nome] do clima agora. Sai do dia e do quarto do dia: salvar e voltar não muda o céu.
-func clima() -> Array: return CLIMAS[clima_em(int(d.dia), float(d.hora))]
+func clima() -> Array:
+	var c := int(d.criativo.get("clima", -1))
+	return CLIMAS[c if c >= 0 else clima_em(int(d.dia), float(d.hora))]
 
 static func clima_em(dia: int, hora: float) -> int:
 	if dia <= 1: return 0

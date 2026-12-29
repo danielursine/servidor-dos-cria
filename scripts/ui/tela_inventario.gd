@@ -6,6 +6,8 @@ extends Painel
 const ABAS := ["Armas", "Armaduras", "Materiais", "Frascos", "Diário", "Grimório"]
 const ICONES := ["espada", "armadura", "material", "pocao", "diario", "grimorio"]
 const ORDENS := ["Raridade", "Força", "Nome"]
+var nomes: Array = ABAS              ## o modo criativo troca as páginas
+var figuras: Array = ICONES
 var aba := 0
 var _cat := ""
 var _mag := {"forma": "", "efeitos": [], "mods": []}
@@ -48,10 +50,10 @@ func _ready() -> void:
 	_abas.alignment = BoxContainer.ALIGNMENT_CENTER
 	_abas.add_theme_constant_override("separation", 5)
 	topo.add_child(_abas)
-	for i in ABAS.size():
+	for i in nomes.size():
 		var bt := Button.new()
-		bt.text = ABAS[i]
-		bt.icon = Arte.tex("i_" + ICONES[i])
+		bt.text = nomes[i]
+		bt.icon = Arte.tex("i_" + figuras[i])
 		bt.focus_mode = FOCUS_NONE
 		bt.add_theme_constant_override("icon_max_width", 28)
 		bt.add_theme_constant_override("h_separation", 5)
@@ -142,7 +144,7 @@ func _ready() -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("aparar") or e.is_action_pressed("correr"):
-		_mudar(posmod(aba + (1 if e.is_action_pressed("correr") else -1), ABAS.size()))
+		_mudar(posmod(aba + (1 if e.is_action_pressed("correr") else -1), nomes.size()))
 		get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("atacar") and _sel.has("item") and not e is InputEventMouse:
 		_detalhar()
@@ -288,12 +290,18 @@ func _mostrar(d: Dictionary) -> void:
 		_linha(v, "%s  •  %s" % [d.letra, "à mão" if d.uso else "guardado"], 23, Color(d.cor).lightened(0.3), Tema.negrito())
 		_linha(v, "O que está à mão sai da bolsa no meio da caçada.", 22, Tema.TINTA, null, 3)
 		_palco.segurar({})
-	else: _linha(v, "Parte solta, à espera de montagem.", 22)
+	else: _corpo(v, d)
 	var bs := VBoxContainer.new()
 	bs.alignment = BoxContainer.ALIGNMENT_CENTER
 	bs.add_theme_constant_override("separation", 8)
 	bs.custom_minimum_size.x = 196
 	_cx.add_child(bs)
+	_botoes_ficha(bs, d)
+
+func _corpo(v: Container, _d: Dictionary) -> void: _linha(v, "Parte solta, à espera de montagem.", 22)
+
+func _botoes_ficha(bs: Container, d: Dictionary) -> void:
+	var it: Dictionary = d.get("item", {})
 	if not it.is_empty():
 		if it.tipo != "flecha": _acao(bs, "Guardar" if d.uso else "Equipar", "forjar", true, _equipar.bind(it))
 		_acao(bs, "Detalhes" if not _detalhe else "Ver no corpo", "diario", false, _detalhar)

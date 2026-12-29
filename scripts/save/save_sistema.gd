@@ -55,7 +55,7 @@ static func apagar(slot: int) -> void:
 static func mais_recente() -> int:
 	var melhor := -1
 	var quando := -1.0
-	for i in SLOTS:
+	for i: int in range(SLOTS) + Criativo.SLOTS:
 		var d := ler(i)
 		if not d.is_empty() and float(d.get("gravado_em", 0)) > quando:
 			quando = d.gravado_em

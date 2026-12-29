@@ -7,6 +7,7 @@ func _init() -> void:
 
 func atualizar() -> void:
 	botao(esq, "Continuar", fechar, true, Callable(), "ataque")
+	if Criativo.ligado(): botao(esq, "Catálogo criativo", func() -> void: Jogo.ui.abrir(TelaCriativo.new()); queue_free(), true, Callable(), "poder")
 	botao(esq, "Inventário e Diário", func() -> void: Jogo.ui.abrir(TelaInventario.new()); queue_free(), true, Callable(), "itens")
 	botao(esq, "Opções", func() -> void: Jogo.ui.abrir(TelaOpcoes.new()), true, Callable(), "opcoes")
 	botao(esq, "Salvar", func() -> void:

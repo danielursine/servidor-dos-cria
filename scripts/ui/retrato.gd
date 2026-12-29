@@ -19,6 +19,14 @@ static func de(it: Dictionary) -> Texture2D:
 	if it.is_empty(): return null
 	var k := hash([it.tipo, it.get("origem", ""), it.get("cor", ""), it.get("partes", {}), it.get("lenda", "")])
 	if _feitos.has(k): return _feitos[k]
+	return _pedir(k, it)
+
+## Bicho ou morador: o modelo de verdade, em pose, no mesmo quadro das peças.
+static func de_vivo(d: Dictionary) -> Texture2D:
+	var k := hash([d.get("bicho", ""), d.get("gente", "")])
+	return _feitos[k] if _feitos.has(k) else _pedir(k, d)
+
+static func _pedir(k: int, it: Dictionary) -> Texture2D:
 	if DisplayServer.get_name() == "headless": return null
 	_feitos[k] = null
 	_fila.append([k, it])
@@ -63,12 +71,15 @@ func _process(_d: float) -> void:
 		if Engine.get_frames_drawn() < _espera: return      # quadro desenhado, não só contado
 		_feitos[_chave] = _acabar(_sv.get_texture().get_image())
 		_chave = 0
+		if is_instance_valid(_vivo): _vivo.queue_free()
 		versao += 1
 	if _fila.is_empty():
 		_mi.mesh = null
 		return
 	var q: Array = _fila.pop_front()
 	_chave = q[0]
+	if not q[1].has("tipo"): _posar(q[1]); return
+	_eixo.visible = true
 	var m := ModeloArma.vitrine(q[1])
 	var lado := cx_lado(q[1].tipo)      # cada peça mostra o rosto dela
 	var cx := (Transform3D(Basis(Vector3.UP, lado), Vector3.ZERO) * m.get_aabb()).abs()
@@ -80,6 +91,40 @@ func _process(_d: float) -> void:
 	var t := cx.size
 	# Meia-largura da caixa já girada: enche o quadro sem cortar a ponta.
 	_cam.size = ((t.x + t.y) * 0.7071 if comprida else maxf(t.x, t.y) * 1.08) * 1.06 + 0.01
+	_sv.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_espera = Engine.get_frames_drawn() + 2
+
+var _vivo: Node3D
+func _posar(d: Dictionary) -> void:
+	_eixo.visible = false
+	var alto := 1.0; var meio := 0.5
+	if d.has("gente"):
+		var h := ModeloHumano.new()
+		_vivo = h; _sv.add_child(h)
+		h.montar(Dados.npcs.moradores[d.gente].visual)
+		for i in 4: h.animar("parado", 0.0, 0.1)
+		meio = h.j.cabeca.global_position.y + 0.02
+	else:
+		var b: Dictionary = Dados.mobs[d.bicho]
+		if b.has("modelo"):
+			var m: ModeloBicho = ModeloMorcego.new() if d.bicho == "morcego" else ModeloPronto.new() if ModeloPronto.serve(str(b.modelo)) else ModeloBicho.new()
+			_vivo = m; _sv.add_child(m)
+			m.montar(b)
+			for i in 6: m.animar("voar" if d.bicho == "morcego" else "parado", 0.0, 0.06)
+			alto = float(b.raio) * 2.6 if b.get("voa", false) else maxf(float(b.altura) * 1.25, float(b.raio) * 2.5)
+			meio = float(b.raio) * 0.7 if b.get("voa", false) else float(b.altura) * 0.5
+		else:
+			var s := Serpente.new()
+			_vivo = s; _sv.add_child(s)
+			s.montar(d.bicho, Vector3.ZERO)
+			s.process_mode = PROCESS_MODE_DISABLED
+			for x: CabecaSerpente in s.cabecas:
+				x.remove_from_group("alvo"); x.visible = x == s.cabecas[0]; x.position = Vector3.ZERO; x._cabeca.position = Vector3.ZERO
+				for g in x._segs: g.visible = false
+			alto = 2.9; meio = 0.2
+	_vivo.rotation.y = PI + (0.5 if not d.has("gente") else 0.25)
+	_vivo.position = Vector3(0, -meio, 0)
+	_cam.size = alto * 1.12
 	_sv.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_espera = Engine.get_frames_drawn() + 2
 

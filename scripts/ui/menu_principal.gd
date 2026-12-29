@@ -72,12 +72,16 @@ func inicio() -> void:
 
 func slots(novo: bool) -> void:
 	_limpar()
-	_titulo("Onde guardar?" if novo else "Qual vida?", 52)
+	var cria: bool = Jogo.opcoes.criativo
+	_titulo(("Mundo criativo" if cria else "Onde guardar?") if novo else "Qual vida?", 52)
+	if novo and cria: _titulo("Guardado à parte do jogo normal.", 24)
 	var primeiro: Button = null
-	for i in SaveSistema.SLOTS:
+	var l: Array = (Criativo.SLOTS if cria else range(SaveSistema.SLOTS)) if novo else range(SaveSistema.SLOTS) + Criativo.SLOTS.filter(SaveSistema.existe)
+	for i: int in l:
 		var d := SaveSistema.ler(i)
+		var marca := "CRIATIVO" if i in Criativo.SLOTS else str(i + 1) + "."
 		var t := "Vazio" if d.is_empty() else "%s, dia %d, %s" % [d.nome, int(d.dia), Dados.mundos[d.mundo].nome]
-		var b := _bt("%d.  %s" % [i + 1, t], func() -> void:
+		var b := _bt("%s  %s" % [marca, t], func() -> void:
 			if not novo: Jogo.principal.continuar(i)
 			elif d.is_empty(): _slot = i; criar()
 			else: _apagar(i, t), novo or not d.is_empty())
@@ -112,7 +116,7 @@ func criar() -> void:
 	ciclo.call("Faixa", "faixa", FAIXAS)
 	ciclo.call("Roupa", "roupa", ROUPAS)
 	_bt("Acender a forja", func() -> void:
-		Jogo.principal.comecar(_slot, _nome.strip_edges() if _nome.strip_edges() != "" else "Aprendiz", _ap)).grab_focus.call_deferred()
+		Jogo.principal.comecar(_slot, _nome.strip_edges() if _nome.strip_edges() != "" else "Aprendiz", _ap, _slot in Criativo.SLOTS)).grab_focus.call_deferred()
 	_bt("Voltar", func() -> void: slots(true))
 	_mostrar()
 

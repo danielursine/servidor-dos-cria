@@ -97,7 +97,7 @@ static func casa(ci: CanvasItem, d: Dictionary, c: Vector2, lado: float, sel := 
 	if sel: em(ci, "casa_sel", c, lado * 1.14, cor)
 
 static func retrato(ci: CanvasItem, d: Dictionary, c: Vector2, lado: float, cor := Color.WHITE) -> void:
-	var t: Texture2D = Retrato.de(d.item) if d.has("item") else null
+	var t: Texture2D = Retrato.de(d.item) if d.has("item") else Retrato.de_vivo(d) if d.has("bicho") or d.has("gente") else null
 	if t: ci.draw_texture_rect(t, Rect2(c - Vector2.ONE * lado * 0.5, Vector2.ONE * lado), false, cor)
 	elif d.has("mat") and tem("m_" + str(d.mat)): em(ci, "m_" + str(d.mat), c, lado, cor)
 	else: icone(ci, d.get("icone", "material"), c, lado * 0.92, cor)

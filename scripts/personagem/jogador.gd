@@ -729,6 +729,7 @@ func montar_golpe(a: Dictionary, mult: float, forte: bool) -> Dictionary:
 			if e.id == "aura": nat[e.nat] = float(nat.get(e.nat, 0.0)) + float(e.forca) * 0.4
 	if int(untado.get("golpes", 0)) > 0 and untado.nat != "": nat[untado.nat] = float(nat.get(untado.nat, 0.0)) + float(untado.forca)
 	if a.get("maldito", false): dano *= 1.3
+	if Criativo.tem("dano"): dano = 9999.0
 	return {"dano": dano * mult * Evolucao.mult_dano(), "naturezas": nat, "origem": global_position, "autor": self, "empurra": (7.0 if forte else 2.2) + (6.0 if int(untado.get("golpes", 0)) > 0 and untado.get("slime", false) else 0.0), "cor": RastroLamina.cores_de(a, untado)[0], "pesado": forte, "estilo": Combate.familia(a), "untado": untado, "angulo": randf_range(-0.5, 0.5)}
 
 func _acertar(g: Dictionary) -> void:
@@ -997,7 +998,7 @@ func _tomar(d: float, nat: Dictionary) -> void:
 
 func sofrer(d: float, barulho := true) -> void:
 	if morto: return
-	Jogo.d.vida = float(Jogo.d.vida) - d
+	if not Criativo.tem("vida"): Jogo.d.vida = float(Jogo.d.vida) - d
 	if barulho:
 		Som.tocar("dano")
 		Acoes.vibrar(0.8, 0.15)

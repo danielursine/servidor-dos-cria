@@ -287,6 +287,16 @@ func _nascer_mob(g: Dictionary) -> void:
 		return
 	g.falta.append(10.0)
 
+## Faz nascer qualquer bicho do jogo num ponto, chefe inclusive.
+func nascer(mid: String, p: Vector3) -> Node3D:
+	var chao_p := no_chao(Vector2(p.x, p.z))
+	var b: Node3D
+	match mid:
+		"morcego": b = Morcego.new(); add_child(b); b.soltar(chao_p)
+		"serpente_dupla": b = load("res://cenas/serpente.tscn").instantiate(); add_child(b); b.montar(mid, chao_p)
+		_: b = load("res://cenas/mob.tscn").instantiate(); add_child(b); b.montar(mid, chao_p)
+	return b
+
 func _runa(r: Dictionary, i: int) -> void:
 	var p := Dados.v2(r.pos)
 	var n := Node3D.new()

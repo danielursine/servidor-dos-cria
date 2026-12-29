@@ -11,6 +11,7 @@ var _vel := 0.0
 var _gesto := "parado"
 var _troca := 0.0
 var _batida := 3.0
+var fixo := Vector2.INF   ## chamado pelo criativo: fica onde foi posto
 var _ouvindo := 0.0        ## segundos de conversa que ainda restam
 
 static func estado(nid: String) -> Dictionary:
@@ -73,6 +74,7 @@ static func preparar(m: ModeloHumano, visual: Dictionary) -> void:
 	a.segura = "caixa" if "caixa" in it else "cesta" if "cesta" in it else "ombro" if "picareta" in it else ""
 
 func destino() -> Vector2:
+	if fixo != Vector2.INF: return fixo
 	if _indo_embora > 0.0: return Vector2(position.x, position.z) + Vector2(position.x, position.z).normalized() * 6.0
 	if contratado():
 		# Vem da vila dando a volta pela frente da forja, não por dentro dela.

@@ -7,7 +7,7 @@ enum { BAIXO, MEDIO, ALTO, AUTOMATICO, PERSONALIZADO }
 const NOMES := ["Baixo", "Médio", "Alto", "Automático", "Do meu jeito"]
 
 const PADRAO := {
-	"volume": 0.8, "atraso_ritmo": 0.0, "forja_leve": false, "dicas": true,
+	"volume": 0.8, "atraso_ritmo": 0.0, "forja_leve": false, "dicas": true, "criativo": false,
 	"sensibilidade": 1.0, "inverter_y": false, "inverter_x": false, "vibracao": 1.0, "mapa": {},
 	"tamanho_toque": 1.0, "opacidade_toque": 1.0, "toque_pos": {},
 	"qualidade": AUTOMATICO, "degrau": 0, "fps": 60, "ver_fps": false,
