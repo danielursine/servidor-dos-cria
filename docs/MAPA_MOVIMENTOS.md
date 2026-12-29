@@ -1,6 +1,6 @@
 # Movimento de cada ação (Quaternius UAL1 e UAL2, CC0)
 
-Vídeo de prova no manequim do autor: `ferramentas/personagem/movimentos_ual.gd`. O deslocamento vem do próprio clipe (versão com movimento de raiz), então o pé não precisa ser ajustado no olho.
+**Aprovado pelo Daniel em peso, tempo e mão (UAL2).** Vídeo de prova no manequim do autor: `ferramentas/personagem/movimentos_ual.gd`. O deslocamento vem do próprio clipe (versão com movimento de raiz), então o pé não precisa ser ajustado no olho.
 
 | Ação | Clipe | Duração | Avanço |
 |---|---|---|---|

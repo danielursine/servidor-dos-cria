@@ -57,6 +57,13 @@ As silhuetas A/B/C esculpidas em `opcoes.py` ficam só como estudo de proporçã
 Roupa escolhida como base para A/B/C: **Peasant masculino claro** (camisa clara de manga arregaçada, cinto, calça larga, bota de cano dobrado). Plano: tirar o cadarço/cinto que não servem, recolorir calça para azul-carvão, somar X de couro, avental, luva esquerda, bandana, relógio atrás e martelo. A = cabeça maior e perna curta; B = A com barriga e bochecha; C = ombro e antebraço largos. Risco a provar em foto: o rosto da base é adulto; se não ficar jovem com olho, sobrancelha e proporção, troca a cabeça ou a base, sem remendo.
 
 ## Estado em 29/12/2026, plano definitivo recebido
-- Silhuetas A/B/C já mostradas (estudo de proporção). **Falta o Daniel escolher a letra.**
+- Silhuetas A/B/C já mostradas (estudo de proporção). **Reprovadas pelo Daniel** (ver abaixo).
 - Falta a roupa base (Modular Character Outfits - Fantasy, Standard) e os cabelos (Universal Base Characters, Standard).
 - Movimentos separados por ação em `docs/MAPA_MOVIMENTOS.md`, com vídeo no manequim. Nada disso está no jogo.
+
+## Decisão do Daniel depois do vídeo de movimentos
+- "Silhuetas A/B/C reprovadas, horrorosas. Não usa nenhuma como visual final." `opcoes.py` e `rosto.py` não são mais base de nada visual.
+- "Animação UAL2 aprovada no peso/tempo/mão."
+- "Luva na esquerda dele por enquanto."
+- "Monta player da base pronta vestida, sem esculpir silhueta feia, recolorindo para nosso ferreiro chubby Zelda moderno retrô, e mostra foto frente/três quartos/lado/costas antes de animar."
+- O anexo com Peasant masculino, texturas, cabelos e licenças **não chegou** na mensagem: pedir de novo. Sem ele não montar substituto esculpido.
