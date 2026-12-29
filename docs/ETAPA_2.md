@@ -67,6 +67,22 @@ Pedido: `docs/PROMPT_13_ETAPA_2.md`. O player não muda. Nada de APK antes do si
 Nenhum dos três arquivos chegou ao projeto e nenhuma licença foi lida. Situação em `docs/ASSET_CREDITS.md`. Nada deles está no jogo.
 
 ## Desempenho da etapa
-A medir depois da gravação do vídeo.
+Qualidade Alta, 11h, vilas, os mesmos quatro ângulos.
+
+| Lugar | Chamadas antes | Chamadas agora | Triângulos antes | Triângulos agora | Vídeo antes | Vídeo agora | Meta de chamadas |
+|---|---|---|---|---|---|---|---|
+| Gaia, pior ângulo | 182 | 167 | 179 mil | 246 mil | 76 MB | 79 MB | 127 |
+| Mercúrio, pior ângulo | 231 | 220 | 185 mil | 257 mil | 85 MB | 88 MB | 180 |
+| Forja, fole / martelo / têmpera | 30 / 34 / 44 | 30 / 34 / 44 | | 2,2 / 4,1 / 2,8 mil | | 83 MB | 33 |
+
+O pior ângulo em chamadas e o pior em triângulos não são o mesmo. Metas ainda não alcançadas.
+
+Mercúrio às 22h, por qualidade:
+
+| Qualidade | Chamadas | Triângulos | Escala 3D | Vídeo |
+|---|---|---|---|---|
+| Baixo | 102 | 120 mil | 0,6 | 83 MB |
+| Médio | 141 | 218 mil | 0,8 | 88 MB |
+| Alto | 145 | 239 mil | 1,0 | 88 MB |
 
 Medido por contagem, sem placa de vídeo. Quadros por segundo e calor só no S21+.
