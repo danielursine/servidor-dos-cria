@@ -29,3 +29,18 @@ O modelo Tripo vira só referência de cor, roupa e rosto.
 ## Reprova se
 Arma flutuando, cabo fora da palma, mão atravessando o cabo, braço chiclete, manga puxando a camisa,
 martelo da cintura dentro do corpo, relógio sumindo. Reprovou: volta ao passo 1 ou 2, sem remendo.
+
+## Aprovação da base e condições do Daniel (palavras dele)
+"Pode. Refaz o player sobre o corpo do Quaternius, começando pelo corpo chubby em massa cinza." Condições:
+- Boneco pelado/magro é só esqueleto/massa, não é o visual final.
+- Corpo final chubby herói jovem tipo Zelda, cabeça 1/5,5 a 1/6 da altura, barriga aparece de lado, braço/perna grossinhos, bota volumosa.
+- Roupa em peças separadas: camisa off-white suja manga curta arregaçada, harness, avental, calça, botas, uma luva marrom, bandana azul escura apagada com nó atrás, cabelo preto bagunçado, relógio vermelho atrás no cinto sobre a bunda, martelo na cintura fora do corpo.
+- Pegada aprovada só se dedo enrola cabo e polegar fecha outro lado em martelo, espada, adaga, machado, picareta e arco, foto frente/lado/cima.
+- Nada de manga chiclete, camisa puxando, arma flutuando, cabo atravessando punho, pé deslizando, relógio sumindo.
+- Entrega passo 1 massa cinza frente/lado/costas e espera minha aprovação antes de roupa/animação.
+- KayKit só pose/tempo, Quaternius base, Tripo só referência cor/roupa/rosto.
+
+## Estado
+- **Passo 1 (massa cinza): entregue para o Daniel julgar.** Gerador: `ferramentas/personagem/corpo.py` (proporção pelos ossos), `corpo_escultura.py` (barriga, membros, rosto), `volumes.py` (bota, short e cabelo só como guia de silhueta, opção `--volumes`). O modelo ainda não entrou no jogo.
+- Medidas: altura 1,72 m; cabeça 0,31 m (1/5,55, sem cabelo). Pele, olhos e sobrancelhas somam 14.318 triângulos: no passo 2, a pele escondida pela roupa sai para caber em 14 mil com tudo.
+- Animação: Universal Animation Library Standard, Quaternius, CC0 1.0 (`License.txt` dentro do zip enviado pelo Daniel). 43 clipes com os mesmos nomes de osso; as rotações entram direto.
