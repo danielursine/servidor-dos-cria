@@ -10,6 +10,7 @@ var animador := Animador.new()
 var material: ShaderMaterial
 var mao_d: Node3D            ## onde a arma encaixa: +Y é a ponta
 var mao_e: Node3D
+var refs := {}               ## pontos do corpo do ferreiro: nó da bandana, cinto atrás e do lado
 var _esq: Skeleton3D
 var _ossos: Array[Node3D] = []
 var _cab := 3
@@ -38,7 +39,7 @@ func montar(ap: Dictionary, contorno := 0.006, aos_poucos := false) -> void:
 	m.anca = j.coxa_d.position.x; m.anca_y = j.coxa_d.position.y; m.anca_z = j.coxa_d.position.z
 	m.coxa = -j.canela_d.position.y; m.canela = -j.pe_d.position.y
 	m.braco = -j.ante_d.position.y; m.ante = -j.mao_d.position.y; m.mao = 0.11
-	m.costas = 0.17; m.cranio = 0.13 if ap.has("faixa") else 0.24
+	if not m.has("costas"): m.costas = 0.17; m.cranio = 0.24
 	animador.j = j
 	animador.punho_d = mao_d; animador.punho_e = mao_e
 	animador.tempo = randf() * 20.0     # cada um respira no seu ritmo
@@ -124,16 +125,19 @@ func _process(_d: float) -> void:
 	else: _recolher()
 
 func _aprendiz(ap: Dictionary) -> void:
-	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://recursos/personagem/aprendiz_juntas.json"))
+	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://recursos/personagem/ferreiro_juntas.json"))
 	for n: String in PAIS:
 		var p: Array = info.juntas[n]
 		_junta(n, self if n == "quadril" else j[PAIS[n]], Vector3(p[0], p[1], p[2]))
 	animador.med = info.pe.duplicate()
+	animador.med.merge(info.corpo)
+	refs = {}
+	for k: String in info.refs: refs[k] = Vector3(info.refs[k][0], info.refs[k][1], info.refs[k][2])
 	_punhos()
 	material = ShaderMaterial.new()
 	material.shader = load("res://recursos/sombreadores/personagem.gdshader")
-	material.set_shader_parameter("pintura", load("res://recursos/personagem/aprendiz_pintura.png"))
-	material.set_shader_parameter("mascara", load("res://recursos/personagem/aprendiz_mascara.png"))
+	material.set_shader_parameter("pintura", load("res://recursos/personagem/ferreiro_pintura.png"))
+	material.set_shader_parameter("mascara", load("res://recursos/personagem/ferreiro_mascara.png"))
 	material.set_shader_parameter("pele", Color(ap.get("pele", "#d8a47c")))
 	material.set_shader_parameter("cabelo", Color(ap.get("cor_cabelo", "#1a1620")))
 	material.set_shader_parameter("cor_faixa", Color(ap.faixa))
@@ -143,7 +147,7 @@ func _aprendiz(ap: Dictionary) -> void:
 	traco.set_shader_parameter("espessura", 0.006)
 	traco.set_shader_parameter("por_normal", 1.0)
 	material.next_pass = traco
-	var cena: Node = load("res://recursos/personagem/aprendiz.glb").instantiate()
+	var cena: Node = load("res://recursos/personagem/ferreiro.glb").instantiate()
 	add_child(cena)
 	_esq = cena.find_children("*", "Skeleton3D", true, false)[0]
 	var estilo: int = int(ap.get("cabelo", 0))
@@ -157,6 +161,11 @@ func _aprendiz(ap: Dictionary) -> void:
 		m.em(Vector3(0, 0.2, 0.13), Vector3(30, 0, 0)).bola(0.075, 7, 5, cor, 0.08, 2)
 		m.em(Vector3(0, 0.2, 0.17), Vector3(205, 0, 0)).cilindro(0.06, 0.015, 0.3, 6, cor)
 		m.no(j.cabeca)
+	var pontas := PontasBandana.new()
+	j.cabeca.add_child(pontas)
+	pontas.position = refs.no
+	pontas.montar(Color(ap.faixa))
+	animador.pontas = pontas
 	_ossos = []
 	for i in _esq.get_bone_count(): _ossos.append(j[_esq.get_bone_name(i)])
 	_cab = _esq.find_bone("cabeca")

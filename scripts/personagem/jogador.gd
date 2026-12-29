@@ -15,6 +15,7 @@ var modelo: ModeloHumano
 var camera: CameraJogador
 var relogio: RelogioDeBolso
 var relogio_cinto: RelogioDeCinto
+var _martelo_cinto: MeshInstance3D   ## o martelo pendurado enquanto a mão leva outra coisa
 var estados := Estados.new()
 
 var estado := "livre"      ## livre, golpe, rolar, aparar, dano, coletar, caido, relogio, lancar, dormindo
@@ -90,7 +91,12 @@ func _ready() -> void:
 	modelo.j.ante_e.add_child(_escudo_no)
 	relogio_cinto = RelogioDeCinto.new()
 	modelo.j.quadril.add_child(relogio_cinto)
-	relogio_cinto.position = Vector3(-0.065, 0.075, 0.150)
+	relogio_cinto.position = modelo.refs.cinto_atras + Vector3(-0.055, 0.012, 0.016)
+	_martelo_cinto = MeshInstance3D.new()
+	_martelo_cinto.position = modelo.refs.cinto_lado + Vector3(-0.035, -0.37, 0.165)
+	_martelo_cinto.rotation_degrees = Vector3(-6, 62, 4)
+	_martelo_cinto.scale = Vector3.ONE * 0.62
+	modelo.j.quadril.add_child(_martelo_cinto)
 	rastro = RastroLamina.new()
 	add_child(rastro)
 	camera = CameraJogador.new()
@@ -167,6 +173,8 @@ func _pisou(_lado: String) -> void:
 func _veste(m: Malha, junta: String) -> void:
 	var mi := m.no(modelo.j[junta])
 	mi.set_meta("veste", true)
+	if junta == "peito": mi.scale = Vector3(1.28, 1.05, 1.42)     # o ferreiro é largo
+	else: mi.scale = Vector3(1.12, 1.0, 1.10)
 
 func defesa() -> float:
 	var s := 0.0
@@ -841,6 +849,10 @@ func _por_na_mao(it: Dictionary) -> void:
 	_arma_malha.mesh = ModeloArma.malha(it) if not it.is_empty() else null
 	_comprimento = _arma_malha.mesh.get_aabb().end.y if _arma_malha.mesh else 0.25
 	modelo.animador.empunha = _empunhadura(it)
+	var guardado := {}
+	if it.get("tipo", "") != "martelo":
+		for q: Dictionary in Jogo.d.itens: if q.tipo == "martelo" and (guardado.is_empty() or float(q.atributos.dano) > float(guardado.atributos.dano)): guardado = q
+	_martelo_cinto.mesh = ModeloArma.malha(guardado) if not guardado.is_empty() else null
 
 ## Mostra a ferramenta na mão durante a coleta, sem trocar a arma equipada.
 func vestir_ferramenta(tipo: String) -> void:

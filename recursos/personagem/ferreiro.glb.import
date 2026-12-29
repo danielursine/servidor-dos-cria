@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bkbu7ie4dl0n1"
-path="res://.godot/imported/aprendiz.glb-b667adff22da3a3b63f9050a25337ae7.scn"
+uid="uid://bqstc8lcglb0o"
+path="res://.godot/imported/ferreiro.glb-38bf40162f5266c4bea6855993882f0a.scn"
 
 [deps]
 
-source_file="res://recursos/personagem/aprendiz.glb"
-dest_files=["res://.godot/imported/aprendiz.glb-b667adff22da3a3b63f9050a25337ae7.scn"]
+source_file="res://recursos/personagem/ferreiro.glb"
+dest_files=["res://.godot/imported/ferreiro.glb-38bf40162f5266c4bea6855993882f0a.scn"]
 
 [params]
 

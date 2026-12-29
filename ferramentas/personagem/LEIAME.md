@@ -1,3 +1,15 @@
+# Personagem
+
+**Em uso: `chubby.py`.** Lê o GLB cru do ferreiro (fora do repositório, 19 MB) e grava `recursos/personagem/ferreiro.*`:
+recorta o martelo soldado, acerta a proporção, amarra a bandana, limpa a pintura, reduz de 408 mil para 11 mil triângulos e prende às 18 juntas.
+
+    pip install numpy scipy pillow fast-simplification xatlas
+    python3 chubby.py /caminho/player-chubby-blacksmith.glb
+
+Ajustes rápidos no topo de cada passo: `CAB` (tamanho da cabeça), `ESTICA` (pernas e tronco), `ALT`/`INCL`/`MEIA` (altura, inclinação e largura da bandana), `TRIS`.
+
+O que vem abaixo é o caminho do aprendiz antigo, que saiu do jogo na 0.4 (os arquivos dele estão no histórico, commit 2420da1).
+
 # Da escultura do Meshy ao aprendiz animado
 
 O GLB original tem 979 mil triângulos, sem cor, sem UV e sem esqueleto, e por isso não fica no repositório.

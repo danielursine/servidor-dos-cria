@@ -1191,3 +1191,64 @@ func c_laminas() -> void:
 		Jogo.jogador.camera.guinada = Jogo.jogador.rotation.y + 2.6
 		await seg(0.8)
 		await foto("mao_" + q[1])
+
+## O ferreiro dentro do jogo: quatro lados, martelo na cintura, relógio atrás, corrida, cambalhota, pulo e golpe.
+func c_ferreiro() -> void:
+	await comecar()
+	Jogo.ui.visible = false
+	var j: Jogador = Jogo.jogador
+	await levar(34, 24, PI)
+	Jogo.equipar(item("espada", "minerio_ferro", 4))
+	j.camera.distancia_foto = 2.7
+	for q: Array in [["costas", 0.0], ["frente", PI], ["lado", PI / 2], ["lado_d", -PI / 2]]:
+		j.camera.guinada = j.rotation.y + float(q[1])
+		await seg(0.5)
+		await foto("a_" + q[0])
+	for v: Array in [["cheia", 1.0], ["baixa", 0.12]]:
+		Jogo.d.vida = Evolucao.vida_max() * float(v[1])
+		j.camera.guinada = j.rotation.y + 0.25
+		await seg(0.4)
+		await foto("b_vida_" + v[0])
+	j.relogio_cinto.apanhou()
+	await seg(0.06)
+	await foto("b_vida_clarao")
+	Jogo.d.vida = Evolucao.vida_max()
+	j.camera.distancia_foto = 3.4
+	j.camera.guinada = j.rotation.y
+	Input.action_press("mover_frente", 1.0)
+	Input.action_press("correr") if InputMap.has_action("correr") else null
+	await seg(0.9)
+	for i in 2:
+		await foto("c_corre%d" % i)
+		await seg(0.13)
+	j.camera.guinada = j.rotation.y + PI / 2
+	await acao("desviar", 0.05)
+	for i in 4:
+		await seg(0.07)
+		await foto("d_rola%d" % i)
+	Input.action_release("mover_frente")
+	await seg(0.8)
+	j.camera.guinada = j.rotation.y + PI * 0.75
+	await acao("pular", 0.05)
+	await seg(0.2)
+	await foto("e_pula")
+	await seg(0.9)
+	Input.action_press("atacar"); await seg(1.4)
+	await foto("f_carrega")
+	Input.action_release("atacar")
+	for i in 60:
+		if j.estado == "golpe": break
+		await seg(0.01)
+	while j.estado == "golpe" and j._t * j._vel_ataque() < float(j._golpe.ativo[0]) + 0.07: await seg(0.01)
+	await foto("f_solta")
+	await seg(0.9)
+	Input.action_press("aparar"); await seg(0.2)
+	await foto("g_apara")
+	Input.action_release("aparar")
+	for t: Array in [["peitoral", "couro_javali"], ["sandalias", "pena_dodo"], ["escudo", "minerio_ferro"]]: Jogo.equipar(item(t[0], t[1], 4))
+	j.camera.distancia_foto = 2.4
+	await seg(0.6)
+	for q: Array in [["frente", PI * 0.85], ["costas", 0.2]]:
+		j.camera.guinada = j.rotation.y + float(q[1])
+		await seg(0.4)
+		await foto("h_veste_" + q[0])

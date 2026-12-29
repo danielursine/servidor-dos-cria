@@ -13,6 +13,7 @@ var guinada := 0.0
 var inclina := -0.30
 var no_relogio := false
 var cam: Camera3D
+var distancia_foto := 0.0     ## maior que zero: os cenários de teste escolhem a distância
 var _dist := DISTANCIA
 var _fina := SphereShape3D.new()
 var _larga := SphereShape3D.new()
@@ -58,10 +59,14 @@ func _medir(base: Basis, delta: float) -> void:
 	var quer := minf(fina, larga)
 	_dist = lerpf(_dist, quer, 1.0 - exp(-(12.0 if quer < _dist else 3.2) * delta))
 	_dist = clampf(_dist, 0.3, maxf(fina, 0.3))
+	if distancia_foto > 0.0: _dist = distancia_foto
 
 ## Com parede colada atrás, em vez de grudar no rosto a câmera desliza para o lado ou para cima.
 ## Fica com o menor desvio que mostra o corpo inteiro e só muda de ideia quando ele deixa de servir.
 func _procurar() -> void:
+	if distancia_foto > 0.0:
+		_fuga = Vector2.ZERO
+		return
 	if _cabe(Vector2.ZERO) >= CORPO_INTEIRO + (0.5 if _fuga != Vector2.ZERO else 0.0):
 		_fuga = Vector2.ZERO
 		return

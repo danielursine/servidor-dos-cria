@@ -35,6 +35,10 @@ func _ready() -> void:
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	add_child(cam)
 	var mart := FabricaItem.inicial("martelo_hefesto", Dados.forja.inicial.martelo_hefesto)
+	if "rosto" in OS.get_cmdline_user_args():
+		await _rosto()
+		get_tree().quit()
+		return
 	if "gente" in OS.get_cmdline_user_args():
 		await _gente()
 		get_tree().quit()
@@ -59,6 +63,23 @@ func _ready() -> void:
 		await folha("golpe_" + g, passos, mart, [150.0])
 	await folha("outros", [["aparar", 0.0, 0.5, "", 40], ["ar", 0.0, 0.0, "", 40], ["voar", 0.0, 0.0, "", 40], ["coletar", 0.0, 0.3, "", 20], ["coletar", 0.0, 0.7, "", 20], ["pegar", 0.0, 0.5, "", 40]], mart, [150.0])
 	get_tree().quit()
+
+## Cabeça de perto, de quatro lados, com o corpo inteiro ao fundo do corte.
+func _rosto() -> void:
+	for i in 4:
+		var b := ModeloHumano.new()
+		add_child(b)
+		b.montar(AP if i < 3 else AP.merged({"cabelo": 1}, true))
+		b.position.x = (i - 1.5) * 0.62
+		b.rotation_degrees.y = [180.0, 130.0, 0.0, 160.0][i]
+		b.animador.tempo = 0.0
+	for i in 30: await get_tree().process_frame
+	cam.size = 0.62
+	cam.keep_aspect = Camera3D.KEEP_HEIGHT
+	cam.position = Vector3(0, 1.50, 5)
+	RenderingServer.render_loop_enabled = true
+	for i in 4: await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(saida + "/boneco_rosto.png")
 
 ## Gestos dos moradores: quem faz, o quê, e quatro instantes de cada.
 func _gente() -> void:

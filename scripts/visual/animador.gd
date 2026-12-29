@@ -103,6 +103,7 @@ const PASSAGEM := {"golpe": 0.07, "aparar": 0.07, "rolar": 0.06, "dano": 0.05, "
 var j: Dictionary                 ## juntas do corpo
 var punho_d: Node3D
 var punho_e: Node3D
+var pontas: PontasBandana    ## só o ferreiro tem
 var med := {}                     ## medidas do corpo, vindas do ModeloHumano
 var empunha := ""                 ## "", "martelo", "lamina", "haste", "arco": muda como carrega a arma
 var segura := ""                  ## "", "caixa", "cesta", "ombro": o que as mãos levam enquanto anda, espera ou conversa
@@ -456,12 +457,18 @@ func _aplicar(r: PackedFloat32Array, delta: float) -> void:
 ## Corpo solto no chão (cambalhota, queda): mede o ponto mais baixo e o encosta no piso.
 func _assentar(k: float) -> void:
 	var baixo := 9.0
-	for q: Array in [["cabeca", 0.17, med.cranio], ["peito", 0.10, 0.17], ["tronco", 0.0, 0.16], ["quadril", 0.0, 0.16], ["ante_d", 0.0, 0.07], ["ante_e", 0.0, 0.07], ["mao_d", -0.10, 0.07], ["mao_e", -0.10, 0.07], ["canela_d", 0.0, 0.09], ["canela_e", 0.0, 0.09]]:
+	var gordo: float = med.get("gordo", 0.0)     # o ferreiro é mais largo que os moradores
+	for q: Array in [["cabeca", 0.17, med.cranio], ["peito", 0.10, 0.17 + gordo], ["tronco", 0.0, 0.16 + gordo], ["quadril", 0.0, 0.16 + gordo], ["ante_d", 0.0, 0.07], ["ante_e", 0.0, 0.07], ["mao_d", -0.10, 0.07], ["mao_e", -0.10, 0.07], ["canela_d", 0.0, 0.09], ["canela_e", 0.0, 0.09]]:
 		baixo = minf(baixo, (_no_corpo(j[q[0]]) * Vector3(0, q[1], 0)).y - float(q[2]))
 	for l: String in ["pe_d", "pe_e"]:
 		var t := _no_corpo(j[l])
 		for z: float in [-float(med.ponta), float(med.calcanhar)]: baixo = minf(baixo, (t * Vector3(0, -float(med.altura), z)).y)
-	j.quadril.position.y -= baixo * k
+	j.quadril.position.y -= (baixo - gordo * 0.06) * k
+	# De cabeça para baixo a ponta da bandana dobra em vez de furar o chão.
+	if pontas:
+		var cab := _no_corpo(j.cabeca).basis.orthonormalized()
+		pontas.dobra = maxf(smoothstep(0.3, -0.4, cab.y.y), smoothstep(0.0, 0.5, -cab.z.y)) * k
+		pontas.pousar()
 	if _estado == "rolar" and absf(_pose[ROLA]) > 0.01 and _pose[ROLA] < 359.9:
 		# Na cambalhota a arma viaja deitada de lado, a cabeça um pouco para cima: não crava no chão.
 		var mao := _no_corpo(j.mao_d).basis.orthonormalized()
