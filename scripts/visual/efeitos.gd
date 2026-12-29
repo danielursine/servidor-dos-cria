@@ -198,3 +198,107 @@ static func fala(alvo: Node3D, texto: String, alt := 2.3, tempo := 2.6, cor := C
 	tw.tween_property(l, "position:y", alt + 0.25, tempo)
 	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.5).set_delay(tempo - 0.5)
 	tw.tween_callback(l.queue_free)
+
+# ---------------------------------------------------------------- marcas de golpe
+static var _marcas: Array = []
+const MAX_MARCAS := 14
+enum M {RISCO, ESTRELA, NUVEM, ONDA, RAIO}
+
+## Quadrado pintado por sombreador: risco de corte, estrela de impacto, nuvem, onda no chão ou raio.
+static func marca(modo: M, pos: Vector3, cor: Color, cor2: Color, tam: float, tempo: float, angulo := 0.0) -> void:
+	if quietos or not is_instance_valid(Jogo.mundo): return
+	_marcas = _marcas.filter(func(x: Variant) -> bool: return is_instance_valid(x) and x.get_parent() == Jogo.mundo)
+	var mi: MeshInstance3D = null
+	for x: MeshInstance3D in _marcas: if not x.visible: mi = x; break
+	if mi == null and _marcas.size() >= MAX_MARCAS: mi = _marcas[0]
+	if mi == null:
+		mi = MeshInstance3D.new()
+		mi.mesh = Malha.guardada("marca", func() -> Mesh: return QuadMesh.new())
+		var m := ShaderMaterial.new()
+		m.shader = load("res://recursos/sombreadores/impacto.gdshader")
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.extra_cull_margin = 3.0
+		Jogo.mundo.add_child(mi)
+	else: _marcas.erase(mi)
+	_marcas.append(mi)
+	if mi.has_meta("tw") and (mi.get_meta("tw") as Tween).is_valid(): (mi.get_meta("tw") as Tween).kill()
+	var mt: ShaderMaterial = mi.material_override
+	mt.set_shader_parameter("modo", int(modo))
+	mt.set_shader_parameter("cor", cor)
+	mt.set_shader_parameter("cor2", cor2)
+	mt.set_shader_parameter("angulo", angulo)
+	mt.set_shader_parameter("sorte", randf() * 20.0)
+	mt.set_shader_parameter("t", 0.0)
+	mi.global_transform = Transform3D(Basis.from_scale(Vector3.ONE * tam), pos)
+	mi.visible = true
+	var tw := mi.create_tween()
+	mi.set_meta("tw", tw)
+	tw.tween_method(func(x: float) -> void: mt.set_shader_parameter("t", x), 0.0, 1.0, tempo)
+	tw.tween_callback(func() -> void: mi.visible = false)
+
+static func onda(pos: Vector3, r: float, cor: Color) -> void:
+	marca(M.ONDA, pos + Vector3.UP * 0.12, cor, cor.darkened(0.35), r * 2.3, 0.42)
+
+## O que cada arma deixa onde bate.
+static func golpe(pos: Vector3, g: Dictionary) -> void:
+	var forte: bool = g.get("pesado", false)
+	var cor := Color(g.get("cor", "#fff1cf"))
+	var claro := cor.lerp(Color.WHITE, 0.65)
+	var a := float(g.get("angulo", 0.0))
+	var k := 1.45 if forte else 1.0
+	match str(g.get("estilo", "")):
+		"espada": marca(M.RISCO, pos, claro, cor, 1.9 * k, 0.16, a)
+		"katana": marca(M.RISCO, pos, Color.WHITE, cor, 2.9 * k, 0.12, a * 0.5)
+		"cimitarra":
+			marca(M.RISCO, pos, claro, cor, 1.9 * k, 0.17, a)
+			marca(M.RISCO, pos, claro, cor, 1.5 * k, 0.20, a + 0.9)
+		"larga":
+			marca(M.RISCO, pos, claro, cor, 2.5 * k, 0.22, a)
+			marca(M.ESTRELA, pos, claro, cor, 1.3 * k, 0.16)
+		"adaga":
+			marca(M.RISCO, pos, claro, cor, 1.1 * k, 0.11, a + 0.6)
+			if forte: marca(M.RISCO, pos, claro, cor, 1.5, 0.13, a - 0.8)
+		"machado":
+			marca(M.RISCO, pos, claro, cor, 1.8 * k, 0.2, a + 1.2)
+			estouro(pos, Color("#b58a58"), 10 if forte else 6, 4.6, 0.13)
+		"picareta":
+			marca(M.ESTRELA, pos, Color("#fff3b8"), Color("#ffb030"), 1.0 * k, 0.14)
+			estouro(pos, Color("#ffd76a"), 14 if forte else 9, 8.0, 0.045, 12.0)
+		"martelo":
+			marca(M.ESTRELA, pos, claro, Color("#ffb45a"), 1.6 * k, 0.18)
+			if forte: marca(M.NUVEM, pos, Color("#d9c7a8"), Color("#8c7b66"), 1.9, 0.4)
+		"lanca": marca(M.ESTRELA, pos, claro, cor, 0.95 * k, 0.12)
+		"arco", "besta": marca(M.ESTRELA, pos, claro, cor, 0.7 * k, 0.10)
+		_: marca(M.RISCO, pos, claro, cor, 1.4 * k, 0.15, a)
+	if g.get("critico", false): marca(M.ESTRELA, pos, Color.WHITE, Color("#ffb52a"), 2.1, 0.22)
+	natureza(pos, g.get("naturezas", {}), g.get("untado", {}), forte)
+
+## O que o material solta: uma marca e poucas partículas por natureza, nunca a tela inteira.
+static func natureza(pos: Vector3, nat: Dictionary, untado: Dictionary, forte: bool) -> void:
+	var k := 1.5 if forte else 1.0
+	if int(untado.get("golpes", 0)) > 0 and untado.get("slime", false):
+		marca(M.NUVEM, pos, Color("#b6ff5a"), Color("#3aa03a"), 1.3 * k, 0.32)
+		estouro(pos, Color("#8cf53a"), 8, 4.0, 0.14, 5.0)
+	var mais := ""; var pico := 0.12
+	for n: String in nat: if float(nat[n]) > pico: pico = nat[n]; mais = n
+	match mais:
+		"fogo":
+			marca(M.NUVEM, pos, Color("#ffd060"), Color("#e8481a"), 1.5 * k, 0.30)
+			estouro(pos, Color("#ff9020"), 9, 3.6, 0.09, -4.0)
+			if forte: clarao(pos, Color("#ff9a3a"), 2.6, 0.25)
+		"veneno":
+			marca(M.NUVEM, pos, Color("#b457ff"), Color("#3f9a3a"), 1.6 * k, 0.62)
+			estouro(pos, Color("#62d850"), 6, 1.8, 0.09, -1.5)
+		"gelo":
+			marca(M.ESTRELA, pos, Color("#f0fcff"), Color("#5ab8ff"), 1.5 * k, 0.26)
+			estouro(pos, Color("#bfeaff"), 9, 4.4, 0.13, 11.0)
+		"eletrico":
+			marca(M.RAIO, pos, Color("#fffbd0"), Color("#ffd42a"), 1.9 * k, 0.16, randf() * TAU)
+			marca(M.RAIO, pos, Color("#fffbd0"), Color("#ffd42a"), 1.5 * k, 0.22, randf() * TAU)
+		"sagrado":
+			marca(M.ESTRELA, pos, Color.WHITE, Color("#ffd873"), 2.0 * k, 0.32)
+			estouro(pos, Color("#fff0b0"), 7, 2.6, 0.06, -3.0)
+		"demoniaco": marca(M.NUVEM, pos, Color("#5a1f86"), Color("#160a22"), 1.8 * k, 0.5)
+		"vento": marca(M.ONDA, pos + Vector3.DOWN * 0.4, Color("#e4fff4"), Color("#9ad8c4"), 2.2 * k, 0.28)
+		"peso": marca(M.ONDA, pos + Vector3.DOWN * 0.5, Color("#d8c9b0"), Color("#7c6a55"), 2.6 * k, 0.34)

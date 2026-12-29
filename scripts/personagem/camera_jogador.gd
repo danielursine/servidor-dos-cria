@@ -99,6 +99,7 @@ func tremer(f: float) -> void:
 func _process(delta: float) -> void:
 	if not dono.congelado:
 		var g := Acoes.camera(delta)
+		if is_instance_valid(dono.alvo_travado): dono.empurrar_mira(g.x, delta)
 		guinada -= g.x
 		inclina = clampf(inclina - g.y * (-1.0 if Jogo.opcoes.inverter_y else 1.0), -1.25, 0.45)
 	if is_instance_valid(dono.alvo_travado):

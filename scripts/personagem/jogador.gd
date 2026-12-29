@@ -3,10 +3,10 @@ extends CharacterBody3D
 ## O aprendiz: movimento, combate, coleta e relógio de vida. Lê AÇÕES (Acoes), nunca botões.
 
 const VEL_ANDAR := 3.6
-const VEL_CORRER := 6.6
 const GRAVIDADE := 22.0
-const PULO := 8.2
-const JANELA_APARAR := 0.20
+const CAI_MAIS := 1.45        ## na descida o peso manda
+const PASSO_FREIA := 5.0      ## acima disto, soltar o direcional derrapa
+const CARGA_NO_PONTO := 0.22  ## logo depois de encher: soltar aqui dá o golpe perfeito
 const CARGA_CHEIA := 0.70     ## segundos segurando até o golpe pesado completo
 const CARGA_MINIMA := 0.22
 const ESPECIAIS := ["bumerangue", "glandula"]
@@ -34,6 +34,15 @@ var _combo := 0
 var _t_combo := 0.0
 var _ja: Array = []
 var _saiu := false
+var _onda_saiu := false
+var _golpe_ar := {}        ## golpe aéreo em curso: a chegada ao chão usa
+var _t_contra := 0.0       ## janela aberta por um aparo no instante certo
+var _alvo_contra: Node3D
+var _pos_rolar := 0.0      ## logo depois do desvio, atacar ainda vira investida
+var _esquivou := false
+var _ar := 0.0             ## há quanto tempo sem chão
+var _troca := 0.0          ## empurrão lateral da câmera com a mira presa
+var _corridos := 0.0
 var _buffer := ""
 var _t_buffer := 0.0
 var _dir_rolar := Vector3.FORWARD
@@ -235,6 +244,9 @@ func _physics_process(delta: float) -> void:
 	_t_combo -= delta
 	_iframes -= delta
 	_folego_pausa -= delta
+	_t_contra -= delta
+	_pos_rolar -= delta
+	_ar = 0.0 if is_on_floor() else _ar + delta
 	exaustao = maxf(0.0, exaustao - float(Dados.magia.limites.exaustao_queda) * delta)
 	var fmax := Evolucao.folego_max()
 	if _folego_pausa <= 0.0 and not _voando: folego = minf(fmax, folego + 34.0 * delta)
@@ -255,19 +267,58 @@ func _physics_process(delta: float) -> void:
 	var prog := clampf(_t / maxf(_dur, 0.001), 0.0, 1.0)
 	var nome_golpe := ""
 	var agil := 1.0
+	var acel := 30.0 if is_on_floor() else Evolucao.controle_ar()
 	for e: String in ["peito", "pes"]:
 		agil *= float(Jogo.equipado(e).get("atributos", {}).get("agilidade", 1.0))
 	agil *= estados.lentidao()
 	match estado:
 		"livre":
 			var correndo := Input.is_action_pressed("correr") and folego > 1.0 and dir.length() > 0.3
-			var v := (VEL_CORRER if correndo else VEL_ANDAR) * agil
+			var v := (Evolucao.vel_correr() if correndo else VEL_ANDAR) * agil
 			vel_alvo = dir * v
-			if correndo and is_on_floor(): _gastar(9.0 * delta, 0.3)
+			if correndo and is_on_floor():
+				_gastar(Evolucao.gasto_correr() * delta, 0.3)
+				_corridos += delta
+				if _corridos > 0.5: _corridos = 0.0; Evolucao.praticar("corrida", 3.0)
+			var anda := Vector3(velocity.x, 0, velocity.z)
+			if is_on_floor() and _pulo <= 0.0 and anda.length() > PASSO_FREIA and (dir.length() < 0.15 or anda.normalized().dot(dir.normalized()) < -0.45): _frear(dir.length() >= 0.15)
 			if dir.length() > 0.1: _virar(dir, delta, 12.0)
 			elif is_instance_valid(alvo_travado): _virar(alvo_travado.global_position - global_position, delta, 10.0)
 			anim = "andar" if Vector2(velocity.x, velocity.z).length() > 0.4 else "parado"
 			_agir()
+		"freio":
+			# Derrapa um passo: o corpo senta para trás, levanta poeira e só então para ou vira.
+			anim = "freio"
+			acel = 25.0
+			if dir.length() > 0.15 and prog > 0.35: _virar(dir, delta, 16.0)
+			if _t_buffer > 0.0 and _buffer != "": _ir("livre"); _agir()
+			elif _t >= _dur or dir.length() > 0.15 and Vector2(velocity.x, velocity.z).length() < 1.5: _ir("livre")
+		"pouso":
+			anim = "pouso"
+			vel_alvo = dir * 1.6
+			if _t_buffer > 0.0 and _buffer != "": _ir("livre"); _agir()
+			elif _t >= _dur or dir.length() > 0.3 and prog > 0.35: _ir("livre")
+		"aereo":
+			# Segura um instante no alto e despenca com a arma. A chegada é que machuca de verdade.
+			anim = "golpe"
+			nome_golpe = _golpe.anim
+			modelo.animador.janela = Vector2(1.0, 2.0) / 3.0
+			var sobe := float(_golpe.ativo[0])
+			prog = _t / sobe / 3.0 if _t < sobe else minf(1.0, 1.0 / 3.0 + (_t - sobe) / 0.5)
+			vel_alvo = dir * 3.0 * agil
+			_virar(_dir_golpe(dir), delta, 8.0)
+			if _t < sobe:
+				velocity.y = maxf(velocity.y, 1.2) if _pesado else maxf(velocity.y, 0.0)
+				# Continuar segurando transforma o corte em mergulho.
+				if not _pesado and _t > 0.10 and Input.is_action_pressed("atacar") and _t + delta >= sobe: _aereo(true)
+			else:
+				if not _saiu: velocity.y = -20.0 if _pesado else -13.0
+				_acertar(_golpe)
+			if _t > 2.4: _ir("livre")
+		"cravar":
+			anim = "cravar"
+			if prog > 0.45 and _t_buffer > 0.0 and _buffer != "": _ir("livre"); _agir()
+			elif _t >= _dur: _ir("livre")
 		"golpe":
 			var g := _golpe
 			var vm := _vel_ataque()
@@ -280,6 +331,7 @@ func _physics_process(delta: float) -> void:
 			if tt < a0: _virar(_dir_golpe(dir), delta, 14.0)
 			if tt > a0 * 0.6 and tt < a1: vel_alvo = -global_basis.z * float(g.avanco)
 			if tt >= a0 and tt <= a1: _acertar(g)
+			if tt > a1 and g.has("onda") and not _onda_saiu: _onda_saiu = true; _onda_no_chao(ponta_arma(), float(g.onda), 0.45)
 			# Janela de encadear: depois do golpe ativo, atacar/rolar/aparar cancelam o resto.
 			if tt > a1 + 0.02 and not _pesado and _buffer == "" and Input.is_action_pressed("atacar"): _carregar("atacar")
 			elif tt > a1 + 0.04:
@@ -291,7 +343,7 @@ func _physics_process(delta: float) -> void:
 				elif _buffer in ["desviar", "aparar"] and _t_buffer > 0.0:
 					_ir("livre"); _agir()
 			if tt >= float(g.dur) and estado == "golpe":
-				_t_combo = 0.45
+				_t_combo = 0.55
 				_ir("livre")
 		"carregar":
 			# Prepara o golpe pesado: anda devagar, a arma sobe, o som também.
@@ -312,8 +364,10 @@ func _physics_process(delta: float) -> void:
 			elif not Input.is_action_pressed(_segura_carga) and _carga >= CARGA_MINIMA: _descarregar()
 		"rolar":
 			anim = "rolar"
-			vel_alvo = _dir_rolar * lerpf(10.5, 4.0, prog) * agil
-			if _t >= _dur:
+			vel_alvo = _dir_rolar * (11.0 if prog < 0.55 else lerpf(11.0, 3.2, (prog - 0.55) / 0.45)) * agil * Evolucao.dist_rolar()
+			if _t > 0.12 and _t_buffer > 0.0 and _buffer in ["atacar", "atacar_forte"]: _investir(_buffer == "atacar_forte")
+			elif _t >= _dur:
+				_pos_rolar = 0.16
 				_ir("livre")
 		"aparar":
 			anim = "aparar"
@@ -321,6 +375,7 @@ func _physics_process(delta: float) -> void:
 			if is_instance_valid(alvo_travado): _virar(alvo_travado.global_position - global_position, delta, 12.0)
 			if (not Input.is_action_pressed("aparar") and _t > 0.32) or folego <= 0.0: _ir("livre")
 			elif _consome("desviar"): _rolar(dir)
+			elif _t_contra > 0.0 and _consome("atacar"): _contra_atacar()
 		"dano":
 			anim = "dano"
 			if _t >= _dur: _ir("livre")
@@ -361,15 +416,19 @@ func _physics_process(delta: float) -> void:
 		anim = "voar"
 		if Caderno.anotar("forja", "voar", "Com vento nos pés, segurar o pulo no ar me leva para cima. O fôlego acaba, mas a queda vira passeio."): Som.tocar("conquista", 1.3, 0.6)
 	elif not is_on_floor():
-		velocity.y -= GRAVIDADE * delta
+		# Soltar o pulo cedo dá um salto curto; cair é mais rápido que subir.
+		var pesa := CAI_MAIS if velocity.y < 0.0 or velocity.y > 3.0 and not Input.is_action_pressed("pular") and forca_voo <= 0.0 else 1.0
+		velocity.y -= GRAVIDADE * pesa * delta
 		if estado == "livre": anim = "ar"
 	if _pulo > 0.0:
 		_pulo -= delta
 		anim = "pular"
 		if _pulo <= 0.0 and is_on_floor():
-			velocity.y = PULO
+			velocity.y = Evolucao.forca_pulo()
 			Som.tocar("pulo")
-	var acel := 60.0 if is_on_floor() else 16.0
+			Evolucao.praticar("salto")
+			Conquistas.contar("saltos")
+			_poeira(5, 2.4)
 	if estado in ["rolar", "golpe"]: acel = 160.0
 	vel_alvo += _empurra
 	velocity.x = move_toward(velocity.x, vel_alvo.x, acel * delta)
@@ -379,13 +438,17 @@ func _physics_process(delta: float) -> void:
 	var vy := velocity.y
 	move_and_slide()
 	if no_ar and is_on_floor():
-		modelo.animador.impacto(clampf(-vy * 0.55, 0.0, 6.0))
-		if vy < -6.0:
-			Som.tocar("passo", 0.8, 1.6)
-			Efeitos.estouro(global_position, Color(Jogo.mundo.def.chao[1]).lightened(0.2), 6, 2.0, 0.1)
+		if estado == "aereo" and _t >= float(_golpe.ativo[0]): _cravar()
+		else:
+			modelo.animador.impacto(clampf(-vy * 0.55, 0.0, 6.0))
+			if vy < -6.0:
+				Som.tocar("passo", 0.8, 1.6)
+				_poeira(7, 2.6)
+				modelo.animador.peso_pouso = clampf((-vy - 5.0) / 10.0, 0.0, 1.0)
+				if estado == "livre" and (dir.length() < 0.3 or vy < -14.0): _ir("pouso", 0.20 + 0.18 * modelo.animador.peso_pouso)
 	_limites()
 	var v2 := Vector2(velocity.x, velocity.z).length()
-	if is_on_floor() and v2 > 1.0 and estado == "livre":
+	if is_on_floor() and v2 > 1.0 and estado in ["livre", "freio"]:
 		_metros += v2 * delta
 		if _metros > 2.3:
 			_metros = 0.0
@@ -393,6 +456,7 @@ func _physics_process(delta: float) -> void:
 	modelo.animador.vy = velocity.y
 	modelo.animar(anim, v2, delta, prog, nome_golpe)
 	var corta: bool = estado == "golpe" and not _golpe.get("projetil", false) and _t * _vel_ataque() > float(_golpe.ativo[0]) - 0.05 and _t * _vel_ataque() < float(_golpe.ativo[1]) + 0.03
+	corta = corta or estado == "aereo" and _t > float(_golpe.ativo[0]) * 0.8
 	corta = corta or estado == "coletar" and prog > 0.36 and prog < 0.58 and _no_coleta and _no_coleta.def.ferramenta != ""
 	rastro.passar(delta, corta, ponta_arma(), ponta_arma(0.42))
 	_arma_malha.visible = _adagas_fora < 2
@@ -413,7 +477,9 @@ func _ler_acoes() -> void:
 		if habilidades().size() > 1 or especial() == "": _trocar_habilidade()
 		else: pedir({"usar": especial()})
 	if Input.is_action_just_pressed("travar_mira"): _travar()
-	if is_instance_valid(alvo_travado) and (not alvo_travado.vivo() or alvo_travado.global_position.distance_to(global_position) > 32.0): alvo_travado = null
+	if is_instance_valid(alvo_travado) and (not alvo_travado.vivo() or alvo_travado.global_position.distance_to(global_position) > 32.0):
+		# Caiu? A mira passa para o mais perto que ainda está de pé.
+		alvo_travado = Combate.mais_perto(global_position, camera.frente(), 11.0, 100.0)
 
 ## Decide o que o botão guardado faz agora.
 func _agir() -> void:
@@ -428,6 +494,10 @@ func _agir() -> void:
 				_gastar(6.0, 0.3)
 		"desviar":
 			if chao: _buffer = ""; _rolar(_direcao())
+		"atacar", "atacar_forte" when _pulo > 0.0 or not chao and _ar < 0.09: pass      # espera sair do chão
+		"atacar", "atacar_forte" when not chao and _de_perto(): _aereo(_buffer == "atacar_forte"); _buffer = ""
+		"atacar" when chao and _t_contra > 0.0: _buffer = ""; _contra_atacar()
+		"atacar" when chao and _pos_rolar > 0.0 and _de_perto(): _buffer = ""; _investir(false)
 		"atacar":
 			_buffer = ""
 			# Com um tronco ou veio na mira e nenhum bicho por perto, bater é trabalhar.
@@ -456,9 +526,95 @@ func _rolar(dir: Vector3) -> void:
 	_dir_rolar = dir.normalized() if dir.length() > 0.2 else -global_basis.z
 	rotation.y = atan2(-_dir_rolar.x, -_dir_rolar.z)
 	_gastar(22.0)
-	_iframes = 0.34
-	_ir("rolar", 0.46)
+	_iframes = 0.36
+	_esquivou = false
+	_ir("rolar", Evolucao.tempo_rolar())
 	Som.tocar("rolar")
+	Evolucao.praticar("desvio", 0.5)
+	_poeira(6, 3.0)
+
+func _poeira(n: int, vel: float) -> void:
+	Efeitos.estouro(global_position + Vector3.UP * 0.06, Color(Jogo.mundo.def.chao[1]).lightened(0.2), n, vel, 0.1, 3.0)
+
+func _frear(vira: bool) -> void:
+	_ir("freio", 0.20 if vira else 0.30)
+	Som.tocar("passo", 0.6, 1.5)
+	Efeitos.estouro(global_position + velocity * 0.05, Color(Jogo.mundo.def.chao[1]).lightened(0.2), 8, 2.8, 0.1, 3.0)
+
+## Arma que se bate com ela na mão. Arco e besta atiram em qualquer situação.
+func _de_perto() -> bool: return not Combate.golpes_da_arma(Jogo.equipado("arma")).leves[0].get("projetil", false)
+
+# ---- golpes de situação: no ar, saindo do desvio, depois do aparo
+func _abrir_golpe(g: Dictionary, forte: bool, custo: float) -> bool:
+	if folego < custo * 0.5 or _adagas_fora >= 2:
+		Som.tocar("nao", 0.7, 0.5)
+		return false
+	_golpe = g.duplicate()
+	_pesado = forte
+	_ja = []
+	_saiu = false
+	_onda_saiu = false
+	_combo = 0
+	_gastar(custo)
+	return true
+
+func _aereo(forte: bool) -> void:
+	if not _abrir_golpe(Combate.golpes_da_arma(Jogo.equipado("arma")).mergulho if forte else Combate.golpes_da_arma(Jogo.equipado("arma")).aereo, forte, 16.0 if forte else 10.0): return
+	rastro.comecar(RastroLamina.cores_de(Jogo.equipado("arma"), untado), true)
+	if forte: velocity.y = maxf(velocity.y, 4.5)
+	_ir("aereo", 2.5)
+	Som.tocar("vento_forte" if forte else "vento", 0.9)
+
+## A arma chega ao chão: onda pequena, poeira e um tranco curto.
+func _cravar() -> void:
+	var onde := global_position - global_basis.z * minf(_comprimento, 1.1)
+	_onda_no_chao(onde, float(_golpe.raio), 1.0)
+	modelo.animador.impacto(4.0)
+	Jogo.principal.tremer(0.34 if _pesado else 0.16)
+	Acoes.vibrar(0.8 if _pesado else 0.4, 0.10)
+	_ir("cravar", 0.52 if _pesado else 0.32)
+
+func _onda_no_chao(onde: Vector3, r: float, k: float) -> void:
+	var a := Jogo.equipado("arma")
+	onde.y = Jogo.mundo.altura(onde.x, onde.z)
+	var golpe := montar_golpe(a, float(_golpe.mult) * k, _pesado)
+	golpe.origem = onde if onde.distance_to(global_position) < 0.4 else global_position
+	golpe.quebra = _golpe.get("quebra", false)
+	golpe.ergue = 3.4 if _pesado else 1.5
+	Efeitos.onda(onde, r, Color(Jogo.mundo.def.chao[1]).lightened(0.25))
+	Efeitos.estouro(onde + Vector3.UP * 0.1, Color(Jogo.mundo.def.chao[1]).darkened(0.1), 14 if _pesado else 8, 5.0 if _pesado else 3.4, 0.13)
+	Efeitos.natureza(onde + Vector3.UP * 0.3, golpe.naturezas, untado, _pesado)
+	Som.tocar("acerto_forte", 0.75, 0.8)
+	var n := Combate.roda(self, onde, r, golpe, _ja)
+	if n > 0: _acertou(a, golpe, n)
+
+## Do desvio direto para o corte: atravessa o alvo e termina nas costas dele.
+func _investir(forte: bool) -> void:
+	_buffer = ""
+	if not _de_perto(): _ir("livre"); _atacar(false); return
+	if not _abrir_golpe(Combate.golpes_da_arma(Jogo.equipado("arma")).investida, false, 12.0): return
+	_golpe.mult = float(_golpe.mult) * (1.35 if forte else 1.0) * (1.0 + Conquistas.bonus("investida"))
+	var d := _dir_golpe(_dir_rolar)
+	rotation.y = atan2(-d.x, -d.z)
+	_iframes = maxf(_iframes, 0.22)
+	_ir("golpe", float(_golpe.dur))
+	rastro.comecar(RastroLamina.cores_de(Jogo.equipado("arma"), untado), true)
+	rastro.vida = 0.42
+	Som.tocar("vento_forte", 1.35)
+	_poeira(8, 3.6)
+
+func _contra_atacar() -> void:
+	_t_contra = 0.0
+	if not _de_perto(): _ir("livre"); _atacar(false); return
+	if not _abrir_golpe(Combate.golpes_da_arma(Jogo.equipado("arma")).contra, true, 4.0): return
+	if is_instance_valid(_alvo_contra):
+		var d := _alvo_contra.global_position - global_position
+		rotation.y = atan2(-d.x, -d.z)
+	_golpe.contra = true
+	_iframes = maxf(_iframes, 0.5)
+	_ir("golpe", float(_golpe.dur))
+	rastro.comecar([Color("#fff4cf"), Color("#ffb43a")], true)
+	Som.tocar("vento_forte", 1.15)
 
 func _dir_golpe(dir: Vector3) -> Vector3:
 	if is_instance_valid(alvo_travado): return alvo_travado.global_position - global_position
@@ -485,12 +641,18 @@ func _carregar(acao: String) -> void:
 
 func _descarregar() -> void:
 	var k := clampf(_carga / CARGA_CHEIA, 0.0, 1.0)
+	var no_ponto := _carga >= CARGA_CHEIA and _carga <= CARGA_CHEIA + CARGA_NO_PONTO
 	_soltar_carga()
-	_atacar(true)
+	_atacar(true, no_ponto)
 	if estado != "golpe": _ir("livre"); return
 	_golpe = _golpe.duplicate()
 	_golpe.mult = float(_golpe.mult) * lerpf(0.75, 1.25, k)
 	_golpe.cheio = k >= 1.0
+	_golpe.no_ponto = no_ponto
+	if no_ponto:
+		Som.tocar("carga_cheia", 1.35)
+		Efeitos.clarao(ponta_arma(), Color("#fff6da"), 1.9, 0.22)
+		if Caderno.anotar("forja", "no_ponto", "Quando a arma brilha de repente, é a hora de soltar. O golpe sai outro."): Som.tocar("conquista", 1.3, 0.6)
 	_t = float(_golpe.ativo[0]) * 0.72 / _vel_ataque()     # a preparação já aconteceu enquanto segurava
 
 func _soltar_carga() -> void:
@@ -511,7 +673,7 @@ func _brilhar(k: float) -> void:
 	_luz_arma.albedo_color = Color(c, k * (0.55 + 0.12 * sin(_t * 30.0)))
 	_arma_malha.material_overlay = _luz_arma
 
-func _atacar(forte: bool) -> void:
+func _atacar(forte: bool, no_ponto := false) -> void:
 	var custo := 20.0 if forte else 9.0
 	if folego < custo * 0.5:
 		Som.tocar("nao", 0.7, 0.5)
@@ -520,13 +682,16 @@ func _atacar(forte: bool) -> void:
 	if _adagas_fora >= 2 and FabricaItem.efeito(a, "arremesso") > 0: return
 	var mov := Combate.golpes_da_arma(a)
 	if forte:
-		_golpe = mov.pesado
+		_golpe = mov.perfeito if no_ponto and mov.has("perfeito") else mov.pesado
 		_combo = 0
 	else:
 		if _t_combo <= 0.0 and estado != "golpe": _combo = 0
-		_golpe = mov.leves[_combo % mov.leves.size()]
-		_combo += 1
+		var i := _combo % (mov.leves as Array).size()
+		# Uma pausa curta entre os toques troca o final: em vez de fechar o combo, a lâmina sobe e ergue o alvo.
+		if estado != "golpe" and i > 0 and mov.has("ritmo"): _golpe = mov.ritmo; _combo = 0
+		else: _golpe = mov.leves[i]; _combo += 1
 	_pesado = forte
+	_onda_saiu = false
 	if _golpe.get("projetil", false) and _flecha().is_empty():
 		Jogo.avisar("A corda está vazia. Falta o que atirar.")
 		Som.tocar("nao")
@@ -553,7 +718,7 @@ func montar_golpe(a: Dictionary, mult: float, forte: bool) -> Dictionary:
 			if e.id == "aura": nat[e.nat] = float(nat.get(e.nat, 0.0)) + float(e.forca) * 0.4
 	if int(untado.get("golpes", 0)) > 0 and untado.nat != "": nat[untado.nat] = float(nat.get(untado.nat, 0.0)) + float(untado.forca)
 	if a.get("maldito", false): dano *= 1.3
-	return {"dano": dano * mult * Evolucao.mult_dano(), "naturezas": nat, "origem": global_position, "autor": self, "empurra": (7.0 if forte else 2.2) + (6.0 if int(untado.get("golpes", 0)) > 0 and untado.get("slime", false) else 0.0), "cor": RastroLamina.cores_de(a, untado)[0], "pesado": forte}
+	return {"dano": dano * mult * Evolucao.mult_dano(), "naturezas": nat, "origem": global_position, "autor": self, "empurra": (7.0 if forte else 2.2) + (6.0 if int(untado.get("golpes", 0)) > 0 and untado.get("slime", false) else 0.0), "cor": RastroLamina.cores_de(a, untado)[0], "pesado": forte, "estilo": Combate.familia(a), "untado": untado, "angulo": randf_range(-0.5, 0.5)}
 
 func _acertar(g: Dictionary) -> void:
 	var a := Jogo.equipado("arma")
@@ -567,6 +732,9 @@ func _acertar(g: Dictionary) -> void:
 		Som.tocar("vento_forte" if _pesado else "vento", clampf(float(a.get("atributos", {}).get("vel", 1.2)), 0.7, 1.4))
 	var golpe := montar_golpe(a, float(g.mult), _pesado)
 	golpe.quebra = g.get("quebra", false)
+	golpe.ergue = g.get("ergue", 0.0)
+	if g.get("atravessa", false): golpe.empurra = 0.6
+	if randf() < Evolucao.chance_critico() or g.get("contra", false): golpe.dano = float(golpe.dano) * 1.6; golpe.critico = true
 	var alcance := float(Dados.tipos[a.tipo].alcance) if not a.is_empty() else 1.4
 	# Lâmina torta puxa para o lado.
 	var torto := float(a.get("atributos", {}).get("desvio", 0.0))
@@ -583,8 +751,12 @@ func _acertar(g: Dictionary) -> void:
 
 func _acertou(a: Dictionary, golpe: Dictionary, n: int) -> void:
 	Evolucao.praticar("lutador", 1.5 * n)
+	if _golpe.get("contra", false) and not _golpe.has("contou"):
+		_golpe.contou = true
+		Evolucao.praticar("contra", 1.5)
+		Conquistas.contar("contras")
 	Acoes.vibrar(0.7 if _pesado else 0.35, 0.09)
-	Jogo.principal.congelar_impacto((0.12 if _golpe.get("cheio", false) else 0.09) if _pesado else 0.04)
+	Jogo.principal.congelar_impacto((0.12 if _golpe.get("cheio", false) or _golpe.get("contra", false) else 0.09) if _pesado else 0.045 if not golpe.get("critico", false) else 0.075)
 	if _pesado: Jogo.principal.tremer(0.30 if _golpe.get("cheio", false) else 0.22)
 	acumulo = mini(acumulo + 1, 5)
 	if int(untado.get("golpes", 0)) > 0: untado.golpes -= 1
@@ -701,14 +873,20 @@ func _passar_escudo(delta: float) -> void:
 # ---------------------------------------------------------------- apanhar
 ## Devolve "esquivou", "aparou", "bloqueou" ou "acertou".
 func levar_golpe(g: Dictionary) -> String:
-	if invulneravel(): return "esquivou"
+	if invulneravel():
+		if estado == "rolar" and not _esquivou:
+			_esquivou = true
+			Evolucao.praticar("desvio", 2.0)
+			Conquistas.contar("desvios_certos")
+			Som.tocar("vento", 1.6, 0.8)
+		return "esquivou"
 	var autor: Node = g.get("autor")
 	var de: Vector3 = g.origem - global_position
 	de.y = 0
 	var frente := rad_to_deg((-global_basis.z).angle_to(de)) < 100.0 or de.length() < 0.6
 	var esc := Jogo.equipado("escudo")
 	if estado == "aparar" and frente and not g.get("inaparavel", false):
-		if _t <= JANELA_APARAR + Conquistas.bonus("janela_aparar"):
+		if _t <= Evolucao.janela_aparar():
 			# No instante certo: nega o dano e abre o inimigo.
 			Som.tocar("aparar")
 			var choque := global_position + Vector3.UP * 1.2 - global_basis.z * 0.6
@@ -720,6 +898,10 @@ func levar_golpe(g: Dictionary) -> String:
 			Acoes.vibrar(1.0, 0.14)
 			folego = minf(Evolucao.folego_max(), folego + 18.0)
 			Conquistas.contar("aparadas")
+			Evolucao.praticar("aparo", 1.5)
+			_t_contra = Evolucao.janela_contra()
+			_alvo_contra = autor as Node3D
+			if Conquistas.bonus("contra_auto") > 0.0: _guardar("atacar")      # o corpo já responde sozinho
 			_revidar(autor, 1.0)
 			if is_instance_valid(autor) and autor.has_method("aparado"): autor.aparado()
 			_iframes = 0.3
@@ -848,6 +1030,8 @@ func _ferramenta(tipo: String) -> Dictionary:
 func _por_na_mao(it: Dictionary) -> void:
 	_arma_malha.mesh = ModeloArma.malha(it) if not it.is_empty() else null
 	_comprimento = _arma_malha.mesh.get_aabb().end.y if _arma_malha.mesh else 0.25
+	modelo.animador.comp = _comprimento if _arma_malha.mesh else 0.0
+	modelo.animador.folga = clampf(_arma_malha.mesh.get_aabb().size.x * 0.45, 0.02, 0.15) if _arma_malha.mesh else 0.03
 	modelo.animador.empunha = _empunhadura(it)
 	var guardado := {}
 	if it.get("tipo", "") != "martelo":
@@ -997,6 +1181,14 @@ func _travar() -> void:
 	else:
 		alvo_travado = Combate.mais_perto(global_position, camera.frente(), 24.0, 70.0)
 	Som.tocar("menu")
+
+## Com a mira presa, empurrar a câmera para um lado passa para o próximo alvo daquele lado.
+func empurrar_mira(g: float, delta: float) -> void:
+	_troca = move_toward(_troca + g, 0.0, delta * 0.9)
+	if absf(_troca) < 0.30: return
+	var outro := Combate.ao_lado(alvo_travado, camera.global_position, camera.frente(), _troca)
+	_troca = 0.0
+	if outro: alvo_travado = outro; Som.tocar("menu", 1.2)
 
 # ---------------------------------------------------------------- mundo
 func _limites() -> void:

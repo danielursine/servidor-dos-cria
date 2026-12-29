@@ -353,6 +353,7 @@ func levar_golpe(g: Dictionary) -> void:
 	_lampejo = 0.7
 	Som.em("acerto_forte" if g.get("pesado", false) else "acerto", global_position)
 	Efeitos.estouro(global_position, _cor, 9, 5.0, 0.12)
+	Efeitos.golpe(global_position + (Jogo.jogador.global_position + Vector3.UP - global_position).limit_length(0.8), g)
 	if not parte_quebrada and (exposta or estado == E.HIPNOSE):
 		parte_vida -= dano * (1.8 if g.get("quebra", false) else 1.0)
 		if parte_vida <= 0.0:

@@ -53,4 +53,4 @@ Use LOD, culling, atlas, instancing grama/árvore/pedra, textura 512/1024 mipmap
 9. Entrega perfeita e prova
 APK novo instalável por cima se possível. Vídeo curto + fotos provando movimento/esqueleto, objetos na mão encaixados, machado cortando, picareta minerando, drop no chão, HUD/roda, gráfico sonho dia/entardecer/noite, mobs, forja sem crash cortando modelo, inventário/Diário, Mercúrio.
 Relatório honesto: causa do crash da forja, o que corrigiu em esqueleto/animação/objetos/HUD/gráfico/mobs/forja, testes, desempenho antes/depois, créditos PixelLab, o que não fez e o que só eu confirmo no S21+ com GameSir: FPS, calor, som, sensação de movimento/botões.
-Prioridade se não couber tudo: crash da forja, esqueleto/movimento, objetos na mão, HUD, gráfico sonho, mobs, forja por modelo, desempenho. Não sacrifique o que já acertou e não entregue estranho cham
+Prioridade se não couber tudo: crash da forja, esqueleto/movimento, objetos na mão, HUD, gráfico sonho, mobs, forja por modelo, desempenho. Não sacrifique o que já acertou e não entregue estranho chamando de pronto.

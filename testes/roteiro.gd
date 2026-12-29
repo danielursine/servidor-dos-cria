@@ -1449,3 +1449,77 @@ func c_sons() -> void:
 			OS.delay_msec(2600)
 			await get_tree().process_frame
 	print("todos tocados")
+
+
+## Prova do corpo em movimento, com o nome de cada ação na tela. Dividida em duas para filmar em paralelo.
+var _placa: Label
+func _dizer(t: String) -> void:
+	if _placa == null:
+		var cl := CanvasLayer.new(); cl.layer = 90; add_child(cl)
+		_placa = Label.new(); cl.add_child(_placa)
+		_placa.position = Vector2(40, 30)
+		_placa.add_theme_font_size_override("font_size", 40)
+		_placa.add_theme_color_override("font_outline_color", Color.BLACK)
+		_placa.add_theme_constant_override("outline_size", 12)
+	_placa.text = t
+
+func _palco() -> Jogador:
+	await comecar()
+	Jogo.ui.visible = false
+	var j: Jogador = Jogo.jogador
+	await levar(34, 24, PI)
+	j.camera.distancia_foto = 3.6
+	return j
+
+func c_corpo1() -> void:
+	var j := await _palco()
+	_dizer("Parado")
+	for q: float in [PI * 0.75, 0.0]:
+		j.camera.guinada = j.rotation.y + q
+		await seg(1.1); await foto("a_parado%d" % int(q * 10))
+	j.camera.guinada = 0.0
+	_dizer("Correr e parar")
+	Input.action_press("mover_direita"); await seg(1.1); await foto("b_correr"); Input.action_release("mover_direita")
+	await seg(0.15); await foto("b_freio"); await seg(0.5)
+	_dizer("Pular")
+	Input.action_press("mover_esquerda"); await seg(0.35)
+	await acao("pular", 0.18); await seg(0.12); await foto("c_pular"); await seg(0.7)
+	_dizer("Rolar")
+	await acao("desviar", 0.05); await seg(0.1); await foto("d_rolar0"); await seg(0.15); await foto("d_rolar1"); await seg(0.5)
+	Input.action_release("mover_esquerda"); await seg(0.4)
+	Jogo.equipar(item("espada", "minerio_ferro", 4))
+	_dizer("Costas: relógio aceso e martelo na cintura")
+	j.camera.guinada = j.rotation.y; await seg(0.9); await foto("e_costas")
+	j.camera.guinada = j.rotation.y - 0.8; await seg(0.6); await foto("e_costas_d")
+	Input.action_press("mover_frente"); await seg(0.9); await foto("e_costas_corre"); Input.action_release("mover_frente"); await seg(0.5)
+
+func c_corpo2() -> void:
+	var j := await _palco()
+	var a: Node3D = Combate.mais_perto(j.global_position, Vector3.FORWARD, 400.0, 360.0)
+	a.set_physics_process(false); a.vida = 9000.0
+	var perto := func(d: float) -> void:
+		a.global_position = Jogo.mundo.no_chao(Vector2(34, 24)); j.global_position = Jogo.mundo.no_chao(Vector2(34 - d, 24), 0.05)
+		j.rotation.y = -PI / 2; j.camera.guinada = 0.35; j.folego = 100.0
+	_dizer("Combo")
+	perto.call(1.7); await seg(0.5)
+	for i in 3:
+		await acao("atacar", 0.05); await seg(0.14); await foto("a_combo%d" % i); await seg(0.24)
+	await seg(0.7)
+	_dizer("Ataque forte")
+	perto.call(1.7); Input.action_press("atacar"); await seg(1.2); await foto("b_carga"); Input.action_release("atacar")
+	await seg(0.28); await foto("b_forte"); await seg(0.9)
+	_dizer("Golpe aéreo")
+	perto.call(2.6); Input.action_press("mover_direita"); await acao("pular", 0.16); await seg(0.12); await acao("atacar", 0.05); await seg(0.1); await foto("c_aereo")
+	Input.action_release("mover_direita"); await seg(0.25); await foto("c_crava"); await seg(0.8)
+	_dizer("Desvio + ataque")
+	perto.call(3.2); await seg(0.3); Input.action_press("mover_direita"); await acao("desviar", 0.05); await acao("atacar", 0.05)
+	for i in 4: await seg(0.12); await foto("d_investida%d" % i)
+	Input.action_release("mover_direita"); await seg(0.8)
+	_dizer("Aparar")
+	perto.call(1.7); await seg(0.3); Input.action_press("aparar"); await seg(0.06)
+	j.levar_golpe({"dano": 6.0, "origem": a.global_position, "autor": a, "empurra": 3.0}); await seg(0.12); await foto("e_aparar"); Input.action_release("aparar"); await seg(0.8)
+	_dizer("Dano")
+	perto.call(1.7); await seg(0.3); j._iframes = 0.0
+	j.levar_golpe({"dano": 6.0, "origem": a.global_position, "autor": a, "empurra": 3.0}); await seg(0.14); await foto("f_dano"); await seg(0.9)
+	_dizer("Cair")
+	j.sofrer(9999.0); await seg(0.5); await foto("g_cair0"); await seg(0.7); await foto("g_cair1")

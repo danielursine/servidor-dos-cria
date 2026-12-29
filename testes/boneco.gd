@@ -5,12 +5,14 @@ extends Node3D
 
 const AP := {"cabelo": 0, "cor_cabelo": "#1a1620", "roupa": "#4b423e", "faixa": "#33496f", "pele": "#d8a47c"}
 var saida := "user://"
+var so := ""        ## so=correr,rolar: só essas folhas
 var cam: Camera3D
 var itens: Array = []
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("saida="): saida = a.substr(6)
+		if a.begins_with("so="): so = a.substr(3)
 	RenderingServer.render_loop_enabled = false   # só desenha na foto; exige --fixed-fps
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
@@ -57,11 +59,11 @@ func _ready() -> void:
 	passos = []
 	for i in 6: passos.append(["rolar", 6.0, i / 5.0, "", 0])
 	await folha("rolar", passos, mart, [90.0])
-	for g: String in ["corte_d", "corte_e", "vertical", "estocada", "giro"]:
+	for g: String in ["corte_d", "corte_e", "vertical", "estocada", "giro", "ascendente", "investida", "contra", "aereo", "mergulho"]:
 		passos = []
 		for i in 6: passos.append(["golpe", 0.0, i / 5.0, g, 0])
 		await folha("golpe_" + g, passos, mart, [150.0])
-	await folha("outros", [["aparar", 0.0, 0.5, "", 40], ["ar", 0.0, 0.0, "", 40], ["voar", 0.0, 0.0, "", 40], ["coletar", 0.0, 0.3, "", 20], ["coletar", 0.0, 0.7, "", 20], ["pegar", 0.0, 0.5, "", 40]], mart, [150.0])
+	await folha("outros", [["aparar", 0.0, 0.5, "", 40], ["ar", 0.0, 0.0, "", 40], ["freio", 0.0, 0.3, "", 10], ["coletar", 0.0, 0.3, "", 20], ["coletar", 0.0, 0.7, "", 20], ["pegar", 0.0, 0.5, "", 40]], mart, [150.0])
 	get_tree().quit()
 
 ## Cabeça de perto, de quatro lados, com o corpo inteiro ao fundo do corte.
@@ -115,6 +117,7 @@ func _gente() -> void:
 
 ## giros: 180 = de frente, 90 = de lado, 0 = de costas
 func folha(nome: String, poses: Array, arma: Dictionary, giros := [180.0, 90.0, 0.0]) -> void:
+	if so != "" and not nome in so.split(","): return
 	var bs: Array = []
 	var n := poses.size() * giros.size()
 	var k := 0
@@ -128,7 +131,7 @@ func folha(nome: String, poses: Array, arma: Dictionary, giros := [180.0, 90.0, 
 			var mi := MeshInstance3D.new()
 			mi.mesh = ModeloArma.malha(arma)
 			b.mao_d.add_child(mi)
-			b.animador.empunha = "martelo"
+			b.animador.empunha = "martelo"; b.animador.comp = 0.62; b.animador.folga = 0.09
 			b.animador.tempo = 3.0
 			if q[4] == 0:   # percorre a ação desde o começo, como no jogo
 				for i in 30: b.animar("parado", 0.0, 1 / 60.0)

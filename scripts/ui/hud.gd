@@ -141,18 +141,7 @@ func _pintar_hora(f: FolhaSolta) -> void:
 
 # ---------------------------------------------------------------- vida e frasco
 func _pintar_vida(f: FolhaSolta) -> void:
-	var b := base_vida()
-	var vida := float(Jogo.d.vida); var total := ceili(Evolucao.vida_max() / VIDA_POR_CORACAO)
-	var passo := minf(31.0, 192.0 / maxi(total, 1))
-	for i in total:
-		var c := b + Vector2(15 + i * passo, 17)
-		var q := clampf(vida / VIDA_POR_CORACAO - i, 0.0, 1.0)
-		if q <= 0.0: Arte.em(f, "coracao_vazio", c, 36)
-		elif q >= 1.0: Arte.em(f, "coracao", c, 36)
-		else:       # o que falta neste coração fica branco
-			Arte.em(f, "coracao_perde", c, 36)
-			var r := Arte.regiao("coracao")
-			f.draw_texture_rect_region(Arte.folha(), Rect2(c - Vector2.ONE * 18, Vector2(36 * q, 36)), Rect2(r.position, Vector2(r.size.x * q, r.size.y)))
+	# Sem coração solto na tela: a vida se lê no brilho do relógio às costas e no relógio aberto.
 	var j: Jogador = Jogo.jogador
 	var p := centro_frasco()
 	Arte.em(f, "losango", p, 116)

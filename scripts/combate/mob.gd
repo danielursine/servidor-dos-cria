@@ -25,6 +25,11 @@ var _acertou := false
 var _alt_voo := 0.0
 var _lampejo := 0.0
 var _apar := 0.0
+var _alto := 0.0           ## erguido por um golpe: altura e velocidade
+var _valto := 0.0
+var _molda := 0.0          ## amassado do impacto, mola que volta a zero
+var _vmolda := 0.0
+var _tomba := Vector3.ZERO ## inclinação para longe do golpe
 
 func montar(mid: String, pos: Vector3) -> void:
 	id = mid
@@ -62,7 +67,10 @@ func _physics_process(delta: float) -> void:
 		_lampejo -= delta * 6.0
 		modelo.material.set_shader_parameter("lampejo", maxf(_lampejo, 0.0))
 	_t -= delta
+	_sacudir(delta)
 	if estado == E.MORTO:
+		global_position += _empurra * delta
+		_empurra = _empurra.move_toward(Vector3.ZERO, delta * 14.0)
 		modelo.animar("morto", 0, delta)
 		if _t < 0.8: modelo.position.y -= delta * 0.8
 		if _t <= 0.0: queue_free()
@@ -131,6 +139,7 @@ func _physics_process(delta: float) -> void:
 				if _t <= 0.0 and estado == E.ATACAR: _mudar(E.RECUPERAR, float(def.recupera))
 			E.RECUPERAR:
 				if _t <= 0.0: _mudar(E.PERSEGUIR, 6.0)
+	if _alto > 0.0: quer = 0.0
 	if estado == E.CAIDO or estado == E.RECUPERAR or estado == E.AVISO: quer = 0.0
 	quer *= estados.lentidao()
 	if estado != E.PASSEAR or quer > 0.0: _vel_real(quer, delta)
@@ -141,7 +150,28 @@ func _physics_process(delta: float) -> void:
 	var p2 := Vector2(global_position.x, global_position.z)
 	if p2.length() > lim: p2 = p2.normalized() * lim
 	var chao: float = Jogo.mundo.altura(p2.x, p2.y)
-	global_position = Vector3(p2.x, lerpf(global_position.y, chao + (0.0 if estados.parado() else _alt_voo), minf(1.0, delta * (18.0 if _alt_voo == 0.0 else 4.0))), p2.y)
+	if _alto > 0.0 or _valto > 0.0: global_position = Vector3(p2.x, chao + _alt_voo + _alto, p2.y)
+	else: global_position = Vector3(p2.x, lerpf(global_position.y, chao + (0.0 if estados.parado() else _alt_voo), minf(1.0, delta * (18.0 if _alt_voo == 0.0 else 4.0))), p2.y)
+
+## Reação do corpo: amassa, pende para longe da pancada e volta como mola. Erguido, cai com peso.
+func _sacudir(delta: float) -> void:
+	var d := minf(delta, 0.033)
+	if _alto > 0.0 or _valto > 0.0:
+		_valto -= 20.0 * d
+		_alto = maxf(0.0, _alto + _valto * d)
+		if _alto <= 0.0:
+			_valto = 0.0
+			_vmolda -= 7.0
+			Efeitos.estouro(global_position, Color(Jogo.mundo.def.chao[1]).lightened(0.2), 6, 2.4, 0.1, 3.0)
+	if absf(_molda) + absf(_vmolda) + _tomba.length() < 0.004:
+		if _molda != 0.0: _molda = 0.0; _vmolda = 0.0; modelo.transform.basis = Basis.IDENTITY
+		return
+	_vmolda += (-_molda * 260.0 - _vmolda * (9.0 if def.get("mole", false) else 15.0)) * d
+	_molda = clampf(_molda + _vmolda * d, -0.42, 0.42)
+	_tomba = _tomba.lerp(Vector3.ZERO, 1.0 - exp(-7.0 * d))
+	var eixo := (global_basis.inverse() * _tomba).cross(Vector3.DOWN)
+	var b := Basis(eixo.normalized(), minf(eixo.length(), 0.6)) if eixo.length() > 0.01 else Basis.IDENTITY
+	modelo.transform.basis = b * Basis.from_scale(Vector3(1.0 - _molda * 0.6, 1.0 + _molda, 1.0 - _molda * 0.6))
 
 func _vel_real(v: float, delta: float) -> void:
 	global_position += _dir * v * delta
@@ -198,15 +228,22 @@ func levar_golpe(g: Dictionary) -> void:
 	var meio := global_position + Vector3.UP * altura * 0.6 - de.normalized() * raio * 0.5
 	Som.em("acerto_forte" if forte else "acerto", global_position)
 	Som.em("respingo" if def.get("mole", false) else "corte", global_position, 0.8 if forte else 1.0)
+	var critico: bool = g.get("critico", false)
 	Efeitos.estouro(meio, Color(def.get("sangue", "#b8382c")), 14 if forte else 7, 5.5 if forte else 4.0, 0.10 if forte else 0.08)
-	Efeitos.estouro(meio, Color(g.get("cor", "#fff1cf")), 12 if forte else 5, 7.0 if forte else 5.0, 0.05, 4.0)
+	Efeitos.golpe(meio, g)
 	if forte: Efeitos.clarao(meio, Color(g.get("cor", "#fff1cf")), 1.9, 0.18)
-	Efeitos.numero(global_position + Vector3.UP * (altura + 0.35), dano, forte, Color("#ffc94a") if forte else Color("#ffe2a0") if dano > float(g.dano) * 1.2 else Color("#fff1cf"))
-	if g.get("pesado", false) and estado != E.ATACAR: _mudar(E.RECUPERAR, 0.55)
+	Efeitos.numero(global_position + Vector3.UP * (altura + 0.35), dano, forte or critico, Color("#ff8a2a") if critico else Color("#ffc94a") if forte else Color("#ffe2a0") if dano > float(g.dano) * 1.2 else Color("#fff1cf"))
+	_vmolda -= 9.0 if forte else 5.5
+	_tomba = de.normalized() * (0.55 if forte else 0.30)
+	var ergue := float(g.get("ergue", 0.0)) / maxf(float(def.get("peso", 1.0)), 0.5)
+	if ergue > 1.0 and not def.get("voa", false): _valto = ergue; _alto = maxf(_alto, 0.02)
+	# Golpe leve só atrasa quem ainda não armou o ataque; o pesado, ou quem foi erguido, perde a vez.
+	if (forte or ergue > 1.0) and estado != E.ATACAR and estado != E.CAIDO: _mudar(E.RECUPERAR, 0.75 if ergue > 1.0 else 0.55)
+	elif estado in [E.PASSEAR, E.PERSEGUIR, E.RECUPERAR]: _mudar(E.RECUPERAR, maxf(0.28, _t if estado == E.RECUPERAR else 0.0))
 	if def.comportamento == "medroso": _fugir(4.0)
 	else:
 		_bravo = 14.0
-		if estado in [E.PASSEAR, E.FUGIR]: _mudar(E.PERSEGUIR, 14.0)
+		if estado == E.FUGIR: _mudar(E.PERSEGUIR, 14.0)
 	_ferir(dano)
 
 func _ferir(d: float) -> void:

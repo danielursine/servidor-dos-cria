@@ -29,46 +29,90 @@ const PIAO := 43 ## giro do corpo todo, pés inclusive
 const N := 44
 const GRUPOS := {"Q": Q, "QR": QR, "T": T, "P": P, "H": H, "D": D, "E": E, "PD": PD, "PE": PE, "A": A, "ROLA": ROLA, "SOLTO": SOLTO, "DUAS": DUAS, "PIAO": PIAO}
 
-## Base de luta: pé esquerdo à frente, joelhos soltos, guarda alta.
-const GUARDA := {"Q": [0, -0.05, 0], "T": [4, -8, 0], "P": [4, -8, 0], "H": [-3, 14, 0], "D": [22, 16, 8, 60, 0, 1], "E": [28, 14, 22, 70, 0, 0.6],
-	"PD": [0.05, 0, -0.17, 0, 24], "PE": [0.03, 0, 0.17, 0, 6], "A": [-15, 0, 90]}
+## Base de luta: pés abertos, joelhos soltos, guarda alta.
+const GUARDA := {"Q": [0, -0.09, 0], "T": [6, -10, 0], "P": [5, -10, 0], "H": [-5, 18, 0], "D": [26, 18, 8, 64, 0, 1], "E": [30, 16, 24, 72, 0, 0.6],
+	"PD": [0.08, 0, -0.24, 0, 28], "PE": [0.05, 0, 0.24, 0, 6], "A": [-15, 0, 90]}
 
 ## [instante, curva até aqui, pose]. Curvas: "sai" freia no fim, "entra" acelera, "vai" as duas.
+## Todo golpe: o quadril arma antes do ombro, o ombro antes da mão; o corpo passa do ponto e volta.
 const ACOES := {
 	"corte_d": [
-		[1.0, "sai", {"Q": [0.02, -0.07, -0.05], "QR": [0, -16, 0], "T": [2, -20, 0], "P": [0, -30, 4], "H": [0, 46, 0], "D": [62, 78, -10, 78, 0, 1], "E": [48, 0, 30, 50, 0, 0.5], "A": [-10, 0, 10]}],
-		[2.0, "entra", {"Q": [-0.02, -0.10, 0.10], "QR": [4, 14, 0], "T": [8, 20, 0], "P": [8, 30, 0], "H": [-6, -44, 0], "D": [80, -22, 0, 14, 0, 1], "E": [-28, 24, 0, 48, 0, 0.5], "PE": [0.03, 0, 0.30, 0, 4], "PD": [0.05, 0, -0.24, 28, 26], "A": [-58, 0, 10]}],
-		[2.35, "sai", {"Q": [-0.02, -0.10, 0.09], "QR": [4, 18, 0], "T": [8, 26, 0], "P": [10, 36, 0], "H": [-6, -52, 0], "D": [70, -46, 10, 44, 0, 1], "E": [-34, 26, 0, 50, 0, 0.5], "PE": [0.03, 0, 0.30, 0, 4], "PD": [0.05, 0, -0.24, 34, 26], "A": [-50, 0, 10]}],
+		[0.45, "sai", {"Q": [0.03, -0.12, -0.04], "QR": [0, -24, 0], "T": [4, -16, 0], "P": [2, -16, 2], "H": [0, 40, 0], "D": [44, 54, 0, 84, 0, 1], "E": [46, 6, 30, 56, 0, 0.5], "PE": [0.05, 0, 0.18, -4, 6], "PD": [0.09, 0, -0.32, 0, 34], "A": [-12, 0, 40]}],
+		[1.0, "sai", {"Q": [0.05, -0.15, -0.12], "QR": [-2, -32, 0], "T": [0, -26, -4], "P": [-4, -34, 6], "H": [2, 70, 0], "D": [64, 88, -10, 86, 0, 1], "E": [62, -6, 30, 40, 0, 0.5], "PE": [0.05, 0, 0.18, -12, 6], "PD": [0.09, 0, -0.36, 0, 36], "A": [-6, 0, 10]}],
+		[2.0, "entra", {"Q": [-0.04, -0.17, 0.17], "QR": [9, 24, 0], "T": [12, 26, 0], "P": [10, 34, -4], "H": [-10, -62, 0], "D": [82, -26, 0, 10, 0, 1], "E": [-38, 30, 0, 44, 0, 0.5], "PE": [0.04, 0, 0.46, 0, 4], "PD": [0.06, 0, -0.32, 38, 28], "A": [-60, 0, 10]}],
+		[2.4, "sai", {"Q": [-0.05, -0.18, 0.17], "QR": [10, 32, 0], "T": [12, 34, 0], "P": [12, 42, -4], "H": [-10, -74, 0], "D": [70, -52, 10, 46, 0, 1], "E": [-46, 32, 0, 48, 0, 0.5], "PE": [0.04, 0, 0.46, 0, 4], "PD": [0.06, 0, -0.32, 46, 28], "A": [-48, 0, 10]}],
 		[3.0, "vai", {}]],
 	"corte_e": [
-		[1.0, "sai", {"Q": [-0.02, -0.08, 0], "QR": [2, 16, 0], "T": [4, 24, 0], "P": [4, 34, -4], "H": [-2, -52, 0], "D": [72, -44, 20, 84, 0, 1], "E": [-20, 26, 0, 50, 0, 0.5], "A": [-15, 0, 10]}],
-		[2.0, "entra", {"Q": [0.02, -0.10, 0.09], "QR": [4, -14, 0], "T": [8, -18, 0], "P": [6, -24, 0], "H": [-6, 38, 0], "D": [78, 62, 0, 10, 0, 1], "E": [42, 8, 20, 58, 0, 0.5], "PE": [0.03, 0, 0.28, 0, 4], "PD": [0.05, 0, -0.22, 26, 26], "A": [-58, 0, 10]}],
-		[2.35, "sai", {"Q": [0.02, -0.10, 0.08], "QR": [4, -18, 0], "T": [6, -24, 0], "P": [4, -32, 0], "H": [-4, 48, 0], "D": [66, 86, -10, 30, 0, 1], "E": [46, 8, 20, 62, 0, 0.5], "PE": [0.03, 0, 0.28, 0, 4], "PD": [0.05, 0, -0.22, 30, 26], "A": [-45, 0, 10]}],
+		[1.0, "sai", {"Q": [-0.05, -0.15, -0.02], "QR": [4, 26, 0], "T": [6, 30, 4], "P": [4, 40, -6], "H": [-4, -70, 0], "D": [74, -52, 20, 92, 0, 1], "E": [-34, 32, 0, 52, 0, 0.5], "PE": [0.05, 0, 0.26, 0, 6], "PD": [0.08, 0, -0.30, 14, 30], "A": [-10, 0, 10]}],
+		[2.0, "entra", {"Q": [0.05, -0.17, 0.15], "QR": [8, -20, 0], "T": [10, -24, 0], "P": [6, -30, 4], "H": [-8, 50, 0], "D": [80, 66, 0, 8, 0, 1], "E": [54, 2, 24, 56, 0, 0.5], "PE": [0.05, 0, 0.42, 0, 2], "PD": [0.08, 0, -0.32, 34, 30], "A": [-60, 0, 10]}],
+		[2.4, "sai", {"Q": [0.06, -0.17, 0.13], "QR": [6, -28, 0], "T": [8, -32, 0], "P": [4, -40, 4], "H": [-4, 64, 0], "D": [68, 94, -10, 32, 0, 1], "E": [60, 0, 24, 60, 0, 0.5], "PE": [0.05, 0, 0.42, 0, 2], "PD": [0.08, 0, -0.32, 38, 30], "A": [-44, 0, 10]}],
 		[3.0, "vai", {}]],
 	"vertical": [
-		[1.0, "sai", {"Q": [0, -0.01, -0.08], "QR": [-6, -6, 0], "T": [-10, -8, 0], "P": [-12, -8, 0], "H": [14, 12, 0], "D": [148, 4, 0, 74, 0, 1], "E": [140, -8, 0, 80, 0, 1], "DUAS": 1, "PE": [0.03, 0, 0.16, -8, 4], "PD": [0.05, 0, -0.2, 0, 26], "A": [-15, 0, 90]}],
-		[1.8, "entra", {"Q": [0, -0.20, 0.14], "QR": [16, 4, 0], "T": [22, 4, 0], "P": [18, 4, 0], "H": [-28, -6, 0], "D": [66, -8, 0, 8, 0, 1], "E": [60, -16, 0, 20, 0, 1], "DUAS": 1, "PE": [0.05, 0, 0.36, 0, 6], "PD": [0.05, 0, -0.28, 40, 24], "A": [-42, 0, 90]}],
-		[2.4, "sai", {"Q": [0, -0.24, 0.14], "QR": [18, 4, 0], "T": [26, 4, 0], "P": [20, 4, 0], "H": [-32, -6, 0], "D": [62, -8, 0, 12, 0, 1], "E": [58, -16, 0, 24, 0, 1], "DUAS": 1, "PE": [0.05, 0, 0.36, 0, 6], "PD": [0.05, 0, -0.28, 44, 24], "A": [-34, 0, 90]}],
+		[0.4, "sai", {"Q": [0, -0.18, -0.06], "QR": [8, -10, 0], "T": [12, -10, 0], "P": [10, -10, 0], "H": [-10, 20, 0], "D": [40, 14, 0, 70, 0, 1], "E": [56, -4, 0, 70, 0, 1], "DUAS": 1, "PE": [0.05, 0, 0.20, 0, 6], "PD": [0.08, 0, -0.30, 0, 30], "A": [-15, 0, 90]}],
+		[1.0, "sai", {"Q": [0, 0.02, -0.13], "QR": [-10, -8, 0], "T": [-14, -10, 0], "P": [-16, -10, 0], "H": [20, 18, 0], "D": [156, 6, 0, 78, 0, 1], "E": [148, -8, 0, 84, 0, 1], "DUAS": 1, "PE": [0.05, 0.10, 0.20, -20, 6], "PD": [0.08, 0, -0.26, 10, 30], "A": [-10, 0, 90]}],
+		[1.95, "vai", {"Q": [0, -0.26, 0.20], "QR": [22, 6, 0], "T": [26, 6, 0], "P": [22, 6, 0], "H": [-36, -10, 0], "D": [68, -8, 0, 8, 0, 1], "E": [62, -16, 0, 20, 0, 1], "DUAS": 1, "PE": [0.07, 0, 0.52, 0, 6], "PD": [0.07, 0, -0.36, 46, 26], "A": [-46, 0, 90]}],
+		[2.4, "sai", {"Q": [0, -0.33, 0.22], "QR": [24, 6, 0], "T": [31, 6, 0], "P": [25, 6, 0], "H": [-42, -10, 0], "D": [64, -8, 0, 14, 0, 1], "E": [58, -16, 0, 26, 0, 1], "DUAS": 1, "PE": [0.07, 0, 0.52, 0, 6], "PD": [0.07, 0, -0.36, 52, 26], "A": [-36, 0, 90]}],
 		[3.0, "vai", {}]],
 	"estocada": [
-		[1.0, "sai", {"Q": [0, -0.10, -0.10], "QR": [0, -20, 0], "T": [2, -18, 0], "P": [2, -18, 0], "H": [-2, 50, 0], "D": [-38, 18, 0, 104, 0, 1], "E": [70, 4, 0, 30, 0, 0.4], "PE": [0.03, 0, 0.12, -6, 4], "PD": [0.05, 0, -0.24, 0, 30], "A": [-68, 0, 90]}],
-		[1.7, "entra", {"Q": [0, -0.16, 0.22], "QR": [8, 20, 0], "T": [10, 18, 0], "P": [8, 20, 0], "H": [-12, -52, 0], "D": [96, -8, 0, 4, 0, 1], "E": [-46, 22, 0, 30, 0, 0.4], "PE": [0.04, 0, 0.42, 0, 4], "PD": [0.05, 0, -0.26, 44, 26], "A": [-88, 0, 90]}],
-		[2.2, "sai", {"Q": [0, -0.16, 0.22], "QR": [8, 20, 0], "T": [10, 18, 0], "P": [8, 22, 0], "H": [-12, -54, 0], "D": [94, -8, 0, 8, 0, 1], "E": [-48, 22, 0, 30, 0, 0.4], "PE": [0.04, 0, 0.42, 0, 4], "PD": [0.05, 0, -0.26, 44, 26], "A": [-88, 0, 90]}],
+		[1.0, "sai", {"Q": [0, -0.17, -0.17], "QR": [0, -32, 0], "T": [4, -24, 0], "P": [2, -24, 0], "H": [-4, 74, 0], "D": [-46, 22, 0, 112, 0, 1], "E": [82, 2, 0, 16, 0, 0.4], "PE": [0.05, 0, 0.14, -10, 4], "PD": [0.08, 0, -0.38, 0, 38], "A": [-66, 0, 90]}],
+		[1.7, "entra", {"Q": [0, -0.24, 0.31], "QR": [10, 26, 0], "T": [13, 22, 0], "P": [10, 26, 0], "H": [-16, -68, 0], "D": [100, -8, 0, 2, 0, 1], "E": [-62, 26, 0, 20, 0, 0.4], "PE": [0.06, 0, 0.62, 0, 4], "PD": [0.07, 0, -0.36, 52, 28], "A": [-88, 0, 90]}],
+		[2.25, "sai", {"Q": [0, -0.25, 0.32], "QR": [11, 28, 0], "T": [14, 24, 0], "P": [11, 28, 0], "H": [-17, -72, 0], "D": [96, -8, 0, 8, 0, 1], "E": [-64, 26, 0, 24, 0, 0.4], "PE": [0.06, 0, 0.62, 0, 4], "PD": [0.07, 0, -0.36, 54, 28], "A": [-88, 0, 90]}],
 		[3.0, "vai", {}]],
 	"giro": [
-		[1.0, "sai", {"Q": [0, -0.14, 0], "QR": [4, -14, 0], "T": [6, -26, 0], "P": [4, -30, 0], "H": [0, 50, 0], "D": [66, 80, 0, 50, 0, 1], "E": [50, -10, 30, 60, 0, 0.5], "PIAO": -20, "A": [-40, 0, 10]}],
-		[2.0, "vai", {"Q": [0, -0.10, 0], "QR": [2, 0, 0], "T": [4, 8, 0], "P": [2, 10, 0], "H": [0, -10, 0], "D": [82, 74, 0, 6, 0, 1], "E": [40, 66, 0, 24, 0, 0.5], "PIAO": 330, "PD": [0.06, 0.02, -0.12, 20, 10], "PE": [0.06, 0, 0.10, 12, 10], "A": [-64, 0, 10]}],
-		[2.4, "sai", {"Q": [0, -0.12, 0.02], "QR": [2, 10, 0], "T": [6, 18, 0], "P": [6, 22, 0], "H": [0, -36, 0], "D": [76, -20, 0, 34, 0, 1], "E": [-20, 40, 0, 40, 0, 0.5], "PIAO": 360, "A": [-56, 0, 10]}],
+		[1.0, "sai", {"Q": [0, -0.22, -0.04], "QR": [6, -26, 0], "T": [10, -32, 0], "P": [6, -36, 0], "H": [-4, 74, 0], "D": [62, 88, 0, 54, 0, 1], "E": [58, -14, 30, 62, 0, 0.5], "PE": [0.08, 0, 0.26, 0, 4], "PD": [0.10, 0, -0.32, 0, 34], "PIAO": -26, "A": [-36, 0, 10]}],
+		[2.0, "vai", {"Q": [0, -0.15, 0.04], "QR": [6, 0, 0], "T": [6, 10, 0], "P": [4, 14, 0], "H": [-4, -14, 0], "D": [84, 78, 0, 4, 0, 1], "E": [46, 74, 0, 18, 0, 0.5], "PIAO": 332, "PD": [0.10, 0.03, -0.20, 24, 12], "PE": [0.10, 0, 0.18, 14, 12], "A": [-66, 0, 10]}],
+		[2.4, "sai", {"Q": [0, -0.20, 0.06], "QR": [6, 16, 0], "T": [10, 24, 0], "P": [8, 28, 0], "H": [-6, -52, 0], "D": [76, -28, 0, 34, 0, 1], "E": [-30, 46, 0, 36, 0, 0.5], "PIAO": 360, "PE": [0.08, 0, 0.36, 0, 4], "PD": [0.09, 0, -0.30, 30, 30], "A": [-54, 0, 10]}],
 		[3.0, "vai", {"PIAO": 360}]],
+	# Duas voltas: só para quem solta a carga no instante certo.
+	"redemoinho": [
+		[1.0, "sai", {"Q": [0, -0.26, -0.04], "QR": [8, -30, 0], "T": [12, -34, 0], "P": [8, -38, 0], "H": [-6, 80, 0], "D": [60, 92, 0, 50, 0, 1], "E": [60, -14, 30, 62, 0, 0.5], "PIAO": -30, "A": [-36, 0, 10]}],
+		[2.0, "vai", {"Q": [0, -0.10, 0.04], "QR": [8, 0, 0], "T": [4, 10, 0], "P": [2, 12, 0], "H": [-4, -14, 0], "D": [86, 82, 0, 2, 0, 1], "E": [60, 84, 0, 10, 0, 0.5], "PIAO": 694, "PD": [0.08, 0.05, -0.16, 34, 10], "PE": [0.08, 0.01, 0.14, 26, 10], "A": [-70, 0, 10]}],
+		[2.4, "sai", {"Q": [0, -0.28, 0.08], "QR": [10, 18, 0], "T": [16, 26, 0], "P": [12, 30, 0], "H": [-12, -58, 0], "D": [74, -30, 0, 30, 0, 1], "E": [-40, 50, 0, 30, 0, 0.5], "PIAO": 720, "PE": [0.09, 0, 0.42, 0, 4], "PD": [0.10, 0, -0.36, 36, 30], "A": [-54, 0, 10]}],
+		[3.0, "vai", {"PIAO": 720}]],
+	# De baixo para cima, terminando na ponta dos pés: levanta o bicho.
+	"ascendente": [
+		[1.0, "sai", {"Q": [0.05, -0.32, -0.06], "QR": [20, -30, 0], "T": [22, -28, 6], "P": [12, -30, 8], "H": [-26, 70, 0], "D": [-6, 34, 0, 20, 0, 1], "E": [56, 0, 26, 60, 0, 0.5], "PE": [0.07, 0, 0.30, 0, 6], "PD": [0.10, 0, -0.32, 20, 34], "A": [-56, 0, 40]}],
+		[2.0, "entra", {"Q": [-0.02, 0.05, 0.14], "QR": [-8, 22, 0], "T": [-12, 22, -4], "P": [-14, 26, -6], "H": [18, -48, 0], "D": [150, 4, 0, 10, 0, 1], "E": [-30, 40, 0, 34, 0, 0.4], "PE": [0.05, 0, 0.30, 22, 4], "PD": [0.06, 0.02, -0.18, 52, 20], "A": [-64, 0, 20]}],
+		[2.4, "sai", {"Q": [-0.02, 0.03, 0.12], "QR": [-9, 26, 0], "T": [-14, 26, -4], "P": [-16, 30, -6], "H": [20, -54, 0], "D": [166, -14, 0, 30, 0, 1], "E": [-34, 44, 0, 36, 0, 0.4], "PE": [0.05, 0, 0.30, 16, 4], "PD": [0.06, 0, -0.18, 46, 20], "A": [-50, 0, 20]}],
+		[3.0, "vai", {}]],
+	# Ataque saindo do desvio: corpo baixo e esticado, a lâmina atravessa.
+	"investida": [
+		[1.0, "sai", {"Q": [0.02, -0.30, 0.02], "QR": [30, -26, 0], "T": [18, -26, 0], "P": [8, -30, 0], "H": [-44, 62, 0], "D": [20, 82, 0, 62, 0, 1], "E": [84, -4, 20, 40, 0, 0.6], "PE": [0.05, 0, 0.36, 0, 6], "PD": [0.07, 0, -0.36, 40, 26], "A": [-40, 0, 10]}],
+		[2.0, "entra", {"Q": [-0.02, -0.30, 0.24], "QR": [30, 26, 0], "T": [12, 28, 0], "P": [6, 32, 0], "H": [-42, -66, 0], "D": [84, -30, 0, 2, 0, 1], "E": [-70, 34, 0, 14, 0, 0.4], "PE": [0.05, 0, 0.66, 0, 2], "PD": [0.05, 0.03, -0.52, 66, 18], "A": [-70, 0, 10]}],
+		[2.5, "sai", {"Q": [-0.03, -0.32, 0.18], "QR": [22, 36, 0], "T": [14, 36, 0], "P": [10, 40, 0], "H": [-36, -80, 0], "D": [66, -58, 0, 40, 0, 1], "E": [-60, 38, 0, 24, 0, 0.4], "PE": [0.06, 0, 0.56, 0, 2], "PD": [0.06, 0, -0.44, 56, 22], "A": [-46, 0, 10]}],
+		[3.0, "vai", {}]],
+	# Resposta ao aparo: gira por dentro da guarda e rasga de volta.
+	"contra": [
+		[1.0, "sai", {"Q": [0, -0.16, -0.05], "QR": [2, 30, 0], "T": [4, 26, 0], "P": [0, 30, 0], "H": [0, -60, 0], "D": [110, -30, 20, 104, 0, 1], "E": [60, 10, 20, 90, 0, 0.8], "PIAO": 40, "A": [-10, 0, 10]}],
+		[2.0, "vai", {"Q": [0.04, -0.20, 0.16], "QR": [10, -30, 0], "T": [16, -30, 0], "P": [12, -34, 4], "H": [-14, 66, 0], "D": [74, 84, 0, 2, 0, 1], "E": [70, -10, 0, 30, 0, 0.5], "PIAO": -344, "PE": [0.07, 0, 0.50, 0, 4], "PD": [0.09, 0, -0.38, 44, 30], "A": [-64, 0, 10]}],
+		[2.5, "sai", {"Q": [0.05, -0.26, 0.22], "QR": [14, -36, 0], "T": [18, -36, 0], "P": [12, -42, 4], "H": [-14, 80, 0], "D": [60, 108, 0, 24, 0, 1], "E": [74, -12, 0, 36, 0, 0.5], "PIAO": -360, "PE": [0.07, 0, 0.50, 0, 4], "PD": [0.09, 0, -0.38, 48, 30], "A": [-50, 0, 10]}],
+		[3.0, "vai", {"PIAO": -360}]],
+	# No ar: arma lá em cima com as costas em arco, desce dobrando a cintura.
+	"aereo": [
+		[1.0, "sai", {"SOLTO": 1, "Q": [0, 0.04, 0], "QR": [-20, -8, 0], "T": [-18, -8, 0], "P": [-18, -10, 0], "H": [22, 14, 0], "D": [168, 8, 0, 70, 0, 1], "E": [160, -8, 0, 76, 0, 1], "DUAS": 1, "PD": [0.04, 0.30, -0.36, 60, 8], "PE": [0.04, 0.40, 0.06, 40, 8], "A": [-10, 0, 90]}],
+		[2.0, "entra", {"SOLTO": 1, "Q": [0, 0, 0], "QR": [34, 0, 0], "T": [26, 0, 0], "P": [18, 0, 0], "H": [-44, 0, 0], "D": [74, -8, 0, 6, 0, 1], "E": [68, -14, 0, 18, 0, 1], "DUAS": 1, "PD": [0.05, 0.22, -0.30, 50, 8], "PE": [0.05, 0.18, 0.26, 10, 8], "A": [-62, 0, 90]}],
+		[3.0, "vai", {"SOLTO": 1, "Q": [0, 0, 0], "QR": [30, 0, 0], "T": [26, 0, 0], "P": [18, 0, 0], "H": [-42, 0, 0], "D": [70, -8, 0, 8, 0, 1], "E": [64, -14, 0, 20, 0, 1], "DUAS": 1, "PD": [0.05, 0.14, -0.24, 40, 8], "PE": [0.05, 0.10, 0.28, 0, 8], "A": [-60, 0, 90]}]],
+	# Forte no ar: uma volta inteira antes de despencar.
+	"mergulho": [
+		[1.0, "vai", {"SOLTO": 1, "Q": [0, 0.04, 0], "QR": [-10, 0, 0], "T": [20, 0, 0], "P": [16, 0, 0], "H": [20, 0, 0], "D": [150, 8, 0, 60, 0, 1], "E": [142, -8, 0, 70, 0, 1], "DUAS": 1, "PD": [0.02, 0.40, 0.10, 30, 8], "PE": [0.02, 0.42, 0.16, 30, 8], "ROLA": 340, "A": [-10, 0, 90]}],
+		[2.0, "entra", {"SOLTO": 1, "Q": [0, 0, 0], "QR": [36, 0, 0], "T": [28, 0, 0], "P": [20, 0, 0], "H": [-46, 0, 0], "D": [80, -8, 0, 4, 0, 1], "E": [74, -14, 0, 14, 0, 1], "DUAS": 1, "PD": [0.05, 0.36, -0.40, 64, 8], "PE": [0.05, 0.30, 0.10, 40, 8], "ROLA": 360, "A": [-60, 0, 90]}],
+		[3.0, "vai", {"SOLTO": 1, "Q": [0, 0, 0], "QR": [34, 0, 0], "T": [28, 0, 0], "P": [20, 0, 0], "H": [-46, 0, 0], "D": [78, -8, 0, 4, 0, 1], "E": [72, -14, 0, 14, 0, 1], "DUAS": 1, "PD": [0.05, 0.24, -0.34, 56, 8], "PE": [0.05, 0.18, 0.24, 20, 8], "ROLA": 360, "A": [-60, 0, 90]}]],
+	# Chegada do golpe aéreo: afunda no joelho, segura o peso e levanta.
+	"cravar": [
+		[1.1, "sai", {"Q": [0, -0.38, 0.13], "QR": [30, 4, 0], "T": [30, 4, 0], "P": [20, 4, 0], "H": [-46, -6, 0], "D": [62, -8, 0, 12, 0, 1], "E": [58, -14, 0, 24, 0, 1], "DUAS": 1, "PE": [0.09, 0, 0.44, 0, 10], "PD": [0.08, 0, -0.34, 58, 20], "A": [-40, 0, 90]}],
+		[1.6, "vai", {"Q": [0, -0.35, 0.13], "QR": [27, 4, 0], "T": [28, 4, 0], "P": [18, 4, 0], "H": [-40, -6, 0], "D": [62, -8, 0, 14, 0, 1], "E": [58, -14, 0, 26, 0, 1], "DUAS": 1, "PE": [0.09, 0, 0.44, 0, 10], "PD": [0.08, 0, -0.34, 56, 20], "A": [-38, 0, 90]}],
+		[3.0, "vai", {}]],
 	"disparo": [
 		[1.0, "sai", {"QR": [0, 30, 0], "T": [0, 20, 0], "P": [-2, 24, 0], "H": [0, -66, 0], "D": [88, 74, 0, 2, 0, 1], "E": [84, 56, 0, 132, 0, 1], "A": [0, 0, 90]}],
 		[1.4, "sai", {"QR": [0, 30, 0], "T": [0, 20, 0], "P": [-2, 28, 0], "H": [0, -68, 0], "D": [86, 76, 0, 4, 0, 1], "E": [80, 88, 0, 96, 0, 0.2], "A": [0, 0, 90]}],
 		[3.0, "vai", {}]],
 	# O estalo destas três acontece em 1.65, que é 0.55 do progresso.
 	"coletar": [
-		[0.95, "sai", {"Q": [0, 0.0, -0.05], "T": [-8, -8, 0], "P": [-10, -10, 0], "H": [6, 14, 0], "D": [138, 10, 0, 78, 0, 1], "E": [120, -6, 0, 80, 0, 1], "DUAS": 1, "A": [-15, 0, 90]}],
-		[1.65, "entra", {"Q": [0, -0.14, 0.05], "QR": [12, 2, 0], "T": [20, 4, 0], "P": [14, 4, 0], "H": [-14, -4, 0], "D": [62, -8, 0, 14, 0, 1], "E": [58, -14, 0, 24, 0, 1], "DUAS": 1, "PE": [0.05, 0, 0.24, 0, 6], "PD": [0.05, 0, -0.22, 20, 22], "A": [-40, 0, 90]}],
-		[2.1, "sai", {"Q": [0, -0.13, 0.03], "QR": [10, 2, 0], "T": [16, 2, 0], "P": [12, 2, 0], "H": [-10, -4, 0], "D": [70, -8, 0, 26, 0, 1], "E": [66, -14, 0, 34, 0, 1], "DUAS": 1, "PE": [0.05, 0, 0.24, 0, 6], "PD": [0.05, 0, -0.22, 16, 22], "A": [-36, 0, 90]}],
+		[0.35, "sai", {"Q": [0, -0.13, 0.0], "QR": [6, -10, 0], "T": [10, -10, 0], "P": [8, -10, 0], "H": [-6, 20, 0], "D": [44, 14, 0, 66, 0, 1], "E": [54, -4, 0, 66, 0, 1], "DUAS": 1, "PE": [0.07, 0, 0.26, 0, 6], "PD": [0.08, 0, -0.26, 0, 28], "A": [-15, 0, 90]}],
+		[0.95, "sai", {"Q": [0.03, 0.0, -0.09], "QR": [-6, -14, 0], "T": [-10, -14, 0], "P": [-12, -18, 0], "H": [14, 34, 0], "D": [142, 22, 0, 82, 0, 1], "E": [128, -10, 0, 84, 0, 1], "DUAS": 1, "PE": [0.07, 0, 0.26, -10, 6], "PD": [0.08, 0, -0.28, 8, 28], "A": [-12, 0, 90]}],
+		[1.65, "entra", {"Q": [-0.02, -0.20, 0.10], "QR": [14, 12, 0], "T": [20, 14, 0], "P": [14, 14, 0], "H": [-18, -26, 0], "D": [76, -10, 0, 12, 0, 1], "E": [70, -16, 0, 22, 0, 1], "DUAS": 1, "PE": [0.07, 0, 0.32, 0, 6], "PD": [0.08, 0, -0.30, 30, 26], "A": [-40, 0, 90]}],
+		[1.95, "sai", {"Q": [-0.02, -0.19, 0.06], "QR": [11, 9, 0], "T": [15, 10, 0], "P": [10, 10, 0], "H": [-12, -18, 0], "D": [88, -8, 0, 26, 0, 1], "E": [82, -14, 0, 36, 0, 1], "DUAS": 1, "PE": [0.07, 0, 0.32, 0, 6], "PD": [0.08, 0, -0.30, 24, 26], "A": [-32, 0, 90]}],
+		[2.3, "vai", {"Q": [-0.01, -0.18, 0.07], "QR": [12, 10, 0], "T": [17, 10, 0], "P": [11, 10, 0], "H": [-14, -18, 0], "D": [78, -8, 0, 22, 0, 1], "E": [72, -14, 0, 32, 0, 1], "DUAS": 1, "PE": [0.07, 0, 0.32, 0, 6], "PD": [0.08, 0, -0.30, 24, 26], "A": [-36, 0, 90]}],
 		[3.0, "vai", {}]],
 	# Ofícios dos moradores: repetem em laço (ver LACO).
 	"martelar": [
@@ -97,7 +141,7 @@ const ACOES := {
 ## Duração de uma volta dos gestos que repetem, em segundos.
 const LACO := {"martelar": 1.15, "garimpar": 1.9, "colher": 4.2}
 ## Tempo de passagem ao entrar em cada estado, em segundos.
-const PASSAGEM := {"golpe": 0.07, "aparar": 0.07, "rolar": 0.06, "dano": 0.05, "pular": 0.05, "coletar": 0.10, "lancar": 0.06, "ar": 0.14, "voar": 0.22, "caido": 0.35, "dormir": 0.35, "sentado": 0.3, "relogio": 0.24, "pegar": 0.14,
+const PASSAGEM := {"golpe": 0.08, "cravar": 0.09, "freio": 0.07, "pouso": 0.04, "aparar": 0.07, "rolar": 0.10, "dano": 0.05, "pular": 0.05, "coletar": 0.10, "lancar": 0.06, "ar": 0.12, "voar": 0.22, "caido": 0.35, "dormir": 0.35, "sentado": 0.3, "relogio": 0.24, "pegar": 0.14,
 	"conversar": 0.35, "cintura": 0.45, "cruzados": 0.45, "cocar": 0.4, "varrer": 0.4, "martelar": 0.35, "garimpar": 0.35, "colher": 0.5, "acenar": 0.3, "brincar": 0.25}
 
 var j: Dictionary                 ## juntas do corpo
@@ -109,6 +153,10 @@ var empunha := ""                 ## "", "martelo", "lamina", "haste", "arco": m
 var segura := ""                  ## "", "caixa", "cesta", "ombro": o que as mãos levam enquanto anda, espera ou conversa
 var curvado := 0.0                ## costas de velho, em graus
 var janela := Vector2(0.36, 0.62) ## começo e fim do dano dentro do golpe, de 0 a 1
+var comp := 0.0                   ## da mão à ponta da arma, em metros
+var folga := 0.03                 ## meia largura da cabeça da arma: quanto a ponta para antes do chão
+var eixo_rola := Vector3.RIGHT    ## RIGHT = cambalhota para a frente; BACK ou FORWARD = de lado
+var peso_pouso := 0.0             ## 0 a 1: quanto a aterrissagem afunda
 var vy := 0.0                     ## velocidade vertical (subindo ou caindo)
 var chao := Callable()            ## func(x, z) -> float: altura do terreno, para o pé acompanhar a ladeira
 var fase := 0.0                   ## ciclo da passada, 0 a 1
@@ -127,6 +175,10 @@ var _mola_v := 0.0
 var _curva := 0.0
 var _rumo := 0.0
 var _incl := 0.0
+var _onde := Vector3.INF          ## onde o corpo estava, para sentir a própria aceleração
+var _v_ant := Vector3.ZERO
+var _inercia := Vector2.ZERO      ## x: à frente, y: de lado; em graus, com mola
+var _inercia_v := Vector2.ZERO
 var _contato := [1.0, 1.0]
 var _ladeira := [0.0, 0.0]
 
@@ -225,12 +277,27 @@ func _calcular(estado: String, delta: float, prog: float, anim: String) -> Packe
 			return r
 		"coletar", "pegar", "lancar": return quadro(estado, prog * 3.0)
 		"rolar": return _rolar(prog)
+		"cravar": return quadro("cravar", prog * 3.0)
+		"freio":   # calcanhares travam, o corpo senta para trás e volta por cima
+			var trava := pose({"Q": [0, -0.20, -0.16], "QR": [-12, -14, 0], "T": [-8, -8, 0], "P": [-4, -10, 0], "H": [8, 28, 0], "D": [-24, 46, 0, 40, 0, 1], "E": [66, 34, 10, 40, 0, 0.2], "PE": [0.06, 0, 0.36, -16, 10], "PD": [0.08, 0, -0.10, 4, 30], "A": [-30, 0, 90]})
+			_carregar(trava)
+			return misturar(trava, _parado(), smoothstep(0.45, 1.0, prog))
+		"pouso":
+			var k := peso_pouso
+			var fundo := pose({"Q": [0, -0.10 - 0.24 * k, 0.02], "QR": [8 + 16 * k, 0, 0], "T": [12 + 14 * k, 0, 0], "P": [6 + 8 * k, 0, 0], "H": [-16 - 18 * k, 0, 0], "D": [20, 40 + 20 * k, 0, 46, 0, 1], "E": [24, 44 + 22 * k, 0, 40, 0, 0.2], "PD": [0.06, 0, -0.10, 0, 16], "PE": [0.06, 0, 0.12, 0, 14], "A": [-30, 0, 90]})
+			_carregar(fundo)
+			return misturar(fundo, _parado(), smoothstep(0.30, 1.0, prog))
 		"pular":   # agacha antes de sair do chão
 			return pose({"Q": [0, -0.20, 0], "QR": [10, 0, 0], "T": [14, 0, 0], "P": [8, 0, 0], "H": [-20, 0, 0], "D": [-38, 14, 0, 40, 0, 1], "E": [-38, 14, 0, 40, 0, 0.5], "PD": [0.03, 0, -0.04, 6, 8], "PE": [0.03, 0, 0.05, 6, 8], "A": [-20, 0, 90]})
 		"ar":
-			var sobe := pose({"SOLTO": 1, "Q": [0, 0.02, 0], "QR": [6, 0, 0], "T": [2, 4, 0], "P": [-6, 6, 0], "H": [-6, -8, 0], "D": [40, 34, 0, 50, 0, 1], "E": [120, 24, 0, 40, 0, 0.3], "PD": [0.02, 0.10, -0.22, 48, 6], "PE": [0.02, 0.36, 0.20, 14, 6], "A": [-20, 0, 90]})
-			var desce := pose({"SOLTO": 1, "Q": [0, 0, 0], "QR": [4, 0, 0], "T": [10, 0, 0], "P": [4, 0, 0], "H": [8, 0, 0], "D": [26, 66, 0, 46, 0, 1], "E": [30, 70, 0, 44, 0, 0.2], "PD": [0.05, 0.12, -0.06, 16, 8], "PE": [0.05, 0.08, 0.14, 8, 8], "A": [-30, 0, 90]})
-			return misturar(sobe, desce, smoothstep(3.0, -5.0, vy))
+			# Sobe esticado com um joelho à frente, recolhe no alto, abre os braços e procura o chão na queda.
+			var sobe := pose({"SOLTO": 1, "Q": [0, 0.05, 0], "QR": [4, 0, 0], "T": [-4, 8, 0], "P": [-10, 10, 0], "H": [-4, -16, 0], "D": [30, 40, 0, 50, 0, 1], "E": [146, 20, 0, 30, 0, 0.3], "PD": [0.02, 0.02, -0.26, 58, 6], "PE": [0.02, 0.42, 0.24, 20, 6], "A": [-20, 0, 90]})
+			var alto := pose({"SOLTO": 1, "Q": [0, 0.04, 0], "QR": [12, 0, 0], "T": [12, 0, 0], "P": [4, 0, 0], "H": [-10, 0, 0], "D": [44, 62, 0, 50, 0, 1], "E": [70, 64, 0, 40, 0, 0.3], "PD": [0.04, 0.34, -0.14, 44, 8], "PE": [0.04, 0.40, 0.16, 20, 8], "A": [-20, 0, 90]})
+			var desce := pose({"SOLTO": 1, "Q": [0, 0, 0], "QR": [6, 0, 0], "T": [10, 0, 0], "P": [2, 0, 0], "H": [10, 0, 0], "D": [50, 88, 0, 34, 0, 1], "E": [54, 92, 0, 30, 0, 0.2], "PD": [0.07, 0.12, -0.08, 18, 10], "PE": [0.07, 0.05, 0.18, 4, 10], "A": [-30, 0, 90]})
+			var r := misturar(sobe, alto, smoothstep(6.5, 1.0, vy))
+			r = misturar(r, desce, smoothstep(0.5, -7.0, vy))
+			_carregar(r)
+			return r
 		"voar":
 			var o := sin(tempo * 3.4)
 			return pose({"SOLTO": 1, "Q": [0, 0.04 + o * 0.03, 0], "QR": [34, 0, sin(tempo * 1.7) * 4], "T": [6, 0, 0], "P": [-6, 0, 0], "H": [-30, 0, 0], "D": [20, 74 + o * 6, 0, 14, 0, 1], "E": [20, 74 + o * 6, 0, 14, 0, 0.1],
@@ -240,7 +307,7 @@ func _calcular(estado: String, delta: float, prog: float, anim: String) -> Packe
 			return pose({"Q": [0, -0.12, -0.04], "QR": [2, -10, 0], "T": [8, -8, 0], "P": [6, -6 + f, 0], "H": [-6, 22, 0], "D": [64, 4, 26, 84, 0, 1], "E": [62, 0, 18, 88, 0, 0.9],
 				"PD": [0.06, 0, -0.24, 10, 28], "PE": [0.04, 0, 0.20, 0, 6], "A": [-34, 62, 90]})
 		"dano":
-			return pose({"Q": [0, -0.09, -0.12], "QR": [-8, 14, 0], "T": [-12, 10, 6], "P": [-14, 12, 6], "H": [16, 14, 8], "D": [10, 46, 0, 60, 0, 1], "E": [36, 44, 0, 64, 0, 0.3], "PD": [0.06, 0, -0.30, 0, 24], "PE": [0.03, 0, 0.12, -14, 4], "A": [-10, 0, 90]})
+			return pose({"Q": [0, -0.16, -0.18], "QR": [-6, 20, 0], "T": [16, 16, 8], "P": [14, 16, 8], "H": [22, 20, 12], "D": [10, 46, 0, 60, 0, 1], "E": [36, 44, 0, 64, 0, 0.3], "PD": [0.08, 0, -0.42, 10, 28], "PE": [0.05, 0, 0.16, -18, 4], "A": [-10, 0, 90]})
 		"caido", "dormir":
 			var r := pose({"SOLTO": 1, "Q": [0, 0, 0], "QR": [-90, 0, 0], "T": [4, 0, 0], "P": [2, 0, 0], "H": [6, 16, 0], "D": [6, 34, 0, 18, 0, 0.6], "E": [10, 26, 0, 40, 0, 0.3], "PD": [0.05, 0.02, 0.02, 24, 20], "PE": [0.03, 0.10, 0.10, 14, 16], "A": [-10, 0, 0]})
 			# "dormir" é deitado numa cama; "caido", no chão.
@@ -313,20 +380,27 @@ func _segurar(r: PackedFloat32Array, estado: String) -> void:
 		r[A] = 52.0 + 90.0 - (r[D] + r[D + 3]); r[A + 1] = 0.0; r[A + 2] = 90.0
 
 ## A arma em repouso aponta sempre para o mesmo lado, seja qual for a dobra do braço.
-func _carregar(r: PackedFloat32Array) -> void:
-	var ponta := -112.0
-	if empunha == "haste": ponta = -6.0
-	elif empunha == "arco": ponta = -30.0
-	elif empunha == "lamina": ponta = -118.0
+## 0 = para cima, -90 = à frente, -180 = para baixo, -270 = para trás. `corre` leva a arma para trás do corpo.
+func _carregar(r: PackedFloat32Array, corre := 0.0) -> void:
+	var ponta := -140.0
+	var fora := -10.0
+	if empunha == "haste": ponta = -6.0; fora = 0.0
+	elif empunha == "arco": ponta = -30.0; fora = 0.0
+	else:
+		# Quanto mais comprida, mais deitada: a ponta nunca risca o chão.
+		var altura := float(med.quadril) + 0.02
+		var t := rad_to_deg(acos(clampf((altura - 0.12 - folga) / maxf(comp, 0.05), 0.0, 0.98)))
+		ponta = lerpf(-180.0 + maxf(t, 36.0), -180.0 - maxf(t, 48.0), corre)
+		fora = lerpf(-10.0, -20.0, corre) - 22.0 * sin(PI * corre)   # no trote passa por fora da coxa
 	if empunha == "haste": r[D + 3] = maxf(r[D + 3], 52.0)
 	r[A] = ponta + 90.0 - (r[D] + r[D + 3] + r[D + 4])
-	r[A + 1] = 0.0
+	r[A + 1] = fora
 	r[A + 2] = 90.0
 
 func _passada(delta: float) -> PackedFloat32Array:
 	var v := maxf(_vel, 0.3)
 	var esc := float(med.quadril) / 0.843
-	var ciclo := (0.7 + 0.4 * v) * esc                     # metros por ciclo de dois passos
+	var ciclo := (0.58 + 0.38 * v) * esc                     # metros por ciclo de dois passos
 	var c := smoothstep(2.4, 5.8, v)                        # 0 anda, 1 corre
 	var pisa := minf(lerpf(0.62, 0.40, smoothstep(0.8, 4.0, v)), 0.72 * esc / ciclo)   # fração do ciclo no chão
 	var ant := fase
@@ -338,23 +412,24 @@ func _passada(delta: float) -> PackedFloat32Array:
 		_pe(r, PD if i == 0 else PE, fposmod(fase + 0.5 * i, 1.0), ciclo, pisa, c, i)
 	# Balanço: andando o corpo sobe na perna de apoio; correndo, no voo entre os passos.
 	var onda := cos((fase - pisa * 0.5) * TAU * 2.0)
-	r[Q + 1] = lerpf(-0.026 + 0.014 * onda, -0.034 - 0.026 * onda, smoothstep(1.5, 3.6, v)) * esc
+	r[Q + 1] = lerpf(-0.030 + 0.020 * onda, -0.052 - 0.046 * onda, smoothstep(1.5, 3.6, v)) * esc
 	var lado := sin((fase + 0.25 - pisa * 0.5) * TAU)       # +1 apoiado na direita
-	r[Q] = lado * lerpf(0.022, 0.010, c)
+	r[Q] = lado * lerpf(0.034, 0.016, c)
 	var perna := cos(fase * TAU)                            # +1 perna direita à frente
-	r[QR] = lerpf(2.0, 7.0, c); r[QR + 1] = perna * lerpf(5.0, 9.0, c); r[QR + 2] = -lado * 2.2
-	r[T] = lerpf(2.0, 9.0, c); r[T + 1] = -perna * lerpf(5.0, 8.0, c); r[T + 2] = lado * 1.6
-	r[P] = lerpf(1.0, 5.0, c); r[P + 1] = -perna * lerpf(5.0, 12.0, c)
-	r[H] = -lerpf(3.0, 17.0, c); r[H + 1] = perna * lerpf(5.0, 11.0, c)
-	var amp := lerpf(20.0, 46.0, smoothstep(1.0, 6.0, v))
-	var cot := lerpf(18.0, 84.0, smoothstep(1.5, 5.6, v))
-	var peso := 0.55 if empunha != "" else 1.0              # o braço da arma balança menos
+	r[QR] = lerpf(2.0, 11.0, c) - 2.5 * onda * c; r[QR + 1] = perna * lerpf(6.0, 13.0, c); r[QR + 2] = -lado * lerpf(4.0, 3.0, c)
+	r[T] = lerpf(2.0, 11.0, c) + 3.0 * onda * c; r[T + 1] = -perna * lerpf(6.0, 12.0, c); r[T + 2] = lado * lerpf(3.4, 2.4, c)
+	r[P] = lerpf(1.0, 6.0, c); r[P + 1] = -perna * lerpf(6.0, 16.0, c)
+	r[H] = -lerpf(3.0, 22.0, c) - 2.0 * onda * c; r[H + 1] = perna * lerpf(6.0, 15.0, c)
+	var amp := lerpf(22.0, 56.0, smoothstep(1.0, 6.0, v))
+	var cot := lerpf(18.0, 92.0, smoothstep(1.5, 5.6, v))
+	var peso := lerpf(0.55, 0.40, c) if empunha != "" else 1.0   # o braço da arma balança menos
 	r[D] = lerpf(4.0, -6.0, c) - perna * amp * peso
-	r[D + 3] = cot * (0.75 if empunha != "" else 1.0) - perna * 10.0 * c + 8.0
+	r[D + 3] = cot * (lerpf(0.75, 0.30, c) if empunha != "" else 1.0) - perna * 10.0 * c + 8.0
+	if empunha in ["martelo", "lamina"]: r[D] -= 18.0 * c; r[D + 1] += 12.0 * c     # correndo, a arma vai atrás do corpo
 	r[E] = lerpf(4.0, -4.0, c) + perna * amp
 	r[E + 3] = cot + perna * 14.0 * c + 4.0
 	r[D + 2] = 10.0 + 14.0 * c; r[E + 2] = 10.0 + 18.0 * c
-	_carregar(r)
+	_carregar(r, c)
 	return r
 
 ## Um pé no instante p do seu ciclo (0 = calcanhar toca o chão à frente).
@@ -374,18 +449,21 @@ func _pe(r: PackedFloat32Array, i: int, p: float, ciclo: float, pisa: float, c: 
 		var m := -l * (1.0 - pisa) / pisa * 0.55
 		var k2 := k * k; var k3 := k2 * k
 		r[i + 2] = centro + (2 * k3 - 3 * k2 + 1) * -l * 0.5 + (k3 - 2 * k2 + k) * m + (-2 * k3 + 3 * k2) * l * 0.5 + (k3 - k2) * m
-		r[i + 1] = sin(PI * pow(k, lerpf(0.9, 0.72, c))) * lerpf(0.09, 0.30, c)
+		r[i + 1] = sin(PI * pow(k, lerpf(0.9, 0.72, c))) * lerpf(0.11, 0.36, c)
 		r[i + 3] = lerpf(sai + 16.0 * c * sin(minf(k * 2.0, 1.0) * PI), toca, smoothstep(0.25, 0.95, k))
 		_contato[qual] = 0.0
 
-## Cambalhota sobre o ombro: o corpo vira bola e gira em volta do próprio centro.
+## Joga o corpo com os braços à frente, vira bola sobre o ombro, sai num joelho e já levanta andando.
 func _rolar(p: float) -> PackedFloat32Array:
-	var bola := pose({"SOLTO": 1, "QR": [0, 0, 0], "T": [44, 0, 0], "P": [38, 0, 0], "H": [44, 0, 0], "D": [74, 6, 20, 96, 0, 1], "E": [74, 6, 20, 96, 0, 0.8], "PD": [0.0, 0.40, 0.26, 26, 4], "PE": [0.0, 0.40, 0.30, 26, 4], "A": [0, -80, 90]})
-	var ini := pose({"SOLTO": 0.6, "Q": [0, -0.24, 0.10], "QR": [24, 0, 0], "T": [34, 0, 0], "P": [24, 0, 0], "H": [22, 0, 0], "D": [86, 6, 0, 40, 0, 1], "E": [92, 6, 0, 40, 0, 0.3], "PD": [0.0, 0.10, -0.10, 40, 4], "PE": [0.0, 0.04, 0.10, 20, 4], "A": [0, -80, 90]})
-	var fim := pose({"SOLTO": 0, "Q": [0, -0.30, 0.02], "QR": [18, 0, 0], "T": [22, 0, 0], "P": [14, 0, 0], "H": [-22, 0, 0], "D": [30, 16, 0, 60, 0, 1], "E": [46, 14, 0, 46, 0, 0.3], "PD": [0.04, 0, -0.16, 40, 10], "PE": [0.04, 0, 0.16, 0, 8]})
-	var r := misturar(ini, bola, smoothstep(0.0, 0.26, p))
-	r = misturar(r, fim, smoothstep(0.70, 1.0, p))
-	r[ROLA] = 360.0 * smoothstep(0.04, 0.92, p)
+	var joga := pose({"SOLTO": 0.9, "Q": [0, -0.10, 0.10], "QR": [58, 0, 0], "T": [14, 0, 0], "P": [4, 0, 0], "H": [-22, 0, 0], "D": [128, 10, 0, 24, 0, 1], "E": [138, 6, 0, 18, 0, 0.2], "PD": [0.0, 0.06, -0.34, 66, 4], "PE": [0.0, 0.16, -0.16, 58, 4], "A": [0, -80, 90]})
+	var bola := pose({"SOLTO": 1, "T": [46, 0, 0], "P": [38, 0, 0], "H": [46, 0, 0], "D": [74, 6, 20, 96, 0, 1], "E": [74, 6, 20, 96, 0, 0.8], "PD": [0.0, 0.44, 0.24, 26, 4], "PE": [0.0, 0.46, 0.30, 26, 4], "A": [0, -80, 90]})
+	var joelho := pose({"SOLTO": 0, "Q": [0, -0.40, 0.06], "QR": [26, 0, 0], "T": [24, 0, 0], "P": [14, 0, 0], "H": [-30, 0, 0], "D": [20, 24, 0, 60, 0, 1], "E": [58, 14, 0, 40, 0, 0.3], "PD": [0.05, 0, -0.26, 58, 10], "PE": [0.05, 0, 0.26, 0, 8]})
+	var pe := pose({"Q": [0, -0.12, 0.04], "QR": [14, 0, 0], "T": [12, 0, 0], "P": [6, 0, 0], "H": [-14, 0, 0], "D": [-10, 20, 0, 40, 0, 1], "E": [40, 14, 0, 50, 0, 0.3], "PD": [0.05, 0, -0.26, 40, 10], "PE": [0.05, 0, 0.20, 0, 8]})
+	_carregar(joelho); _carregar(pe)
+	var r := misturar(joga, bola, smoothstep(0.12, 0.38, p))
+	r = misturar(r, joelho, smoothstep(0.58, 0.86, p))
+	r = misturar(r, pe, smoothstep(0.82, 1.0, p))
+	r[ROLA] = 360.0 * smoothstep(0.06, 0.84, p)
 	return r
 
 # ---------------------------------------------------------------- da pose às juntas
@@ -399,16 +477,17 @@ func _aplicar(r: PackedFloat32Array, delta: float) -> void:
 	var quer := clampf(angle_difference(_rumo, g) / maxf(delta, 0.001) * _vel * 0.32, -13.0, 13.0) if _estado == "livre" else 0.0
 	_rumo = g
 	_curva = lerpf(_curva, quer, 1.0 - exp(-8.0 * delta))
+	_sentir(corpo, delta)
 	var solto := r[SOLTO]
 	var piao := Basis(Vector3.UP, deg_to_rad(r[PIAO]))
-	var bq := piao * _r(r[QR], r[QR + 1], r[QR + 2] - _curva * 0.6)
+	var bq := piao * _r(r[QR] + _inercia.x * 0.6, r[QR + 1], r[QR + 2] - _curva * 0.6 + _inercia.y * 0.6)
 	var quad := float(med.quadril)
 	var pq := piao * Vector3(r[Q], 0, -r[Q + 2]) + Vector3.UP * (quad + r[Q + 1] + _mola * (1.0 - solto))
 	var tr := Transform3D(bq, pq)
 	if absf(r[ROLA]) > 0.01:
 		# Gira em volta do meio da "bola"; _assentar encosta o resultado no chão.
 		var meio := Vector3(0, float(med.quadril) * 0.14, -float(med.quadril) * 0.17)
-		tr = Transform3D(Basis.IDENTITY, Vector3(0, pq.y + meio.y, meio.z)) * Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-r[ROLA])), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -meio) * Transform3D(bq, Vector3.ZERO)
+		tr = Transform3D(Basis.IDENTITY, Vector3(0, pq.y + meio.y, meio.z)) * Transform3D(Basis(eixo_rola, deg_to_rad(-r[ROLA])), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -meio) * Transform3D(bq, Vector3.ZERO)
 	# Pés: alvo em volta do chão, ou preso ao quadril quando solto.
 	var repouso := Transform3D(Basis.IDENTITY, Vector3(0, quad, 0)).affine_inverse()
 	var tornozelos: Array[Transform3D] = []
@@ -438,9 +517,9 @@ func _aplicar(r: PackedFloat32Array, delta: float) -> void:
 	_desce = lerpf(_desce, clampf(baixa, 0.0, 0.3), 1.0 - exp(-24.0 * delta))
 	tr.origin.y -= _desce
 	j.quadril.transform = tr
-	j.tronco.basis = _r(r[T], r[T + 1], r[T + 2] - _curva * 0.4)
+	j.tronco.basis = _r(r[T] + _inercia.x * 0.5, r[T + 1], r[T + 2] - _curva * 0.4 + _inercia.y * 0.4)
 	j.peito.basis = _r(r[P], r[P + 1], r[P + 2])
-	j.cabeca.basis = _r(r[H], r[H + 1], r[H + 2] + _curva * 0.7)
+	j.cabeca.basis = _r(r[H] - _inercia.x * 0.9, r[H + 1], r[H + 2] + _curva * 0.7 - _inercia.y * 0.7)
 	for i in 2:
 		var l := "d" if i == 0 else "e"
 		_perna(l, tr.basis, ancas[i] - Vector3.UP * _desce, tornozelos[i])
@@ -452,7 +531,37 @@ func _aplicar(r: PackedFloat32Array, delta: float) -> void:
 		if j.has("dedos_" + l): j["dedos_" + l].basis = Basis(Vector3.BACK, deg_to_rad(-88.0 * r[o + 5] * s))
 	punho_d.basis = Basis(Vector3.UP, deg_to_rad(r[A + 1])) * Basis(Vector3.RIGHT, deg_to_rad(r[A] - 90.0)) * Basis(Vector3.UP, deg_to_rad(r[A + 2]))
 	if r[DUAS] > 0.01: _mao_na_arma(r[DUAS])
-	if solto > 0.0 and (absf(r[ROLA]) > 0.01 or _estado in ["rolar", "caido"]): _assentar(solto)
+	if _estado == "rolar" or solto > 0.0 and (_estado in ["caido", "dormir"]): _assentar(solto)
+	if comp > 0.0 and (solto < 0.95 or _estado == "rolar") and empunha != "": _erguer_arma()
+
+## O corpo sente a própria aceleração: arranca inclinado à frente, freia sentando, pende na curva.
+func _sentir(corpo: Node3D, delta: float) -> void:
+	if not corpo.is_inside_tree() or delta <= 0.0: return
+	var o := corpo.global_position
+	var v := (o - _onde) / delta if _onde != Vector3.INF else Vector3.ZERO
+	if v.length() > 25.0: v = Vector3.ZERO
+	_onde = o
+	var a := corpo.global_basis.inverse() * ((v - _v_ant) / delta)
+	_v_ant = v
+	var quer := Vector2.ZERO
+	if _estado == "livre": quer = Vector2(clampf(-a.z * 0.42, -14.0, 16.0), clampf(a.x * 0.30, -10.0, 10.0))
+	_inercia_v += ((quer - _inercia) * 140.0 - _inercia_v * 17.0) * minf(delta, 0.033)
+	_inercia = (_inercia + _inercia_v * minf(delta, 0.033)).clamp(Vector2(-14, -10), Vector2(16, 10))
+
+## Se a ponta da arma ia entrar no chão, a mão a deita até encostar.
+func _erguer_arma() -> void:
+	var t := _no_corpo(punho_d)
+	var dir := t.basis.y.normalized()
+	var piso := folga + 0.02
+	if t.origin.y + dir.y * comp >= piso: return
+	var y := clampf((piso - t.origin.y) / comp, -0.98, 0.98)
+	var plano := Vector2(dir.x, dir.z)
+	plano = (plano.normalized() if plano.length() > 0.05 else Vector2(0, -1)) * sqrt(1.0 - y * y)
+	var novo := Vector3(plano.x, y, plano.y)
+	var eixo := dir.cross(novo)
+	if eixo.length() < 0.001: return
+	var b := Basis(eixo.normalized(), dir.angle_to(novo)) * t.basis.orthonormalized()
+	punho_d.basis = _no_corpo(punho_d.get_parent()).basis.orthonormalized().inverse() * b
 
 ## Corpo solto no chão (cambalhota, queda): mede o ponto mais baixo e o encosta no piso.
 func _assentar(k: float) -> void:
@@ -463,13 +572,14 @@ func _assentar(k: float) -> void:
 	for l: String in ["pe_d", "pe_e"]:
 		var t := _no_corpo(j[l])
 		for z: float in [-float(med.ponta), float(med.calcanhar)]: baixo = minf(baixo, (t * Vector3(0, -float(med.altura), z)).y)
-	j.quadril.position.y -= (baixo - gordo * 0.06) * k
+	var sobra := baixo - gordo * 0.06
+	j.quadril.position.y -= sobra if sobra < 0.0 else sobra * k      # nunca enterra; só desce o quanto está solto
 	# De cabeça para baixo a ponta da bandana dobra em vez de furar o chão.
 	if pontas:
 		var cab := _no_corpo(j.cabeca).basis.orthonormalized()
 		pontas.dobra = maxf(smoothstep(0.3, -0.4, cab.y.y), smoothstep(0.0, 0.5, -cab.z.y)) * k
 		pontas.pousar()
-	if _estado == "rolar" and absf(_pose[ROLA]) > 0.01 and _pose[ROLA] < 359.9:
+	if _estado == "rolar" and eixo_rola == Vector3.RIGHT and absf(_pose[ROLA]) > 0.01 and _pose[ROLA] < 359.9:
 		# Na cambalhota a arma viaja deitada de lado, a cabeça um pouco para cima: não crava no chão.
 		var mao := _no_corpo(j.mao_d).basis.orthonormalized()
 		var y := Vector3(0.93, 0.37, 0.0)

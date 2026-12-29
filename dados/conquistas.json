@@ -7,6 +7,10 @@
  "mineiro":{"nome":"Ouvido de Pedra","contador":"minerios","meta":30,"texto":"A pedra oca soa diferente. Agora você escuta.","efeito":{"minerio_extra":1}},
  "bronze":{"nome":"Reflexo de Bronze","contador":"aparadas","meta":20,"texto":"O golpe chega e a mão já estava lá.","efeito":{"janela_aparar":0.06}},
  "vento_pes":{"nome":"Filho da Estrada","contador":"metros","meta":6000,"texto":"As pernas pararam de reclamar.","efeito":{"folego":0.25}},
+ "resposta":{"nome":"Resposta de Aço","contador":"contras","meta":30,"texto":"Trinta respostas certeiras. A mão não espera mais a cabeça.","efeito":{"contra_auto":1}},
+ "vulto":{"nome":"Vulto","contador":"desvios_certos","meta":20,"texto":"Eles batem onde você estava.","efeito":{"investida":0.25}},
+ "mola":{"nome":"Perna de Cabrito","contador":"saltos","meta":120,"texto":"O chão começou a devolver o impulso.","efeito":{"pulo":0.06}},
+ "estradeiro":{"nome":"Sola Gasta","contador":"metros","meta":2500,"texto":"Botas novas não ensinam isso.","efeito":{"correr":0.05}},
  "mercador":{"nome":"Língua de Prata","contador":"vendas","meta":25,"texto":"Você sente o preço antes do cliente abrir a boca.","efeito":{"preco":0.08}},
  "cobra":{"nome":"Duas Cabeças a Menos","contador":"mortes_serpente","meta":1,"texto":"O buraco do monte ficou em silêncio.","efeito":{"dano":0.05}}
 }

@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["dados", "sombreadores", "relogio", "vigia", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "loja", "pedidos", "contratos", "conquistas", "tela", "corpo", "gente", "save"]:
+	for f: String in ["dados", "sombreadores", "relogio", "vigia", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "loja", "pedidos", "contratos", "conquistas", "tela", "golpes", "pele", "corpo", "gente", "save"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -551,6 +551,30 @@ func t_contratos() -> void:
 	for i in 3: Contratos.novo_dia()
 	ok(Jogo.d.contratados.is_empty(), "sem salário vai embora")
 
+## Golpes novos: todo movimento aponta para uma animação que existe, com tempos possíveis.
+func t_golpes() -> void:
+	for f: String in Dados.movimentos:
+		var lista: Array = Dados.movimentos.comum.values() if f == "comum" else []
+		if f != "comum":
+			var b: Dictionary = Dados.movimentos[f].modos.base
+			lista = b.leves + [b.pesado]
+			for k: String in ["ritmo", "perfeito"]: if b.has(k): lista.append(b[k])
+		for g: Dictionary in lista:
+			ok(Animador.ACOES.has(g.anim) and float(g.ativo[0]) < float(g.ativo[1]) and float(g.ativo[1]) <= float(g.dur), "%s: golpe %s possível" % [f, g.anim])
+	var it := FabricaItem.inicial("martelo_hefesto", Dados.forja.inicial.martelo_hefesto)
+	ok(Combate.familia(it) == "martelo" and Combate.familia({}) == "adaga", "família pelo que está na mão")
+	var m := Combate.golpes_da_arma(it)
+	for k: String in ["leves", "ritmo", "pesado", "perfeito", "aereo", "mergulho", "investida", "contra"]: ok(m.has(k), "martelo tem " + k)
+	ok(float(m.perfeito.mult) > float(m.pesado.mult) and float(m.mergulho.mult) > float(m.aereo.mult), "acertar o ponto e mergulhar valem mais")
+	ok(Conquistas.bonus("contra_auto") == 0.0, "contra-ataque automático começa escondido")
+	for i in 29: Conquistas.contar("contras")
+	ok(Conquistas.bonus("contra_auto") == 0.0, "29 respostas ainda não")
+	Conquistas.contar("contras")
+	ok(Conquistas.bonus("contra_auto") == 1.0 and Caderno.conhece("conquista", "resposta"), "30 respostas: o corpo aprende e o diário conta")
+	var v0 := Evolucao.vel_correr(); var p0 := Evolucao.janela_aparar(); var d0 := Evolucao.tempo_rolar()
+	Evolucao.praticar("corrida", 900); Evolucao.praticar("aparo", 30); Evolucao.praticar("desvio", 60)
+	ok(Evolucao.vel_correr() > v0 and Evolucao.janela_aparar() > p0 and Evolucao.tempo_rolar() < d0, "correr, aparar e desviar melhoram com o uso")
+
 func t_conquistas() -> void:
 	for i in 99: Conquistas.contar("mortes_dodo")
 	ok(Conquistas.bonus("dano_contra_dodo") == 0.0, "99 dodôs ainda não")
@@ -582,8 +606,9 @@ func t_corpo() -> void:
 				var mi := MeshInstance3D.new()
 				mi.mesh = ModeloArma.malha(mart)
 				b.mao_d.add_child(mi)
+				b.animador.comp = mi.mesh.get_aabb().end.y; b.animador.folga = clampf(mi.mesh.get_aabb().size.x * 0.45, 0.02, 0.15)
 			b.animador.empunha = "martelo"
-			var golpe := a in ["corte_d", "corte_e", "vertical", "estocada", "giro", "disparo"]
+			var golpe := a in ["corte_d", "corte_e", "vertical", "estocada", "giro", "disparo", "redemoinho", "ascendente", "investida", "contra", "aereo", "mergulho"]
 			for i in 30: b.animar("parado", 0.0, 1 / 60.0)
 			var baixo := 9.0; var salto := 0.0; var ant: Vector3 = b.j.cabeca.global_position
 			for i in 45:
@@ -592,8 +617,9 @@ func t_corpo() -> void:
 				if i % 3 == 0: baixo = minf(baixo, MedirCorpo.mais_baixo(b))
 				salto = maxf(salto, ant.distance_to(b.j.cabeca.global_position))
 				ant = b.j.cabeca.global_position
-			ok(baixo > (-0.03 if quem == "heroi" else -0.06), "%s: %s não entra no chão" % [quem, a], baixo)
-			ok(salto < (0.38 if a == "rolar" else 0.24), "%s: %s sem tranco" % [quem, a], salto)
+			# No ar o chão está longe; quem gira inteiro anda mais com a cabeça.
+			if not a in ["aereo", "mergulho"]: ok(baixo > (-0.03 if quem == "heroi" else -0.06), "%s: %s não entra no chão" % [quem, a], baixo)
+			ok(salto < (0.38 if a in ["rolar", "mergulho", "redemoinho", "contra"] else 0.24), "%s: %s sem tranco" % [quem, a], salto)
 			b.free()
 		for v: float in [1.2, 1.7, 3.6, 6.6]:
 			var b := ModeloHumano.new()
@@ -603,6 +629,35 @@ func t_corpo() -> void:
 			ok(pior < 0.0015, "%s a %.1f m/s: pé de apoio não escorrega" % [quem, v], pior)
 			b.free()
 	raiz.free()
+
+## A pele do ferreiro não estica: vértice por vértice, em todas as ações. Limites: 9 cm e 3 vezes o tamanho.
+func t_pele() -> void:
+	var b := ModeloHumano.new()
+	add_child(b)
+	b.montar({"cabelo": 0, "faixa": "#223566", "roupa": "#4b423e", "pele": "#d8a47c", "cor_cabelo": "#111111"})
+	var pl := MedirCorpo.pele(b)
+	var esq: Skeleton3D = pl.mi.get_node(pl.mi.skeleton)
+	var solto := []; var cabeca := []
+	for i in pl.v.size():
+		var ponto: Vector3 = pl.v[i]
+		for k in 4:
+			var w: float = pl.ps[i * 4 + k]
+			if w < 0.02: continue
+			var osso := esq.get_bone_name(pl.mi.skin.get_bind_bone(pl.os[i * 4 + k]) if pl.mi.skin.get_bind_bone(pl.os[i * 4 + k]) >= 0 else esq.find_bone(pl.mi.skin.get_bind_name(pl.os[i * 4 + k])))
+			if osso.begins_with("mao") or osso.begins_with("dedos"):
+				if absf(ponto.x) < 0.27: solto.append(ponto)
+			if ponto.y > 1.56 and osso != "cabeca": cabeca.append(ponto)
+	ok(solto.is_empty(), "camisa e avental não grudam na mão", solto.slice(0, 3))
+	ok(cabeca.is_empty(), "bandana e cabelo só seguem a cabeça", cabeca.slice(0, 3))
+	for a: Array in Esticar.lista():
+		var pior: Array = Esticar.medir(b, pl, a)
+		ok(pior[0] < 0.09 and pior[1] < 3.0, "%s %s: pele não estica" % [a[0], a[2]], pior)
+	# O medidor precisa acusar o defeito antigo: braços sem a rotação de nascença.
+	var ruim: Skin = pl.mi.skin.duplicate()
+	for i in ruim.get_bind_count(): ruim.set_bind_pose(i, Transform3D(Basis(), -ruim.get_bind_pose(i).affine_inverse().origin))
+	pl.mi.skin = ruim
+	ok(Esticar.medir(b, pl, ["parado", 0.0, ""])[0] > 0.09, "o medidor acusa a pele quebrada")
+	b.free()
 
 ## Todos os moradores e três sorteios de cada tipo de freguês: peso, corpo inteiro, ofício e passada.
 func t_gente() -> void:
