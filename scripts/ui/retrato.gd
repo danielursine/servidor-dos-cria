@@ -17,7 +17,7 @@ var _espera := 0
 
 static func de(it: Dictionary) -> Texture2D:
 	if it.is_empty(): return null
-	var k := hash([it.tipo, it.get("origem", ""), it.get("cor", ""), it.get("partes", {}), it.get("modelo", "")])
+	var k := hash([it.tipo, it.get("origem", ""), it.get("cor", ""), it.get("partes", {}), it.get("lenda", "")])
 	if _feitos.has(k): return _feitos[k]
 	if DisplayServer.get_name() == "headless": return null
 	_feitos[k] = null

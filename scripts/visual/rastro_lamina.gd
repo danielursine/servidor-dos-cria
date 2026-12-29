@@ -52,6 +52,7 @@ static func cores_de(a: Dictionary, untado: Dictionary) -> Array:
 	if int(untado.get("golpes", 0)) > 0:
 		if untado.get("slime", false): return [Color("#8cf53a"), Color("#2f9a3a")]
 		nat = nat.duplicate(); nat[untado.nat] = float(nat.get(untado.nat, 0.0)) + float(untado.forca)
+	if a.has("lenda"): return [Color(Lendas.TODAS[a.lenda].luz), Color(Lendas.TODAS[a.lenda].fundo)]
 	var mais := ""; var pico := 0.12
 	for n: String in nat:
 		if float(nat[n]) > pico: pico = nat[n]; mais = n

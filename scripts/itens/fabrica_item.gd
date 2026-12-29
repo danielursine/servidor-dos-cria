@@ -162,6 +162,7 @@ static func recalcular(it: Dictionary) -> void:
 	_forja_bonus(it, t, q)
 	it.nome = _nome(it, t, pr, total)
 	it.cor = p.cor
+	if it.has("lenda"): Lendas.vestir(it)
 
 static func _media(a: Array) -> float:
 	var s := 0.0

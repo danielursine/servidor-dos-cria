@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["dados", "sombreadores", "relogio", "vigia", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "save"]:
+	for f: String in ["dados", "sombreadores", "relogio", "vigia", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "save", "prontos", "lendas"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -1008,3 +1008,34 @@ func t_sons() -> void:
 	var f: AudioStreamWAV = Som._lacos.fogo.stream
 	ok(f.data.size() / 2 >= f.loop_end + 4, "laço do fogo com folga depois da volta", f.data.size() / 2 - f.loop_end)
 	Som.laco("fogo", 0.0)
+
+## O jogo tem de rodar com e sem a pasta de modelos de fora do Git.
+func t_prontos() -> void:
+	for d: bool in [true, false]:
+		Modelos.desligado = d
+		if d: ok(not Modelos.tem("goblin.scn") and not ModeloPronto.serve("javali"), "sem a pasta, nada de modelo pronto")
+		for id: String in ["javali", "slime"]:
+			var b: ModeloBicho = ModeloPronto.new() if ModeloPronto.serve(id) else ModeloBicho.new()
+			add_child(b); b.montar(Dados.mobs[id])
+			for q in 6: b.animar(["parado", "andar", "aviso", "atacar", "recuperar", "morto"][q], 1.0, 0.05)
+			ok(b.get_child_count() > 0, "%s se monta %s modelo pronto" % [id, "sem" if d else "com"])
+			b.free()
+	Modelos.desligado = false
+	for id: String in ["javali", "slime"]: ok(Dados.mobs[id].comportamento == "calmo", id + " não começa briga")
+
+func t_lendas() -> void:
+	var nomes := {}
+	for id: String in Lendas.TODAS:
+		for d: bool in [true, false]:
+			Modelos.desligado = d
+			var it := Lendas.criar(id)
+			var m := ModeloArma.malha(it)
+			var cx := m.get_aabb()
+			ok(cx.end.y > 0.5 and cx.end.y > -cx.position.y * 2.0, "%s: ponta para cima, punho na mão %s" % [id, "sem pasta" if d else ""], cx)
+			ok(it.nome == Lendas.TODAS[id].nome and float(it.atributos.dano) == Lendas.TODAS[id].dano, "nome e dano de " + id)
+			ok(it.efeitos.any(func(e: Dictionary) -> bool: return e.id == "lenda" and str(e.texto) != ""), "efeito escrito de " + id)
+			FabricaItem.recalcular(it)
+			ok(it.nome == Lendas.TODAS[id].nome and it.efeitos.filter(func(e: Dictionary) -> bool: return e.id == "lenda").size() == 1, "recalcular não estraga " + id)
+			nomes[it.nome] = true
+	Modelos.desligado = false
+	ok(nomes.size() == Lendas.TODAS.size() and nomes.size() == 8, "oito nomes diferentes")

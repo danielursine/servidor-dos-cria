@@ -2411,3 +2411,54 @@ func c_pecas() -> void:
 		for k in 30: c.animar("parado", 0.0, 0.033)
 	cam.look_at_from_position(corpos[0].global_position + Vector3(2.25, 1.35, 6.2), corpos[0].global_position + Vector3(2.25, 0.85, 0))
 	await foto("b")
+
+## Bichos prontos em todas as poses, no estúdio. so=mobs | so=espadas
+func c_prontos() -> void:
+	await comecar("gaia", 11.0)
+	if quer("mobs"):
+		var l: Array = []
+		for q: Array in [["goblin", 0], ["javali", 0], ["slime", 0]]:
+			for e: Array in [["parado", 0.0, 0.5], ["andar", 1.0, 0.7], ["andar", 5.0, 0.8], ["aviso", 0.0, 0.35], ["ataque", 6.0, 0.16], ["morto", 0.0, 1.4]]:
+				var f := Node3D.new(); f.set_meta("pose", [q, e]); l.append(f)
+		for f: Node3D in l:
+			f.tree_entered.connect(func() -> void:
+				var q: Array = f.get_meta("pose")[0]; var e: Array = f.get_meta("pose")[1]
+				var m := ModeloPronto.new(); f.add_child(m); m.position.y = -0.7
+				m.montar({"modelo": q[0], "escala": 1.0, "variacao": 1 if q[0] == "goblin" and e[1] == 1.0 else q[1]})
+				if q[0] == "goblin": m.empunhar(Goblin.faca())
+				if e[0] == "ataque": for i in 24: m.animar("aviso", 0.0, 1 / 60.0)
+				for i in int(float(e[2]) * 60.0): m.animar(e[0], e[1], 1 / 60.0))
+		await estudio(l, 6, 2.0, "mobs", Vector3(0, 180 + 38, 0))
+	if quer("espadas"):
+		var l: Array = []
+		for n: String in ["sangue", "aurora", "sol", "meteoro", "gelo", "vazio", "lava", "nautilia"]:
+			var f := Node3D.new(); var mi := MeshInstance3D.new(); f.add_child(mi); mi.mesh = Modelos.pegar("espada_%s.res" % n); mi.position.y = -0.5
+			var luz: Resource = Modelos.pegar("espada_%s_luz.res" % n); var par := {"pintura": Modelos.pegar("espada_%s_tinta.res" % n), "ganho": 1.7 if n == "nautilia" else 1.0}
+			if luz: par.acesa = luz; par.acende = 0.7
+			mi.material_override = Modelos.tinta(par)
+			for k in 11:
+				var r := MeshInstance3D.new(); var bx := BoxMesh.new(); bx.size = Vector3(0.12 if k % 5 else 0.3, 0.004, 0.004); r.mesh = bx; f.add_child(r); r.position = Vector3(0, -0.5 + k * 0.1, 0.2)
+			l.append(f)
+		await estudio(l, 8, 1.1, "espadas")
+
+## Lendas na mão do player, uma foto cada, e os golpes pesados. so=mao | so=golpe
+func c_lendas() -> void:
+	await comecar("gaia", 11.0)
+	Jogo.ui.visible = false
+	var cam := Camera3D.new(); Jogo.mundo.add_child(cam); cam.fov = 40
+	await levar(-10, 40)
+	for x: Node3D in get_tree().get_nodes_in_group("alvo"): x.queue_free()
+	var j: Jogador = Jogo.jogador
+	cam.make_current(); cam.look_at_from_position(j.global_position + Vector3(1.5, 1.4, -2.6), j.global_position + Vector3(0.1, 0.95, 0))
+	for id: String in Lendas.TODAS:
+		var it := Lendas.criar(id); Jogo.d.itens.append(it); Jogo.d.equipado["arma"] = it.uid; Jogo.equipamento_mudou.emit()
+		await seg(0.5)
+		if quer("mao"): cam.look_at_from_position(j.global_position + Vector3(1.5, 1.4, -2.6), j.global_position + Vector3(0.1, 0.95, 0)); await foto("mao_" + id)
+		if quer("golpe") and id in ["meteoro", "vazio", "lava", "nautilia", "gelo", "aurora"]:
+			var m: Mob = load("res://cenas/mob.tscn").instantiate(); Jogo.mundo.add_child(m); m.montar("javali", j.global_position - j.global_basis.z * 2.4); m.vida = 900.0
+			cam.look_at_from_position(j.global_position + Vector3(4.6, 2.6, 3.0), j.global_position + Vector3(0, 0.8, -1.6))
+			for k in 3 if id in ["gelo", "aurora"] else 1:
+				if id in ["gelo", "aurora"]: await acao("atacar", 0.08); await seg(0.42)
+				else: await acao("atacar_forte", 0.75)
+			await seg(0.52 if id == "meteoro" else 0.30); await foto("golpe_" + id)
+			await seg(1.5); m.queue_free()

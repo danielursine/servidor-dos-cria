@@ -6,3 +6,5 @@ export/
 *.keystore
 android/
 /tmp/
+# Modelos de terceiros: ficam fora do repositório (docs/ASSET_CREDITS.md)
+recursos/modelos/

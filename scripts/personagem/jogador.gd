@@ -740,6 +740,7 @@ func _acertar(g: Dictionary) -> void:
 		return
 	if not _saiu:
 		_saiu = true
+		if _pesado and a.has("lenda"): Lendas.ao_descer(self, a)
 		Som.tocar("vento_forte" if _pesado else "vento", clampf(float(a.get("atributos", {}).get("vel", 1.2)), 0.7, 1.4))
 	var golpe := montar_golpe(a, float(g.mult), _pesado)
 	golpe.quebra = g.get("quebra", false)
@@ -775,6 +776,7 @@ func _acertou(a: Dictionary, golpe: Dictionary, n: int) -> void:
 	if dreno > 0.1: curar(dreno * 2.0, false)
 	var ferido: Node3D = _ja.back() if not _ja.is_empty() and is_instance_valid(_ja.back()) and _ja.back() is Node3D else self
 	if ferido != self: beber(float(golpe.dano), ferido.global_position + Vector3.UP * 0.8)
+	if a.has("lenda") and ferido != self: Lendas.ao_acertar(self, a, ferido, _pesado)
 	if a.is_empty(): return
 	for e: Dictionary in a.efeitos:
 		if e.id == "fere_dono" and Jogo.rng.randf() < 0.3: sofrer(float(e.forca) * 1.6, false)

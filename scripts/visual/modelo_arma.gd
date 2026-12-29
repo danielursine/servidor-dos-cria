@@ -17,6 +17,9 @@ static func vitrine(it: Dictionary) -> ArrayMesh:
 	return malha(it)
 
 static func malha(it: Dictionary, corda := true) -> ArrayMesh:
+	if it.has("lenda"):
+		var pronta := Lendas.malha(it.lenda)
+		if pronta: return pronta
 	var m := Malha.new()
 	m.varia = 0.07
 	if it.get("origem", "") == "martelo_hefesto":
@@ -167,7 +170,18 @@ static func _empunhadura(m: Malha, it: Dictionary, p: Dictionary, y: float) -> v
 	else: m.em(Vector3(0, y, 0)).prisma([[-0.010, 0.050 * grande, 0.018, 0.006], [0.010, 0.044 * grande, 0.016, 0.006]], metal)
 	var pc := Color(p.pomo.props.cor) if p.has("pomo") else metal
 	m.em(Vector3(0, baixo - 0.014, 0), Vector3.ZERO, Vector3(1, 0.9, 0.75)).bola(0.030 if p.has("pomo") else 0.024, 7, 4, pc)
-	if int(it.get("qualidade", 0)) >= 4: m.em(Vector3(0, y, 0), Vector3(0, 0, 45)).caixa(Vector3(0.018, 0.018, 0.046), Color("#e8b84a"))
+	var q := int(it.get("qualidade", 0))
+	if q >= 4:
+		# Guarda de peça rara: asas que abrem para a lâmina e pedra no meio, como nas espadas de nome.
+		var ouro := Color("#e8b84a")
+		var pedra := Color(it.get("cor", "#8fd0ff")).lightened(0.25)
+		var g := 0.085 * grande
+		for s: float in [-1.0, 1.0]:
+			for i in 3: m.em(Vector3(g * (0.45 + i * 0.30) * s, y + 0.016 + i * 0.012, 0), Vector3(0, 0, -s * (26 + i * 20))).prisma([[0.0, 0.013, 0.015, 0.004], [0.050 * grande, 0.012 - i * 0.002, 0.010, 0.003], [(0.092 - i * 0.014) * grande, 0.002, 0.003, 0.001]], ouro.darkened(i * 0.10))
+		if q >= 5: m.brasa()
+		m.em(Vector3(0, y, 0), Vector3(0, 0, 45)).caixa(Vector3(0.024, 0.024, 0.050), pedra)
+		if q >= 5: m.em(Vector3(0, baixo - 0.040, 0), Vector3(0, 0, 45)).caixa(Vector3(0.020, 0.020, 0.020), pedra)
+		m.tex()
 	m.varia = velho
 
 ## O martelo do deus: bloco de ferro chanfrado, duas faces iguais, miolo rachado com brasa.

@@ -47,7 +47,8 @@ func montar(mid: String, pos: Vector3) -> void:
 	add_to_group("alvo")
 	_mudar(E.PASSEAR, randf_range(0, 2))
 
-func _novo_modelo() -> ModeloBicho: return ModeloBicho.new()
+func _novo_modelo() -> ModeloBicho:
+	return ModeloPronto.new() if ModeloPronto.serve(str(Dados.mobs[id].modelo)) else ModeloBicho.new()
 
 func vivo() -> bool:
 	return estado != E.MORTO
@@ -166,14 +167,14 @@ func _sacudir(delta: float) -> void:
 			_vmolda -= 7.0
 			Efeitos.estouro(global_position, Color(Jogo.mundo.def.chao[1]).lightened(0.2), 6, 2.4, 0.1, 3.0)
 	if absf(_molda) + absf(_vmolda) + _tomba.length() < 0.004:
-		if _molda != 0.0: _molda = 0.0; _vmolda = 0.0; modelo.transform.basis = Basis.IDENTITY
+		if _molda != 0.0: _molda = 0.0; _vmolda = 0.0; modelo.transform.basis = Basis.from_scale(Vector3.ONE * float(def.escala))
 		return
 	_vmolda += (-_molda * 260.0 - _vmolda * (9.0 if def.get("mole", false) else 15.0)) * d
 	_molda = clampf(_molda + _vmolda * d, -0.42, 0.42)
 	_tomba = _tomba.lerp(Vector3.ZERO, 1.0 - exp(-7.0 * d))
 	var eixo := (global_basis.inverse() * _tomba).cross(Vector3.DOWN)
 	var b := Basis(eixo.normalized(), minf(eixo.length(), 0.6)) if eixo.length() > 0.01 else Basis.IDENTITY
-	modelo.transform.basis = b * Basis.from_scale(Vector3(1.0 - _molda * 0.6, 1.0 + _molda, 1.0 - _molda * 0.6))
+	modelo.transform.basis = b * Basis.from_scale(Vector3(1.0 - _molda * 0.6, 1.0 + _molda, 1.0 - _molda * 0.6) * float(def.escala))
 
 func _vel_real(v: float, delta: float) -> void:
 	global_position += _dir * v * delta
@@ -190,13 +191,21 @@ func _notar(j: Jogador, dist: float) -> void:
 	match str(def.comportamento):
 		"territorial":
 			if dist < v * 0.75: _acordar_bravo(8.0)
+		"calmo":
+			# Vive a vida dele: olha quem chega e só. Quem começa a briga é o jogador.
+			if dist < v * 0.45 and _vel < 0.1:
+				var d := j.global_position - global_position
+				_dir = _dir.lerp(Vector3(d.x, 0, d.z).normalized(), 0.06).normalized()
 		"bobo":
-			# Curioso: encara de longe. De perto, ou foge correndo torto, ou investe.
-			if dist < v * 0.5:
-				if randf() < 0.5: _acordar_bravo(10.0)
-				else: _fugir(1.8)
+			# Curioso: encara de longe. De perto se assusta e corre torto; só investe se apanhar.
+			if dist < v * 0.4: _fugir(1.8)
 		"medroso":
 			if dist < v * 0.7: _fugir(3.0)
+
+## Quem anda em bando defende o companheiro que apanhou.
+func _chamar_bando() -> void:
+	for m: Node in get_tree().get_nodes_in_group("alvo"):
+		if m is Mob and m != self and m.id == id and m.vivo() and m._bravo <= 0.0 and m.global_position.distance_to(global_position) < float(def.bando): m._acordar_bravo(9.0)
 
 func _acordar_bravo(t: float) -> void:
 	_bravo = t
@@ -242,6 +251,8 @@ func levar_golpe(g: Dictionary) -> void:
 	# Golpe leve só atrasa quem ainda não armou o ataque; o pesado, ou quem foi erguido, perde a vez.
 	if (forte or ergue > 1.0) and estado != E.ATACAR and estado != E.CAIDO: _mudar(E.RECUPERAR, 0.75 if ergue > 1.0 else 0.55)
 	elif estado in [E.PASSEAR, E.PERSEGUIR, E.RECUPERAR]: _mudar(E.RECUPERAR, maxf(0.28, _t if estado == E.RECUPERAR else 0.0))
+	if modelo is ModeloPronto: modelo.tranco()
+	if def.has("bando") and _bravo <= 0.0: _chamar_bando()
 	if def.comportamento == "medroso": _fugir(4.0)
 	else:
 		_bravo = 14.0
