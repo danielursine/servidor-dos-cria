@@ -41,6 +41,12 @@ martelo da cintura dentro do corpo, relógio sumindo. Reprovou: volta ao passo 1
 - KayKit só pose/tempo, Quaternius base, Tripo só referência cor/roupa/rosto.
 
 ## Estado
-- **Passo 1 (massa cinza): entregue para o Daniel julgar.** Gerador: `ferramentas/personagem/corpo.py` (proporção pelos ossos), `corpo_escultura.py` (barriga, membros, rosto), `volumes.py` (bota, short e cabelo só como guia de silhueta, opção `--volumes`). O modelo ainda não entrou no jogo.
+- **Massa cinza: reprovada pelo Daniel** ("abaixo de amador", sem referência, silhueta e gosto). Voltou à silhueta. Gerador: `ferramentas/personagem/corpo.py` (proporção pelos ossos), `corpo_escultura.py` (barriga, membros, rosto), `volumes.py` (bota, short e cabelo só como guia de silhueta, opção `--volumes`). O modelo ainda não entrou no jogo.
 - Medidas: altura 1,72 m; cabeça 0,31 m (1/5,55, sem cabelo). Pele, olhos e sobrancelhas somam 14.318 triângulos: no passo 2, a pele escondida pela roupa sai para caber em 14 mil com tudo.
 - Animação: Universal Animation Library Standard, Quaternius, CC0 1.0 (`License.txt` dentro do zip enviado pelo Daniel). 43 clipes com os mesmos nomes de osso; as rotações entram direto.
+
+## Volta à silhueta (skill `personagem-3d`)
+- Regra do Daniel: "referência aprovada, 3 opções de silhueta A/B/C, forma grande, rosto jovem/cabelo/bandana cedo, roupa em peças, rig limpo, mão/arma socket, animação com peso, luz de jogo na apresentação, critério de reprovação. Se foto parada estiver feia, não avança."
+- **Agora: A (Zelda jovem), B (chubby fofo) e C (ferreiro forte) entregues para o Daniel escolher.** Gerador: `ferramentas/personagem/opcoes.py` e `rosto.py`; medidas em `docs/REFERENCIAS_HEROI.md`.
+- São modelos parados, só para escolha: sem pesos de osso, sem animação e fora do jogo. Cada um tem 16.972 triângulos; o limite final é 14 mil.
+- Depois da escolha: acertar o rosto e as emendas da opção, cortar triângulos, ligar ao esqueleto, provar a pegada das seis armas, animar em vídeo.
