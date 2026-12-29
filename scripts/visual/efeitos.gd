@@ -152,6 +152,80 @@ static func anel(pos: Vector3, r: float, cor: Color, tempo: float) -> MeshInstan
 	tw.tween_callback(mi.queue_free)
 	return mi
 
+## Onda de som: arco que sai da boca e cresce na direção de quem ouve.
+static func eco(pos: Vector3, dir: Vector3, espera: float, cor: Color) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = Malha.guardada("eco", func() -> Mesh:
+		var t := TorusMesh.new()
+		t.inner_radius = 0.90; t.outer_radius = 1.0; t.rings = 20; t.ring_segments = 3
+		return t)
+	mi.material_override = Malha.brilhante(cor, 0.7)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	Jogo.mundo.add_child(mi)
+	mi.global_position = pos
+	mi.basis = Basis(Quaternion(Vector3.UP, dir.normalized())).scaled_local(Vector3.ONE * 0.05)
+	var b := mi.basis.orthonormalized()
+	var tw := mi.create_tween()
+	tw.tween_interval(espera)
+	tw.tween_method(func(k: float) -> void:
+		mi.global_position = pos + dir * k * 6.5
+		mi.basis = b.scaled_local(Vector3(0.3 + k * 1.9, 0.5 * (1.0 - k) + 0.02, 0.3 + k * 1.9)), 0.0, 1.0, 0.45)
+	tw.tween_callback(mi.queue_free)
+
+## Fio de sangue que sai de um corpo e é puxado para outro, com a presa fechando na ferida.
+static func fio(de: Vector3, para: Node3D, alto := 0.0) -> void:
+	var pr := MeshInstance3D.new()
+	pr.mesh = Malha.guardada("presas", func() -> Mesh:
+		var m := Malha.new()
+		for s: float in [-1.0, 1.0]:
+			m.em(Vector3(0.10 * s, 0.26, 0), Vector3(180, 0, 6 * s)).tubo(0.045, 0.0, 0.26, 5, Color("#fff4e2"))
+			m.em(Vector3(0.07 * s, -0.24, 0), Vector3(0, 0, 0)).tubo(0.032, 0.0, 0.15, 5, Color("#fff4e2"))
+		return m.pronta())
+	pr.material_override = Malha.brilhante(Color("#ffe9dc"))
+	pr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	Jogo.mundo.add_child(pr)
+	pr.global_position = de
+	var cam := Jogo.get_viewport().get_camera_3d()
+	if cam: pr.look_at(cam.global_position); pr.global_position = de.move_toward(cam.global_position, 0.7)
+	pr.scale = Vector3(1.5, 2.0, 1.5)
+	var tp := pr.create_tween()
+	tp.tween_property(pr, "scale", Vector3(1.1, 0.75, 1.1), 0.16).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_BACK)
+	tp.tween_interval(0.14)
+	tp.tween_property(pr, "scale", Vector3.ONE * 0.02, 0.10)
+	tp.tween_callback(pr.queue_free)
+	var im := ImmediateMesh.new()
+	var mi := MeshInstance3D.new()
+	mi.mesh = im
+	mi.material_override = Malha.guardado("fio_sangue", func() -> Material:
+		var mt := StandardMaterial3D.new()
+		mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mt.albedo_color = Color("#ff2038")
+		mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+		return mt)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.custom_aabb = AABB(Vector3.ONE * -200, Vector3.ONE * 400)
+	Jogo.mundo.add_child(mi)
+	var lado := Vector3(randf_range(-1, 1), 0.9, randf_range(-1, 1)).normalized()
+	var tw := mi.create_tween()
+	tw.tween_interval(0.10)
+	tw.tween_method(func(k: float) -> void:
+		im.clear_surfaces()
+		if not is_instance_valid(para): return
+		var fim := para.global_position + Vector3.UP * alto
+		var cabeca := clampf(k * 1.9, 0.0, 1.0); var rabo := clampf(k * 1.9 - 0.9, 0.0, 1.0)
+		if cabeca - rabo < 0.02: return
+		var olhando := Jogo.get_viewport().get_camera_3d()
+		var olho := olhando.global_position if olhando else de + Vector3.UP * 5.0
+		im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+		for i in 15:
+			var u := lerpf(rabo, cabeca, i / 14.0)
+			var p := de.lerp(fim, u) + lado * sin(u * PI) * 0.7 + lado.cross(Vector3.UP) * sin(u * 14.0 + k * 9.0) * 0.07
+			var ad := (fim - de).normalized()
+			var g := (olho - p).cross(ad).normalized() * 0.055 * sin(PI * clampf(i / 14.0 * 0.92 + 0.04, 0.0, 1.0)) * (1.0 + 0.5 * sin(u * 22.0 - k * 20.0))
+			im.surface_add_vertex(p - g); im.surface_add_vertex(p + g)
+		im.surface_end(), 0.0, 1.0, 0.62)
+	tw.tween_callback(mi.queue_free)
+
 ## Área de perigo preenchida, que enche até o golpe cair.
 static func zona(pos: Vector3, r: float, cor: Color, tempo: float) -> Node3D:
 	var n := Node3D.new()

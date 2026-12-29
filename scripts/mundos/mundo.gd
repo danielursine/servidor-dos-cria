@@ -58,7 +58,7 @@ func montar(mid: String) -> void:
 	add_child(canteiro)
 	canteiro.juntar(self)
 	for g: Dictionary in def.mobs:
-		var grupo := {"id": g.id, "centro": Dados.v2(g.centro), "raio": float(g.raio), "falta": []}
+		var grupo := {"id": g.id, "centro": Dados.v2(g.centro), "raio": float(g.raio), "falta": [], "gruta": int(g.get("gruta", -1)), "n": 0}
 		_mobs.append(grupo)
 		for i in int(g.qtd): _nascer_mob(grupo)
 	if def.has("boss") and not Jogo.d.bosses.has(def.boss.id):
@@ -243,7 +243,39 @@ func _espalhar() -> void:
 				if n.def.ferramenta != "": solidos.append([p, n.raio, n])
 				break
 
+## Morcego da gruta dorme no teto, sempre nos mesmos dois ganchos.
+func _nascer_morcego(g: Dictionary) -> void:
+	var casa: Node3D = grutas[g.gruta]
+	var i: int = g.n
+	g.n = i + 1
+	var m := Morcego.new()
+	add_child(m)
+	m.empoleirar(casa.to_global([Vector3(-1.9, 3.62, -1.5), Vector3(2.0, 3.62, -0.6)][i % 2]), casa.global_rotation.y, casa)
+	m.morreu.connect(func() -> void: g.falta.append(randf_range(150, 240)))
+
+## De noite, até dois morcegos pendurados em árvore, longe da vila. Com o Sol, vão embora.
+const SOLTOS := 2
+var _soltos: Array[Morcego] = []
+func _noite_dos_morcegos() -> void:
+	_soltos.assign(_soltos.filter(func(m: Variant) -> bool: return is_instance_valid(m) and m.vivo()))
+	if not Morcego.noite():
+		for m in _soltos: m.ir_embora()
+		return
+	if _soltos.size() >= SOLTOS or not is_instance_valid(Jogo.jogador) or randf() > 0.12: return
+	var p: Vector3 = Jogo.jogador.global_position
+	var arv := find_children("*", "NoColeta", false, false).filter(func(n: NoColeta) -> bool:
+		var d := n.global_position.distance_to(p)
+		return n.def.forma == "arvore" and n.vivo() and d > 20.0 and d < 52.0 and ambiente.claridade(n.global_position) < 0.05 and not _soltos.any(func(m: Morcego) -> bool: return m.global_position.distance_to(n.global_position) < 14.0))
+	if arv.is_empty(): return
+	var n: NoColeta = arv.pick_random()
+	var ang := randf() * TAU
+	var m := Morcego.new()
+	add_child(m)
+	m.empoleirar(n.global_position + Vector3(sin(ang) * 1.15, 1.93, cos(ang) * 1.15) * n.tamanho, ang)
+	_soltos.append(m)
+
 func _nascer_mob(g: Dictionary) -> void:
+	if g.gruta >= 0: _nascer_morcego(g); return
 	for tenta in 20:
 		var p: Vector2 = g.centro + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * g.raio
 		if not livre(p, 0.8): continue
@@ -347,6 +379,7 @@ func _process(delta: float) -> void:
 		_t = 0.5
 		for n in get_tree().get_nodes_in_group("passagem"):
 			n.get_node("Veu").visible = _aberta(n.get_meta("passagem"))
+		_noite_dos_morcegos()
 		for g: Dictionary in _mobs:
 			for i in range(g.falta.size() - 1, -1, -1):
 				g.falta[i] -= 0.5

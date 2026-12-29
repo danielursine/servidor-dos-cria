@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["dados", "sombreadores", "relogio", "vigia", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "loja", "pedidos", "contratos", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "save"]:
+	for f: String in ["dados", "sombreadores", "relogio", "vigia", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "loja", "pedidos", "contratos", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "save"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -588,6 +588,22 @@ func t_cogumelo() -> void:
 		ok(Dados.mundos[m].estruturas.any(func(e: Dictionary) -> bool: return e.tipo == "gruta"), "gruta em " + m)
 		ok(Dados.mundos[m].coleta.any(func(e: Dictionary) -> bool: return e.id == "cogumelo_sonho"), "cogumelo solto em " + m)
 	ok(not Caderno.conhece("alquimia", "cogumelo_sonho"), "o diário não conta antes de provar")
+
+func t_vampiro() -> void:
+	for m: String in ["gaia", "mercurio"]:
+		ok(Dados.mundos[m].mobs.any(func(g: Dictionary) -> bool: return g.id == "morcego" and g.has("gruta")), "morcego dorme na gruta de " + m)
+	var dente := func(tipo: String, parte: String) -> Dictionary: return FabricaItem.novo_item(tipo, {parte: FabricaItem.parte_crua(tipo, parte, "dente_morcego")})
+	for t: Array in [["adaga", "lamina"], ["espada", "lamina"], ["cajado", Dados.tipos.cajado.partes[0].id]]:
+		ok(FabricaItem.efeito(dente.call(t[0], t[1]), "vampiro") > 0.1, "dente dá sede em " + t[0])
+	for t: Dictionary in Dados.tipos.lanca.partes:
+		if t.classe == "principal": ok(FabricaItem.efeito(dente.call("lanca", t.id), "vampiro") > 0.1, "dente dá sede na ponta da lança")
+	ok(FabricaItem.efeito(FabricaItem.novo_item("adaga", {"lamina": FabricaItem.parte_crua("adaga", "lamina", "minerio_ferro")}), "vampiro") == 0.0, "ferro não bebe")
+	ok(FabricaItem.efeito({}, "vampiro") == 0.0, "mão vazia não bebe")
+	var a: Dictionary = dente.call("adaga", "lamina")
+	ok(FabricaItem.gole(a) <= 8.0 and FabricaItem.FOLEGO_SEDE >= 1.0, "gole tem teto e intervalo", FabricaItem.gole(a))
+	ok(not "Vampirismo" in FabricaItem.descrever(a), "a ficha não conta antes de provar")
+	Caderno.anotar("forja", "vampirismo", "x")
+	ok("Vampirismo" in FabricaItem.descrever(a), "depois de provar, a ficha explica")
 
 func t_loja() -> void:
 	var it := FabricaItem.novo_item("espada", {"lamina": FabricaItem.parte_crua("espada", "lamina", "minerio_ferro")})

@@ -59,7 +59,7 @@ func _costurar(chave: String) -> void:
 	mi.mesh = _prontas[chave]
 	mi.skin = pele
 	mi.material_override = material
-	mi.custom_aabb = AABB(Vector3(-1.4, -0.6, -1.8), Vector3(2.8, 3.0, 3.6))
+	mi.custom_aabb = AABB(Vector3(-1.4, -0.6, -1.8), Vector3(2.8, 3.0, 3.6)) if tipo != "morcego" else AABB(Vector3.ONE * -2.8, Vector3.ONE * 5.6)
 	_esq.add_child(mi)
 	mi.skeleton = NodePath("..")
 	_posar()

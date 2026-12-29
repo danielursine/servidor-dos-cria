@@ -226,9 +226,17 @@ static func _efeitos(it: Dictionary, t: Dictionary, porc: Dictionary, total: Dic
 		_por(r, "caduceu", "sono", 1.0, "Duas serpentes enroladas olham para o mesmo lado.")
 	elif dom == "hermes":
 		_por(r, "negociar", "", 1.0, "As palavras saem mais doces na hora do preço.")
+	# Dente de morcego em lâmina, ponta ou núcleo: a peça bebe. O texto só explica depois de provado.
+	if arma and it.tipo in SEDENTAS:
+		var sede := 0.6 if it.encantos.has("dente_morcego") else 0.0
+		for c: String in porc:
+			sede += float(porc[c].props.get("materiais", {}).get("dente_morcego", 0.0)) * float({"principal": 1.0, "nucleo": 0.8, "ligacao": 0.6}.get(c, 0.3))
+		if sede > 0.12: _por(r, "vampiro", "", minf(1.2, sede * (0.7 + 0.1 * int(it.qualidade))), "Parece que tem sede. De quê, só batendo para saber.")
 	if it.maldito:
 		_por(r, "maldicao", "", 1.0, "Amaldiçoado: bate mais forte, mas cobra em sangue.")
 	return r
+
+const SEDENTAS := ["adaga", "espada_curta", "espada", "espadao", "lanca", "cajado", "orbe"]
 
 static func _por(r: Array, id: String, nat: String, forca: float, texto: String) -> void:
 	for e: Dictionary in r:
@@ -240,6 +248,10 @@ static func _por(r: Array, id: String, nat: String, forca: float, texto: String)
 static func _verbo_golpe(n: String) -> String:
 	return {"fogo": "queima", "gelo": "congela", "veneno": "envenena", "sagrado": "purifica", "demoniaco": "bebe sangue",
 		"eletrico": "atordoa", "vento": "arremessa longe", "peso": "esmaga", "sono": "adormece"}.get(n, "marca")
+
+const FOLEGO_SEDE := 1.4      ## segundos entre dois goles
+## O máximo que a peça bebe de uma vez.
+static func gole(it: Dictionary) -> float: return 2.0 + 5.0 * efeito(it, "vampiro")
 
 static func efeito(it: Dictionary, id: String, nat := "") -> float:
 	var s := 0.0
@@ -370,7 +382,9 @@ static func descrever(it: Dictionary) -> String:
 	n.append("pesa muito" if a.peso > 1.1 else "leve" if a.peso < 0.45 else "peso justo")
 	if it.has("municao"): n.append("%d flechas" % int(it.municao))
 	l.append(", ".join(n))
-	for e: Dictionary in it.efeitos: l.append("• " + str(e.texto))
+	for e: Dictionary in it.efeitos:
+		if e.id == "vampiro" and Caderno.conhece("forja", "vampirismo"): l.append("• Vampirismo: um golpe devolve até %d de vida, uma vez a cada %s s." % [roundi(gole(it)), str(FOLEGO_SEDE).replace(".", ",")])
+		else: l.append("• " + str(e.texto))
 	for d: String in it.defeitos: l.append("✕ " + str(Dados.forja.defeitos[d].texto))
 	if quebrado(it): l.append("✕ Quebrado. Precisa de uma parte nova.")
 	elif desgaste(it) > 0.6: l.append("Está gasto.")

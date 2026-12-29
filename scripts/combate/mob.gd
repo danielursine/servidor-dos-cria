@@ -37,7 +37,7 @@ func montar(mid: String, pos: Vector3) -> void:
 	vida = def.vida
 	raio = def.raio
 	altura = def.altura
-	modelo = ModeloBicho.new()
+	modelo = _novo_modelo()
 	add_child(modelo)
 	modelo.montar(def)
 	position = pos
@@ -46,6 +46,8 @@ func montar(mid: String, pos: Vector3) -> void:
 	_alt_voo = 2.0 if def.get("voa", false) else 0.0
 	add_to_group("alvo")
 	_mudar(E.PASSEAR, randf_range(0, 2))
+
+func _novo_modelo() -> ModeloBicho: return ModeloBicho.new()
 
 func vivo() -> bool:
 	return estado != E.MORTO

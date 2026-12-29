@@ -92,6 +92,8 @@ static func _explodir(j: Jogador, m: Dictionary, pot: float, pos: Vector3, r: fl
 
 static func _depois(j: Jogador, m: Dictionary, pot: float) -> void:
 	if m.efeitos.has("dreno"): j.curar(3.0 * pot)
+	var a := Combate.mais_perto(j.global_position, j.mira(), 26.0, 80.0)
+	if a: j.beber(12.0 * pot, a.global_position + Vector3.UP * 0.8)
 
 static func _curar(j: Jogador, pot: float) -> void:
 	j.curar(float(Dados.magia.efeitos.cura.cura) * pot)

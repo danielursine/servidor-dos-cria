@@ -8,7 +8,7 @@ Pedido: `docs/PROMPT_13_ETAPA_2.md`. O player não muda. Nada de APK antes do si
 | 2. Explosão do ataque aéreo | feito |
 | 3. Chão, lua, cogumelos | feito |
 | 4. Ferreiro contratado | a fazer |
-| 5. Morcego, dente, vampirismo | a fazer |
+| 5. Morcego, dente, vampirismo | feito |
 | 6. Dicas na forja | a fazer |
 | 7. Modelos baixados | licença pendente |
 
@@ -32,3 +32,11 @@ Pedido: `docs/PROMPT_13_ETAPA_2.md`. O player não muda. Nada de APK antes do si
 - Gruta (`Estruturas._gruta`): Gaia em (50,38), Mercúrio em (52,-60). A primeira versão tinha parede de tijolo e foi trocada por pedra bruta.
 - Cogumelo-do-Sonho: `coleta.json`, `materiais.json`, `alquimia.json`. Comer entorta cor, som e passo por 20 s; 45% de chance de envenenar, senão devolve magia. O Diário só conta depois.
 - `scripts/mundos/canteiro.gd`: planta, pedra e árvore a meia distância desenhadas em grupo. Pior ângulo, antes e depois da etapa: Gaia 182 para 167 chamadas, 179 mil para 242 mil triângulos; Mercúrio 231 para 212 chamadas, 185 mil para 244 mil triângulos.
+
+## 5. Morcego, dente, vampirismo
+- `scripts/visual/modelo_morcego.gd` (desenho e poses), `scripts/combate/morcego.gd` (comportamento). Feito por código: os pacotes CC0 da lista não puderam ser baixados daqui.
+- Dois em cada gruta, sempre. De noite, até dois em árvore longe da vila; com o Sol vão embora.
+- Volta de ataque: rasante, grito, rasante, mergulho. Aparar derruba; mergulho errado o deixa no chão 2,2 s.
+- Fogo, sagrado e raio ferem 1,6 vez e derrubam. Perto de lampião ou com lâmina em chama ele não ataca, e desiste depois de 7 s.
+- Dente: 16% por morte, e o sétimo morcego sempre dá. Membrana: 70%.
+- Vampirismo: dente em lâmina, ponta ou núcleo de adaga, espadas, lança, cajado ou orbe. Um gole cura 25% do dano, com teto de 8 e intervalo de 1,4 s. A ficha e o Diário só explicam depois do primeiro gole.

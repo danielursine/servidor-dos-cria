@@ -390,4 +390,12 @@ func _escolher() -> void:
 		l[0].light_color = _fontes[i][2]
 		l[0].omni_range = _fontes[i][5]
 
+## Quanto há de lampião, janela ou fogueira num ponto, de noite. Cogumelo e gruta não contam.
+func claridade(p: Vector3) -> float:
+	var r := 0.0
+	for f: Array in _fontes:
+		if f[4] <= 0.0 or f[0] is NoColeta or f[0] in Jogo.mundo.grutas: continue
+		r = maxf(r, lerpf(f[4], f[3], _dia) * (1.0 - p.distance_to(f[1]) / float(f[5])))
+	return r
+
 func lampadas_acesas() -> int: return _lampadas.filter(func(l: Array) -> bool: return l[0].visible).size()

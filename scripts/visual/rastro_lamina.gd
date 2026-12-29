@@ -58,6 +58,7 @@ static func cores_de(a: Dictionary, untado: Dictionary) -> Array:
 	match mais:
 		"veneno": return [Color("#a83cff"), Color("#4fd040")]
 		"fogo": return [Color("#ff9020"), Color("#e03a10")]
+	if mais == "" and FabricaItem.efeito(a, "vampiro") > 0.0: return [Color("#ff2a48"), Color("#5a0a1c")]
 	var mat := ""
 	if not a.is_empty() and a.has("partes"):
 		for p: Dictionary in a.partes.values():

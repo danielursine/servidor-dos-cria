@@ -1781,3 +1781,164 @@ func c_planta() -> void:
 		var p := n.global_position
 		so = PackedStringArray()
 		await _vistas([[t, Vector3(p.x + 0.9, 0.9, p.z + 1.1), Vector3(p.x, 0.35, p.z)]])
+
+## Morcego parado em cada pose, de dois ângulos. Reprovou aqui, não vai para o jogo.
+func c_morcego_poses() -> void:
+	await comecar("gaia", 17.0)
+	await _clareira()
+	var o: Vector3 = Jogo.mundo.no_chao(Vector2(-52, 8))
+	var i := 0
+	for p: String in ["planar", "voar", "grito", "rasante", "mergulho", "caido", "pendurado"]:
+		if not so.is_empty() and not p in so: continue
+		var m := ModeloMorcego.new()
+		Jogo.mundo.add_child(m)
+		m.montar(Dados.mobs.morcego)
+		m.position = o + Vector3.UP * (0.5 if p == "caido" else 1.9)
+		for k in 60: m.animar(p, 0.0, 0.03)
+		var cam := Camera3D.new()
+		Jogo.mundo.add_child(cam)
+		cam.fov = 38
+		cam.make_current()
+		for l: Array in [["tres", Vector3(2.4, 0.5, -3.9)], ["frente", Vector3(0.0, -0.15, -4.6)]] + ([["barriga", Vector3(1.0, -0.1, 3.0)]] if p == "pendurado" else [["rosto", Vector3(0.7, 0.15, -1.9)]] if p == "planar" else []):
+			cam.look_at_from_position(m.position + l[1], m.position)
+			await foto(p + "_" + l[0])
+		m.queue_free(); cam.queue_free()
+		i += 1
+
+## Morcego: gruta, despertar e uma volta completa de ataques contra um ferreiro parado.
+func c_morcego() -> void:
+	await comecar("gaia" if not "merc" in so else "mercurio", 21.5)
+	var dentro := "dentro" in so
+	var g: Node3D = Jogo.mundo.grutas[0]
+	var o := g.to_global(Vector3(0, 0, 0.5 if dentro else 17.0))
+	await levar(o.x, o.z, g.rotation.y)
+	var ms := Jogo.mundo.find_children("*", "Morcego", false, false)
+	var b: Morcego = ms[0]
+	if ms.size() > 1: ms[1].queue_free()
+	Jogo.jogador.camera.guinada = g.rotation.y
+	b.acordar()
+	var antes := -1
+	var i := 0
+	var q := 0
+	var fora_de_lugar := 0
+	var vistos := {}
+	while q < 60 * 26:
+		await seg(1.0 / 60.0)
+		q += 1
+		Jogo.d.vida = 60.0
+		if not is_instance_valid(b): break
+		var l := g.to_local(b.global_position)
+		var r := Vector2(l.x, l.z).length()
+		if r > 6.3 and r < 8.0 and l.y < 5.0 and (l.z < 4.0 or absf(l.x) > 3.4): fora_de_lugar += 1
+		if b.modo != antes:
+			antes = b.modo
+			print("  %5.2f s  %-10s alto %.1f  dist %.1f" % [q / 60.0, Morcego.M.keys()[b.modo], b.global_position.y - Jogo.jogador.global_position.y, b.global_position.distance_to(Jogo.jogador.global_position)])
+			if not vistos.has(antes) and i < 7:
+				vistos[antes] = true
+				await seg({Morcego.M.RASANTE: 0.28, Morcego.M.GRITO: 0.86, Morcego.M.MERGULHO: 0.12, Morcego.M.CAIDO: 0.7, Morcego.M.MIRAR: 0.4}.get(antes, 0.5))
+				var cam := Camera3D.new()
+				Jogo.mundo.add_child(cam); cam.fov = 60
+				var jp := Jogo.jogador.global_position + Vector3.UP * 1.2
+				var meio := (jp + b.global_position) * 0.5
+				var lado := (b.global_position - jp).cross(Vector3.UP).normalized() * 6.0
+				if dentro: lado = g.global_basis * Vector3(0, 0, 4.2) + (g.global_position - meio) * 0.5
+				cam.look_at_from_position(meio + lado + Vector3.UP * 0.6, meio)
+				cam.make_current()
+				await foto("%d_%s" % [i, Morcego.M.keys()[antes]])
+				Jogo.jogador.camera.cam.make_current()
+				cam.queue_free()
+				i += 1
+	print("quadros dentro da parede: ", fora_de_lugar)
+
+## Adaga com dente de morcego: três golpes num bicho, com a vida pela metade.
+func c_vampiro() -> void:
+	await comecar("gaia", 17.5)
+	var r := await _clareira()
+	var j: Jogador = r[0]; var a: Node3D = r[1]; var c: Vector2 = r[2]
+	a.global_position = Jogo.mundo.no_chao(c + Vector2(8, 0)); a.rotation.y = PI / 2
+	j.global_position = Jogo.mundo.no_chao(c + Vector2(6.4, 0), 0.05); j.rotation.y = -PI / 2; j.camera.guinada = 0.25
+	Jogo.dar("dente_morcego", 1, true)
+	var it := FabricaItem.novo_item("adaga", {"lamina": FabricaItem.parte_crua("adaga", "lamina", "dente_morcego")})
+	Jogo.d.itens.append(it); Jogo.equipar(it)
+	print("antes de provar: ", FabricaItem.descrever(it))
+	Jogo.d.vida = 25.0
+	await seg(0.8)
+	for i in 8:
+		await acao("atacar")
+		await seg(0.12 if i != 0 else 0.30)
+		await foto("g%d" % i)
+		await seg(0.3)
+		print("vida ", snappedf(Jogo.d.vida, 0.1))
+	print("depois: ", FabricaItem.descrever(it))
+
+## Dormindo: no teto da gruta e na árvore, contra a noite.
+func c_morcego_dorme() -> void:
+	await comecar("gaia", 21.5)
+	Jogo.ui.visible = false
+	var g: Node3D = Jogo.mundo.grutas[0]
+	Jogo.jogador.global_position = Jogo.mundo.no_chao(Vector2(g.to_global(Vector3(0, 0, 14)).x, g.to_global(Vector3(0, 0, 14)).z), 0.1)
+	var cam := Camera3D.new(); Jogo.mundo.add_child(cam); cam.fov = 62; cam.make_current()
+	cam.look_at_from_position(g.to_global(Vector3(0.3, 1.5, 4.6)), g.to_global(Vector3(0, 2.7, -1.2)))
+	await seg(0.3); await foto("teto")
+	var arv: NoColeta = null
+	for n: NoColeta in Jogo.mundo.find_children("*", "NoColeta", false, false):
+		if n.def.forma == "arvore" and n.global_position.distance_to(Vector3(-10, 0, 40)) < 18.0: arv = n; break
+	Jogo.jogador.global_position = arv.global_position + Vector3(0, 0.3, 24)
+	var m := Morcego.new(); Jogo.mundo.add_child(m)
+	m.empoleirar(arv.global_position + Vector3(sin(0.6) * 1.15, 1.93, cos(0.6) * 1.15) * arv.tamanho, 0.6)
+	for x: Node3D in get_tree().get_nodes_in_group("alvo"): if not x is Morcego: x.queue_free()
+	cam.fov = 50
+	cam.look_at_from_position(arv.global_position + Vector3(4.6, 1.7, 5.0), arv.global_position + Vector3(0.4, 1.9, 0))
+	await seg(0.4); await foto("arvore")
+	cam.look_at_from_position(m.global_position + Vector3(0.8, -0.1, 2.6), m.global_position)
+	await foto("arvore_perto")
+
+## Regras do morcego, sem foto: fogo e aparo derrubam, luz afasta, cura tem intervalo, o sétimo dá dente.
+func c_morcego_regras() -> void:
+	await comecar("gaia", 22.0)
+	var j: Jogador = Jogo.jogador
+	await levar(-10, 40)
+	var novo_m := func() -> Morcego:
+		var m := Morcego.new(); Jogo.mundo.add_child(m)
+		m.empoleirar(j.global_position + Vector3(4, 3, 0), 0.0)
+		m.acordar()
+		return m
+	var dizer := func(ok: bool, t: String) -> void: print("REGRA ", "ok   " if ok else "FALHA ", t)
+	var g := {"dano": 5.0, "naturezas": {}, "origem": j.global_position, "autor": j}
+	var a: Morcego = novo_m.call(); a.levar_golpe(g); var v1: float = float(a.def.vida) - a.vida
+	dizer.call(a.modo != Morcego.M.CAIDO, "golpe leve não derruba")
+	g.naturezas = {"fogo": 0.6}
+	var b: Morcego = novo_m.call(); b.levar_golpe(g)
+	dizer.call(b.modo == Morcego.M.CAIDO and float(b.def.vida) - b.vida > v1 * 1.3, "fogo fere mais e derruba (%.1f contra %.1f)" % [float(b.def.vida) - b.vida, v1])
+	var c: Morcego = novo_m.call(); c.aparado()
+	dizer.call(c.modo == Morcego.M.CAIDO, "aparar derruba")
+	var luz := -1.0; var onde := Vector3.ZERO
+	for f: Array in Jogo.mundo.ambiente._fontes:
+		var p: Vector3 = f[1]
+		if Jogo.mundo.ambiente.claridade(p) > luz: luz = Jogo.mundo.ambiente.claridade(p); onde = p
+	dizer.call(luz > 0.25 and Jogo.mundo.ambiente.claridade(j.global_position) < 0.25, "lampião clareia (%.2f), mato não" % luz)
+	for m: Morcego in [a, b, c]: m.queue_free()
+	await levar(onde.x + 1.0, onde.z + 1.0)
+	var d: Morcego = novo_m.call()
+	var atacou := false
+	for i in 60 * 6:
+		await seg(1.0 / 60.0)
+		if d.modo in [Morcego.M.MIRAR, Morcego.M.GRITO, Morcego.M.SUBIR]: atacou = true
+	dizer.call(not atacou, "perto do lampião não ataca")
+	Jogo.d.contadores["mortes_morcego"] = 6
+	d.vida = 1.0; d.levar_golpe(g)
+	var dentes := 0
+	for q: Node in Jogo.mundo.get_children(): if q is Queda and q.id == "dente_morcego": dentes += 1
+	dizer.call(dentes == 1, "o sétimo solta o dente")
+	await seg(3.0)
+	dizer.call(not is_instance_valid(d), "o corpo some")
+	Jogo.d.hora = 23.0
+	await levar(-10, 40)
+	for i in 60 * 40:
+		await get_tree().process_frame
+		if Jogo.mundo._soltos.size() >= 2: break
+	var n: int = Jogo.mundo._soltos.size()
+	dizer.call(n >= 1 and n <= 2, "de noite nascem %d em árvore" % n)
+	Jogo.d.hora = 8.0
+	await seg(22.0)
+	dizer.call(Jogo.mundo._soltos.is_empty(), "com o Sol vão embora (restam %d)" % Jogo.mundo._soltos.size())

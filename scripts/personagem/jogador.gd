@@ -780,6 +780,8 @@ func _acertou(a: Dictionary, golpe: Dictionary, n: int) -> void:
 	if int(untado.get("golpes", 0)) > 0: untado.golpes -= 1
 	var dreno := float(golpe.naturezas.get("demoniaco", 0.0))
 	if dreno > 0.1: curar(dreno * 2.0, false)
+	var ferido: Node3D = _ja.back() if not _ja.is_empty() and is_instance_valid(_ja.back()) and _ja.back() is Node3D else self
+	if ferido != self: beber(float(golpe.dano), ferido.global_position + Vector3.UP * 0.8)
 	if a.is_empty(): return
 	for e: Dictionary in a.efeitos:
 		if e.id == "fere_dono" and Jogo.rng.randf() < 0.3: sofrer(float(e.forca) * 1.6, false)
@@ -789,6 +791,24 @@ func _acertou(a: Dictionary, golpe: Dictionary, n: int) -> void:
 		Efeitos.estouro(global_position + Vector3.UP, Color("#ffb070"), 10)
 		Jogo.avisar("A arma cuspiu a própria força na sua mão.", Color("#ff9a70"))
 	_gastar_arma(a, 1.0 + (0.6 if _pesado else 0.0))
+
+## Vampirismo do dente de morcego: parte do dano volta em vida, com teto por golpe e intervalo entre goles.
+var _t_sede := 0.0
+func beber(dano: float, ferida: Vector3) -> bool:
+	var a := Jogo.equipado("arma")
+	var sede := FabricaItem.efeito(a, "vampiro")
+	if sede <= 0.0 or morto or Time.get_ticks_msec() * 0.001 < _t_sede: return false
+	_t_sede = Time.get_ticks_msec() * 0.001 + FabricaItem.FOLEGO_SEDE
+	var q := minf(dano * 0.25 * sede + 0.5, FabricaItem.gole(a))
+	curar(q, false)
+	Efeitos.fio(ferida, self, 1.15)
+	Efeitos.numero(global_position + Vector3.UP * 2.0, maxf(1.0, q), false, Color("#ff7a8a"))
+	Som.tocar("succao")
+	Conquistas.contar("goles")
+	if Caderno.anotar("forja", "vampirismo", "Dente de morcego na lâmina, na ponta ou no núcleo: a arma bebe do que fere e me devolve um pouco. Um gole por vez, e nunca muito."): Jogo.avisar("A arma bebeu. E o corte que você tinha fechou.", Color("#ff9aa8"))
+	return true
+
+func cansar(q: float) -> void: _gastar(q, 1.2)
 
 func _gastar_arma(a: Dictionary, q: float) -> void:
 	if not a.is_empty() and FabricaItem.gastar(a, q):

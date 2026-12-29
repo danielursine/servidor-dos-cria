@@ -1182,5 +1182,68 @@
    "mana": 0.25
   },
   "comer": "sonho"
+ },
+ "membrana_morcego": {
+  "nome": "Membrana de Morcego",
+  "curto": "Membrana",
+  "g": "f",
+  "cor": "#8a3048",
+  "tipo": "couro",
+  "forma": {
+   "comp": 60,
+   "larg": 38,
+   "esp": 0.9,
+   "ponta": 0,
+   "curva": 0
+  },
+  "oco": 0,
+  "flex": 0.95,
+  "dureza": 0.22,
+  "resistencia": 0.4,
+  "peso": 0.06,
+  "condutividade": 0.2,
+  "instabilidade": 0.02,
+  "calor": [
+   0.14,
+   0.3
+  ],
+  "valor": 14,
+  "natureza": {
+   "vento": 0.25
+  },
+  "alquimia": {}
+ },
+ "dente_morcego": {
+  "nome": "Dente de Morcego",
+  "curto": "Dente",
+  "g": "m",
+  "cor": "#f3e6d2",
+  "tipo": "osso",
+  "forma": {
+   "comp": 22,
+   "larg": 3.4,
+   "esp": 2.0,
+   "ponta": 0.96,
+   "curva": 0.22
+  },
+  "oco": 0.35,
+  "flex": 0.08,
+  "dureza": 0.74,
+  "resistencia": 0.6,
+  "peso": 0.15,
+  "condutividade": 0.7,
+  "instabilidade": 0.12,
+  "calor": [
+   0.26,
+   0.42
+  ],
+  "valor": 60,
+  "natureza": {},
+  "alquimia": {
+   "vida": 0.4,
+   "toxina": 0.2
+  },
+  "encaixe": true,
+  "dom": "vampiro"
  }
 }
