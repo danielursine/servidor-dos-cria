@@ -57,7 +57,7 @@ func _morador(ap: Dictionary, contorno: float, aos_poucos: bool) -> void:
 	for n: String in PAIS: _junta(n, self if n == "quadril" else j[PAIS[n]], pos[n])
 	mao_d = _junta("punho_d", j.mao_d, Vector3(-0.028, -0.085, -0.004) * e)
 	mao_e = _junta("punho_e", j.mao_e, Vector3(0.028, -0.085, -0.004) * e)
-	material = Malha.material_novo(contorno)
+	material = Malha.material_novo(contorno, {"aceso": 1.0})
 	material.next_pass.set_shader_parameter("por_tangente", 1.0)
 	_esq = Skeleton3D.new()
 	add_child(_esq)
@@ -80,7 +80,7 @@ func _morador(ap: Dictionary, contorno: float, aos_poucos: bool) -> void:
 	_cab = ix.cabeca; _palpebra = ix.palpebra; _boca = ix.boca
 	_pisca = randf() * 4.0
 	# Perto: tudo, com traço. Longe: um terço dos triângulos, sem traço. A sombra é sempre a simples.
-	var de_longe := Malha.material_novo()
+	var de_longe := Malha.material_novo(0.0, {"aceso": 1.0})
 	var corpos: Array[MeshInstance3D] = []
 	for q: int in 3:
 		var mi := MeshInstance3D.new()

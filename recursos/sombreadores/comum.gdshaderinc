@@ -12,6 +12,16 @@ global uniform vec4 g_matiz;                    // rgb = tinta do bioma, a = sat
 global uniform float g_relevo;                  // 0 desliga relevo e reflexo (qualidade leve)
 varying float longe;                            // metros até a câmera
 
+// Nada aqui pode virar número inválido: na GPU do celular potência de zero, smoothstep com os limites
+// trocados e divisão por quase zero pintam o objeto inteiro de preto. testes.gd confere.
+float pot(float b, float e) { return pow(max(b, 0.0001), e); }
+
+// Gente, relógio e peça na mão nunca somem no escuro: um luar fraco e um fio de luz no contorno.
+vec3 luar(vec3 c, vec3 n, vec3 v, float quanto) {
+	float beira = 1.0 - clamp(dot(n, v), 0.0, 1.0);
+	return (c * vec3(0.34, 0.37, 0.50) + vec3(0.10, 0.13, 0.24) * beira * beira * beira) * quanto * (1.0 - g_dia);
+}
+
 float lum(vec3 c) { return dot(c, vec3(0.35, 0.5, 0.15)); }
 
 vec3 matiz(vec3 c) { return mix(vec3(lum(c)), c, g_matiz.a) * g_matiz.rgb; }
@@ -22,7 +32,7 @@ vec3 luz_do_ceu(vec3 n) { return mix(g_rebote, g_luz_ceu, n.y * 0.5 + 0.5); }
 vec3 espelho(vec3 d) {
 	vec3 c = mix(g_ceu_baixo, g_ceu_alto, smoothstep(0.02, 0.75, d.y));
 	c = mix(g_rebote * 2.2, c, smoothstep(-0.10, 0.05, d.y));
-	return c + g_sol * g_dia * pow(clamp(dot(d, g_sol_dir), 0.0, 1.0), 48.0) * 1.4;
+	return c + g_sol * g_dia * pot(clamp(dot(d, g_sol_dir), 0.0, 1.0), 48.0) * 1.4;
 }
 
 // Uma rajada só atravessa o mapa: grama, flor, pano e copa respondem à mesma onda.

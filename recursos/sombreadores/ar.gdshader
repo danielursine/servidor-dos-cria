@@ -20,7 +20,7 @@ void vertex() {
 	vec3 cam = CAMERA_POSITION_WORLD;
 	vec3 r = fract((INSTANCE_CUSTOM.rgb * caixa + anda - cam) / caixa + 0.5) - 0.5;
 	vec3 o = cam + r * caixa + vec3(0.0, 1.0, 0.0);
-	float some = smoothstep(0.5, 0.38, max(max(abs(r.x), abs(r.z)), abs(r.y)));
+	float some = (1.0 - smoothstep(0.38, 0.5, max(max(abs(r.x), abs(r.z)), abs(r.y))));
 	longe = distance(cam, o);
 	float s = some * smoothstep(2.2, 4.5, longe) * (eh_folha ? 0.085 : 0.016 + 0.012 * fract(f * 3.0));
 	vec3 v;

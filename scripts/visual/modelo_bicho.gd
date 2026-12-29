@@ -12,7 +12,7 @@ static var _prontas := {}    ## espécie -> malha costurada, igual para todos os
 
 func montar(def: Dictionary) -> void:
 	tipo = def.modelo
-	material = Malha.material_novo(0.02)
+	material = Malha.material_novo(0.02, {"aceso": 0.8})
 	var c: Array = def.cores.map(func(x: String) -> Color: return Color(x))
 	call("_" + tipo, c)
 	_costurar(tipo + str(def.cores))

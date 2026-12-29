@@ -274,8 +274,8 @@ func pintar() -> void:
 	sol.light_energy = lerpf(0.13, 0.35, _dia) * lerpf(0.7, 1.0, smoothstep(0.0, 0.07, absf(s))) * (1.0 if sol.shadow_enabled else 2.4)
 	_global("g_ceu_alto", topo); _global("g_ceu_baixo", hor); _global("g_sol", cor)
 	_global("g_sol_dir", dir); _global("g_dia", _dia)
-	_global("g_luz_ceu", Color(a.luz_ceu).lerp(Color("#ffb080"), crep * 0.3) * lerpf(0.16, 1.0, _dia))
-	_global("g_rebote", Color(a.rebote) * lerpf(0.10, 1.0, _dia))
+	_global("g_luz_ceu", Color(a.luz_ceu).lerp(Color("#ffb080"), crep * 0.3) * lerpf(0.26, 1.0, _dia))
+	_global("g_rebote", Color(a.rebote) * lerpf(0.20, 1.0, _dia))
 	if na_forja:
 		sol.light_energy = 0.0
 		_global("g_luz_ceu", Color("#3a3560") * 0.55)

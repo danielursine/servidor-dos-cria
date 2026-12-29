@@ -1,7 +1,7 @@
 extends Node
 ## Joga sozinho e tira fotos: serve para ver se nada quebrou na tela.
 ##   godot --fixed-fps 60 res://testes/roteiro.tscn -- cenario=menu saida=/tmp/fotos
-## Cenários: menu, gaia, forja, forja_ruim, forja_toque, paineis, mercurio, luta, serpente, poderes, toque, dedos, controle, loja, camera, camera_casas, camera_casas1, camera_casas2, camera_prata, casas, casas_mercurio, gente, desempenho, peso, cena_gaia, cena_mercurio, cena_noite, opcoes, oclusao, vila_gaia, vila_mercurio
+## Cenários: menu, gaia, forja, forja_ruim, forja_toque, paineis, mercurio, luta, serpente, poderes, toque, dedos, controle, loja, camera, camera_casas, camera_casas1, camera_casas2, camera_prata, casas, casas_mercurio, gente, desempenho, peso, cena_gaia, cena_mercurio, cena_noite, claro_dia, claro_noite, opcoes, oclusao, vila_gaia, vila_mercurio
 
 var saida := "user://"
 var cenario := "menu"
@@ -886,6 +886,52 @@ func c_cena_mercurio() -> void:
 	await _vistas([["rua", Vector3(1.5, 3.2, -8), Vector3(0, 2.6, -34)], ["chao_rua", Vector3(2.8, 2.4, -20), Vector3(-1, 0.0, -30)], ["feira", Vector3(1.5, 2.4, -20), Vector3(-9, 1.6, -29)],
 		["fonte", Vector3(5.5, 3.6, -27.5), Vector3(0, 1.9, -36)], ["hermes", Vector3(3.6, 3.4, -29.6), Vector3(0, 3.6, -36)], ["hermes_lado", Vector3(-6.5, 4.6, -33.5), Vector3(0, 3.2, -36)], ["poca", Vector3(-20, 3.6, 15), Vector3(-31, 0, 23)], ["serra", Vector3(0, 3.2, 58), Vector3(-60, 8, 20)]])
 	await _natureza({"arvore": "arvore_prateada", "pedra": "rocha_laranja", "minerio": "veio_mercurio"})
+
+## Tudo que já apareceu preto no celular, sempre dos mesmos ângulos.
+func c_claro_dia() -> void: await _claro("dia", 10.0)
+func c_claro_noite() -> void: await _claro("noite", 22.0)
+
+func _claro(h: String, hora: float) -> void:
+	await comecar("gaia", hora)
+	await _vistas([["bigorna_" + h, Vector3(0.6, 1.9, 1.2), Vector3(-0.8, 0.7, -1.0)], ["bancada_" + h, Vector3(2.4, 2.0, 0.2), Vector3(3.0, 1.3, -3.2)], ["cama_" + h, Vector3(1.6, 2.0, 0.6), Vector3(3.6, 0.4, 2.0)], ["barril_" + h, Vector3(1.8, 1.7, 0.6), Vector3(1.0, 0.6, -1.5)]])
+	var n: Node3D = null
+	for x in Jogo.mundo.find_children("*", "Npc", true, false):
+		if n == null or x.global_position.length() < n.global_position.length(): n = x
+	if n:
+		var o := n.global_position - n.global_basis.z * 2.6 + n.global_basis.x * 0.9
+		await levar(o.x, o.z)
+		var c := Camera3D.new()
+		add_child(c)
+		c.fov = 45
+		c.make_current()
+		c.look_at_from_position(n.global_position - n.global_basis.z * 2.6 + n.global_basis.x * 0.9 + Vector3.UP * 1.6, n.global_position + Vector3.UP * 1.1)
+		await seg(0.3)
+		await foto("npc_" + h)
+		c.queue_free()
+	Jogo.jogador.set_physics_process(true)
+	Jogo.jogador.visible = true
+	Jogo.ui.visible = true
+	await levar(20, 20, 2.0)
+	Jogo.d.vida = 37.0
+	Input.action_press("ver_vida")
+	await seg(1.2)
+	await foto("relogio_" + h)
+	Input.action_release("ver_vida")
+	await seg(0.9)
+	await foto("jogo_" + h)
+	var de_perto := Camera3D.new()
+	add_child(de_perto)
+	de_perto.fov = 40
+	de_perto.make_current()
+	var jg := Jogo.jogador
+	de_perto.look_at_from_position(jg.global_position + jg.global_basis.z * 1.9 + jg.global_basis.x * 0.4 + Vector3.UP * 1.3, jg.global_position + Vector3.UP * 0.95)
+	Jogo.d.vida = 60.0
+	await seg(0.2)
+	await foto("cinto_" + h)
+	Jogo.d.vida = 12.0
+	Jogo.jogador.relogio_cinto.apanhou()
+	await seg(0.1)
+	await foto("cinto_dano_" + h)
 
 func c_cena_noite() -> void:
 	await comecar("gaia", 20.5)

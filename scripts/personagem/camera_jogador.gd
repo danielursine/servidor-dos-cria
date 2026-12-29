@@ -113,16 +113,17 @@ func _process(delta: float) -> void:
 	if _k > 0.0:
 		var k := smoothstep(0.0, 1.0, _k)
 		var olho := dono.global_position + Vector3.UP * 1.72 - dono.global_basis.z * 0.12
-		var mao := dono.modelo.mao_e.global_position
-		dono.relogio.global_position = mao + (olho - mao).normalized() * 0.1 + dono.global_basis.y * 0.07
-		var alvo := dono.relogio.global_position + Vector3.UP * 0.05
-		var perto := Transform3D(Basis.looking_at(alvo - olho, Vector3.UP), olho)
+		var perto := Transform3D(Basis.from_euler(Vector3(-0.10, dono.rotation.y, 0)), olho)
 		t = terceira.interpolate_with(perto, k)
-		# O relógio encara quem olha para ele.
-		dono.relogio.global_basis = Basis.looking_at(alvo - olho, Vector3.UP)
-		cam.fov = lerpf(lente, 44, k)
-	else: cam.fov = lente
-	dono.modelo.j.cabeca.visible = _k < 0.55 and _dist > 0.9
+		cam.fov = lerpf(lente, 46.0, k)
+		# O relógio pertence à tela: sempre inteiro, com o mundo aparecendo em volta. Fica em meia
+		# escala e bem perto do olho para nunca entrar numa parede.
+		var r := Transform3D(Basis.from_euler(Vector3(-0.06, 0.05, 0.02) * 1.0).scaled(Vector3.ONE * 0.5), Vector3(0.008, -0.012 - (1.0 - k) * 0.16, -0.205))
+		dono.relogio.global_transform = t * r
+	dono.relogio.visible = _k > 0.35
+	if _k <= 0.0: cam.fov = lente
+	dono.modelo.visible = _k < 0.55
+	dono.modelo.j.cabeca.visible = _dist > 0.9
 	if _tremor > 0.0:
 		_tremor = maxf(0.0, _tremor - delta * 1.6)
 		# Ondas somadas em vez de sorteio por quadro: balança como pancada, não chia. Fica dentro da folga da sonda.

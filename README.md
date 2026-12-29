@@ -144,6 +144,9 @@ O primeiro confere as regras e termina com erro se algo falhar. O segundo joga s
 - `ferramentas/pintar_relevo.py` refaz os mapas de relevo, brilho e ruído em `recursos/texturas/comum/`.
 - Cor do bioma, vento e hora do dia são variáveis globais de sombreador (`g_...`, em `project.godot`), preenchidas pelo `Ambiente`.
 
+- **Objeto preto no celular?** A GPU Mali transforma potência de zero, `smoothstep` com limites trocados e divisão por quase zero em número inválido. Use `pot()` de `comum.gdshaderinc` no lugar de `pow()`; o teste `sombreadores` acusa o resto.
+- `scripts/personagem/relogio.gd` é o relógio aberto (cada número do mostrador vale um coração) e `relogio_cinto.gd`, a luz de vida nas costas. O mostrador sai de `ferramentas/pintar_relogio.py`.
+
 ## O que está pronto e o que é só estrutura
 
 **Pronto para jogar:** menu e 3 slots, Campos de Gaia, forja completa, combate com esquiva e aparada, coleta, secador, evolução pelo uso, conquistas, caderno, Mercúrio com a cidade de prata, dodôs, a serpente de duas cabeças, encantamento, magia inicial, alquimia, loja, pedidos, contratados e melhorias da forja.

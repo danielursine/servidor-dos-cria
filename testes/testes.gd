@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["dados", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "loja", "pedidos", "contratos", "conquistas", "corpo", "gente", "save"]:
+	for f: String in ["dados", "sombreadores", "relogio", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "loja", "pedidos", "contratos", "conquistas", "corpo", "gente", "save"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -609,3 +609,25 @@ func t_save() -> void:
 	SaveSistema.apagar(2)
 	ok(not SaveSistema.existe(2), "apaga")
 	Jogo.slot = -1
+
+## Contas que dão certo no computador e pintam o objeto de preto na GPU do celular.
+func t_sombreadores() -> void:
+	var troca := RegEx.create_from_string("smoothstep\\(\\s*(-?[0-9.]+),\\s*(-?[0-9.]+),")
+	for f in DirAccess.get_files_at("res://recursos/sombreadores"):
+		if not (f.ends_with(".gdshader") or f.ends_with(".gdshaderinc")): continue
+		var t := FileAccess.get_file_as_string("res://recursos/sombreadores/" + f)
+		ok(t.count("pow(") == (1 if f == "comum.gdshaderinc" else 0), "pow só por pot(), que nunca recebe zero", f)
+		for m in troca.search_all(t): ok(float(m.get_string(1)) < float(m.get_string(2)), "smoothstep em ordem", [f, m.get_string()])
+	var luz := FileAccess.get_file_as_string("res://recursos/sombreadores/luz.gdshaderinc")
+	ok("liso > 0.01" in luz, "superfície fosca não calcula brilho")
+
+func t_relogio() -> void:
+	ok(is_equal_approx(RelogioDeBolso.angulo_da_vida(0, 60), 0.0), "vida zero no XII")
+	ok(is_equal_approx(RelogioDeBolso.angulo_da_vida(50, 60), -TAU * 5 / 12), "50 de vida no V")
+	ok(is_equal_approx(RelogioDeBolso.angulo_da_vida(60, 60), -PI), "seis corações no VI")
+	ok(RelogioDeBolso.angulo_da_vida(150, 160) > -TAU, "vida grande cabe em uma volta")
+	ok(RelogioDeBolso.hora_escrita(19.7) == "19:42", "hora escrita", RelogioDeBolso.hora_escrita(19.7))
+	ok(RelogioDeBolso.hora_escrita(0.0) == "00:00", "meia-noite")
+	ok(RelogioDeCinto.forca(1.0, 3.0) > 0.95, "vida cheia: luz forte e parada")
+	var pouco: Array = range(40).map(func(i: int) -> float: return RelogioDeCinto.forca(0.1, i * 0.05))
+	ok(pouco.max() < 0.5 and pouco.max() - pouco.min() > 0.15, "vida baixa: luz fraca e pulsando")

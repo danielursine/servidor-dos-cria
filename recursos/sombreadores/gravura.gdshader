@@ -10,6 +10,7 @@ uniform float brilho = 0.0;
 uniform vec3 cor_brilho : source_color = vec3(1.0, 0.6, 0.2);
 uniform float vento = 0.0;
 uniform float lampejo = 0.0;
+uniform float aceso = 0.0;      // gente e objetos na mão: quanto ainda se lê à noite
 uniform sampler2DArray camadas_pintadas : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2DArray relevo_camadas : filter_linear_mipmap, repeat_enable;
 varying flat float camada;
@@ -38,8 +39,8 @@ void fragment() {
 		vec2 ux = dFdx(UV); vec2 uy = dFdy(UV);
 		vec3 px = cross(dy, n); vec3 py = cross(n, dx);
 		vec3 tg = px * ux.x + py * uy.x; vec3 bt = px * ux.y + py * uy.y;
-		float k = inversesqrt(max(max(dot(tg, tg), dot(bt, bt)), 1e-20));
-		n = normalize(n + (tg * (r.r - 0.5) + bt * (r.g - 0.5)) * k * 1.9 * (1.0 - smoothstep(9.0, 26.0, longe)));
+		float tam = max(dot(tg, tg), dot(bt, bt));
+		if (tam > 1e-18) n = normalize(n + (tg * (r.r - 0.5) + bt * (r.g - 0.5)) * inversesqrt(tam) * 1.9 * (1.0 - smoothstep(9.0, 26.0, longe)));
 	}
 	vec3 nm = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz;
 	c = matiz(c);
@@ -47,12 +48,12 @@ void fragment() {
 		// Metal: um pouco do céu na superfície, tingido pela própria cor.
 		vec3 d = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, n), 0.0)).xyz;
 		vec3 e = espelho(d);
-		brilha = c * mix(vec3(lum(e)), e, 0.15) * smoothstep(0.55, 0.25, rug) * 0.55 * (0.12 + 0.88 * g_dia);
+		brilha = c * mix(vec3(lum(e)), e, 0.15) * (1.0 - smoothstep(0.25, 0.55, rug)) * 0.55 * (0.12 + 0.88 * g_dia);
 	}
 	NORMAL = n;
 	ALBEDO = mix(c, vec3(1.0), lampejo);
 	ROUGHNESS = rug;
-	EMISSION = cor_brilho * brilho + c * lampejo + brilha + ALBEDO * luz_do_ceu(nm);
+	EMISSION = cor_brilho * brilho + c * lampejo + brilha + ALBEDO * luz_do_ceu(nm) + luar(ALBEDO, n, VIEW, aceso);
 	if (camada > 199.5 && camada < 200.5) { EMISSION = COLOR.rgb; ALBEDO = vec3(0.0); }
 }
 

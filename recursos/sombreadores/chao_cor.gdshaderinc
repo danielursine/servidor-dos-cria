@@ -10,6 +10,6 @@ vec3 tinta_do_chao(vec2 p, float sombra) {
 	float g = textureLod(ruido, p / 61.0, 0.0).r;
 	float f = textureLod(ruido, p / 19.0 + 0.31, 1.0).g;
 	vec3 c = mix(viva, seca, smoothstep(0.46, 0.86, g * 0.72 + f * 0.34));
-	c = mix(c, funda, smoothstep(0.42, 0.10, g * 0.62 + f * 0.40));
+	c = mix(c, funda, (1.0 - smoothstep(0.10, 0.42, g * 0.62 + f * 0.40)));
 	return mix(c, funda, clamp(sombra * 0.9, 0.0, 0.8));
 }

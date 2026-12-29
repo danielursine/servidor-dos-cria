@@ -47,12 +47,12 @@ void vertex() {
 	vec4 m = textureLod(mapa, p / tamanho + 0.5, 0.0);
 	float mancha = textureLod(ruido, p / 13.0 + 0.2, 0.0).g;
 	float fora = max(abs(p.x - centro.x), abs(p.y - centro.y)) / (lado * 0.5);
-	float some = smoothstep(1.0, 0.72, fora);
-	float livre = smoothstep(0.42, 0.30, m.r) * smoothstep(0.30, 0.20, m.b) * smoothstep(0.86, 0.70, m.a);
+	float some = (1.0 - smoothstep(0.72, 1.0, fora));
+	float livre = (1.0 - smoothstep(0.30, 0.42, m.r)) * (1.0 - smoothstep(0.20, 0.30, m.b)) * (1.0 - smoothstep(0.70, 0.86, m.a));
 	float tam = 0.0;
 	float peso = 0.0;
 	if (grama) {
-		float d = (prata ? smoothstep(0.52, 0.80, mancha) * 0.8 : 0.35 + mancha * 0.9) * smoothstep(0.62, 0.30, m.g);
+		float d = (prata ? smoothstep(0.52, 0.80, mancha) * 0.8 : 0.35 + mancha * 0.9) * (1.0 - smoothstep(0.30, 0.62, m.g));
 		tam = step(s1, d * densidade) * (0.55 + 0.75 * mancha + 0.3 * s2) * livre;
 		// Em volta de parede e pedra ninguém pisa: cresce mais alto.
 		tam *= 1.0 + 0.5 * smoothstep(0.12, 0.45, m.a);
@@ -65,9 +65,9 @@ void vertex() {
 		float jardim = smoothstep(0.60, 0.74, textureLod(ruido, p / 17.0 + 0.6, 0.0).g);
 		if (prata) jardim = max(jardim * 0.5, smoothstep(0.10, 0.35, m.a) * 0.8);
 		float quer = s1 < jardim * 0.85 ? 0.2 : (s1 < 0.62 ? 0.8 : 0.5);
-		if (quer < 0.3) tam = livre * smoothstep(0.55, 0.3, m.g) * (0.8 + 0.5 * s2);
-		else if (quer > 0.7) tam = step(s2, 0.30 + m.g * 0.5 + smoothstep(0.25, 0.5, m.r) * 0.6) * smoothstep(0.30, 0.15, m.b) * (0.5 + 1.1 * s3 * s3) * (1.0 - smoothstep(0.62, 0.8, m.r)) * smoothstep(0.95, 0.8, m.a);
-		else tam = step(s2, 0.18 + 1.4 * m.a) * smoothstep(0.30, 0.2, m.b) * smoothstep(0.9, 0.7, m.a) * 0.9;
+		if (quer < 0.3) tam = livre * (1.0 - smoothstep(0.3, 0.55, m.g)) * (0.8 + 0.5 * s2);
+		else if (quer > 0.7) tam = step(s2, 0.30 + m.g * 0.5 + smoothstep(0.25, 0.5, m.r) * 0.6) * (1.0 - smoothstep(0.15, 0.30, m.b)) * (0.5 + 1.1 * s3 * s3) * (1.0 - smoothstep(0.62, 0.8, m.r)) * (1.0 - smoothstep(0.8, 0.95, m.a));
+		else tam = step(s2, 0.18 + 1.4 * m.a) * (1.0 - smoothstep(0.2, 0.30, m.b)) * (1.0 - smoothstep(0.7, 0.9, m.a)) * 0.9;
 		tam *= step(abs(COLOR.a - quer), 0.1) * step(s3, densidade + 0.35);
 		bool miolo = COLOR.g > 0.9;
 		vec3 pet = s3 < 0.5 ? petala_a : petala_b;

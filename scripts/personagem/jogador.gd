@@ -11,6 +11,7 @@ const JANELA_APARAR := 0.20
 var modelo: ModeloHumano
 var camera: CameraJogador
 var relogio: RelogioDeBolso
+var relogio_cinto: RelogioDeCinto
 var estados := Estados.new()
 
 var estado := "livre"      ## livre, golpe, rolar, aparar, dano, coletar, caido, relogio, lancar, dormindo
@@ -75,12 +76,14 @@ func _ready() -> void:
 	_arma_no.add_child(_arma_malha)
 	_escudo_no = Node3D.new()
 	modelo.j.ante_e.add_child(_escudo_no)
-	relogio = RelogioDeBolso.new()
-	modelo.mao_e.add_child(relogio)
-	relogio.position = Vector3(0, -0.05, -0.02)
+	relogio_cinto = RelogioDeCinto.new()
+	modelo.j.quadril.add_child(relogio_cinto)
+	relogio_cinto.position = Vector3(-0.065, 0.075, 0.150)
 	camera = CameraJogador.new()
 	camera.dono = self
 	add_child(camera)
+	relogio = RelogioDeBolso.new()
+	camera.add_child(relogio)
 	Jogo.equipamento_mudou.connect(vestir)
 	vestir()
 
@@ -297,7 +300,7 @@ func _physics_process(delta: float) -> void:
 			if _t >= _dur: _ir("livre")
 		"relogio":
 			anim = "relogio"
-			relogio.atualizar()
+			relogio.atualizar(delta)
 			if _t > 1.3 and not Input.is_action_pressed("ver_vida") or dir.length() > 0.5 or (_t_buffer > 0.0 and _buffer != "" and _buffer != "ver_vida"):
 				ver_relogio(false)
 		"dormindo":
@@ -641,6 +644,7 @@ func levar_golpe(g: Dictionary) -> String:
 	_empurra = -de.normalized() * float(g.get("empurra", 3.0))
 	_revidar(autor, 0.35, true)
 	_tomar(float(g.dano), g.get("naturezas", {}))
+	relogio_cinto.apanhou()
 	if not morto:
 		relogio.visible = false
 		camera.no_relogio = false
@@ -724,7 +728,7 @@ func ver_relogio(liga: bool) -> void:
 	relogio.visible = liga
 	camera.no_relogio = liga
 	if liga:
-		relogio.atualizar()
+		relogio.abrir()
 		_ir("relogio")
 		Som.tocar("relogio")
 		_arma_no.visible = false

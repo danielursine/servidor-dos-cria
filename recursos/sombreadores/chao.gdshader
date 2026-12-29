@@ -61,7 +61,7 @@ void fragment() {
 		float rach = 1.0 - texture(ruido, p / 7.3 + r2.rg * 0.03).b;
 		c *= 1.0 - 0.55 * smoothstep(0.55, 0.95, rach) * smoothstep(0.35, 0.6, r1.r) * (1.0 - gasto) * (0.4 + 0.6 * perto);
 		// Pó dourado encostado em parede, no pé da pedra e nas baixadas.
-		float po = smoothstep(0.30, 0.75, m.a * 0.8 + r1.r * 0.45 + solta * 0.4) * smoothstep(0.98, 0.6, m.a);
+		float po = smoothstep(0.30, 0.75, m.a * 0.8 + r1.r * 0.45 + solta * 0.4) * (1.0 - smoothstep(0.6, 0.98, m.a));
 		c = mix(c, vec3(0.80, 0.50, 0.17) * (0.8 + 0.2 * lb), po * 0.62);
 		// Chão de feira: batido, claro, com marca de pé.
 		c = mix(c, mix(tinta, vec3(0.66, 0.36, 0.20), 0.62) * mix(1.0, miudo, 0.5), gasto * 0.85);
@@ -77,18 +77,18 @@ void fragment() {
 	vec3 e = te;
 	if (prata) {
 		float meio = smoothstep(0.72, 0.98, m.r + solta * 0.2);
-		float junta = smoothstep(0.80, 0.55, le);
+		float junta = (1.0 - smoothstep(0.55, 0.80, le));
 		e = mix(vec3(lum(te)), te, 0.35) * vec3(1.0, 1.01, 1.05) * (0.74 + 0.33 * r1.g);
 		e = mix(e, vec3(0.67, 0.685, 0.705) * (0.72 + 0.32 * le), meio * 0.5);          // gasta no meio
 		e = mix(e, vec3(0.14, 0.10, 0.11), junta * 0.75);
 		float fio = junta * smoothstep(0.56, 0.68, r2.g) * perto;                       // mercúrio na fresta
 		e = mix(e, vec3(lum(espelho(vec3(0.0, 0.5, 0.85)))) * vec3(0.92, 0.97, 1.05), fio * 0.75);
-		e = mix(e, tinta * 1.1, smoothstep(0.78, 0.5, m.r + solta * 0.3) * 0.5 * smoothstep(1.15, 0.8, le));
+		e = mix(e, tinta * 1.1, (1.0 - smoothstep(0.5, 0.78, m.r + solta * 0.3)) * 0.5 * (1.0 - smoothstep(0.8, 1.15, le)));
 		rug = mix(rug, mix(mix(0.62, 0.48, meio), 0.2, fio), rua);
 	} else {
 		e = mix(terra * (0.5 + 0.5 * le), te, 0.40) * (0.86 + 0.30 * r1.g);
 		// Marca de roda dos dois lados do eixo, e o lombo claro no meio.
-		float roda = smoothstep(0.075, 0.02, abs(m.r + solta * 0.05 - 0.76));
+		float roda = (1.0 - smoothstep(0.02, 0.075, abs(m.r + solta * 0.05 - 0.76)));
 		e *= 1.0 - 0.34 * roda * (0.6 + 0.4 * r2.r);
 		e = mix(e, terra * 1.32, smoothstep(0.84, 0.96, m.r) * 0.28);
 	}
@@ -105,7 +105,7 @@ void fragment() {
 		// Terra encharcada e escura, depois um fio de brasa que pulsa: não pise.
 		c = mix(c, c * vec3(0.42, 0.34, 0.38), smoothstep(0.22, 0.46, beira));
 		rug = mix(rug, 0.4, smoothstep(0.25, 0.46, beira));
-		float risca = smoothstep(0.455, 0.485, beira) * smoothstep(0.525, 0.500, beira);
+		float risca = smoothstep(0.455, 0.485, beira) * (1.0 - smoothstep(0.500, 0.525, beira));
 		brilha = vec3(1.0, 0.32, 0.05) * risca * (0.55 + 0.35 * sin(TIME * 2.2 + r2.r * 9.0));
 		float liq = smoothstep(0.505, 0.525, beira);
 		if (liq > 0.0) {
