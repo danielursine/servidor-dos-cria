@@ -3,8 +3,8 @@ extends Control
 ## Pergaminho com o pedaço do mundo em volta do jogador. O norte fica sempre para cima.
 ## O que nunca foi andado continua papel: a máscara de cada mundo mora no save (d.explorado).
 
-const LADO := 196.0
-const FURO := Rect2(27, 27, 142, 142)      ## miolo da moldura, em pontos da tela
+const LADO := 212.0
+const FURO := Rect2(30, 30, 152, 152)      ## miolo da moldura, em pontos da tela
 const N := 64                              ## máscara de N x N casas sobre o mundo inteiro
 const ALCANCE := 74.0                      ## metros que cabem no pergaminho
 const VISTA := 24.0                        ## até onde andar revela
@@ -15,6 +15,7 @@ var _sinais: FolhaSolta
 var _masc: ImageTexture
 var _casa := Vector2i(-1, -1)
 var _mundo: Mundo
+var _copas := PackedVector2Array()
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -66,6 +67,7 @@ func _abrir(m: Mundo) -> void:
 	var cor: Array = m.def.get("minimapa", [])
 	for i in cor.size(): mt.set_shader_parameter(["mato", "mata", "trilha", "agua"][i], Color(cor[i]))
 	_masc = null
+	_copas = copas(m)
 
 func _process(_d: float) -> void:
 	var j: Jogador = Jogo.jogador if is_instance_valid(Jogo.jogador) else null
@@ -84,6 +86,13 @@ func _process(_d: float) -> void:
 	_mapa.material.set_shader_parameter("centro", p / _mundo.tam + Vector2.ONE * 0.5)
 	_sinais.conferir([Vector2i((p * 2.0).round()), int(j.rotation.y * 24.0), _casa])
 
+## Copas conhecidas, para o papel não ser só mancha.
+static func copas(m: Mundo) -> PackedVector2Array:
+	var r := PackedVector2Array()
+	for n in m.get_children():
+		if n is NoColeta and (str(n.id).begins_with("arvore") or str(n.id) == "carvalho") and n.visible: r.append(Vector2(n.position.x, n.position.z))
+	return r
+
 func _onde(p: Vector2, eu: Vector2) -> Vector2: return FURO.get_center() + (p - eu) / ALCANCE * FURO.size.x
 
 func _pintar(f: FolhaSolta) -> void:
@@ -92,6 +101,9 @@ func _pintar(f: FolhaSolta) -> void:
 	if j and _mundo:
 		var eu := Vector2(j.global_position.x, j.global_position.z)
 		var dentro := FURO.grow(-9)
+		for p in _copas:
+			var q := _onde(p, eu)
+			if dentro.has_point(q) and conhecido(_mundo.id, p, _mundo.tam): Arte.icone(f, "arvore", q, 15)
 		for e: Dictionary in _mundo.def.estruturas:
 			var p := Dados.v2(e.pos)
 			var q := _onde(p, eu)
@@ -108,5 +120,5 @@ func _pintar(f: FolhaSolta) -> void:
 		f.draw_set_transform(FURO.get_center(), -j.rotation.y)
 		Arte.em(f, "seta", Vector2.ZERO, 25)
 		f.draw_set_transform(Vector2.ZERO)
-	Arte.em(f, "norte", Vector2(LADO - 32, 13), 42)
-	Arte.escrever(f, "N", Vector2(LADO - 32, 13), 17, Arte.CREME, true, null, 0)
+	Arte.em(f, "norte", Vector2(LADO - 34, 17), 44)
+	Arte.escrever(f, "N", Vector2(LADO - 34, 17), 21, Arte.CREME, true, null, 0)

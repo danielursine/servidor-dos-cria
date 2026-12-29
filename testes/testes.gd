@@ -293,7 +293,7 @@ func t_tela() -> void:
 			ok(fora.is_empty() and juntos.is_empty(), "botões cabem em %s no %s" % [tam, disp], [fora, juntos])
 			base.free()
 	Acoes.dispositivo = "teclado"
-	ok(RodaDeItens.casa_de(Vector2(0, -9)) == 0 and RodaDeItens.casa_de(Vector2(9, 0)) == 2 and RodaDeItens.casa_de(Vector2(-9, 0)) == 6, "a roda gira a partir do alto")
+	ok(RodaDeItens.casa_de(Vector2(-3, -9)) == 0 and RodaDeItens.casa_de(Vector2(3, -9)) == 1 and RodaDeItens.casa_de(Vector2(9, 3)) == 3 and RodaDeItens.casa_de(Vector2(-9, -3)) == 7, "a roda gira a partir do alto")
 	ok(RodaDeItens.casas().size() == 8, "oito casas")
 	var r := Arte.recuo(Rect2(96, 0, 2204, 1080), Rect2(0, 0, 2400, 1080), Vector2(1600, 720))
 	ok(r == Vector4(64, 0, 67, 0), "a HUD foge do furo da câmera", r)

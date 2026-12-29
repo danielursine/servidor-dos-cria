@@ -55,7 +55,6 @@ var _arma_no: Node3D
 var _arma_malha: MeshInstance3D
 var _luz_arma: StandardMaterial3D
 var _comprimento := 0.6    ## do punho até a ponta do que está na mão
-var _escudo_no: Node3D
 var _bolha: MeshInstance3D
 var _t_perigo := 0.0
 var _metros := 0.0
@@ -95,8 +94,6 @@ func _ready() -> void:
 	modelo.mao_d.add_child(_arma_no)
 	_arma_malha = MeshInstance3D.new()
 	_arma_no.add_child(_arma_malha)
-	_escudo_no = Node3D.new()
-	modelo.j.ante_e.add_child(_escudo_no)
 	relogio_cinto = RelogioDeCinto.new()
 	modelo.j.quadril.add_child(relogio_cinto)
 	relogio_cinto.position = modelo.refs.cinto_atras
@@ -115,34 +112,31 @@ func vestir() -> void:
 	var a := Jogo.equipado("arma")
 	_por_na_mao(a)
 	acumulo = 0
-	for f in _escudo_no.get_children(): f.queue_free()
-	var e := Jogo.equipado("escudo")
+	trajar(modelo, Jogo.equipado("escudo"), Jogo.equipado("peito"), Jogo.equipado("pes"))
+	Jogo.d.vida = minf(Jogo.d.vida, Evolucao.vida_max())
+
+## Põe escudo, peitoral e sandália em qualquer corpo do aprendiz: o do mundo e o da bolsa.
+static func trajar(modelo: ModeloHumano, e: Dictionary, p: Dictionary, pes: Dictionary) -> void:
+	for nome: String in ["ante_e", "peito", "pe_e", "pe_d"]:
+		for f in modelo.j[nome].get_children():
+			if f.has_meta("veste"): f.queue_free()
 	if not e.is_empty():
 		var mi := MeshInstance3D.new()
 		mi.mesh = ModeloArma.malha(e)
 		mi.position = Vector3(-0.09, 0.08, 0)
 		mi.rotation_degrees = Vector3(180, 90, 0)
-		_escudo_no.add_child(mi)
-	for nome: String in ["peito", "pe_e", "pe_d"]:
-		for f in modelo.j[nome].get_children():
-			if f.has_meta("veste"): f.queue_free()
-	var p := Jogo.equipado("peito")
+		mi.set_meta("veste", true)
+		modelo.j.ante_e.add_child(mi)
 	if not p.is_empty():
-		var c := Color(p.cor)
 		var m := Malha.new()
-		m.em(Vector3(0, 0.05, 0.02), Vector3(180, 0, 0)).prisma([[-0.19, 0.20, 0.15, 0.05], [-0.10, 0.21, 0.17, 0.05], [0.18, 0.17, 0.15, 0.05]], c)
-		for s: float in [-1, 1]: m.em(Vector3(0.21 * s, 0.21, 0.05)).bola(0.12, 8, 5, c.lightened(0.1))
-		if FabricaItem.efeito(p, "espinhos") > 0:
-			for i in 6: m.em(Vector3(-0.15 + i * 0.06, 0.04 + (i % 2) * 0.1, -0.14), Vector3(-80, 0, 0)).cilindro(0.04, 0, 0.2, 4, c.lightened(0.2))
-		if p.tipo == "manto": m.em(Vector3(0, -0.30, 0.22), Vector3(-6, 0, 0)).caixa(Vector3(0.52, 1.0, 0.04), c, 0.72)
-		_veste(m, "peito")
-	var pes := Jogo.equipado("pes")
+		m.varia = 0.03
+		ModeloArma.peitoral(m, p)
+		_veste(modelo, m, "peito")
 	if not pes.is_empty():
 		var alado := FabricaItem.efeito(pes, "voar") > 0
 		for l: String in ["e", "d"]:
 			var s := -1.0 if l == "e" else 1.0
-			_veste(sandalia(s, Color(pes.cor), alado), "pe_" + l)
-	Jogo.d.vida = minf(Jogo.d.vida, Evolucao.vida_max())
+			_veste(modelo, sandalia(s, Color(pes.cor), alado), "pe_" + l)
 
 ## Sandália calçada sobre a bota: sola, três tiras e a asa do lado de fora. s = -1 esquerda, 1 direita.
 static func sandalia(s: float, cor: Color, alado: bool) -> Malha:
@@ -173,10 +167,9 @@ func _pisou(_lado: String) -> void:
 	Som.tocar("passo", randf_range(0.92, 1.08))
 	if Vector2(velocity.x, velocity.z).length() > 5.5: Efeitos.estouro(global_position, Color(Jogo.mundo.def.chao[1]).lightened(0.2), 3, 1.4, 0.09)
 
-func _veste(m: Malha, junta: String) -> void:
+static func _veste(modelo: ModeloHumano, m: Malha, junta: String) -> void:
 	var mi := m.no(modelo.j[junta])
 	mi.set_meta("veste", true)
-	if junta == "peito": mi.scale = Vector3(0.98, 1.0, 1.02)
 
 func defesa() -> float:
 	var s := 0.0

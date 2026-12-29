@@ -1,13 +1,13 @@
 # Etapa 3: andamento
 
-Pedido completo em `PROMPT_14_ETAPA_3.md`. Ordem: uma parte por vez, com foto ou vídeo, parando para o Daniel ver.
+Pedido em andamento: `PROMPT_15_ETAPA_3_APROVADA.md`; detalhe de cada item em `PROMPT_14_ETAPA_3.md`. HUD primeiro, depois o resto, com vídeo curto de cada sistema. Parar para aprovação antes do APK.
 
 | Parte | Itens do pedido | Situação |
 |---|---|---|
-| A. Foto de grupo NPC, mobs, Vênus e armas | base de 2, 4, 6, 9, 12 | prancha pronta, **esperando aprovação** |
+| A. Foto de grupo NPC, mobs, Vênus e armas | base de 2, 4, 6, 9, 12 | **aprovada**: goblin, slime, Vênus; Fofúo B, com A e C raros; javali Fantasy Boar no protótipo privado |
 | B. Criativo: opção no novo save, catálogo, spawn, clima e hora | 1, 4 | |
 | C. NPC reagindo, com memória e dados prontos para IA futura (sem chave no jogo) | 2 | |
-| D. HUD e mapa grande com névoa | 5 | |
+| D. HUD e mapa grande com névoa | 5 | feita; foto pelo cenário `hud` |
 | E. Mesa de madeira, arco, besta, pontas de flecha; atalho de arma aprendida | 7, 8 | |
 | F. Vênus: cidade, cobre de Chipre, Fofúo, amantes | 9 | |
 | G. Bananarangue | 10 | |

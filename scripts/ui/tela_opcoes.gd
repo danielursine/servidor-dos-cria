@@ -3,7 +3,7 @@ extends Painel
 ## Configurações em cinco páginas. LB e RB trocam de página; tudo vale na hora e fica gravado.
 
 const ABAS := ["Controles", "Toque", "Imagem", "Tela", "Som e forja"]
-const ICONES := ["mirar", "usar", "opcoes", "poder", "forjar"]
+const ICONES := ["trocar", "usar", "opcoes", "poder", "forjar"]
 const EXPLICA := [
 	"Celular quente ou travando: menos nitidez, sem sombra, pouca grama.",
 	"O equilíbrio: sombra leve e metade da grama.",
@@ -32,13 +32,14 @@ func _ready() -> void:
 		b.focus_mode = FOCUS_NONE
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		b.custom_minimum_size.y = 50
-		b.add_theme_font_size_override("font_size", 21)
+		b.icon = Arte.tex("i_" + ICONES[i])
+		b.add_theme_font_size_override("font_size", 25)
 		b.pressed.connect(_mudar.bind(i))
 		_abas.add_child(b)
 	_acender()
 
 func _acender() -> void:
-	for i in _abas.get_child_count(): _abas.get_child(i).add_theme_stylebox_override("normal", Arte.caixa("placa_sel" if i == aba else "placa", 13, 5))
+	for i in _abas.get_child_count(): Painel.acender(_abas.get_child(i), i == aba)
 
 func _mudar(i: int) -> void:
 	aba = i
@@ -72,7 +73,7 @@ func _controles() -> void:
 	for a: String in Acoes.MAPA:
 		if a.begins_with("camera_") or (a.begins_with("mover_") and disp == "controle"): continue
 		var b := botao(esq, Acoes.nome_em(a, "toque"), _capturar.bind(a))
-		var l := Tema.rotulo(" ou ".join(Acoes.nomes_de(a, disp)), 24, Color("#ffd98a"), Tema.negrito())
+		var l := Tema.rotulo(" ou ".join(Acoes.nomes_de(a, disp)), 26, Color("#ffd98a"), Tema.negrito())
 		l.set_anchors_and_offsets_preset(PRESET_RIGHT_WIDE)
 		l.grow_horizontal = GROW_DIRECTION_BEGIN
 		l.offset_right = -18
@@ -169,7 +170,7 @@ func _barra(t: String, chave: String, a: float, b: float, passo: float, dizer: C
 	nome.size_flags_horizontal = SIZE_EXPAND_FILL
 	nome.clip_text = true
 	h.add_child(nome)
-	var valor := Tema.rotulo("", 22, Color("#6a3c0c"), Tema.negrito())
+	var valor := Tema.rotulo("", 26, Color("#ffd98a"), Tema.negrito())
 	h.add_child(valor)
 	var s := HSlider.new()
 	s.min_value = a; s.max_value = b; s.step = passo

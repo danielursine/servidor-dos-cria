@@ -3,10 +3,10 @@ extends Control
 ## Segurar o botão de item abre; arrastar o dedo, o analógico direito ou o mouse escolhe; soltar equipa ou usa.
 ## Com ela aberta o tempo anda devagar, mas anda: em combate continua perigoso.
 
-const LADO := 520.0
+const LADO := 560.0
 const LENTO := 0.28
 const SEGURAR := 0.18
-## Oito casas, no sentido do relógio a partir do topo: [nome, ícone, tipos que cabem ou "" para consumível].
+## Oito casas, no sentido do relógio, a primeira logo à esquerda do alto: [nome, ícone, tipos que cabem ou "" para consumível].
 const CASAS := [
 	["Espada", "espada", ["espadao", "espada", "espada_curta", "adaga", "lanca"]], ["Machado", "machado", ["machado"]], ["Picareta", "picareta", ["picareta"]],
 	["Arco", "arco", ["arco", "besta", "cajado", "orbe"]], ["Frasco", "pocao", "frasco"], ["Bumerangue", "bumerangue", "bumerangue"], ["Glândula", "glandula", "glandula"], ["Martelo", "martelo", ["martelo"]]]
@@ -18,15 +18,15 @@ var _a := 0.0
 var _t := 0.0
 var _rato := Vector2.ZERO
 var _toque := false
-var _papel: Texture2D
-var _luz: Texture2D
 var _folha: FolhaSolta
+var _barra: StyleBoxTexture
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	visible = false
 	_folha = FolhaSolta.nova(self, _pintar)
+	_barra = Arte.caixa("placa", 20, 8)
 
 ## O que está em cada casa agora: {nome, icone, tem, qtd, cor, item | chave, quantos}.
 static func casas() -> Array:
@@ -41,17 +41,17 @@ static func casas() -> Array:
 				# Já com uma destas na mão, escolher de novo passa para a próxima.
 				var i := 0
 				for k in l.size(): if not na_mao.is_empty() and int(l[k].uid) == int(na_mao.uid): i = (k + 1) % l.size()
-				d.merge({"tem": true, "item": l[i], "nome": l[i].nome, "icone": Arte.de_item(l[i]), "qtd": l.size(), "cor": Color(Dados.qualidade(int(l[i].qualidade)).cor), "quantos": l.size()}, true)
+				d.merge({"tem": true, "item": l[i], "nome": l[i].nome, "icone": Arte.de_item(l[i]), "qtd": l.size(), "cor": Raridade.cor(int(l[i].qualidade)), "ficha": Arte.ficha(l[i]), "quantos": l.size()}, true)
 		else:
 			var ks: Array = Jogo.d.consumiveis.keys().filter(func(k: String) -> bool: return (k.get_slice(":", 0) == c[2]) if c[2] != "frasco" else not k.get_slice(":", 0) in ["bumerangue", "glandula"])
 			if not ks.is_empty():
 				var k: String = Jogo.d.na_mao if Jogo.d.na_mao in ks else ks[0]
 				var par := Alquimia.partir(k)
-				d.merge({"tem": true, "chave": k, "nome": Alquimia.nome(par[0], par[1]), "icone": Arte.de_frasco(k), "qtd": int(Jogo.d.consumiveis[k]), "cor": Color(Dados.qualidade(clampi(1 + int(par[1]), 1, 5)).cor), "quantos": ks.size()}, true)
+				d.merge({"tem": true, "chave": k, "nome": Alquimia.nome(par[0], par[1]), "icone": Arte.de_frasco(k), "qtd": int(Jogo.d.consumiveis[k]), "cor": Raridade.cor(clampi(1 + int(par[1]), 1, 5)), "ficha": Arte.ficha_frasco(k), "quantos": ks.size()}, true)
 		r.append(d)
 	return r
 
-static func casa_de(v: Vector2) -> int: return posmod(roundi((v.angle() + PI / 2) / (TAU / 8)), 8)
+static func casa_de(v: Vector2) -> int: return posmod(floori((v.angle() + PI / 2) / (TAU / 8)) + 1, 8)
 
 func abrir(_de := Vector2.ZERO) -> void:
 	if aberta or not is_instance_valid(Jogo.jogador) or Jogo.jogador.morto: return
@@ -61,9 +61,6 @@ func abrir(_de := Vector2.ZERO) -> void:
 	escolha = -1
 	_rato = Vector2.ZERO
 	_dados = casas()
-	if _papel == null:
-		_papel = load("res://recursos/texturas/hud/hud_roda.png")
-		_luz = load("res://recursos/texturas/hud/hud_fatia.png")
 	Jogo.principal.lento = LENTO
 	Acoes.roda_aberta = true
 	Som.tocar("roda")
@@ -115,49 +112,71 @@ func _process(delta: float) -> void:
 			if _rato.length() > 40.0 and v == Vector2.ZERO: apontar(_rato)
 	_a = move_toward(_a, 1.0 if aberta else 0.0, real * 9.0)
 	if _a <= 0.0 and not aberta: visible = false
-	if visible: _folha.conferir([_a, escolha])
+	if visible: _folha.conferir([_a, escolha, Retrato.versao])
 
 func _pintar(f: FolhaSolta) -> void:
-	var c := size * 0.5
-	var k := (0.88 + 0.12 * ease(_a, 0.35)) * LADO / 720.0
-	f.draw_rect(Rect2(Vector2.ZERO, size), Color(0.03, 0.02, 0.04, 0.38 * _a))
-	var cor := Color(1, 1, 1, _a)
-	if _papel == null: return
-	f.draw_set_transform(c, 0.0, Vector2.ONE * k)
-	f.draw_texture_rect(_papel, Rect2(-360, -360, 720, 720), false, cor)
+	var c := size * 0.5 - Vector2(0, 26)
+	var k := (0.90 + 0.10 * ease(_a, 0.35)) * LADO / 736.0
+	f.draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.02, 0.05, 0.46 * _a))
 	for i in 8:
 		var d: Dictionary = _dados[i]
-		var a := i * TAU / 8
-		if d.tem:      # raridade: arco da cor da peça na borda da casa
-			f.draw_arc(Vector2.ZERO, 322, a - PI / 2 - 0.30, a - PI / 2 + 0.30, 18, Color(0.10, 0.06, 0.04, 0.85 * _a), 13, true)
-			f.draw_arc(Vector2.ZERO, 322, a - PI / 2 - 0.29, a - PI / 2 + 0.29, 18, Color(d.cor, _a), 8, true)
-	if escolha >= 0:
-		f.draw_set_transform(c, escolha * TAU / 8, Vector2.ONE * k)
-		f.draw_texture_rect(_luz, Rect2(-150, -360, 300, 260), false, Color(1.2, 1.1, 0.9, _a))
-	f.draw_set_transform(c, 0.0, Vector2.ONE * k)
-	for i in 8:
-		var d: Dictionary = _dados[i]
-		var p := Vector2.from_angle(i * TAU / 8 - PI / 2) * 226.0
 		var viva := i == escolha
-		if viva and d.tem: Arte.em(f, "brilho", p, 210, Color(1.0, 0.86, 0.45, 0.75 * _a))
-		Arte.icone(f, d.icone, p + Vector2(0, -12), 122 if viva else 100, Color(1, 1, 1, _a) if d.tem else Color(0.25, 0.17, 0.11, 0.42 * _a))
-		Arte.escrever(f, CASAS[i][0] if not (d.tem and d.has("item") and CASAS[i][0] in ["Espada", "Arco"]) else str(Dados.tipos[d.item.tipo].nome), p + Vector2(0, 52), 22 if CASAS[i][0].length() > 8 else 25, Color(Tema.TINTA, _a * (1.0 if d.tem else 0.5)), true, null, 0)
-		if d.tem and (d.has("chave") and Alquimia.gasta(d.chave) or d.quantos > 1):
-			var q := p + Vector2(46, 14)
-			Arte.em(f, "botao_p", q, 42, cor)
-			Arte.escrever(f, str(d.qtd), q, 22, Color(Arte.CREME, _a), true, null, 0)
-	# Miolo: o nome inteiro do que vai para a mão.
-	var t := "Escolha"
-	var sub := "solte para fechar"
-	if escolha >= 0:
-		var d: Dictionary = _dados[escolha]
-		t = d.nome if d.tem else CASAS[escolha][0]
-		sub = "solte para pegar" if d.has("item") else "solte para usar" if d.tem else "você ainda não tem"
-	var pal := t.split(" ")
+		var lado := posmod(i - 1, 8)          # 0 = logo à direita do alto
+		var giro := lado / 2 * PI / 2
+		# A peça pintada vai do alto até 45 graus; as pares são ela mesma, as ímpares o espelho pela diagonal.
+		var m := Transform2D(giro, c)
+		if lado % 2 == 1: m = m * Transform2D(Vector2(0, -1), Vector2(-1, 0), Vector2.ZERO)
+		if viva: m = Transform2D(0, Vector2.from_angle((lado + 0.5) * TAU / 8 - PI / 2) * 9.0 * k) * m
+		f.draw_set_transform_matrix(m * Transform2D(0, Vector2.ONE * k, 0, Vector2.ZERO))
+		var tom: Color = d.cor if d.tem else Color("#4a464e")
+		var r := Rect2(-4, -368, 276, 276)
+		Arte.peca(f, "fatia", r, Color(1, 1, 1, _a).lerp(Color(tom.lightened(0.25), _a), 0.42 if d.tem else 0.0) * (Color(1.5, 1.45, 1.4) if viva else Color.WHITE))
+		if viva: Arte.peca(f, "fatia_aro", r.grow(5), Color(1.0, 0.86, 0.5, 0.75 * _a))
+		Arte.peca(f, "fatia_aro", r, Color(tom.lightened(0.35 if viva else 0.0), _a))
+	f.draw_set_transform_matrix(Transform2D.IDENTITY)
+	for i in 8:
+		var d: Dictionary = _dados[i]
+		var viva := i == escolha
+		var dir := Vector2.from_angle((i - 0.5) * TAU / 8 - PI / 2)
+		var p := c + dir * (262.0 + (10.0 if viva else 0.0)) * k
+		if viva and d.tem: Arte.em(f, "brilho", p, 210 * k, Color(1.0, 0.86, 0.45, 0.6 * _a))
+		var lado := (138.0 if viva else 118.0) * k
+		if d.tem: Arte.retrato(f, d.ficha, p + Vector2(0, -16 * k), lado, Color(1, 1, 1, _a))
+		else: Arte.icone(f, d.icone, p + Vector2(0, -16 * k), lado * 0.86, Color(0.10, 0.10, 0.14, 0.9 * _a))
+		var nome: String = CASAS[i][0]
+		if d.tem and d.has("item") and nome in ["Espada", "Arco"]: nome = str(Dados.tipos[d.item.tipo].nome)
+		Arte.escrever(f, nome, p + Vector2(0, 56 * k), 22, Color(Arte.CREME, _a * (1.0 if d.tem else 0.38)))
+		if not d.tem: continue
+		var letra: String = d.ficha.letra
+		var fora := c + dir * 322.0 * k + dir.orthogonal() * (70.0 * k if dir.x * dir.y > 0 else -70.0 * k)
+		Arte.escrever(f, letra, fora, 27 if letra.length() < 3 else 24, Color(d.cor.lightened(0.25), _a))
+		if d.has("chave") and Alquimia.gasta(d.chave) or d.quantos > 1:
+			Arte.escrever(f, "×%d" % d.qtd, p + Vector2(58, 18) * k, 23, Color(Arte.CREME, _a))
+	# Miolo: nome inteiro, letra, estrelas e nível do que vai para a mão.
+	Arte.em(f, "miolo", c, 300 * k, Color(1, 1, 1, _a))
+	var d: Dictionary = _dados[escolha] if escolha >= 0 else {}
+	var t: String = "Escolha" if d.is_empty() else d.nome if d.tem else CASAS[escolha][0]
 	var linhas: Array[String] = [""]
-	for w in pal:
-		if linhas[-1] != "" and (linhas[-1] + " " + w).length() > 13: linhas.append(w)
+	for w in t.split(" "):
+		if linhas[-1] != "" and (linhas[-1] + " " + w).length() > 16: linhas.append(w)
 		else: linhas[-1] = (linhas[-1] + " " + w).strip_edges()
-	for i in linhas.size(): Arte.escrever(f, linhas[i], Vector2(0, -14 + (i - (linhas.size() - 1) * 0.5) * 32), 30, Color(Arte.CREME, _a), true, null, 0)
-	Arte.escrever(f, sub, Vector2(0, 68), 20, Color(Arte.LATAO, _a), true, null, 0)
-	f.draw_set_transform(Vector2.ZERO)
+	var tem: bool = not d.is_empty() and d.tem
+	var y := -58.0 if tem else -8.0
+	for i in linhas.size(): Arte.escrever(f, linhas[i], c + Vector2(0, y * k + (i - (linhas.size() - 1) * 0.5) * 24), 26, Color("#ffe2a0", _a))
+	if not tem: Arte.escrever(f, "Ainda não tem" if not d.is_empty() else "Deslize até a peça", c + Vector2(0, 34 * k), 20, Color(Arte.CREME, 0.7 * _a))
+	else:
+		var letra: String = d.ficha.letra
+		Arte.em(f, "losango_p", c + Vector2(0, 6 * k), 78 * k, Color(d.cor.lightened(0.5), _a))
+		Arte.escrever(f, letra, c + Vector2(0, 7 * k), 30 if letra.length() < 3 else 23, Color(d.cor.lightened(0.3), _a))
+		Arte.estrelas(f, d.ficha.estrelas, c + Vector2(0, 62 * k), 21, Color(1, 1, 1, _a))
+		if d.ficha.has("nivel"): Arte.escrever(f, "Nv. %d" % d.ficha.nivel, c + Vector2(0, 92 * k), 22, Color(Arte.LATAO.lightened(0.2), _a))
+	# Legenda das letras.
+	var b := Rect2(size.x * 0.5 - 260, size.y - 74, 520, 46)
+	_barra.modulate_color = Color(1, 1, 1, _a)
+	_barra.draw(f.get_canvas_item(), b)
+	Arte.escrever(f, "Raridade", b.position + Vector2(24, 23), 23, Color(Arte.CREME, _a), false)
+	for i in Raridade.ORDEM.size():
+		var l: String = Raridade.ORDEM[i]
+		Arte.escrever(f, l, b.position + Vector2(150 + i * 44 + (8 if l == "SSR" else 0), 23), 27, Color(Raridade.CORES[l].lightened(0.15), _a))
+	f.draw_rect(Rect2(b.position + Vector2(372, 12), Vector2(2, 22)), Color(Arte.LATAO, 0.5 * _a))
+	Arte.escrever(f, "Solte: equipar", b.position + Vector2(388, 23), 21, Color(Arte.CREME, 0.85 * _a), false)

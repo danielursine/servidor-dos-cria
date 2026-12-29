@@ -12,6 +12,7 @@ Regra: só entra no jogo com licença lida no arquivo do pacote ou na página do
 | Modular Character Outfits - Fantasy, Standard (Peasant masculino: camisa, mangas, cinto, calça, botas) | Quaternius | CC0 1.0, lida em `License_Standard.txt` do pacote | zip enviado pelo Daniel; origem quaternius.itch.io/modular-character-outfits-fantasy | reprovado como player; fora do jogo |
 | Universal Base Characters, Standard (cabelos: Buzzed como touca, mechas soltas de Buns) | Quaternius | CC0 1.0, lida em `License_Standard.txt` do pacote | zip enviado pelo Daniel; origem quaternius.itch.io/universal-base-characters | reprovado como player; fora do jogo |
 | meshoptimizer (só ferramenta, reduz triângulos) | Arseny Kapoulkine | MIT | npm `meshoptimizer` | não vai no jogo |
+| Jersey 15 (fonte de pixel da HUD), The Soft Type Project Authors | npm `@fontsource/jersey-15` | SIL OFL 1.1 | no projeto | no jogo |
 | Alegreya e IM Fell English (fontes) | ver arquivos | `recursos/fontes/LICENCA-*.txt` | no projeto | no jogo |
 
 O que a versão gratuita **não** traz, pela prancha oficial: corpo adolescente (só há o adulto atlético) e os outros 15 cabelos. São da versão paga e ficam de fora.

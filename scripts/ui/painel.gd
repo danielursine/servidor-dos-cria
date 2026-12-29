@@ -24,7 +24,7 @@ func _ready() -> void:
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	process_mode = PROCESS_MODE_ALWAYS
 	var fundo := ColorRect.new()
-	fundo.color = Color(0.07, 0.045, 0.03, 0.62)
+	fundo.color = Color(0.03, 0.03, 0.06, 0.66)
 	fundo.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(fundo)
 	var centro := MarginContainer.new()
@@ -43,7 +43,7 @@ func _ready() -> void:
 	topo.add_theme_constant_override("separation", 12)
 	v.add_child(topo)
 	v.add_child(Fio.new())
-	_tit = Tema.rotulo(titulo, 38, Tema.TINTA, Tema.titulo())
+	_tit = Tema.rotulo(titulo, 40, Color("#ffe2a0"), Tema.titulo())
 	_tit.size_flags_horizontal = SIZE_EXPAND_FILL
 	topo.add_child(_tit)
 	_moeda = TextureRect.new()
@@ -52,7 +52,7 @@ func _ready() -> void:
 	_moeda.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_moeda.custom_minimum_size = Vector2(34, 34)
 	topo.add_child(_moeda)
-	_ouro = Tema.rotulo("", 26, Color("#6a3c0c"), Tema.negrito())
+	_ouro = Tema.rotulo("", 30, Color("#ffd98a"), Tema.negrito())
 	topo.add_child(_ouro)
 	if pode_fechar:
 		var x := Button.new()
@@ -88,6 +88,13 @@ func _ready() -> void:
 	refazer()
 
 func atualizar() -> void: pass
+
+## Aba escolhida vira pergaminho com letra de nanquim; as outras ficam na noite.
+static func acender(b: Button, sim: bool) -> void:
+	var cx := Arte.caixa("placa_sel" if sim else "placa", 20, 6)
+	for e: String in ["normal", "hover"]: b.add_theme_stylebox_override(e, cx)
+	for e: String in ["font_color", "font_hover_color"]: b.add_theme_color_override(e, Tema.NANQUIM if sim else Arte.CREME)
+
 
 func refazer() -> void:
 	# Lembra onde estava o foco, para o polegar não se perder ao comprar várias vezes.
@@ -138,7 +145,7 @@ func texto(pai: Container, t: String, tam := 23, cor := Tema.TINTA) -> Label:
 	return l
 
 func cabeca(pai: Container, t: String) -> Label:
-	var l := Tema.rotulo(t, 29, Tema.BRASA.darkened(0.25), Tema.titulo())
+	var l := Tema.rotulo(t, 31, Tema.BRASA, Tema.titulo())
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.size_flags_horizontal = SIZE_EXPAND_FILL
 	pai.add_child(l)
@@ -160,11 +167,11 @@ func ficha_item(it: Dictionary) -> void:
 	limpar_dir()
 	cabeca(dir, it.nome)
 	var q := Dados.qualidade(int(it.qualidade))
-	texto(dir, "◆ %s" % q.nome, 22, Color(q.cor).darkened(0.45))
+	texto(dir, "%s  %s, Nv. %d" % [Raridade.letra(int(it.qualidade)), q.nome, Raridade.nivel(it)], 25, Color(q.cor).lightened(0.2)).add_theme_font_override("font", Tema.negrito())
 	var foto := FotoItem.new()
 	foto.item = it
 	var mold := PanelContainer.new()
-	var cx := Arte.caixa("placa", 13, 8)
+	var cx := Arte.caixa("cova", 20, 8)
 	mold.add_theme_stylebox_override("panel", cx)
 	mold.add_child(foto)
 	dir.add_child(mold)
@@ -207,5 +214,5 @@ class Fio extends Control:
 	func _draw() -> void:
 		var y := size.y * 0.5; var c := Vector2(size.x * 0.5, y)
 		for q: Array in [[3.0, Color("#4a3218")], [1.4, Color("#d8b068")]]: draw_line(Vector2(0, y), Vector2(size.x, y), q[1], q[0])
-		for q: Array in [[8.0, Color("#4a3218")], [6.0, Color("#d8b068")], [3.0, Color("#6a2418")]]:
+		for q: Array in [[8.0, Color("#4a3218")], [6.0, Color("#d8b068")], [3.0, Color("#2a2030")]]:
 			for x: float in [0.0, size.x * 0.5, size.x]: draw_colored_polygon([Vector2(x, y - q[0]), Vector2(x + q[0], y), Vector2(x, y + q[0]), Vector2(x - q[0], y)], q[1])

@@ -53,7 +53,7 @@ func _exit_tree() -> void: Acoes.dispositivo = _antes
 ## [nome, centro, raio, ícone, rótulo] de tudo que dá para mudar de lugar.
 func pecas() -> Array:
 	_t._arrumar()
-	var l: Array = _t._botoes.filter(func(b: Array) -> bool: return not b[0] in ["usar_pocao", "trocar_magia"])
+	var l: Array = _t._botoes.filter(func(b: Array) -> bool: return not b[0] in ["usar_pocao", "trocar_magia", "mapa"])
 	l.append(["analogico", _t._repouso, ControlesToque.RAIO_ANALOG, "", ""])
 	var b := Arte.seguro(self)
 	var p := Vector2(37 + b.x, size.y - b.w - 283.0) + Vector2(209, 53)
@@ -118,12 +118,12 @@ func _pintar(f: FolhaSolta) -> void:
 		if na_mao: Arte.em(f, "brilho", c, r * 3.2, Color(1.0, 0.72, 0.30, 0.7))
 		var tinta := Color(1, 1, 1, 1.0 if na_mao else a)
 		if q[0] == "analogico":
-			Arte.em(f, "analog", c, 192, tinta)
-			Arte.em(f, "pino", c, 64, tinta)
+			Arte.em(f, "analog", c, 196, tinta)
+			Arte.em(f, "pino", c, 78, tinta)
 		elif q[0] == "usar_pocao": Arte.em(f, "losango", c, 116, tinta); Arte.icone(f, "pocao", c, 56, tinta)
 		else:
-			Arte.em(f, "quadro" if q[0] == "ferramenta" else "botao" if r > 60 else "botao_p", c, r * 2.0, tinta)
+			Arte.em(f, "quadro" if q[0] == "ferramenta" else ControlesToque.PLACA.get(q[0], "botao_q"), c, r * 2.0, tinta)
 			Arte.icone(f, "espada" if q[0] == "ferramenta" else q[3], c + Vector2(0, -r * 0.16 if q[4] != "" else 0.0), r * 1.06, tinta)
 		if q[0] in mal: f.draw_arc(c, r * 1.05, 0, TAU, 40, Color("#ff6a3a"), 4.0, true)
-		Arte.escrever(f, q[4] if q[4] != "" else NOMES.get(q[0], q[0]), c + Vector2(0, r * (0.60 if q[4] != "" else 0.86)), int(maxf(r * 0.3, 14.0)), Arte.CREME, true, null, 4)
+		Arte.escrever(f, q[4] if q[4] != "" else NOMES.get(q[0], q[0]), c + Vector2(0, r * (0.60 if q[4] != "" else 0.86)), int(maxf(r * 0.36, 18.0)), Arte.CREME, true, null, 4)
 	if not mal.is_empty(): Arte.escrever(f, "Os de aro vermelho estão se tocando", Vector2(size.x * 0.5, 350), 20, Color("#ff9a6a"))

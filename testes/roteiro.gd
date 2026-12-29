@@ -51,6 +51,8 @@ func foto(nome: String) -> void:
 	# Só desenha os quadros da foto: sem placa de vídeo, desenhar tudo levaria minutos.
 	# Precisa de --fixed-fps 60; tirar se um dia houver partículas de GPU.
 	RenderingServer.render_loop_enabled = true
+	for i in 2: await RenderingServer.frame_post_draw
+	while Retrato.ocupado(): await RenderingServer.frame_post_draw
 	for i in 4: await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg("%s/%s_%s.jpg" % [saida, cenario, nome], 0.85)
 	RenderingServer.render_loop_enabled = cenario == "desempenho"
@@ -95,9 +97,14 @@ func item(tipo: String, mat: String, q := 3) -> Dictionary:
 	for pa: Dictionary in Dados.tipos[tipo].partes.slice(0, 3):
 		ps[pa.id] = FabricaItem.parte_crua(tipo, pa.id, mat)
 		ps[pa.id].qualidade = q
+		ps[pa.id].molde = FabricaItem.molde_ideal(tipo, pa.id)
 	var it := FabricaItem.novo_item(tipo, ps)
 	Jogo.d.itens.append(it)
 	return it
+
+func quer(n: String) -> bool:
+	var l := Array(so).filter(func(x: String) -> bool: return x != "estreita")
+	return l.is_empty() or n in l
 
 func fechar() -> void:
 	for t in Jogo.ui.telas.get_children(): t.queue_free()
@@ -388,7 +395,7 @@ func c_paineis() -> void:
 		await seg(0.6)
 		await foto(t[0])
 		if t[0] == "inventario":
-			for i in tela._abas.size() - 1 if "_abas" in tela else 0:
+			for i in 5:
 				await evento("correr")
 				await seg(0.4)
 				await foto("inventario%d" % (i + 2))
@@ -660,7 +667,7 @@ func c_roda() -> void:
 		dedo(0, b[1], true)
 		await seg(0.45)
 		print("aberta ", Jogo.ui.roda.aberta, " tempo ", Engine.time_scale)
-		var v := Vector2.from_angle(int(q[1]) * TAU / 8 - PI / 2) * 90.0
+		var v := Vector2.from_angle((int(q[1]) - 0.5) * TAU / 8 - PI / 2) * 90.0
 		arrasto(0, b[1] + v, v)
 		await seg(0.3)
 		await foto(q[0])
@@ -1734,7 +1741,7 @@ func c_comer() -> void:
 	Jogo.dar("cogumelo_sonho", 3, true)
 	var t := TelaInventario.new()
 	Jogo.ui.abrir(t)
-	t._mudar(1); await seg(0.2)
+	t._mudar(2); await seg(0.2)
 	t.ficha_material("cogumelo_sonho"); await seg(0.2)
 	await foto("bolso"); fechar(); await seg(0.2)
 	Jogo.jogador.comer("cogumelo_sonho")
@@ -2017,7 +2024,7 @@ func c_dicas() -> void:
 	await seg(1.0)
 	var t := TelaInventario.new()
 	Jogo.ui.abrir(t)
-	t._mudar(3)
+	t._mudar(4)
 	await seg(0.3)
 	t._dicas()
 	await foto("e_diario")
@@ -2188,7 +2195,7 @@ func c_v6() -> void:
 	f._ir(TelaForja.F.BIGORNA); f._canto._folga = 99.0
 	await tocar(f, func() -> bool: return f.s.golpes >= 12, mira_lamina(f), Callable(), 0)
 	f.sair(); await seg(0.9)
-	var t := TelaInventario.new(); Jogo.ui.abrir(t); t._mudar(3); await seg(0.3); t._dicas()
+	var t := TelaInventario.new(); Jogo.ui.abrir(t); t._mudar(4); await seg(0.3); t._dicas()
 	_dizer("Rever no Diário"); await seg(1.8)
 
 func c_morro() -> void:
@@ -2315,3 +2322,92 @@ func c_elenco_venus() -> void:
 	c.fov = 30; c.look_at_from_position(o + Vector3(0.6, 1.1, 5.6), o + Vector3(0.6, 0.72, 0)); await seg(0.1); await foto("fofuo")
 	c.fov = 30; c.look_at_from_position(o + Vector3(1.9, 0.9, 4.0), o + Vector3(1.75, 0.55, 0)); await seg(0.1); await foto("perto")
 	c.fov = 45; c.look_at_from_position(o + Vector3(4, 5.0, -10), o + Vector3(1, 3.0, -30)); await seg(0.1); await foto("cidade")
+
+## A interface nova inteira na mesma luz: HUD, roda, mapa, inventário e configurações, no toque e em tela larga de celular.
+func c_hud() -> void:
+	if not "estreita" in so: get_window().size = Vector2i(1600, 720)
+	await comecar("gaia", 17.4)
+	Acoes.trocar("toque")
+	for q: Array in [["espada", "minerio_mercurio", 5], ["machado", "minerio_ferro", 2], ["picareta", "minerio_ferro", 3], ["arco", "madeira_prateada", 4], ["espadao", "minerio_ferro", 4], ["adaga", "garra_dodo", 5], ["lanca", "minerio_ferro", 1], ["espada_curta", "presa_javali", 3], ["cajado", "madeira_prateada", 4], ["machado", "minerio_mercurio", 5]]: item(q[0], q[1], q[2])
+	Jogo.equipar(item("sandalias", "pena_dodo", 4)); Jogo.equipar(item("peitoral", "couro_javali", 3)); item("escudo", "minerio_ferro", 4)
+	for k: String in Dados.materiais: Jogo.dar(k, 1 + k.length() % 9, true)
+	Jogo.dar_consumivel("cura", 1, 3); Jogo.dar_consumivel("mana", 3, 2); Jogo.dar_consumivel("oleo_ardente", 2, 4); Jogo.dar_consumivel("bumerangue", 1); Jogo.dar_consumivel("glandula", 1, 2)
+	Jogo.d.ouro = 1284
+	var m := Minimapa.mascara("gaia")
+	for y in 64: for x in 64: if Vector2(x - 34, y - 30).length() < 21 + 5 * sin(x * 0.7): m[y * 64 + x] = 255
+	await levar(20, 16, 0.6)
+	await seg(0.8)
+	await foto("a_jogo")
+	if quer("roda"):
+		var b: Array = Jogo.ui.toque._botoes.filter(func(x: Array) -> bool: return x[0] == "itens")[0]
+		dedo(0, b[1], true); await seg(0.6)
+		var v := Vector2.from_angle(-0.5 * TAU / 8 - PI / 2) * 90.0
+		arrasto(0, b[1] + v, v); await seg(0.5)
+		await foto("b_roda")
+		dedo(0, b[1] + v, false); await seg(0.8)
+	if quer("mapa"):
+		Jogo.ui.abrir_mapa(); await seg(0.5); await foto("c_mapa")
+		var t: TelaMapa = Jogo.ui.telas.get_child(0); t.aproximar(0.55); await seg(0.3); await foto("c_mapa_perto")
+		await fechar()
+	if quer("bolsa"):
+		var t: TelaInventario = Jogo.ui.abrir(TelaInventario.new())
+		await seg(1.2); await foto("d_armas")
+		t._detalhar(); await seg(0.3); await foto("d_detalhe")
+		for i in [1, 2, 3, 4]: t._mudar(i); await seg(0.8); await foto("d_aba%d" % i)
+		await fechar()
+	if quer("opcoes"):
+		var t: TelaOpcoes = Jogo.ui.abrir(TelaOpcoes.new()); await seg(0.3); t._mudar(2); await seg(0.3); await foto("e_opcoes"); await fechar()
+		Jogo.ui.abrir(TelaPausa.new()); await seg(0.3); await foto("e_pausa"); await fechar()
+
+## Estúdio no céu: peças lado a lado na luz do jogo, de frente para a câmera.
+func estudio(nos: Array, colunas: int, passo: float, nome: String, giro := Vector3.ZERO) -> void:
+	var cam := Camera3D.new(); Jogo.mundo.add_child(cam); cam.fov = 30; cam.make_current()
+	var base := Vector3(0, 90, 0); var linhas := ceili(nos.size() / float(colunas))
+	var parede := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2.ONE * passo * colunas * 3.0
+	var mt := StandardMaterial3D.new(); mt.albedo_color = Color("#3a3f4c"); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; q.material = mt
+	parede.mesh = q; Jogo.mundo.add_child(parede); parede.global_position = base + Vector3(0, 0, -passo * 1.6)
+	var r: Array = [parede, cam]
+	for i in nos.size():
+		var n: Node3D = nos[i]; Jogo.mundo.add_child(n); r.append(n)
+		n.global_position = base + Vector3((i % colunas - (colunas - 1) * 0.5) * passo, ((linhas - 1) * 0.5 - i / colunas) * passo, 0)
+		if giro != Vector3.ZERO: n.rotation_degrees = giro
+	cam.global_position = base + Vector3(0, 0, maxf(linhas, colunas * get_window().size.y / float(get_window().size.x)) * passo * 0.5 / tan(deg_to_rad(15)) * 1.04)
+	Jogo.ui.visible = false
+	await foto(nome)
+	for n: Node in r: n.queue_free()
+
+func peca(it: Dictionary, corda := true) -> Node3D:
+	var f := Node3D.new(); var mi := MeshInstance3D.new(); f.add_child(mi)
+	mi.mesh = ModeloArma.vitrine(it) if Dados.tipos[it.tipo].espaco != "arma" else ModeloArma.malha(it, corda)
+	var cx := mi.mesh.get_aabb(); mi.position = -cx.get_center()
+	mi.scale = Vector3.ONE * (1.0 / maxf(cx.size.x, maxf(cx.size.y, cx.size.z))); mi.position *= mi.scale.x
+	return f
+
+func c_pecas() -> void:
+	await comecar("gaia", 11.0)
+	var l: Array = []
+	for q: Array in [["machado", "minerio_ferro", 2], ["machado", "minerio_mercurio", 5], ["picareta", "minerio_ferro", 3], ["arco", "madeira_carvalho", 3], ["besta", "minerio_ferro", 3], ["escudo", "minerio_ferro", 3], ["escudo", "madeira_carvalho", 2], ["peitoral", "couro_javali", 3], ["peitoral", "minerio_ferro", 4], ["sandalias", "pena_dodo", 4]]:
+		l.append(peca(item(q[0], q[1], q[2])))
+		l[-1].rotation_degrees.y = {"arco": 70.0, "escudo": 150.0, "peitoral": 155.0, "sandalias": -60.0, "besta": 0.0}.get(q[0], 25.0)
+		if q[0] == "besta": l[-1].rotation_degrees = Vector3(25, 160, 0)
+	await estudio(l, 5, 1.15, "a")
+	for q: Array in [["escudo", 8], ["arco", 3], ["besta", 4], ["machado", 0]]:
+		var it: Dictionary = Jogo.d.itens.filter(func(x: Dictionary) -> bool: return x.tipo == q[0])[0]
+		Jogo.equipar(it)
+	Jogo.d.equipado["peito"] = int(Jogo.d.itens.filter(func(x: Dictionary) -> bool: return x.tipo == "peitoral")[-1].uid)
+	Jogo.equipamento_mudou.emit()
+	await seg(0.3)
+	var corpos: Array = []
+	for t: String in ["machado", "arco", "besta", "picareta"]:
+		var c := ModeloHumano.new(); corpos.append(c)
+	var cam := Camera3D.new(); Jogo.mundo.add_child(cam); cam.fov = 34; cam.make_current()
+	for i in 4:
+		var c: ModeloHumano = corpos[i]; Jogo.mundo.add_child(c); c.montar(Jogo.d.aparencia)
+		c.global_position = Jogo.mundo.no_chao(Vector2(16 + i * 1.5, 17)); c.rotation.y = [PI + 0.5, PI - 0.4, PI + 0.3, 0.4][i]
+		var it: Dictionary = Jogo.d.itens.filter(func(x: Dictionary) -> bool: return x.tipo == ["machado", "arco", "besta", "picareta"][i])[0]
+		var a := MeshInstance3D.new(); c.mao_d.add_child(a); a.mesh = ModeloArma.malha(it); a.transform = ModeloArma.assento(it)
+		c.animador.assento = a.basis; c.animador.comp = a.mesh.get_aabb().end.y; c.animador.empunha = Jogador._empunhadura(it)
+		Jogador.trajar(c, Jogo.equipado("escudo") if i in [0, 3] else {}, Jogo.equipado("peito") if i != 1 else {}, {})
+		for k in 30: c.animar("parado", 0.0, 0.033)
+	cam.look_at_from_position(corpos[0].global_position + Vector3(2.25, 1.35, 6.2), corpos[0].global_position + Vector3(2.25, 0.85, 0))
+	await foto("b")

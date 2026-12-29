@@ -5,13 +5,14 @@ uniform sampler2D explorado : filter_linear, repeat_disable;
 uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
 uniform vec2 centro = vec2(0.5);
 uniform float janela = 0.5;
+uniform vec2 razao = vec2(1.0);   // tela mais larga que alta mostra mais mundo para os lados
 uniform vec4 mato : source_color = vec4(0.42, 0.50, 0.26, 1.0);
 uniform vec4 mata : source_color = vec4(0.27, 0.36, 0.19, 1.0);
 uniform vec4 trilha : source_color = vec4(0.82, 0.70, 0.48, 1.0);
 uniform vec4 agua : source_color = vec4(0.16, 0.38, 0.45, 1.0);
 uniform vec4 papel : source_color = vec4(0.80, 0.66, 0.45, 1.0);
 void fragment() {
-	vec2 u = centro + (UV - 0.5) * janela;
+	vec2 u = centro + (UV - 0.5) * janela * razao;
 	vec4 m = texture(mapa, u);
 	float n = texture(ruido, u * 5.0).r;
 	float f = texture(ruido, u * 17.0).g;

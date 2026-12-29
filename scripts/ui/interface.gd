@@ -67,6 +67,7 @@ func tem_tela() -> bool:
 func _conferir() -> void:
 	if not is_inside_tree(): return
 	get_tree().paused = tem_tela() or _girar.visible
+	hud.visible = not tem_tela()        # menu aberto cobre tudo: nada da HUD vaza por trás
 	_mouse()
 
 func _mouse() -> void:
@@ -89,6 +90,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if tem_tela() or not is_instance_valid(Jogo.jogador) or Jogo.jogador.congelado or Jogo.jogador.morto: return
 	if e.is_action_pressed("pausar"): _marcar(); abrir(TelaPausa.new())
 	elif e.is_action_pressed("inventario"): _marcar(); abrir(TelaInventario.new())
+	elif e.is_action_pressed("mapa"): _marcar(); abrir_mapa()
 
 func _marcar() -> void: get_viewport().set_input_as_handled()
 
@@ -97,6 +99,10 @@ func _physics_process(_d: float) -> void:
 	if Acoes.dispositivo != "toque" or tem_tela() or not is_instance_valid(Jogo.jogador) or Jogo.jogador.congelado: return
 	if Input.is_action_just_pressed("pausar"): abrir(TelaPausa.new())
 	elif Input.is_action_just_pressed("inventario"): abrir(TelaInventario.new())
+	elif Input.is_action_just_pressed("mapa"): abrir_mapa()
+
+func abrir_mapa() -> void:
+	if not tem_tela() and is_instance_valid(Jogo.mundo) and Jogo.mundo.chao: Som.tocar("menu"); abrir(TelaMapa.new())
 
 func abrir_inventario() -> void:
 	if not tem_tela(): abrir(TelaInventario.new())

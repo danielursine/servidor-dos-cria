@@ -1,22 +1,17 @@
 class_name Tema
-## Visual da interface: pergaminho com moldura de latão, placas de couro e cobre aceso no foco.
+## Visual da interface: noite translúcida com moldura de latão em pixel, pergaminho só no que está escolhido.
 
-const TINTA := Color("#2a1c14")
+const TINTA := Color("#ecdfc2")        ## texto corrido, claro sobre a noite
+const NANQUIM := Color("#2a1c14")      ## texto sobre pergaminho
 const PAPEL := Color("#efe0bd")
-const BRASA := Color("#d9641a")
+const BRASA := Color("#f3a64a")
 const CLARO := Color("#f7ecd2")
 
 static var _t: Theme
 
 static func titulo() -> Font: return load("res://recursos/fontes/titulo.woff2")
-static var _negrito: FontVariation
-## Negrito com algarismos da altura das maiúsculas: "0" não vira bolinha.
-static func negrito() -> Font:
-	if _negrito == null:
-		_negrito = FontVariation.new()
-		_negrito.base_font = load("res://recursos/fontes/alegreya-latin-700-normal.woff2")
-		_negrito.opentype_features = {"lnum": 1}
-	return _negrito
+## Rótulos, botões e números, em pixel. A serifada fica com títulos e texto corrido.
+static func negrito() -> Font: return load("res://recursos/fontes/jersey-15.woff2")
 
 static func caixa(cor: Color, borda := Color.TRANSPARENT, larg := 0, raio := 6, folga := 12) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
@@ -35,13 +30,15 @@ static func pegar() -> Theme:
 	_t.set_color("font_color", "Label", TINTA)
 	# Botão é placa de couro com fio de latão; o escolhido acende em cobre.
 	for e: String in ["font_color", "font_hover_color", "icon_normal_color"]: _t.set_color(e, "Button", Arte.CREME if e != "icon_normal_color" else Color.WHITE)
-	for e: String in ["font_pressed_color", "font_focus_color", "font_hover_pressed_color"]: _t.set_color(e, "Button", Color("#fff3d0"))
+	_t.set_font_size("font_size", "Button", 26)
+	_t.set_color("font_focus_color", "Button", Color("#fff3d0"))
+	for e: String in ["font_pressed_color", "font_hover_pressed_color"]: _t.set_color(e, "Button", NANQUIM)
 	_t.set_color("font_disabled_color", "Button", Color(Arte.CREME, 0.42))
 	_t.set_constant("icon_max_width", "Button", 34)
 	_t.set_constant("h_separation", "Button", 10)
 	_t.set_font("font", "Button", negrito())
 	var pl := func(n: String, cor := Color.WHITE) -> StyleBoxTexture:
-		var b := Arte.caixa(n, 13, 9, cor)
+		var b := Arte.caixa(n, 20, 9, cor)
 		b.content_margin_left = 16; b.content_margin_right = 14
 		return b
 	_t.set_stylebox("normal", "Button", pl.call("placa"))
@@ -54,16 +51,18 @@ static func pegar() -> Theme:
 	_t.set_stylebox("focus", "HSlider", f)
 	_t.set_stylebox("focus", "LineEdit", f)
 	_t.set_stylebox("normal", "LineEdit", pl.call("folha"))
-	_t.set_color("font_color", "LineEdit", TINTA)
+	_t.set_color("font_color", "LineEdit", NANQUIM)
+	_t.set_font("font", "LineEdit", negrito())
+	_t.set_font_size("font_size", "LineEdit", 28)
 	_t.set_color("caret_color", "LineEdit", BRASA)
-	_t.set_stylebox("slider", "HSlider", caixa(Color("#2a1c14"), Color("#a87f42"), 1, 4, 5))
-	_t.set_stylebox("grabber_area", "HSlider", caixa(Color("#c8791e"), Color("#a87f42"), 1, 4, 5))
-	_t.set_stylebox("grabber_area_highlight", "HSlider", caixa(Color("#e8952a"), Color("#a87f42"), 1, 4, 5))
+	_t.set_stylebox("slider", "HSlider", caixa(Color("#0c0c12"), Color("#8a642f"), 2, 0, 6))
+	_t.set_stylebox("grabber_area", "HSlider", caixa(Color("#d08a2e"), Color("#8a642f"), 2, 0, 6))
+	_t.set_stylebox("grabber_area_highlight", "HSlider", caixa(Color("#f0a848"), Color("#8a642f"), 2, 0, 6))
 	for e: String in ["grabber", "grabber_highlight", "grabber_disabled"]: _t.set_icon(e, "HSlider", _pino())
-	_t.set_stylebox("panel", "PanelContainer", Arte.caixa("painel", 40, 34))
-	_t.set_stylebox("scroll", "VScrollBar", caixa(Color(TINTA, 0.12), Color.TRANSPARENT, 0, 4, 3))
+	_t.set_stylebox("panel", "PanelContainer", Arte.caixa("painel", 40, 32))
+	_t.set_stylebox("scroll", "VScrollBar", caixa(Color("#0c0c12"), Color("#3a2c1c"), 1, 0, 3))
 	for e: String in ["grabber", "grabber_highlight", "grabber_pressed"]:
-		_t.set_stylebox(e, "VScrollBar", caixa(Color("#8a642f"), Color("#4a3218"), 1, 4, 3))
+		_t.set_stylebox(e, "VScrollBar", caixa(Color("#b88a48"), Color("#4a3218"), 1, 0, 3))
 	return _t
 
 static func rotulo(texto: String, tam := 24, cor := TINTA, fonte: Font = null) -> Label:
@@ -81,7 +80,7 @@ static func _pino() -> Texture2D:
 	im = im.get_region(Rect2i(Arte.regiao("pino")))
 	if im.is_compressed(): im.decompress()
 	im.clear_mipmaps()
-	im.resize(34, 34, Image.INTERPOLATE_LANCZOS)
+	im.resize(36, 36, Image.INTERPOLATE_LANCZOS)
 	return ImageTexture.create_from_image(im)
 
 ## Seleção: moldura de cobre aceso e dois losangos nas pontas. Lê-se sem depender da cor.
@@ -91,7 +90,7 @@ class Foco extends StyleBox:
 		f.draw_center = false
 		f.border_color = Color("#ffb648")
 		f.set_border_width_all(3)
-		f.set_corner_radius_all(4)
+		f.set_corner_radius_all(0)
 		f.set_expand_margin_all(1.0)
 		f.shadow_color = Color(1.0, 0.55, 0.12, 0.45)
 		f.shadow_size = 7

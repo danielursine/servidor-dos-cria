@@ -1,11 +1,11 @@
 {
  "qualidades":[
-  {"nome":"Escória","mult":0.5,"slots":0,"cor":"#7b746c","preco":0.15},
-  {"nome":"Tosca","mult":0.78,"slots":0,"cor":"#a08a6c","preco":0.6},
-  {"nome":"Comum","mult":1.0,"slots":0,"cor":"#d8cfb8","preco":1.0},
-  {"nome":"Boa","mult":1.18,"slots":1,"cor":"#7fc06a","preco":1.7},
-  {"nome":"Obra-prima","mult":1.4,"slots":2,"cor":"#5aa7e0","preco":3.0},
-  {"nome":"Lendária","mult":1.75,"slots":3,"cor":"#ffb52e","preco":6.0}],
+  {"nome":"Escória","mult":0.5,"slots":0,"cor":"#8c8894","preco":0.15},
+  {"nome":"Tosca","mult":0.78,"slots":0,"cor":"#9a97a2","preco":0.6},
+  {"nome":"Comum","mult":1.0,"slots":0,"cor":"#4f8fe6","preco":1.0},
+  {"nome":"Boa","mult":1.18,"slots":1,"cor":"#48b98c","preco":1.7},
+  {"nome":"Obra-prima","mult":1.4,"slots":2,"cor":"#f4bd48","preco":3.0},
+  {"nome":"Lendária","mult":1.75,"slots":3,"cor":"#b45cff","preco":6.0}],
  "quantidade_lamina":[640,1150,1950],
  "ritmo":{
   "bpm":92,"janela_perfeita":0.055,"janela_boa":0.125,"folga_inicio":0.55,"devagar":0.80,"depressa":1.18,

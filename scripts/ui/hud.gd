@@ -27,7 +27,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	theme = Tema.pegar()
-	_placa = Arte.caixa("placa", 13, 8)
+	_placa = Arte.caixa("placa", 20, 8)
 	_moldura = FolhaSolta.nova(self, _pintar_dor)
 	_mapa = Minimapa.new()
 	add_child(_mapa)
@@ -56,7 +56,7 @@ func arrumar() -> void:
 	if not is_node_ready() or _moldura == null: return
 	_borda = Arte.seguro(self)
 	_mapa.position = Vector2(26 + _borda.x, 12 + _borda.y)
-	_avisos.position = Vector2(34 + _borda.x, 218 + _borda.y)
+	_avisos.position = Vector2(34 + _borda.x, 232 + _borda.y)
 	for f: FolhaSolta in [_hora, _vida, _barras, _alvo, _moldura]: f.queue_redraw()
 
 func _sombra(l: Label) -> Label:
@@ -118,27 +118,27 @@ func _process(delta: float) -> void:
 
 # ---------------------------------------------------------------- hora, dia, estação e clima
 func _pintar_hora(f: FolhaSolta) -> void:
-	var d := size.x - 32.0 - _borda.z; var y := 21.0 + _borda.y
-	var e := d - 315.0
-	_placa.draw(f.get_canvas_item(), Rect2(e + 30, y + 1, d - e - 30, 82))
-	var c := Vector2(e + 42, y + 42)
+	var d := size.x - 26.0 - _borda.z; var y := 18.0 + _borda.y
+	var e := d - 318.0
+	_placa.draw(f.get_canvas_item(), Rect2(e + 34, y, d - e - 34, 92))
+	var c := Vector2(e + 44, y + 44)
 	# O disco gira com o dia: sol em cima ao meio-dia, lua em cima à meia-noite.
 	f.draw_set_transform(c, (18.0 - float(Jogo.d.hora)) / 24.0 * TAU)
-	Arte.em(f, "mostrador", Vector2.ZERO, 90)
+	Arte.em(f, "mostrador", Vector2.ZERO, 94)
 	f.draw_set_transform(Vector2.ZERO)
-	f.draw_colored_polygon([c + Vector2(-6, -50), c + Vector2(6, -50), c + Vector2(0, -39)], Color("#2a1a10"))
-	f.draw_colored_polygon([c + Vector2(-4, -49), c + Vector2(4, -49), c + Vector2(0, -41.5)], Arte.LATAO)
+	Arte.em(f, "losango_p", c + Vector2(0, -44), 20)
 	var m := int(float(Jogo.d.hora) * 60.0) / 5 * 5
-	Arte.escrever(f, "%02d:%02d" % [m / 60 % 24, m % 60], Vector2(e + 128, y + 21), 31, Arte.CREME, true, null, 0)
-	Arte.escrever(f, "Dia %d" % int(Jogo.d.dia), Vector2(e + 126, y + 44), 18, Arte.CREME, true, null, 0)
+	Arte.escrever(f, "%02d:%02d" % [m / 60 % 24, m % 60], Vector2(e + 136, y + 23), 37, Color("#ffe2a0"), true, null, 0)
+	f.draw_rect(Rect2(e + 98, y + 41, 82, 2), Color(Arte.LATAO, 0.55))
+	Arte.escrever(f, "Dia %d" % int(Jogo.d.dia), Vector2(e + 100, y + 54), 21, Arte.CREME, false, null, 0)
 	var est := Jogo.estacao()
-	Arte.icone(f, est[0], Vector2(e + 105, y + 65), 19)
-	Arte.escrever(f, est[1], Vector2(e + 118, y + 65), 17, Arte.CREME, false, null, 0)
-	f.draw_rect(Rect2(e + 194, y + 18, 1.4, 48), Color(Arte.LATAO, 0.65))
+	Arte.icone(f, est[0], Vector2(e + 108, y + 74), 21)
+	Arte.escrever(f, est[1], Vector2(e + 122, y + 74), 20, Color(Arte.CREME, 0.85), false, null, 0)
+	f.draw_rect(Rect2(e + 200, y + 16, 2, 56), Color(Arte.LATAO, 0.45))
 	var cl := Jogo.clima()
 	var ic: String = "noite" if cl[0] == "limpo" and Jogo.de_noite() else cl[0]
-	Arte.icone(f, ic, Vector2(e + 217, y + 42), 33)
-	Arte.escrever(f, cl[1], Vector2(e + 238, y + 42), 18, Arte.CREME, false, null, 0)
+	Arte.icone(f, ic, Vector2(e + 258, y + 32), 42)
+	Arte.escrever(f, cl[1], Vector2(e + 258, y + 67), 21, Arte.CREME, true, null, 0)
 
 # ---------------------------------------------------------------- vida e frasco
 func _pintar_vida(f: FolhaSolta) -> void:
@@ -151,11 +151,11 @@ func _pintar_vida(f: FolhaSolta) -> void:
 	if k != "": Arte.icone(f, Arte.de_frasco(k), p + Vector2(-1, -5), 60, Color.WHITE if n > 0 else Color(1, 1, 1, 0.35))
 	else: Arte.icone(f, "pocao", p + Vector2(-1, -5), 56, Color(0.30, 0.28, 0.28, 0.55))
 	# Régua de frascos: seis casas, e o número certo ao lado.
-	var r0 := p + Vector2(-34, 25)
-	f.draw_rect(Rect2(r0 - Vector2.ONE * 2.5, Vector2(59, 11)), Color("#2a1a10"))
-	f.draw_rect(Rect2(r0 - Vector2.ONE * 1.5, Vector2(57, 9)), Arte.LATAO, false, 1.0)
-	for i in 6: f.draw_rect(Rect2(r0 + Vector2(i * 9.1, 0), Vector2(8, 6)), Arte.AGUA if i < n else Color("#15100e"))
-	Arte.escrever(f, str(n), p + Vector2(32, 24), 21, Arte.AGUA.lightened(0.25), true)
+	var r0 := p + Vector2(-32, 25)
+	f.draw_rect(Rect2(r0 - Vector2.ONE * 4, Vector2(62, 14)), Color("#120c0c"))
+	f.draw_rect(Rect2(r0 - Vector2.ONE * 2, Vector2(58, 10)), Arte.LATAO.darkened(0.25))
+	for i in 6: f.draw_rect(Rect2(r0 + Vector2(i * 9.0, 0), Vector2(8, 6)), Arte.AGUA if i < n else Color("#15121a"))
+	Arte.escrever(f, str(n), p + Vector2(37, 27), 27, Arte.AGUA.lightened(0.3), true)
 	# Losango pequeno: item especial, quando existe.
 	var e := j.especial()
 	if e != "":
@@ -163,7 +163,7 @@ func _pintar_vida(f: FolhaSolta) -> void:
 		Arte.em(f, "losango_p", q, 72)
 		Arte.icone(f, Arte.de_frasco(e), q, 38)
 		var ne := int(Jogo.d.consumiveis.get(e, 0))
-		if Alquimia.gasta(e): Arte.escrever(f, str(ne), q + Vector2(21, 15), 18, Arte.AGUA.lightened(0.25), true)
+		if Alquimia.gasta(e): Arte.escrever(f, str(ne), q + Vector2(22, 17), 22, Arte.AGUA.lightened(0.25), true)
 	if Acoes.dispositivo != "toque":
 		Arte.escrever(f, Acoes.icone("usar_pocao"), p + Vector2(0, -44), 18, Arte.LATAO)
 		if e != "": Arte.escrever(f, Acoes.icone("trocar_magia"), centro_especial() + Vector2(0, -28), 16, Arte.LATAO)
@@ -206,10 +206,10 @@ func _mirar(j: Jogador) -> void:
 	var o := mira_em if is_instance_valid(j.recurso) and j.recurso.inter == j.interagivel and mira_em != Vector2.INF else _tela(j.interagivel.global_position + Vector3.UP * 1.25)
 	if o == Vector2.INF: o = size * 0.5
 	var curto: String = Arte.de_verbo(t)[1]
-	var larg := 70.0 + Tema.negrito().get_string_size(curto, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x + (0.0 if Acoes.dispositivo == "toque" else 34.0)
+	var larg := 70.0 + Tema.negrito().get_string_size(curto, HORIZONTAL_ALIGNMENT_LEFT, -1, 29).x + (0.0 if Acoes.dispositivo == "toque" else 34.0)
 	var p := o + Vector2(16, 26)
 	p = p.clamp(Vector2(250, 120), size - Vector2(larg + (445.0 * float(Jogo.opcoes.tamanho_toque) if Acoes.dispositivo == "toque" else 330.0), 260))
-	placa_em = Rect2(p.round(), Vector2(larg, 46))
+	placa_em = Rect2(p.round(), Vector2(larg, 50))
 
 func _pintar_alvo(f: FolhaSolta) -> void:
 	var j: Jogador = Jogo.jogador if is_instance_valid(Jogo.jogador) else null
@@ -222,15 +222,15 @@ func _pintar_alvo(f: FolhaSolta) -> void:
 	_placa.draw(f.get_canvas_item(), placa_em)
 	var x := placa_em.position.x + 28; var y := placa_em.get_center().y
 	if Acoes.dispositivo != "toque":
-		Arte.em(f, "botao_p", Vector2(x, y), 34)
+		Arte.em(f, "botao_q", Vector2(x, y), 38)
 		Arte.escrever(f, Acoes.icone("interagir"), Vector2(x, y), 18, Arte.LATAO, true, null, 0)
 		x += 34
 	Arte.icone(f, v[0], Vector2(x, y), 38)
-	Arte.escrever(f, v[1], Vector2(x + 26, y), 25, Arte.CREME, false, null, 0)
+	Arte.escrever(f, v[1], Vector2(x + 26, y), 29, Arte.CREME, false, null, 0)
 	# Quanto falta para o recurso ceder.
 	var q := j.progresso_no() if is_instance_valid(j.recurso) and j.recurso.inter == j.interagivel else 0.0
 	if q > 0.0:
-		var r := Rect2(placa_em.position + Vector2(6, 51), Vector2(placa_em.size.x - 12, 8))
+		var r := Rect2(placa_em.position + Vector2(6, 56), Vector2(placa_em.size.x - 12, 8))
 		f.draw_rect(r.grow(2), Color(Arte.NOITE, 0.92))
 		f.draw_rect(r.grow(2), Arte.LATAO, false, 1.2)
 		f.draw_rect(Rect2(r.position, Vector2(r.size.x * q, r.size.y)), Color("#ffd36a"))

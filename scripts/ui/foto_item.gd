@@ -35,7 +35,7 @@ func _ready() -> void:
 	sv.add_child(we)
 	_no = Node3D.new()
 	sv.add_child(_no)
-	var malha := ModeloArma.malha(item)
+	var malha := ModeloArma.vitrine(item)
 	var mi := MeshInstance3D.new()
 	mi.mesh = malha
 	var cx := malha.get_aabb()

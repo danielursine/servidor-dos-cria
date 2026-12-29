@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Pinta as peças da interface: latão, couro escuro, pergaminho rasgado e ícones, tudo numa folha só.
+"""Pinta as peças da interface: latão, noite azulada, pergaminho rasgado e ícones em pixel com dithering, tudo numa folha só.
 Uso: python3 ferramentas/pintar_hud.py     (precisa de pillow, numpy e scipy)
-Saída: recursos/texturas/hud/hud_folha.png, hud_roda.png, hud_fatia.png e dados/hud.json (onde está cada peça)."""
+Saída: recursos/texturas/hud/hud_folha.png e dados/hud.json (onde está cada peça)."""
 import json, math, os
 from functools import lru_cache
 from multiprocessing import Pool
@@ -13,7 +13,7 @@ AQUI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SAI = os.path.join(AQUI, "recursos/texturas/hud")
 S = 4                                   # desenha 4x maior e reduz
 LATAO = (198, 152, 78); LATAO_ESC = (120, 82, 38); COURO = (27, 23, 26); PERG = (214, 184, 132); MARFIM = (240, 228, 202)
-ACO = (176, 182, 192); MADEIRA = (126, 78, 44)
+NOITE = (27, 28, 40); ACO = (176, 182, 192); MADEIRA = (126, 78, 44)
 
 @lru_cache(64)
 def ruido(h, w, passo, sem=0):
@@ -68,48 +68,151 @@ def coords(t):
 
 def macio(m): return np.clip(m * S + .5, 0, 1)      # distância com sinal (positiva dentro) -> máscara
 
+# ---------------------------------------------------------------- pixel e dithering
+BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0 - .47
+def pix(im, p, passo=20, firme=.42):
+    """Reduz a peça a pontos de p, arredonda a cor com dithering e devolve no tamanho de antes. Beira dura, sem serrilha borrada."""
+    w, h = im.size; a = np.asarray(im).astype(float); h2, w2 = h // p, w // p
+    a = a[:h2 * p, :w2 * p]; al = a[..., 3:4] / 255
+    q = (a[..., :3] * al).reshape(h2, p, w2, p, 3).mean((1, 3)); m = al.reshape(h2, p, w2, p).mean((1, 3))
+    c = np.where(m[..., None] > .01, q / np.maximum(m, .01)[..., None], 0)
+    y, x = np.mgrid[0:h2, 0:w2]
+    c = np.round((c + BAYER[y % 4, x % 4][..., None] * passo) / passo) * passo
+    m = np.where(m < firme, 0, m)
+    r = np.dstack([np.clip(c, 0, 255), m * 255]).round().astype("uint8").repeat(p, 0).repeat(p, 1)
+    f = np.zeros((h, w, 4), "uint8"); f[:r.shape[0], :r.shape[1]] = r
+    return Image.fromarray(f, "RGBA")
+
 # ---------------------------------------------------------------- peças
+def coords_c(t):
+    x, y = coords(t); return x - t.w / S / 2, y - t.h / S / 2
+
 def couro(t, m, cor=COURO, sem=3, alfa=0.90, luz=0.5):
     x, y = coords(t); gr = grao(t.h, t.w, sem, ((90, .5), (24, .3), (5, .35)))
     k = 1 + gr * .55 + luz * (0.5 - y / (t.h / S)) * .8
     t.por(np.clip(np.asarray(cor) * k[..., None], 0, 255), m * alfa)
 
-def botao(n, aro):
-    t = Tela(n); x, y = coords(t); c = n / 2; r = np.hypot(x - c, y - c); R = c - 3
-    couro(t, macio(R - r))
-    t.por((0, 0, 0), macio(R - aro - r) * np.clip((r - (R - aro * 4)) / (aro * 3), 0, 1) * .5)
-    t.relevo(macio(R - r) * macio(r - (R - aro)), LATAO, aro * .5, sem=5, contorno=1.4)
-    fino = max(1.0, aro * .26)
-    t.relevo(macio(R - aro * 1.75 - r) * macio(r - (R - aro * 1.75 - fino)), LATAO_ESC, fino, .5, contorno=0)
+def noite(t, d, cor=NOITE, alfa=.90, fundo=34, sem=3, claro=.55):
+    """Miolo das placas: noite azulada, mais clara no centro e salpicada perto da beira, como na referência da roda."""
+    pinta = (np.random.default_rng(sem).random((t.h // (S * 3) + 1, t.w // (S * 3) + 1)).repeat(S * 3, 0).repeat(S * 3, 1))[:t.h, :t.w]
+    k = np.clip(d / fundo, 0, 1)
+    g = grao(t.h, t.w, sem) * .35
+    c = np.asarray(cor, float) * (.62 + claro * k + g)[..., None]
+    c = np.where((pinta > .55 + .45 * k)[..., None], c * .55, c)
+    c = np.where((pinta < .05 * (1 - k * .5))[..., None], c + 13, c)
+    t.por(np.clip(c, 0, 255), macio(d) * alfa)
+
+def aro(t, d, larg, cor=LATAO, dentro=True, sem=5):
+    """Fio de latão em dois tons, com o vinco escuro por dentro."""
+    t.relevo(macio(d) * macio(larg - d), cor, larg * .5, 1.1, sem=sem, contorno=3.2)
+    t.por((10, 8, 10), macio(d - larg) * macio(larg + 2.6 - d) * .85)
+    if dentro: t.relevo(macio(d - larg - 4.4) * macio(larg + 6.2 - d), LATAO_ESC, .9, .3, contorno=0)
+
+def rebite(t, x, y, px, py, r=5.0, cor=LATAO): t.relevo(macio(r - np.hypot(x - px, y - py)), cor, r * .7, 1.3, sem=13, contorno=2.2)
+
+def oct_d(x, y, R, k=.42):
+    """Oito lados: k diz quanto o canto é cortado."""
+    a, b = np.abs(x), np.abs(y); return np.minimum(np.minimum(R - a, R - b), (R * (2 - k) - a - b) * .7071)
+
+def ataque_placa(n=256):
+    t = Tela(n); x, y = coords_c(t); R = n / 2 - 7; d = oct_d(x, y, R, .58)
+    noite(t, d, fundo=54)
+    for q in range(4):      # quatro calços de latão nos lados retos
+        a = q * math.pi / 2; u = x * math.cos(a) + y * math.sin(a); v = -x * math.sin(a) + y * math.cos(a)
+        t.relevo(np.minimum(macio(18 - np.abs(v) - (R - u) * .5), macio(R - 1 - u) * macio(u - R + 17)), LATAO, 4, .9, sem=7 + q, contorno=2.4)
+    aro(t, d, 9)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            for (px, py) in ((R - 6, R * .42 - 5), (R * .42 - 5, R - 6)): rebite(t, x, y, sx * px, sy * py, 6.2)
+    return t.pronto()
+
+def hexa_placa(n=160):
+    """Seis lados, ponta para cima: pular, rolar, mirar e poder."""
+    t = Tela(n); x, y = coords_c(t); R = n / 2 - 5; ax, ay = np.abs(x), np.abs(y)
+    d = np.minimum(R * .93 - ax, (R * 1.02 - ay - ax * .52) * .887)
+    noite(t, d, fundo=34); aro(t, d, 7)
+    for px, py in ((0, -R + 9), (0, R - 9)): t.relevo(macio(losango_d(x, y, px, py, 10)), LATAO, 4, 1.2, sem=13, contorno=2.4)
+    return t.pronto()
+
+def escudo_placa(n=192):
+    t = Tela(n); x, y = coords_c(t); R = n / 2 - 6; ax = np.abs(x)
+    lado = R * .90 - np.clip((y + R * .02) / R, 0, 1.2) ** 1.9 * R * .82
+    d = np.minimum((lado - ax) * .86, np.minimum(y + R * .92 - np.abs(np.sin(ax / R * 2.6)) * 5, R * 1.02 - y))
+    noite(t, d, fundo=40); aro(t, d, 8)
+    for sx in (-1, 1): rebite(t, x, y, sx * (R * .90 - 12), -R * .92 + 17, 5.4)
+    t.relevo(macio(losango_d(x, y, 0, R - 15, 11)), LATAO, 4, 1.2, sem=13, contorno=2.4)
+    return t.pronto()
+
+def quadrada(n=128, larg=5, canto=13, rebites=True, cor=LATAO, fundo=NOITE, alfa=.92, dentro=True):
+    """Placa de canto mordido em degraus."""
+    t = Tela(n); x, y = coords_c(t); R = n / 2 - 5; ax, ay = np.abs(x), np.abs(y)
+    d = np.minimum(R - ax, R - ay); d = np.minimum(d, np.maximum(R - canto - ax, R - canto - ay))
+    noite(t, d, fundo, alfa, 30); aro(t, d, larg, cor, dentro)
+    if rebites:
+        for sx in (-1, 1):
+            for sy in (-1, 1): rebite(t, x, y, sx * (R - canto - 2), sy * (R - canto - 2), 4.2)
+    return t.pronto()
+
+def so_aro(n=128, larg=7, canto=10):
+    """Moldura branca, para receber a cor da raridade."""
+    t = Tela(n); x, y = coords_c(t); R = n / 2 - 5; ax, ay = np.abs(x), np.abs(y)
+    d = np.minimum(np.minimum(R - ax, R - ay), np.maximum(R - canto - ax, R - canto - ay))
+    t.relevo(macio(d) * macio(larg - d), (214, 214, 214), larg * .5, .9, sem=5, contorno=3)
+    t.por((255, 255, 255), macio(d - larg) * np.clip(1 - (d - larg) / 16, 0, 1) ** 2 * .30)
+    return t.pronto()
+
+def cantoneiras(n=144):
+    """Escolhido: quatro cantos de latão aceso, por fora da casa."""
+    t = Tela(n); x, y = coords_c(t); R = n / 2 - 4; ax, ay = np.abs(x), np.abs(y); d = np.minimum(R - ax, R - ay)
+    t.relevo(macio(d) * macio(9 - d) * np.maximum(macio(ax - R + 34) * macio(ay - R + 34), 0), (255, 214, 120), 4, 1.3, contorno=3.4)
+    t.por((255, 216, 130), macio(d - 3) * macio(6 - d) * .9)
+    return t.pronto()
+
+def fatia_peca(n=276, borda=False):
+    """Uma das oito casas da roda, da vertical até 45 graus. As outras sete são giros de 90 e espelhos dela, sem torcer o pixel."""
+    t = Tela(n); x, y = coords(t); y = n - y; x = x - 4      # centro da roda fica 100 abaixo do canto
+    y = y + 92; r = np.hypot(x, y); a = np.arctan2(x, y); R = 360; r0 = 152
+    d = np.minimum(np.minimum(R - r, r - r0), np.minimum(x - 7, (y - x) * .7071 - 7))
+    if borda:
+        t.relevo(macio(d) * macio(8 - d), (216, 216, 216), 4, .9, sem=5, contorno=3)
+        t.por((255, 255, 255), macio(d - 8) * np.clip(1 - (d - 8) / 26, 0, 1) ** 2 * .34)
+        return t.pronto()
+    noite(t, d, (30, 31, 44), .95, 60, sem=9)
+    for px, py in ((22, 334), (22, 172), (222, 252), (112, 138)): rebite(t, x, y, px, py, 6)
+    return t.pronto()
+
+def miolo_roda(n=272):
+    t = Tela(n); x, y = coords_c(t); R = n / 2 - 6; d = np.minimum(oct_d(x, y, R, .58), oct_d((x + y) * .7071, (y - x) * .7071, R * 1.0, .58) + 3)
+    noite(t, d, (34, 32, 40), .97, 70, sem=11); aro(t, d, 9)
+    for q in range(8):
+        g = q * math.tau / 8; rebite(t, x, y, math.cos(g) * (R - 18), math.sin(g) * (R - 18), 4.6)
     return t.pronto()
 
 def losango_d(x, y, cx, cy, a, b=None): return (1 - (np.abs(x - cx) / a + np.abs(y - cy) / (b or a))) * a * .7071
 
-def losango(n, aro, pontas=True):
+def losango(n, larg, pontas=True, cor=LATAO):
     t = Tela(n); x, y = coords(t); c = n / 2; R = c - (n * .035)
     d = losango_d(x, y, c, c, R)
-    couro(t, macio(d), sem=9)
-    t.relevo(macio(d) * macio(aro - d), LATAO, aro * .5, sem=11, contorno=1.4)
-    t.relevo(macio(d - aro * 1.9) * macio(aro * 2.25 - d), LATAO_ESC, 1, .4, contorno=0)
+    noite(t, d, fundo=30, sem=9); aro(t, d, larg, cor)
     if pontas:
         k = n * .085
         for px, py in ((c, n * .035 + k), (c, n - n * .035 - k), (n * .035 + k, c), (n - n * .035 - k, c)):
-            t.relevo(macio(losango_d(x, y, px, py, k)), LATAO, k * .4, 1.2, sem=13, contorno=1.2)
+            t.relevo(macio(losango_d(x, y, px, py, k)), LATAO, k * .4, 1.2, sem=13, contorno=2)
     return t.pronto()
 
 def ret_d(x, y, x0, y0, x1, y1, r):
     qx = np.abs(x - (x0 + x1) / 2) - (x1 - x0) / 2 + r; qy = np.abs(y - (y0 + y1) / 2) - (y1 - y0) / 2 + r
     return r - (np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0))
 
-def placa(n, aro=2.6, raio=11, cor=COURO, alfa=.90, aro_cor=LATAO, dentro=False, cantos=True, m0=3):
-    t = Tela(n); x, y = coords(t); d = ret_d(x, y, m0, m0, n - m0, n - m0, raio)
-    if cantos:      # canto mordido, como moldura antiga
-        for cx in (m0, n - m0):
-            for cy in (m0, n - m0): d = np.minimum(d, np.hypot(x - cx, y - cy) - raio * .62)
-    couro(t, macio(d), cor, sem=17, alfa=alfa, luz=.35)
-    t.por((0, 0, 0), macio(d) * np.clip(1 - d / 9, 0, 1) * .4)
-    t.relevo(macio(d) * macio(aro - d), aro_cor, aro * .5, sem=19, contorno=1.2)
-    if dentro: t.relevo(macio(d - aro * 2) * macio(aro * 2 + 1 - d), LATAO_ESC, 1, .4, contorno=0)
+def placa(n=96, larg=3, cor=NOITE, alfa=.90, aro_cor=LATAO, papel=False):
+    """Placa comprida que estica: canto em degrau, fio de latão."""
+    t = Tela(n); x, y = coords_c(t); R = n / 2 - 4; ax, ay = np.abs(x), np.abs(y); k = 9
+    d = np.minimum(np.minimum(R - ax, R - ay), np.maximum(R - k - ax, R - k - ay))
+    if papel:
+        c = np.asarray(cor, float) * (1 + grao(t.h, t.w, 17, ((3, .3), (12, .3))) * .25 - .34 * np.clip(1 - d / 16, 0, 1) ** 1.5)[..., None]
+        t.por(np.clip(c, 0, 255), macio(d) * alfa)
+    else: t.por(np.asarray(cor, float) * (.80 + .35 * np.clip(d / 18, 0, 1))[..., None], macio(d) * alfa)
+    aro(t, d, larg, aro_cor, False)
     return t.pronto()
 
 def pergaminho_cor(h, w, sem=21, base=PERG):
@@ -118,20 +221,20 @@ def pergaminho_cor(h, w, sem=21, base=PERG):
     mancha = np.clip(ruido(h, w, 90, sem + 9) * 2 - .25, 0, 1)
     return c + (np.array([128, 86, 44.]) - c) * (mancha * .45)[..., None]
 
-def painel(n=256):
-    """Moldura grande dos menus: pergaminho com beira queimada, régua de latão e losango em cada canto."""
-    t = Tela(n); x, y = coords(t); d = ret_d(x, y, 6, 6, n - 6, n - 6, 10)
-    m = macio(d); c = pergaminho_cor(t.h, t.w)
-    c = c * (1 - .50 * np.clip(1 - d / 34, 0, 1) ** 1.6)[..., None]
-    t.por(np.clip(c, 0, 255), m)
-    t.relevo(macio(d) * macio(5.0 - d), LATAO, 2.6, sem=23, contorno=2)
-    t.relevo(macio(d - 9) * macio(10.4 - d), LATAO_ESC, 1, .4, contorno=0)
-    for cx in (19, n - 19):
-        for cy in (19, n - 19):
-            q = losango_d(x, y, cx, cy, 16)
-            t.relevo(macio(q), LATAO, 4, 1.1, sem=25, contorno=1.8)
-            t.relevo(macio(losango_d(x, y, cx, cy, 8.5)), (52, 28, 24), 2, .5, sem=26, contorno=.8)
-    t.sombra(m, 6, 3, .5)
+def painel(n=240):
+    """Moldura grande dos menus: noite translúcida, dois fios de latão e um nó quadrado em cada canto."""
+    t = Tela(n); x, y = coords_c(t); R = n / 2 - 9; ax, ay = np.abs(x), np.abs(y); d = np.minimum(R - ax, R - ay)
+    pinta = np.random.default_rng(8).random((t.h // (S * 2) + 1, t.w // (S * 2) + 1)).repeat(S * 2, 0).repeat(S * 2, 1)[:t.h, :t.w]
+    c = np.asarray((21, 21, 31), float) * (.94 + .06 * np.sin(pinta * 9))[..., None]
+    c = np.where((pinta > .985)[..., None], c + 9, c)
+    t.por(c, macio(d) * .93)
+    t.relevo(macio(d) * macio(5 - d), LATAO_ESC, 2.6, .9, sem=23, contorno=3)
+    t.relevo(macio(d - 9) * macio(11.4 - d), (150, 108, 54), 1.2, .5, contorno=0)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            q = 13 - np.maximum(np.abs(x - sx * (R - 5)), np.abs(y - sy * (R - 5)))
+            t.relevo(macio(q), LATAO, 5, 1.1, sem=25, contorno=3); t.relevo(macio(q - 6), (30, 26, 34), 2, .4, contorno=1.4)
+            rebite(t, x, y, sx * (R - 5), sy * (R - 5), 3.4)
     return t.pronto()
 
 def mapa(n=320):
@@ -200,19 +303,36 @@ def coracao(n, cor, brilho, aro=LATAO):
     return t.pronto()
 
 def analog(n=288):
-    t = Tela(n); x, y = coords(t); c = n / 2; r = np.hypot(x - c, y - c); R = c - 3
-    couro(t, macio(R - r), alfa=.50)
-    t.relevo(macio(R - r) * macio(r - (R - 4.5)), LATAO, 2.2, sem=47, contorno=1.2)
-    t.por((150, 120, 80), macio(R * .62 - r) * macio(r - (R * .62 - 1.4)) * .5)
-    for px, py in ((c, 19), (c, n - 19), (19, c), (n - 19, c)): t.relevo(macio(losango_d(x, y, px, py, 9)), LATAO_ESC, 3, .7, contorno=1)
+    """Rosa dos ventos de oito lados: a beira diz onde começa a corrida."""
+    t = Tela(n); x, y = coords_c(t); R = n / 2 - 6; d = np.minimum(oct_d(x, y, R, .58), oct_d((x + y) * .7071, (y - x) * .7071, R, .58) + 6)
+    t.por((20, 21, 30), macio(d) * .46)
+    t.relevo(macio(d) * macio(6 - d), LATAO, 3, sem=47, contorno=2.6)
+    t.por((150, 120, 74), macio(d - 40) * macio(42.6 - d) * .55)
+    for q in range(4):
+        a = q * math.pi / 2; u = x * math.cos(a) + y * math.sin(a); v = -x * math.sin(a) + y * math.cos(a)
+        t.relevo(np.minimum(macio((R - 14 - u) * .8 - np.abs(v)), macio(u - R + 31)), LATAO, 4, .9, contorno=2.4)
+        a += math.pi / 4; rebite(t, x, y, math.cos(a) * (R - 18), math.sin(a) * (R - 18), 4.4, LATAO_ESC)
     return t.pronto()
 
-def pino(n=112):
-    t = Tela(n); x, y = coords(t); c = n / 2; r = np.hypot(x - c, y - c); R = c - 5
-    t.relevo(macio(R - r), (196, 188, 172), 14, .25, contorno=2)
-    t.por((92, 84, 74), macio(R - 9 - r) * .20)
-    t.sombra(macio(R - r), 5, 3, .5)
+def pino(n=128):
+    """Cabeça do analógico: latão gasto com a bigorna gravada."""
+    t = Tela(n); x, y = coords_c(t); R = n / 2 - 7; d = np.minimum(oct_d(x, y, R, .58), oct_d((x + y) * .7071, (y - x) * .7071, R, .58) + 3)
+    t.relevo(macio(d), (190, 160, 104), 9, .5, contorno=4)
+    t.por((92, 66, 36), macio(d - 11) * macio(14 - d) * .8)
+    k = R / 50; f = t.mascara(lambda g: g.polygon([((n / 2 + (a - 50) * k * .62) * S, (n / 2 + (b - 56) * k * .62) * S) for a, b in [(4, 34), (30, 28), (92, 28), (92, 44), (70, 50), (62, 62), (74, 78), (74, 88), (26, 88), (26, 78), (40, 62), (34, 50), (22, 46)]], fill=255))
+    t.por((74, 50, 28), f * .85)
     return t.pronto()
+
+ESTRELA = ["....1....", "....1....", "...121...", "111222111", ".1222221.", "..12221..", "..12221..", ".1221221.", ".11...11."]
+def estrela(modo):
+    a = np.zeros((11, 11, 4), "uint8")
+    for y, l in enumerate(ESTRELA):
+        for x, q in enumerate(l):
+            if q == ".": continue
+            aceso = modo == "cheia" or (modo == "meia" and x <= 4)
+            a[y + 1, x + 1] = (*((255, 206, 84) if q == "2" else (232, 158, 48)), 255) if aceso else (62, 56, 62, 255)
+    m = a[..., 3] > 0; b = nd.binary_dilation(m, np.ones((3, 3))) & ~m; a[b] = (16, 11, 12, 255)
+    return Image.fromarray(a.repeat(3, 0).repeat(3, 1), "RGBA")
 
 def mira(n=96):
     t = Tela(n); x, y = coords(t); c = n / 2; d = losango_d(x, y, c, c, 38)
@@ -408,54 +528,101 @@ def desenhos():
     novo("trocar", lambda i: (i.r(i.pol([(12, 26), (62, 26), (62, 12), (90, 34), (62, 56), (62, 42), (12, 42)])), i.r(i.pol([(88, 58), (38, 58), (38, 44), (10, 66), (38, 88), (38, 74), (88, 74)]))))
     return d
 
-# ---------------------------------------------------------------- roda de itens
-def roda(n=720, k=8):
-    """Oito fatias de pergaminho entre dois aros de latão, com o miolo de couro."""
-    t = Tela(n); x, y = coords(t); c = n / 2; r = np.hypot(x - c, y - c); R = c - 16; r0 = 118
-    a = (np.degrees(np.arctan2(y - c, x - c)) + 90 + 180 / k) % (360 / k)
-    borda = np.minimum(a, 360 / k - a) / 180 * math.pi * r
-    anel = macio(R - r) * macio(r - r0)
-    cor = pergaminho_cor(t.h, t.w, 61, (196, 164, 114))
-    dd = np.minimum(np.minimum(R - r, r - r0), borda)
-    cor = cor * (1 - .62 * np.clip(1 - dd / 30, 0, 1) ** 1.5)[..., None]
-    t.por(np.clip(cor, 0, 255), anel * .95)
-    couro(t, macio(r0 - r), sem=63, alfa=.93)
-    t.relevo(anel * macio(2.6 - borda), LATAO, 1.4, .8, sem=65, contorno=1.2)
-    for ri, lg in ((R, 8), (r0 + 4, 7)): t.relevo(macio(ri - r) * macio(r - ri + lg), LATAO, lg * .5, sem=67, contorno=2)
-    t.relevo(macio(R - 14 - r) * macio(r - R + 15.6), LATAO_ESC, 1, .4, contorno=0)
-    for q in range(k):
-        g = math.radians(q * 360 / k + 180 / k); px, py = c + math.sin(g) * (R - 4), c - math.cos(g) * (R - 4)
-        t.relevo(macio(losango_d(x, y, px, py, 15)), LATAO, 4, 1.1, sem=69, contorno=2); t.relevo(macio(losango_d(x, y, px, py, 7)), (70, 30, 26), 2, .6, contorno=.6)
-    return t.pronto()
+# ---------------------------------------------------------------- um sprite por material
+def _tom(c, k): return tuple(int(min(255, max(0, v * k))) for v in c)
+def m_tora(i, c):
+    i.r(i.pol([(8, 60), (66, 26), (86, 58), (28, 92)]), _tom(c, .72), 9, .4); i.r(i.eli(18, 76, 17, 19), _tom(c, 1.45), 4, .3, 1.4)
+    for r in (11, 5): i.por(_tom(c, .8), i.eli(18, 76, r, r * 1.1) * (1 - i.eli(18, 76, r - 2.4, (r - 2.4) * 1.1)))
+    i.r(i.pol([(54, 32), (62, 12), (74, 14), (68, 34)]), _tom(c, .8), 3); [i.por(_tom(c, .45), i.fio([(38 + q * 14, 74 - q * 9), (54 + q * 14, 64 - q * 9)], 2) * .8) for q in range(3)]
+def m_minerio(i, c):
+    i.r(i.pol([(8, 78), (16, 46), (38, 24), (70, 28), (92, 58), (88, 84), (20, 90)]), (112, 106, 108), 9, .35)
+    for l in ([(30, 44), (46, 34), (56, 48), (40, 60)], [(62, 52), (78, 50), (82, 66), (66, 72)], [(26, 66), (42, 68), (38, 82), (24, 80)]): i.r(i.pol(l), _tom(c, 1.2), 4, 1.2, 1.4)
+def m_pedra(i, c):
+    i.r(i.pol([(12, 76), (20, 44), (46, 22), (76, 34), (90, 66), (76, 88), (26, 90)]), c, 9, .4); i.por(_tom(c, .55), i.fio([(46, 24), (54, 50), (40, 66)], 2.4) * .7); i.por(_tom(c, .55), i.fio([(54, 50), (76, 60)], 2.4) * .7)
+def m_fibra(i, c):
+    for q in range(-3, 4): i.r(i.fio([(50 + q * 5, 92), (50 + q * 4, 54), (50 + q * 11, 14)], 5), _tom(c, 1 + (q % 2) * .18), 2, .4, 1.6)
+    i.r(i.pol([(30, 50), (70, 50), (68, 62), (32, 62)]), (138, 84, 46), 3)
+def m_cristal(i, c):
+    for l in ([(50, 4), (66, 24), (62, 84), (40, 84), (36, 24)], [(24, 36), (36, 48), (40, 88), (22, 84), (14, 50)], [(78, 40), (88, 54), (80, 88), (60, 88), (66, 52)]): i.r(i.pol(l), c, 7, 1.1)
+def m_erva(i, c):
+    i.r(i.fio([(50, 94), (50, 30)], 5), _tom(c, .7), 2)
+    for y, k in ((74, 1.0), (54, .85), (34, .65)):
+        for sg in (-1, 1): i.r(i.pol(curva([(50, y), (50 + sg * 18 * k, y - 18 * k), (50 + sg * 40 * k, y - 20 * k), (50 + sg * 24 * k, y - 2)])), c, 5, .4)
+    i.r(i.pol(curva([(50, 38), (40, 22), (50, 6), (60, 22)])), _tom(c, 1.2), 4)
+def m_cogu(i, c):
+    i.r(i.pol(curva([(40, 50), (60, 50), (64, 90), (36, 90)])), (232, 216, 186), 6, .3); i.r(i.pol(curva([(8, 54), (20, 22), (50, 10), (80, 22), (92, 54), (50, 62)])), c, 11, .7)
+    [i.r(i.eli(x, y, r), (246, 236, 214), 3, .3, .6) for x, y, r in ((34, 32, 7), (62, 26, 6), (74, 46, 6), (48, 48, 5))]
+def m_gota(i, c): i.r(i.pol(curva([(50, 8), (66, 40), (76, 66), (62, 90), (38, 90), (24, 66), (34, 40)])), c, 13, 1.2); i.por((255, 255, 255), nd.gaussian_filter(i.eli(40, 58, 4, 10), S) * .7)
+def m_flor(i, c):
+    i.r(i.fio([(50, 94), (50, 50)], 5), (84, 128, 62), 2); i.r(i.pol(curva([(50, 82), (70, 78), (82, 62), (62, 64)])), (104, 152, 72), 4)
+    for a in np.arange(6) * math.tau / 6: i.r(i.eli(50 + math.cos(a) * 20, 36 + math.sin(a) * 20, 13), c, 6, .5, 1.8)
+    i.r(i.eli(50, 36, 10), (250, 208, 90), 5)
+def m_cacto(i, c):
+    i.r(i.eli(50, 66, 28, 26), (92, 140, 84), 11, .4); [i.por((226, 236, 200), i.fio([(x, y), (x + 2, y - 6)], 2)) for x, y in ((34, 62), (50, 58), (66, 62), (42, 76), (58, 76))]
+    for a in range(-2, 3): i.r(i.pol(giro([(50, 8), (57, 26), (50, 44), (43, 26)], a * 26, (50, 44))), c, 4, .7, 1.8)
+def m_presa(i, c): i.r(i.pol(curva([(20, 26), (38, 14), (52, 30), (62, 56), (86, 84), (54, 82), (30, 58)])), c, 9, .8); i.r(i.pol([(16, 30), (38, 10), (46, 20), (24, 40)]), _tom(c, .55), 4)
+def m_garra(i, c):
+    for q in range(3): i.r(i.pol(curva([(22 + q * 20, 20 + q * 4), (34 + q * 20, 18 + q * 4), (40 + q * 20, 52), (30 + q * 20, 90), (28 + q * 20, 54)])), _tom(c, 1.3), 5, 1.1)
+    i.r(i.pol(curva([(10, 20), (30, 8), (72, 12), (88, 26), (60, 36), (24, 34)])), (150, 104, 62), 6)
+def m_escama(i, c):
+    for x, y in ((30, 30), (66, 30), (48, 56), (22, 66), (76, 66)): i.r(i.pol(curva([(x - 16, y - 14), (x + 16, y - 14), (x + 13, y + 8), (x, y + 24), (x - 13, y + 8)])), _tom(c, .85 + (x % 3) * .12), 7, 1.0)
+def m_couro(i, c):
+    i.r(i.pol(curva([(14, 14), (36, 24), (64, 24), (86, 14), (80, 42), (90, 66), (72, 74), (66, 92), (50, 80), (34, 92), (28, 74), (10, 66), (20, 42)], 8)), c, 7, .3); i.por(_tom(c, 1.35), i.pol(curva([(36, 36), (64, 36), (66, 64), (50, 70), (34, 64)])) * .45)
+def m_pena(i, c):
+    i.r(i.pol(curva([(22, 80), (28, 44), (56, 16), (90, 6), (82, 40), (58, 70), (34, 84)])), c, 7, .6); i.r(i.fio([(10, 94), (34, 68), (78, 18)], 3.6), _tom(c, .5), 1.5, .4, .8); [i.por(_tom(c, .5), i.fio([a, b], 2) * .7) for a, b in (((44, 58), (62, 60)), ((58, 42), (76, 42)), ((34, 66), (36, 48)))]
+def m_carne(i, c):
+    i.r(i.fio([(66, 66), (88, 88)], 9), (238, 226, 204), 4); i.r(i.eli(90, 82, 7), (238, 226, 204), 3); i.r(i.eli(82, 91, 7), (238, 226, 204), 3)
+    i.r(i.pol(curva([(18, 20), (48, 10), (74, 34), (76, 66), (52, 76), (22, 58)])), c, 13, .6); i.por((250, 226, 200), i.arco(44, 40, 18, 150, 290, 4) * .7)
+def m_runa(i, c):
+    i.r(i.pol([(22, 16), (50, 6), (78, 16), (84, 78), (62, 94), (34, 94), (16, 78)]), (84, 80, 92), 8, .5); t = i.fio([(50, 24), (50, 76)], 5); t = np.maximum.reduce([t, i.fio([(50, 28), (68, 42), (50, 54)], 5), i.fio([(50, 54), (34, 66)], 5)])
+    i.por(c, nd.gaussian_filter(t, S * 2.4) * .8); i.por(_tom(c, 1.25), t)
+def m_gema(i, c):
+    i.r(i.pol([(28, 18), (72, 18), (92, 42), (50, 92), (8, 42)]), c, 8, 1.2); i.por(_tom(c, 1.4), i.pol([(36, 24), (64, 24), (70, 42), (30, 42)]) * .8); i.por(_tom(c, .6), i.pol([(30, 44), (50, 86), (12, 44)]) * .45)
+def m_essencia(i, c):
+    i.r(i.eli(50, 54, 36), _tom(c, .8), 16, .9); i.por((255, 250, 226), nd.gaussian_filter(i.eli(50, 54, 13), S * 3)); i.r(i.arco(50, 54, 44, 200, 340, 5), LATAO, 2, .8); i.r(i.arco(50, 54, 44, 20, 160, 5), (206, 214, 226), 2, .8)
+FORMA_CLASSE = {"madeira": m_tora, "metal": m_minerio, "pedra": m_pedra, "fibra": m_fibra, "cristal": m_cristal, "planta": m_erva, "osso": m_presa, "pele": m_couro, "couro": m_couro, "pena": m_pena, "carne": m_carne, "liquido": lambda i, c: pocao(i, c), "runa": m_runa, "gema": m_gema, "essencia": m_essencia}
+def materiais():
+    d = json.load(open(os.path.join(AQUI, "dados/materiais.json"))); r = {}
+    for k, v in d.items():
+        f = FORMA_CLASSE.get(v.get("classe", v.get("tipo", "")), m_pedra)
+        for q, g in (("cogumelo", m_cogu), ("resina", m_gota), ("flor", m_flor), ("cacto", m_cacto), ("garra", m_garra), ("escama", m_escama)):
+            if k.startswith(q): f = g
+        c = v["cor"].lstrip("#"); r["m_" + k] = (f, tuple(int(c[q:q + 2], 16) for q in (0, 2, 4)))
+    return r
 
-def fatia(n=720, k=8):
-    """Só a fatia de cima, acesa: gira por cima da roda para marcar a escolha."""
-    t = Tela(n); x, y = coords(t); c = n / 2; r = np.hypot(x - c, y - c); R = c - 26; r0 = 126
-    ang = np.degrees(np.arctan2(x - c, c - y)); b = (180 / k - np.abs(ang)) / 180 * math.pi * r - 3
-    d = np.minimum(np.minimum(R - r, r - r0), b)
-    t.por((255, 206, 104), macio(d) * (.20 + .60 * np.clip(1 - d / 34, 0, 1) ** 2))
-    t.relevo(macio(d) * macio(4.6 - d), (255, 214, 120), 2.2, 1.2, contorno=0)
-    im = t.pronto(); return im.crop((n // 2 - 150, 0, n // 2 + 150, 260))
-
+PAPEL_ACESO = (222, 186, 120)
 def pecas_soltas():
-    return {"botao": lambda: botao(256, 8), "botao_p": lambda: botao(160, 6), "losango": lambda: losango(192, 5), "losango_p": lambda: losango(112, 4, False), "quadro": lambda: placa(128, 4, 9, dentro=True), "placa": lambda: placa(96, 2.6, 9),
-        "placa_sel": lambda: placa(96, 4.2, 9, (84, 48, 22), 1.0, (250, 200, 100)), "placa_off": lambda: placa(96, 2, 9, (58, 48, 42), .75, (112, 92, 66)), "folha": lambda: placa(96, 2, 7, (188, 154, 104), .55, (120, 84, 44)), "painel": lambda: painel(), "mapa": lambda: mapa(), "norte": lambda: norte(),
-        "mostrador": lambda: mostrador(), "coracao": lambda: coracao(64, (206, 26, 30), .9), "coracao_vazio": lambda: coracao(64, (44, 30, 30), .1, (122, 98, 66)), "coracao_perde": lambda: coracao(64, (244, 234, 222), .5),
-        "analog": lambda: analog(), "pino": lambda: pino(), "mira": lambda: mira(), "brilho": lambda: brilho(), "seta": lambda: seta()}
+    """nome -> [como pinta, tamanho do ponto]. O ponto é escolhido para dar uns dois pontos de tela no tamanho em que a peça aparece."""
+    return {"botao": [ataque_placa, 3], "botao_p": [hexa_placa, 4], "botao_e": [escudo_placa, 4], "botao_q": [lambda: quadrada(144, 6, 15), 4],
+        "casa": [lambda: quadrada(128, 4, 10, False, (92, 88, 96), (30, 30, 42), .92, False), 3], "casa_aro": [so_aro, 3], "casa_sel": [cantoneiras, 3],
+        "losango": [lambda: losango(192, 6), 3], "losango_p": [lambda: losango(112, 5, False), 3], "quadro": [lambda: quadrada(128, 5, 12), 3],
+        "fatia": [fatia_peca, 3], "fatia_aro": [lambda: fatia_peca(borda=True), 3], "miolo": [miolo_roda, 3],
+        "placa": [placa, 2], "placa_sel": [lambda: placa(96, 3, PAPEL_ACESO, 1.0, (255, 220, 140), True), 2], "placa_off": [lambda: placa(96, 3, (34, 32, 38), .70, (96, 80, 58)), 2],
+        "folha": [lambda: placa(96, 3, (206, 172, 114), 1.0, LATAO_ESC, True), 2], "cova": [lambda: placa(96, 2, (12, 12, 18), .80, (84, 66, 42)), 2],
+        "painel": [painel, 2], "mapa": [mapa, 3], "norte": [norte, 2], "mostrador": [mostrador, 3],
+        "analog": [analog, 3], "pino": [pino, 3], "mira": [mira, 3], "brilho": [brilho, 0], "seta": [seta, 2],
+        "estrela": [lambda: estrela("cheia"), 0], "estrela_meia": [lambda: estrela("meia"), 0], "estrela_vazia": [lambda: estrela("vazia"), 0]}
+
+ESTICA = {"placa": 20, "placa_sel": 20, "placa_off": 20, "folha": 20, "cova": 20, "painel": 40}
+def esticavel(im, m):
+    """O miolo e os lados viram uma linha só repetida: a moldura estica sem emenda e sem borrar o ponto."""
+    a = np.asarray(im).copy(); h, w = a.shape[:2]
+    a[:, m:w - m] = a[:, m:w - m].mean(1, keepdims=True); a[m:h - m, :] = a[m:h - m, :].mean(0, keepdims=True)
+    return Image.fromarray(a, "RGBA")
 
 def fazer(nome):
-    if nome == "hud_roda": return roda()
-    if nome == "hud_fatia": return fatia()
-    if nome.startswith("i_"): i = Icone(); desenhos()[nome[2:]](i); return i.pronto()
-    return pecas_soltas()[nome]()
+    if nome.startswith("i_"): i = Icone(); desenhos()[nome[2:]](i); return pix(i.pronto(), 3, 16, .5)
+    if nome.startswith("m_"): f, c = materiais()[nome]; i = Icone(); f(i, c); return pix(i.pronto(), 3, 16, .5)
+    f, p = pecas_soltas()[nome]
+    im = pix(f(), p) if p else f()
+    return esticavel(im, ESTICA[nome]) if nome in ESTICA else im
 
 def montar():
     os.makedirs(SAI, exist_ok=True)
     d = desenhos(); vistos = {}; ic = {}
     for nome, f in d.items(): ic[nome] = vistos.setdefault(id(f), nome)
-    nomes = ["hud_roda", "hud_fatia"] + list(pecas_soltas()) + ["i_" + n for n in vistos.values()]
+    nomes = list(pecas_soltas()) + ["i_" + n for n in vistos.values()] + list(materiais())
     with Pool(os.cpu_count()) as p: pecas = dict(zip(nomes, p.map(fazer, nomes, 1)))
-    for n in nomes[:2]: pecas.pop(n).save(os.path.join(SAI, n + ".png"))
     W = 1536; x = y = h = 0; pos = {}
     for nome, im in sorted(pecas.items(), key=lambda p: (-p[1].height, p[0])):
         w, a = im.width + 8, im.height + 8

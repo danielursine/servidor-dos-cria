@@ -31,6 +31,7 @@ const MAPA := {
 	"usar_pocao": {"pad": [JOY_BUTTON_DPAD_DOWN], "tecla": [KEY_3], "nome": ["↓", "3", "Poção"]},
 	"travar_mira": {"pad": [JOY_BUTTON_RIGHT_STICK], "mouse": [MOUSE_BUTTON_MIDDLE], "tecla": [KEY_T], "nome": ["R3", "T", "Mirar"]},
 	"inventario": {"pad": [JOY_BUTTON_BACK], "tecla": [KEY_TAB, KEY_I], "nome": ["Select", "Tab", "Diário"]},
+	"mapa": {"pad": [JOY_BUTTON_LEFT_STICK], "tecla": [KEY_M], "nome": ["L3", "M", "Mapa"]},
 	"pausar": {"pad": [JOY_BUTTON_START], "tecla": [KEY_ESCAPE], "nome": ["Start", "Esc", "Pausa"]},
 }
 

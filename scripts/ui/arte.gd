@@ -4,7 +4,7 @@ class_name Arte
 
 const LATAO := Color("#d8b068")
 const CREME := Color("#f3e8cf")
-const NOITE := Color("#17120f")
+const NOITE := Color("#12121a")
 const AGUA := Color("#4fc3c0")
 
 ## Tipo de peça -> ícone.
@@ -60,7 +60,9 @@ static func caixa(n: String, canto := 14.0, folga := 12.0, cor := Color.WHITE) -
 	s.texture = folha()
 	s.region_rect = regiao(n)
 	s.set_texture_margin_all(canto)
+	if n == "mapa": s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE; s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
 	s.set_content_margin_all(folga)
+	if n.begins_with("placa"): s.content_margin_left = maxf(folga, 18.0); s.content_margin_right = maxf(folga, 18.0)      # os dentes da moldura comem a ponta
 	s.modulate_color = cor
 	return s
 
@@ -71,6 +73,47 @@ static func escrever(ci: CanvasItem, t: String, c: Vector2, tam: int, cor := CRE
 	if traco > 0: ci.draw_string_outline(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, traco, Color(0.05, 0.03, 0.02, 0.85 * cor.a))
 	ci.draw_string(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, cor)
 	return l
+
+## Fileira de estrelas, meia estrela inclusive.
+static func estrelas(ci: CanvasItem, n: float, c: Vector2, lado: float, cor := Color.WHITE, todas := 5) -> void:
+	for i in todas: em(ci, "estrela" if n >= i + 1 else "estrela_meia" if n >= i + 0.5 else "estrela_vazia", c + Vector2((i - (todas - 1) * 0.5) * lado * 0.92, 0), lado, cor)
+
+## A casa de um item, igual na bolsa, na roda, na loja e no catálogo.
+## d: {cor, letra, estrelas, qtd, tex | icone | mat, nivel, uso}
+static func casa(ci: CanvasItem, d: Dictionary, c: Vector2, lado: float, sel := false, cor := Color.WHITE) -> void:
+	var tom: Color = d.get("cor", Color("#6d6a74"))
+	em(ci, "casa", c, lado, cor * Color(1, 1, 1).lerp(tom.lightened(0.45), 0.35))
+	em(ci, "casa_aro", c, lado, cor * tom)
+	var tem_estrela: bool = d.has("estrelas")
+	retrato(ci, d, c + Vector2(0, -lado * (0.05 if tem_estrela else 0.01)), lado * 0.76, cor)
+	if d.has("letra"): escrever(ci, d.letra, c + Vector2(-lado * 0.40, -lado * 0.32), int(lado * 0.27), Color(tom.lightened(0.25), cor.a), false)
+	if tem_estrela: estrelas(ci, d.estrelas, c + Vector2(-lado * 0.03, lado * 0.355), lado * 0.145, cor)
+	if int(d.get("qtd", 1)) > 1:
+		var t := "×%d" % int(d.qtd)
+		escrever(ci, t, c + Vector2(lado * 0.41 - Tema.negrito().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(lado * 0.24)).x, lado * (0.18 if tem_estrela else 0.31)), int(lado * 0.24), Color(CREME, cor.a), false)
+	if d.get("uso", false):
+		em(ci, "losango_p", c + Vector2(lado * 0.36, -lado * 0.36), lado * 0.32, cor)
+		em(ci, "i_forjar", c + Vector2(lado * 0.36, -lado * 0.36), lado * 0.17, cor)
+	if sel: em(ci, "casa_sel", c, lado * 1.14, cor)
+
+static func retrato(ci: CanvasItem, d: Dictionary, c: Vector2, lado: float, cor := Color.WHITE) -> void:
+	var t: Texture2D = Retrato.de(d.item) if d.has("item") else null
+	if t: ci.draw_texture_rect(t, Rect2(c - Vector2.ONE * lado * 0.5, Vector2.ONE * lado), false, cor)
+	elif d.has("mat") and tem("m_" + str(d.mat)): em(ci, "m_" + str(d.mat), c, lado, cor)
+	else: icone(ci, d.get("icone", "material"), c, lado * 0.92, cor)
+
+## Ficha de casa a partir de uma peça forjada.
+static func ficha(it: Dictionary, qtd := 1) -> Dictionary:
+	var q := int(it.qualidade)
+	return {"item": it, "nome": it.nome, "icone": de_item(it), "cor": Raridade.cor(q), "letra": Raridade.letra(q), "estrelas": Raridade.estrelas(it), "nivel": Raridade.nivel(it), "qtd": qtd, "uso": Jogo.esta_equipado(int(it.get("uid", -1)))}
+
+static func ficha_frasco(k: String) -> Dictionary:
+	var par := Alquimia.partir(k)
+	var q := clampi(1 + int(par[1]), 1, 5)
+	return {"chave": k, "nome": Alquimia.nome(par[0], par[1]), "icone": de_frasco(k), "cor": Raridade.cor(q), "letra": Raridade.letra(q), "estrelas": clampf(float(q), 1, 5), "qtd": int(Jogo.d.consumiveis.get(k, 1)) if Alquimia.gasta(k) else 1, "uso": k in [Jogo.d.na_mao, Jogo.d.especial]}
+
+static func ficha_material(id: String) -> Dictionary:
+	return {"mat": id, "nome": Dados.material(id).nome, "cor": Color(Dados.material(id).cor).lerp(Color("#8a8690"), 0.55), "qtd": Jogo.qtd(id)}
 
 static func de_item(it: Dictionary) -> String: return DE_TIPO.get(str(it.tipo), "espada") if not it.is_empty() else "ataque"
 static func de_frasco(chave: String) -> String: return DE_FRASCO.get(chave.get_slice(":", 0), "pocao_outra")
