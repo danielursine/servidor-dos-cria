@@ -6,6 +6,7 @@ Regra: só entra no jogo com licença lida no arquivo do pacote ou na página do
 |---|---|---|---|---|
 | Universal Base Characters, Standard (corpo Superhero Male) | Quaternius | CC0 1.0, lida em `QUATERNIUS-LICENSE.txt` | cópia pública em github.com/programasweights/avatar | base escolhida, ainda fora do jogo |
 | Universal Animation Library, Standard (43 clipes) | Quaternius | CC0 1.0, lida em `License.txt` | zip enviado pelo Daniel | base de animação, ainda fora do jogo |
+| Universal Animation Library 2, Standard (43 clipes, manequim feminino) | Quaternius | CC0 1.0, lida em `License.txt` | zip enviado pelo Daniel | base de animação, ainda fora do jogo |
 | KayKit Adventurers 1.0 (76 clipes, armas) | Kay Lousberg | CC0 1.0, lida em `LICENSE.txt` | github.com/KayKit-Game-Assets (repositório do autor) | só pose e tempo, fora do jogo |
 | Modular Character Outfits - Fantasy, Standard (Peasant e Ranger, masculino e feminino, 2 cores cada na prancha) | Quaternius | CC0, escrita na prancha oficial "Standard" do autor; falta ler o arquivo do pacote | quaternius.itch.io/modular-character-outfits-fantasy | o Daniel baixa e envia |
 | Universal Base Characters, Standard completo (corpos masculino e feminino, 5 cabelos) | Quaternius | CC0, idem | quaternius.itch.io/universal-base-characters | o Daniel baixa e envia, pelos cabelos |
