@@ -12,7 +12,7 @@ var _t := 0.0
 
 const ROUPAS := ["#4b423e", "#5a6a4a", "#7a4a3a", "#4a5a6a"]
 const CABELOS := ["#1a1620", "#4a2c1a", "#8a3a1a", "#c8b48a"]
-const FAIXAS := ["#223566", "#b03a2a", "#3a8a5a", "#d8a83a"]
+const FAIXAS := ["#33496f", "#b03a2a", "#3a8a5a", "#d8a83a"]
 const PELES := ["#d8a47c", "#b07850", "#8a5a3a", "#5e3c28", "#f0c8a4"]
 const CORTES := ["Bagunçado", "Curto", "Preso"]
 

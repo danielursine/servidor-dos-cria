@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["dados", "sombreadores", "relogio", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "loja", "pedidos", "contratos", "conquistas", "corpo", "gente", "save"]:
+	for f: String in ["dados", "sombreadores", "relogio", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "loja", "pedidos", "contratos", "conquistas", "tela", "corpo", "gente", "save"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -271,6 +271,38 @@ func t_livre() -> void:
 		ruim += float(b.parte.qualidade) if b.ok else 0.0
 	print("    qualidade média no tempo %.1f, fora do tempo %.1f" % [bom / 12.0, ruim / 12.0])
 	ok(bom > ruim + 12.0, "bater no tempo faz peça melhor", [bom, ruim])
+
+## A HUD em três formatos de tela: nada fora da borda, nenhum botão em cima do outro, roda e recuo certos.
+func t_tela() -> void:
+	for tam: Vector2 in [Vector2(1280, 720), Vector2(1600, 720), Vector2(960, 720)]:
+		for disp: String in ["toque", "controle", "teclado"]:
+			Acoes.dispositivo = disp
+			var t := ControlesToque.new()
+			var base := Control.new()
+			add_child(base)
+			base.size = tam
+			base.add_child(t)
+			t.size = tam
+			t._arrumar()
+			var fora := []; var juntos := []
+			var bs: Array = t._botoes.filter(func(b: Array) -> bool: return b[3] != "" or b[0] == "ferramenta")
+			for i in bs.size():
+				var r := Rect2(bs[i][1] - Vector2.ONE * bs[i][2], Vector2.ONE * bs[i][2] * 2.0)
+				if not Rect2(Vector2.ZERO, tam).encloses(r): fora.append(bs[i][0])
+				for k in i: if bs[i][1].distance_to(bs[k][1]) < (bs[i][2] + bs[k][2]) * 0.93: juntos.append([bs[i][0], bs[k][0]])
+			ok(fora.is_empty() and juntos.is_empty(), "botões cabem em %s no %s" % [tam, disp], [fora, juntos])
+			base.free()
+	Acoes.dispositivo = "teclado"
+	ok(RodaDeItens.casa_de(Vector2(0, -9)) == 0 and RodaDeItens.casa_de(Vector2(9, 0)) == 2 and RodaDeItens.casa_de(Vector2(-9, 0)) == 6, "a roda gira a partir do alto")
+	ok(RodaDeItens.casas().size() == 8, "oito casas")
+	var r := Arte.recuo(Rect2(96, 0, 2204, 1080), Rect2(0, 0, 2400, 1080), Vector2(1600, 720))
+	ok(r == Vector4(64, 0, 67, 0), "a HUD foge do furo da câmera", r)
+	ok(Arte.recuo(Rect2(), Rect2(0, 0, 100, 100), Vector2(100, 100)) == Vector4.ZERO, "sem área segura, sem recuo")
+	ok(Jogo.clima_em(1, 9.0) == 0 and Jogo.clima_em(7, 9.0) == Jogo.clima_em(7, 11.0), "o clima não muda ao recarregar")
+	ok(AlvoForja.cor_de(0.01, 0.05, 0.12) == AlvoForja.VERDE and AlvoForja.cor_de(-0.1, 0.05, 0.12) == AlvoForja.AMARELO, "verde na hora, amarelo quase")
+	ok(Jogador.CARGA_MINIMA < Jogador.CARGA_CHEIA, "segurar vira golpe forte")
+	for v: Array in Arte.DE_VERBO.values(): ok(Arte.tem("i_" + v[0]), "ícone " + v[0])
+	for v: String in Arte.DE_TIPO.values() + Arte.DE_FRASCO.values(): ok(Arte.tem("i_" + v), "ícone " + v)
 
 ## Bater sempre na mesma quina curva; nas duas, não. E cada forma tem nome.
 func t_feitio() -> void:

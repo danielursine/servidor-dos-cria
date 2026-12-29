@@ -3,7 +3,7 @@ extends Node3D
 ##   godot --fixed-fps 60 res://testes/boneco.tscn -- saida=/tmp/fotos
 ## Grava boneco_*.png. Serve para conferir simetria, pés no chão e articulações.
 
-const AP := {"cabelo": 0, "cor_cabelo": "#1a1620", "roupa": "#4b423e", "faixa": "#223566", "pele": "#d8a47c"}
+const AP := {"cabelo": 0, "cor_cabelo": "#1a1620", "roupa": "#4b423e", "faixa": "#33496f", "pele": "#d8a47c"}
 var saida := "user://"
 var cam: Camera3D
 var itens: Array = []

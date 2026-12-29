@@ -77,6 +77,7 @@ A forja não tem tabela de receitas nem menu de itens. O jogador põe matéria n
 | `musica_forja.gd` | Camadas que entram com o combo; corrige o relógio pelo som |
 | `receitas.gd` | As páginas do que já foi feito |
 | `tela_forja.gd` | Só mostra e recebe a mão do jogador |
+| `alvo_forja.gd` | A argola que fecha (verde, amarelo, vermelho) e a régua de calor e têmpera |
 
 Frases, janelas e quantidades ficam em `dados/forja.json` (`ritmo`, `quantidade_lamina`). Os sons nascem de `ferramentas/compor_forja.py` (numpy e scipy); `--demo arquivo.wav` grava uma amostra.
 
@@ -134,7 +135,7 @@ godot --headless res://testes/testes.tscn
 godot --fixed-fps 60 res://testes/roteiro.tscn -- cenario=forja saida=/pasta/das/fotos
 ```
 
-O primeiro confere as regras e termina com erro se algo falhar. O segundo joga sozinho e tira fotos. Cenários: `menu`, `gaia`, `forja`, `forja_ruim`, `forja_toque`, `paineis`, `mercurio`, `luta`, `serpente`, `poderes`, `toque`, `dedos`, `controle`, `loja`, `desempenho`, `cena_gaia`, `cena_mercurio`, `cena_noite` (câmeras fixas; `so=vila,serra` tira só essas), `opcoes` (qualidade, limite de luzes e reaproveitamento de partículas), `vila_gaia` e `vila_mercurio` (pior ângulo, com chamadas e triângulos). Ele usa o terceiro slot de save; rode em um computador onde esse slot esteja livre.
+O primeiro confere as regras e termina com erro se algo falhar. O segundo joga sozinho e tira fotos. Cenários: `menu`, `gaia`, `forja`, `forja_ruim`, `forja_toque`, `paineis`, `mercurio`, `luta`, `serpente`, `poderes`, `toque`, `dedos`, `roda`, `recurso`, `forte`, `laminas`, `controle`, `loja`, `desempenho`, `cena_gaia`, `cena_mercurio`, `cena_noite` (câmeras fixas; `so=vila,serra` tira só essas), `opcoes` (qualidade, limite de luzes e reaproveitamento de partículas), `vila_gaia` e `vila_mercurio` (pior ângulo, com chamadas e triângulos). Com `filme` no fim da linha, grava quadros numerados (20 por segundo) em vez de fotos. Ele usa o terceiro slot de save; rode em um computador onde esse slot esteja livre.
 
 ## Luz, chão e ambiente
 

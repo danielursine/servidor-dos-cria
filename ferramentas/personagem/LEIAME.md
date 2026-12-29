@@ -12,6 +12,8 @@ python3 partes.py        # separa em partes numeradas; abra cab.png, cor.png e p
 python3 assar.py         # pinta, reduz, prende aos ossos e exporta
 ```
 
+`python3 vestir.py ENTRADA SAIDA` veste a saída de assar.py (calça comprida, manga, avental, luva). Rode uma vez só, com a entrada fora da pasta de saída.
+
 Para outra escultura, os números das partes mudam: olhe os três mapas e ajuste as linhas `p('material', números...)`
 e as cores em `COR` (arquivo `cor.py`), depois as listas `sup` e `per` (braços e pernas) em `assar.py`.
 A escultura precisa vir em pé, de frente para +Z, com os braços abaixados e afastados do corpo.

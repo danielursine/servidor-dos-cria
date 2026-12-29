@@ -85,7 +85,7 @@ func piscar() -> void: _dano = 1.0
 
 ## Onde fica o canto dos corações: acima do analógico no toque, junto da borda nos outros.
 func base_vida() -> Vector2:
-	return Vector2(37 + _borda.x, size.y - _borda.w - (283.0 if Acoes.dispositivo == "toque" else 128.0))
+	return Vector2(37 + _borda.x, size.y - _borda.w - (283.0 if Acoes.dispositivo == "toque" else 152.0))
 
 func _process(delta: float) -> void:
 	_dano = maxf(0.0, _dano - delta * 2.2)

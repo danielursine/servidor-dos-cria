@@ -1,12 +1,14 @@
 extends Node
 ## Joga sozinho e tira fotos: serve para ver se nada quebrou na tela.
 ##   godot --fixed-fps 60 res://testes/roteiro.tscn -- cenario=menu saida=/tmp/fotos
-## Cenários: menu, gaia, forja, forja_ruim, forja_toque, paineis, mercurio, luta, serpente, poderes, toque, dedos, roda, recurso, forte, controle, loja, camera, camera_casas, camera_casas1, camera_casas2, camera_prata, casas, casas_mercurio, gente, desempenho, peso, cena_gaia, cena_mercurio, cena_noite, claro_dia, claro_noite, opcoes, oclusao, vila_gaia, vila_mercurio
+## Cenários: menu, gaia, forja, forja_ruim, forja_toque, paineis, mercurio, luta, serpente, poderes, toque, dedos, roda, recurso, forte, controle, laminas, loja, camera, camera_casas, camera_casas1, camera_casas2, camera_prata, casas, casas_mercurio, gente, desempenho, peso, cena_gaia, cena_mercurio, cena_noite, claro_dia, claro_noite, opcoes, oclusao, vila_gaia, vila_mercurio
 
 var saida := "user://"
 var cenario := "menu"
 var so := PackedStringArray()     ## so=vila,rua: só essas fotos (cenários cena_*)
 var p: Node
+var _filme := false               ## grava 20 quadros por segundo em vez de fotos soltas
+var _quadro := 0
 const SLOT := 2
 
 func _ready() -> void:
@@ -14,18 +16,30 @@ func _ready() -> void:
 		if a.begins_with("saida="): saida = a.substr(6)
 		if a.begins_with("so="): so = a.substr(3).split(",")
 		if a.begins_with("cenario="): cenario = a.substr(8)
+		if a == "filme": _filme = true
 	process_mode = PROCESS_MODE_ALWAYS
 	RenderingServer.render_loop_enabled = cenario == "desempenho"
 	p = load("res://cenas/principal.tscn").instantiate()
 	add_child(p)
 	await seg(1.2)
+	if _filme: _filmar()
 	await call("c_" + cenario)
 	print("FIM ", cenario)
 	get_tree().quit()
 
 func seg(t: float) -> void: await get_tree().create_timer(t, true, false, true).timeout
 
+func _filmar() -> void:
+	while true:
+		for i in 2: await get_tree().process_frame
+		RenderingServer.render_loop_enabled = true
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_jpg("%s/%05d.jpg" % [saida, _quadro], 0.9)
+		_quadro += 1
+		RenderingServer.render_loop_enabled = false
+
 func foto(nome: String) -> void:
+	if _filme: return
 	# Só desenha os quadros da foto: sem placa de vídeo, desenhar tudo levaria minutos.
 	# Precisa de --fixed-fps 60; tirar se um dia houver partículas de GPU.
 	RenderingServer.render_loop_enabled = true
@@ -734,12 +748,15 @@ func c_forte() -> void:
 		Jogo.jogador.camera.guinada = PI - 0.5
 		Jogo.jogador.folego = 100.0
 		var v: float = a.vida
-		Input.action_press("atacar"); await seg(0.9 if forte else 0.03); Input.action_release("atacar")
+		# Segurar solta o golpe leve e emenda na carga: mede só o que vem depois de soltar.
+		Input.action_press("atacar"); await seg(1.5 if forte else 0.03)
+		if forte: v = a.vida
+		Input.action_release("atacar")
 		var k := 0
 		while a.vida == v and k < 90: k += 1; await seg(0.01)
 		await seg(0.04)
 		await foto("acerto_forte" if forte else "acerto_leve")
-		print("dano ", v - a.vida, " tempo ", Engine.time_scale)
+		print("dano ", "forte " if forte else "leve ", v - a.vida, " tempo ", Engine.time_scale)
 		await seg(0.9)
 	print("tempo no fim ", Engine.time_scale)
 	for m: Mob in get_tree().get_nodes_in_group("alvo").filter(func(x: Node) -> bool: return x is Mob):
@@ -1121,3 +1138,56 @@ func _natureza(quais: Dictionary) -> void:
 func medir(nome: String) -> void:
 	var v := func(q: int) -> float: return Performance.get_monitor(q)
 	print("%s: chamadas %d  triângulos %d  textura %.1f MB  vídeo %.1f MB  nós %d" % [nome, v.call(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), v.call(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), v.call(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, v.call(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, v.call(Performance.OBJECT_NODE_COUNT)])
+
+## As formas que saem da bigorna, lado a lado, e a mesma espada na mão.
+func c_laminas() -> void:
+	await comecar()
+	var faz := func(tipo: String, mat: String, comp: float, larg: float, curva: float, q: int, defs := [], nat := {}, partes := true) -> Dictionary:
+		var w := []; var c := []
+		for i in SessaoForja.N:
+			var u := float(i - 5) / 29.0
+			var dentro := u >= 0.0 and u <= 1.0
+			w.append(larg * (1.0 + (0.22 * sin(PI * minf(u * 1.1, 1.0)) if larg > 3.0 else 0.0)) if dentro else 0.0)
+			c.append((sin(PI * u * 0.5 + PI * 0.5) * -curva * comp * 2.4 + (sin(u * 16.0) * 1.0 if "torta" in defs else 0.0)) if dentro else 0.0)
+		var m := Leitura.afiar(w, c, "torta" in defs)
+		var pr: Dictionary = FabricaItem.parte_crua(tipo, "lamina", mat).props.duplicate(true)
+		pr.natureza.merge(nat, true)
+		pr.espessura = 0.9
+		var pt := FabricaItem.nova_parte(tipo, "lamina", q, pr, defs, {"w": m[0], "c": m[1], "comp": comp * 40.0 / 30.0})
+		var f := Leitura.feitio(tipo, m[0], m[1], pt.molde.comp)
+		if f != "": pt.feitio = f
+		var ps := {"lamina": pt}
+		if partes: ps.merge({"guarda": FabricaItem.parte_crua(tipo, "guarda", "minerio_ferro"), "cabo": FabricaItem.parte_crua(tipo, "cabo", "couro_javali")})
+		return FabricaItem.novo_item(tipo, ps)
+	var l := [faz.call("adaga", "garra_dodo", 25.0, 2.2, 0.0, 3), faz.call("espada_curta", "minerio_ferro", 48.0, 2.7, 0.0, 3), faz.call("espada", "minerio_ferro", 74.0, 2.4, 0.09, 4),
+		faz.call("espada_curta", "minerio_ferro", 50.0, 3.6, 0.13, 3), faz.call("espada", "minerio_ferro", 62.0, 6.5, 0.0, 4), faz.call("espadao", "minerio_ferro", 96.0, 4.2, 0.0, 3),
+		faz.call("espada", "minerio_ferro", 74.0, 2.8, 0.0, 1, ["torta", "trincada"], {}, false), faz.call("espada", "minerio_ferro", 74.0, 2.8, 0.0, 4, [], {"fogo": 0.7}), faz.call("espada", "minerio_mercurio", 74.0, 2.4, 0.09, 5, [], {"veneno": 0.6})]
+	var camada := CanvasLayer.new()
+	camada.layer = 50
+	add_child(camada)
+	var fundo := ColorRect.new()
+	fundo.color = Color("#d8c393")
+	fundo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	camada.add_child(fundo)
+	var g := GridContainer.new()
+	g.columns = 3
+	camada.add_child(g)
+	for it: Dictionary in l:
+		var v := VBoxContainer.new()
+		g.add_child(v)
+		var f := FotoItem.new()
+		f.item = it
+		f.tamanho = Vector2i(420, 190)
+		v.add_child(f)
+		f.set_process(false)
+		f._no.rotation.x = 0.5
+		v.add_child(Tema.rotulo(it.nome, 21))
+	await seg(0.3)
+	await foto("todas")
+	camada.queue_free()
+	for q: Array in [[2, "katana"], [7, "fogo"]]:
+		Jogo.d.itens.append(l[q[0]])
+		Jogo.equipar(l[q[0]])
+		Jogo.jogador.camera.guinada = Jogo.jogador.rotation.y + 2.6
+		await seg(0.8)
+		await foto("mao_" + q[1])

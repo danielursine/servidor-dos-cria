@@ -42,7 +42,7 @@ func _arrumar() -> void:
 	if no_toque:
 		var x := size.x - 32 - b.z; var y := 146.0 + b.y
 		_botoes += [["pausar", Vector2(x - 26, y), 26.0, "pausa", ""], ["inventario", Vector2(x - 88, y), 26.0, "diario", ""], ["ver_vida", Vector2(x - 150, y), 26.0, "relogio", ""]]
-		var h: Hud = Jogo.ui.hud
+		var h: Hud = Jogo.ui.hud if Jogo.ui else null
 		if h and h.is_inside_tree(): _botoes += [["usar_pocao", h.centro_frasco(), 46.0, "", ""], ["trocar_magia", h.centro_especial(), 30.0, "", ""]]
 	_folha.queue_redraw()
 

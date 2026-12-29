@@ -188,15 +188,17 @@ static func _hefesto(m: Malha) -> void:
 
 ## Lâmina de garra: farpas simétricas nas bordas e uma gema roxa acesa na guarda.
 static func _farpas(m: Malha, l: Dictionary, k: float, y: float) -> void:
-	var c := float(l.molde.comp) * k
+	var cheias: Array = l.molde.w.filter(func(x: float) -> bool: return x > 0.0)
+	if cheias.size() < 2: return
+	var c: float = float(l.molde.comp) * k * (cheias.size() - 1) / l.molde.w.size()
 	var cor := Color("#4a505e")
 	for i in 5:
 		var u := 0.05 + i * 0.13
-		var larg := float(l.molde.w[int(u * (l.molde.w.size() - 1))]) * k
+		var larg := float(cheias[int(u * (cheias.size() - 1))]) * k
 		for s: float in [-1.0, 1.0]:
 			m.em(Vector3(larg * 0.7 * s, y + 0.01 + u * c, 0), Vector3(0, 0, -s * 32), Vector3(1, 1, 0.4)).cilindro(0.017, 0.0, 0.062 - i * 0.006, 4, cor.lightened(0.06 if i % 2 else 0.0))
-	var fim := float(l.molde.w[-1]) * k
-	m.em(Vector3(0, y + c, 0), Vector3.ZERO, Vector3(1, 1, 0.45)).cilindro(maxf(fim, 0.008), 0.0, 0.07, 4, cor)
+	var fim := 0.004
+	m.em(Vector3(0, y + c, 0), Vector3.ZERO, Vector3(1, 1, 0.45)).cilindro(fim, 0.0, 0.03, 4, cor)
 	for s: float in [-1.0, 1.0]:
 		m.em(Vector3(0.018 * s, y, 0), Vector3(0, 0, -s * 68), Vector3(1, 1, 0.6)).cilindro(0.022, 0.0, 0.105, 4, cor.darkened(0.15))
 		m.em(Vector3(0.014 * s, y - 0.012, 0), Vector3(0, 0, -s * 118), Vector3(1, 1, 0.6)).cilindro(0.016, 0.0, 0.06, 4, cor.darkened(0.25))
