@@ -29,7 +29,7 @@ Pedido: `docs/PROMPT_13_ETAPA_2.md`. O player não muda. Nada de APK antes do si
 - Chão: `terra_nua()` em `chao_cor.gdshaderinc` abre a relva em terra úmida; poça rasa e marca de roda molhada no `chao.gdshader`; em Mercúrio, basalto e líquen roxo.
 - `scripts/mundos/enfeites.gd`: pedra torta, ruína caída, árvore morta, flor estranha e raiz. Uma chamada por tipo.
 - `bruma.gdshader` (névoa rasteira colorida), `esporo.gdshader`, lua grande no `ceu.gdshader`, noite mais clara.
-- Gruta (`Estruturas._gruta`): Gaia em (50,38), Mercúrio em (52,-60). A primeira versão tinha parede de tijolo e foi trocada por pedra bruta.
+- Gruta (`Estruturas._gruta`): Gaia em (50,38), Mercúrio em (52,-60). A primeira versão tinha parede de tijolo e foi trocada por pedra bruta. O lado de fora foi refeito: tinha placas verdes lisas; agora a pedra quebra em pedaços menores e o musgo desce do alto.
 - Cogumelo-do-Sonho: `coleta.json`, `materiais.json`, `alquimia.json`. Comer entorta cor, som e passo por 20 s; 45% de chance de envenenar, senão devolve magia. O Diário só conta depois.
 - `scripts/mundos/canteiro.gd`: planta, pedra e árvore a meia distância desenhadas em grupo. Pior ângulo, antes e depois da etapa: Gaia 182 para 167 chamadas, 179 mil para 242 mil triângulos; Mercúrio 231 para 212 chamadas, 185 mil para 244 mil triângulos.
 
@@ -62,3 +62,11 @@ Pedido: `docs/PROMPT_13_ETAPA_2.md`. O player não muda. Nada de APK antes do si
 - Cada dica pede prática de forja, e às vezes uma matéria à mão ou algo já anotado no Diário. Com prática zero, nenhuma aparece. Quem já fez a peça ou já descobriu o efeito não ouve mais.
 - Não pega toque, não para o compasso, some em 5 a 8 segundos, com ao menos 11 entre duas. Cala durante o mergulho da têmpera.
 - "Rever dicas da forja" no Diário. Liga e desliga em Configurações.
+
+## 7. Modelos baixados
+Nenhum dos três arquivos chegou ao projeto e nenhuma licença foi lida. Situação em `docs/ASSET_CREDITS.md`. Nada deles está no jogo.
+
+## Desempenho da etapa
+A medir depois da gravação do vídeo.
+
+Medido por contagem, sem placa de vídeo. Quadros por segundo e calor só no S21+.

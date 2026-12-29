@@ -295,26 +295,38 @@ static func _gruta(mundo: Mundo, n: Node3D) -> void:
 	var dentro := Color("#4a2a38") if prata else Color("#3a3a50")
 	const NI := 22; const NJ := 7
 	# A boca é um arco: larga no chão, fecha a meia altura.
-	var ponto := func(i: int, j: int, fora: bool) -> Vector3:
+	var ponto := func(i: float, j: float, fora: bool) -> Vector3:
 		var fi := PI * 0.5 * j / NJ
 		var boca := deg_to_rad(33.0) * sqrt(maxf(0.0, 1.0 - pow(fi / deg_to_rad(52.0), 2.0)))
-		var th := lerpf(boca, TAU - boca, float(i) / NI)
+		var th := lerpf(boca, TAU - boca, i / NI)
 		var d := Vector3(sin(th) * cos(fi), sin(fi), cos(th) * cos(fi))
 		var k := 1.0 + rd.get_noise_3dv(d * 5.0 + Vector3.ONE * (3.0 if fora else 0.0)) * (0.30 if fora else 0.20)
 		return d * Vector3(8.6, 6.9, 8.6) * k - Vector3.UP * 0.5 if fora else d * Vector3(GRUTA_RAIO, GRUTA_ALTO, GRUTA_RAIO) * k - Vector3.UP * 0.12
 	m.sombras = [[-0.4, 2.2, 0.45]]
+	# Por fora a malha é duas vezes mais fina: a pedra quebra e o musgo desce em língua, sem placa lisa.
+	var musgo := "gaia_arbusto_folhas" if not prata else "mercurio_chao_terra-laranja"
+	for j in NJ * 2:
+		for i in NI * 2:
+			var a: Vector3 = ponto.call(i * 0.5, j * 0.5, true); var b: Vector3 = ponto.call(i * 0.5 + 0.5, j * 0.5, true)
+			var c: Vector3 = ponto.call(i * 0.5 + 0.5, j * 0.5 + 0.5, true); var d: Vector3 = ponto.call(i * 0.5, j * 0.5 + 0.5, true)
+			for q: Array in ([[a, b, c], [a, c, d]] if (i + j) % 2 else [[a, b, d], [b, c, d]]):
+				var g: Vector3 = (q[0] + q[1] + q[2]) / 3.0
+				var ny := absf(((q[1] - q[0]) as Vector3).cross(q[2] - q[0]).normalized().y)
+				var v := ny + rd.get_noise_3dv(g * 1.3) * 0.55 + (g.y - 4.4) * 0.13
+				var verde := v > 0.74
+				m.tex(musgo if verde else "comum_pedra_molhada" if not prata else "mercurio_chao_terra-laranja", 0.85 if not verde else 0.8)
+				var cor := topo.darkened(0.16 * (1.0 - ny)) if verde else pedra.lerp(topo, 0.45 * smoothstep(0.5, 0.74, v)).darkened(0.22 * smoothstep(2.4, 0.0, g.y))
+				m.tri(q[0], q[1], q[2], cor, g * 0.5)
 	for j in NJ:
 		for i in NI:
-			for fora: bool in [true, false]:
-				var a: Vector3 = ponto.call(i, j, fora); var b: Vector3 = ponto.call(i + 1, j, fora)
-				var c: Vector3 = ponto.call(i + 1, j + 1, fora); var d: Vector3 = ponto.call(i, j + 1, fora)
-				var nv := (b - a).cross(d - a).normalized()
-				var cor := pedra.lerp(topo, smoothstep(0.45, 0.8, absf(nv.y))) if fora else dentro.lightened(0.10 * absf(sin(i * 2.7 + j)))
-				m.tex(("comum_pedra_molhada" if not (prata and fora) else "mercurio_chao_terra-laranja") if not fora or absf(nv.y) < 0.62 else "", 0.85)
-				var ref := (a + c) * 0.5 * (0.5 if fora else 1.8)
-				m.tri(a, b, c, cor, ref); m.tri(a, c, d, cor, ref)
+			var a: Vector3 = ponto.call(i, j, false); var b: Vector3 = ponto.call(i + 1, j, false)
+			var c: Vector3 = ponto.call(i + 1, j + 1, false); var d: Vector3 = ponto.call(i, j + 1, false)
+			m.tex("comum_pedra_molhada", 0.85)
+			var cor := dentro.lightened(0.10 * absf(sin(i * 2.7 + j)))
+			var ref := (a + c) * 0.9
+			m.tri(a, b, c, cor, ref); m.tri(a, c, d, cor, ref)
 		# Beira da boca: liga o lado de fora ao de dentro.
-		m.tex()
+		m.tex("comum_pedra_molhada" if not prata else "mercurio_chao_terra-laranja", 0.85)
 		for i: int in [0, NI]:
 			var a: Vector3 = ponto.call(i, j, true); var b: Vector3 = ponto.call(i, j + 1, true)
 			var c: Vector3 = ponto.call(i, j + 1, false); var d: Vector3 = ponto.call(i, j, false)

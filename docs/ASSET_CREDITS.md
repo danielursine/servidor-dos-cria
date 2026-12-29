@@ -17,3 +17,14 @@ Regra: só entra no jogo com licença lida no arquivo do pacote ou na página do
 O que a versão gratuita **não** traz, pela prancha oficial: corpo adolescente (só há o adulto atlético) e os outros 15 cabelos. São da versão paga e ficam de fora.
 
 Download daqui (testado em 29/12/2026): quaternius.com abre, mas o arquivo fica no itch.io, que barra acesso automático. kenney.nl e poly.pizza também recusaram. Não contornar: o Daniel baixa e envia. O zip vem do autor, não de cópia de terceiros.
+
+## Etapa 2
+Nada de terceiros entrou. Morcego, oficina, gruta, cogumelos, explosões e sons novos são feitos por código do projeto.
+
+Modelos citados pelo Daniel no pedido 13, todos **fora do jogo** até a licença ser lida:
+
+| Modelo | O que se sabe | Falta |
+|---|---|---|
+| Elemental Swords | uma busca aponta um modelo de mesmo nome no Sketchfab, listado como CC Atribuição; a página não abriu daqui, então a licença **não está confirmada** | arquivo baixado e confirmação de que é esta a página |
+| Astral Slime | nenhuma página encontrada com esse nome | arquivo e página de origem |
+| Nautilia Evil Cutter | nenhuma página encontrada com esse nome | arquivo e página de origem |
