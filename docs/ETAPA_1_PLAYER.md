@@ -53,3 +53,5 @@ martelo da cintura dentro do corpo, relógio sumindo. Reprovou: volta ao passo 1
 
 ## Troca de método (decisão do Daniel, `PROMPT_10_GRATUITO.md`)
 As silhuetas A/B/C esculpidas em `opcoes.py` ficam só como estudo de proporção. As novas A/B/C saem de peças prontas: corpo, cabelo e roupa modular do Quaternius (CC0), recoloridos, mais relógio, martelo e bandana nossos.
+
+Roupa escolhida como base para A/B/C: **Peasant masculino claro** (camisa clara de manga arregaçada, cinto, calça larga, bota de cano dobrado). Plano: tirar o cadarço/cinto que não servem, recolorir calça para azul-carvão, somar X de couro, avental, luva esquerda, bandana, relógio atrás e martelo. A = cabeça maior e perna curta; B = A com barriga e bochecha; C = ombro e antebraço largos. Risco a provar em foto: o rosto da base é adulto; se não ficar jovem com olho, sobrancelha e proporção, troca a cabeça ou a base, sem remendo.

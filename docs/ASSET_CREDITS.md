@@ -7,7 +7,10 @@ Regra: só entra no jogo com licença lida no arquivo do pacote ou na página do
 | Universal Base Characters, Standard (corpo Superhero Male) | Quaternius | CC0 1.0, lida em `QUATERNIUS-LICENSE.txt` | cópia pública em github.com/programasweights/avatar | base escolhida, ainda fora do jogo |
 | Universal Animation Library, Standard (43 clipes) | Quaternius | CC0 1.0, lida em `License.txt` | zip enviado pelo Daniel | base de animação, ainda fora do jogo |
 | KayKit Adventurers 1.0 (76 clipes, armas) | Kay Lousberg | CC0 1.0, lida em `LICENSE.txt` | github.com/KayKit-Game-Assets (repositório do autor) | só pose e tempo, fora do jogo |
-| Modular Character Outfits - Fantasy, Standard | Quaternius | CC0 segundo a página do autor; falta ler o arquivo | quaternius.com / quaternius.itch.io | a baixar |
+| Modular Character Outfits - Fantasy, Standard (Peasant e Ranger, masculino e feminino, 2 cores cada na prancha) | Quaternius | CC0, escrita na prancha oficial "Standard" do autor; falta ler o arquivo do pacote | quaternius.itch.io/modular-character-outfits-fantasy | o Daniel baixa e envia |
+| Universal Base Characters, Standard completo (corpos masculino e feminino, 5 cabelos) | Quaternius | CC0, idem | quaternius.itch.io/universal-base-characters | o Daniel baixa e envia, pelos cabelos |
 | Alegreya e IM Fell English (fontes) | ver arquivos | `recursos/fontes/LICENCA-*.txt` | no projeto | no jogo |
 
-A versão gratuita do Universal Base Characters traz só parte dos modelos (está escrito no arquivo de licença). A proporção adolescente parece estar só na versão paga: conferir no pacote.
+O que a versão gratuita **não** traz, pela prancha oficial: corpo adolescente (só há o adulto atlético) e os outros 15 cabelos. São da versão paga e ficam de fora.
+
+Download daqui (testado em 29/12/2026): quaternius.com abre, mas o arquivo fica no itch.io, que barra acesso automático. kenney.nl e poly.pizza também recusaram. Não contornar: o Daniel baixa e envia. O zip vem do autor, não de cópia de terceiros.
