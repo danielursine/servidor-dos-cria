@@ -15,6 +15,10 @@ func atualizar() -> void:
 	_escolha("Sombras", "sombras", ["desligadas", "leves", "bonitas"])
 	_escolha("Efeitos e grama", "efeitos", ["leve", "média", "alta"])
 	_liga("Vibração", "vibrar")
+	_liga("Forja em modo leve", "forja_leve")
+	botao(esq, "Relatório de falhas", func() -> void:
+		var q := TelaQueda.new()
+		get_parent().add_child(q), true, Callable(), "diario")
 	cabeca(dir, "Controles")
 	var l := PackedStringArray()
 	for a: String in Acoes.MAPA:

@@ -327,6 +327,17 @@ func c_forja_toque() -> void:
 	dedo(0, alvo[0], false)
 	await seg(2.2)
 	print("acabar ", f.fase == TelaForja.F.ACABAR, " ", f._resultado.get("tipo", f._resultado.get("causa", "")))
+	if not _filme: return
+	# Só no vídeo: revela, sai, entra e sai de novo pelo voltar do Android.
+	f._montar_final()
+	await seg(2.0)
+	f.sair()
+	await seg(1.4)
+	p.abrir_forja()
+	await seg(1.6)
+	await voltar_android()
+	await seg(1.2)
+	print("vivo ", not is_instance_valid(p._forja))
 
 ## Os defeitos à vista: peça que geme, golpe fora do tempo, escória.
 func c_forja_ruim() -> void:
@@ -1252,3 +1263,172 @@ func c_ferreiro() -> void:
 		j.camera.guinada = j.rotation.y + float(q[1])
 		await seg(0.4)
 		await foto("h_veste_" + q[0])
+
+
+## Abre, põe matéria, esquenta, bate, tempera e sai, muitas vezes, contando o que sobra na memória.
+func c_forja_estresse() -> void:
+	await comecar()
+	seed(5)
+	var mats: Array = Dados.materiais.keys().filter(func(m: String) -> bool: return Dados.material(m).tipo != "liquido")
+	for m: String in mats: Jogo.dar(m, 60, true)
+	for l: String in Dados.forja.liquidos:
+		if Dados.forja.liquidos[l].material != "": Jogo.dar(Dados.forja.liquidos[l].material, 30, true)
+	var bichos: Array = Dados.forja.liquidos.keys()
+	for v in 14:
+		p.abrir_forja()
+		await seg(0.7)
+		var f: TelaForja = p._forja
+		if not is_instance_valid(f):
+			print("não abriu ", v)
+			continue
+		for vez in 1 + v % 2:
+			for k in 1 + randi() % 4: f._pegar(mats[randi() % mats.size()])
+			f._soltar_material()
+			await seg(0.05)
+			f._ao_fogo()
+			if f.fase != TelaForja.F.FOGO:
+				print("recusou o fogo: ", f._dica.text, " ", f.s.colocados.map(func(c: Dictionary) -> String: return c.mat))
+				break
+			if v % 5 == 4: break
+			for k in 14:
+				f.s.compasso.batida += 0.7
+				f._soprar()
+				await seg(0.03)
+			f._ir(TelaForja.F.BIGORNA)
+			for k in 30 + randi() % 40:
+				if f.fase != TelaForja.F.BIGORNA: break
+				f.s.compasso.batida += randf_range(0.3, 0.8)
+				f._solto = true
+				f._cursor = f._dentro(Vector2(randf_range(-60, 60), randf_range(-30, 30)) if k % 5 == 0 else f.sugestao())
+				f._bater(TelaForja.PESADA if k % 3 == 0 else TelaForja.LEVE)
+				for a in f.s.w.size():
+					if not is_finite(f.s.w[a]) or not is_finite(f.s.c[a]) or not is_finite(f.s.v[a]): print("NUMERO INVALIDO coluna ", a)
+				await seg(0.03)
+			if f.fase == TelaForja.F.BIGORNA:
+				f._ir(TelaForja.F.TEMPERA)
+				await seg(0.3)
+				if f.s.compasso:
+					f._escolher_liquido(bichos[randi() % bichos.size()])
+					f._entrar()
+					await seg(randf_range(0.2, 3.0))
+					f._sair_do_liquido()
+					if v % 4 != 3: await seg(1.8)
+			if f.fase == TelaForja.F.ACABAR:
+				f._opcoes_encaixe(str(Dados.tipos[f.tipo].partes[mini(1, Dados.tipos[f.tipo].partes.size() - 1)].id))
+				await seg(0.1)
+				f._montar_final()
+				await seg(0.6)
+			if vez == 0 and v % 2 == 1: f._nova_peca()
+		f.sair()
+		await seg(1.0)
+		print("volta %d fechou %s nos %d orfaos %d objetos %d recursos %d mem %.1f video %.1f" % [v, not is_instance_valid(f), Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT), Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
+
+func voltar_android() -> void:
+	get_tree().root.propagate_notification(NOTIFICATION_WM_GO_BACK_REQUEST)
+	get_tree().root.emit_signal("go_back_requested")
+	await seg(0.9)
+
+## O voltar do Android em cada tela: nunca fecha o jogo.
+func c_voltar() -> void:
+	await comecar()
+	Jogo.dar("minerio_ferro", 9, true)
+	await voltar_android()
+	print("pausa aberta ", p._ui.tem_tela())
+	await voltar_android()
+	print("pausa fechada ", not p._ui.tem_tela())
+	p.abrir_forja()
+	await seg(1.2)
+	var f: TelaForja = p._forja
+	f._pegar("minerio_ferro"); f._soltar_material()
+	f._ao_fogo()
+	await voltar_android()
+	print("no fogo fica ", f.fase == TelaForja.F.FOGO)
+	f._ir(TelaForja.F.BIGORNA)
+	await voltar_android()
+	print("bigorna volta ao fogo ", f.fase == TelaForja.F.FOGO)
+	f._ir(TelaForja.F.TEMPERA)
+	await voltar_android()
+	print("têmpera volta à bigorna ", f.fase == TelaForja.F.BIGORNA)
+	f._nova_peca()
+	await voltar_android()
+	await seg(0.6)
+	print("forja fechou, jogo vivo ", not is_instance_valid(p._forja), " mundo visível ", p._mundo.visible)
+
+## O mesmo abuso com a forja em modo leve.
+func c_forja_leve() -> void:
+	Jogo.opcoes.forja_leve = true
+	await c_forja_estresse()
+
+## Cai de propósito na bigorna; rodar "queda_volta" depois, na mesma pasta de dados.
+func c_queda() -> void:
+	await comecar()
+	Jogo.dar("minerio_ferro", 9, true)
+	p.abrir_forja()
+	await seg(1.2)
+	p._forja._pegar("minerio_ferro"); p._forja._soltar_material(); p._forja._ao_fogo(); p._forja._ir(TelaForja.F.BIGORNA)
+	await seg(0.5)
+	OS.kill(OS.get_process_id())
+	await seg(5.0)
+
+func c_queda_volta() -> void:
+	print("caiu ", Vigia.caiu, " onde: ", Vigia.onde)
+	await seg(0.5)
+	await foto("1aviso")
+	var t: TelaQueda = p._avulsas.get_child(-1)
+	t._copiar()
+	await foto("2copiado")
+	print(DisplayServer.clipboard_get().left(1500))
+	t.fechar()
+	await seg(0.3)
+	print("esqueceu ", not Vigia.caiu)
+
+## Cada material sozinho, e cada par, consegue ir ao fogo?
+func c_forja_materiais() -> void:
+	await comecar()
+	var mats: Array = Dados.materiais.keys().filter(func(m: String) -> bool: return Dados.material(m).tipo != "liquido")
+	for m: String in mats: Jogo.dar(m, 900, true)
+	p.abrir_forja()
+	await seg(1.0)
+	var f: TelaForja = p._forja
+	var n := 0
+	for a: String in mats:
+		for lista: Array in [[a]] + mats.map(func(b: String) -> Array: return [a, b]):
+			f._nova_peca()
+			for m: String in lista: f._pegar(m)
+			f._soltar_material()
+			f._ao_fogo()
+			n += 1
+			if f.fase != TelaForja.F.FOGO: print("recusou ", lista, " ", f._dica.text)
+	print("tentativas ", n)
+
+## Pior número de chamadas de desenho em cada passo da forja.
+func c_forja_medida() -> void:
+	await comecar()
+	Jogo.dar("minerio_ferro", 9, true)
+	p.abrir_forja()
+	await seg(1.2)
+	var f: TelaForja = p._forja
+	var pior := func(nome: String) -> void:
+		RenderingServer.render_loop_enabled = true
+		var a := 0; var b := 0
+		for i in 14:
+			await RenderingServer.frame_post_draw
+			a = maxi(a, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
+			b = maxi(b, int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)))
+		RenderingServer.render_loop_enabled = false
+		print("MEDIDA %s: %d chamadas, %d triângulos" % [nome, a, b])
+	f._pegar("minerio_ferro"); f._pegar("minerio_ferro"); f._soltar_material()
+	await pior.call("material")
+	f._ao_fogo()
+	await seg(0.7)
+	for i in 5: f.s.compasso.batida = roundf(f.s.compasso.batida) + 1.0; f._soprar()
+	await pior.call("fogo")
+	f._ir(TelaForja.F.BIGORNA)
+	await seg(0.7)
+	for i in 3: f.s.compasso.batida = roundf(f.s.compasso.batida) + 1.0; f._bater(1.0)
+	await pior.call("bigorna")
+	f._ir(TelaForja.F.TEMPERA)
+	await seg(0.7)
+	f._escolher_liquido("oleo"); f._t = 1.0; f._entrar()
+	await seg(0.3)
+	await pior.call("têmpera")

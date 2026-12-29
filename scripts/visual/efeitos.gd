@@ -24,11 +24,13 @@ static func _part(pos: Vector3, cor: Color, n: int, vida: float, vel: float, gra
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return p
 
+static var quietos := false        ## forja em modo leve: nenhum estouro
 static var _folga: Array = []        ## partículas que já terminaram, prontas para outro estouro
 const MAX_ESTOUROS := 14             ## além disso, reaproveita o mais antigo em vez de criar
 
 ## Estouro curto. Nada é criado se houver um de folga: reaproveita o nó, só troca cor, conta e força.
 static func estouro(pos: Vector3, cor: Color, n := 10, vel := 4.0, tam := 0.09, grav := 9.0, pai: Node = null) -> void:
+	if quietos: return
 	var onde: Node = pai if pai else Jogo.mundo
 	if not is_instance_valid(onde): return
 	n = maxi(1, int(n * [0.5, 0.75, 1.0][int(Jogo.opcoes.efeitos)]))

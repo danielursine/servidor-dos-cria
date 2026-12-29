@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["dados", "sombreadores", "relogio", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "loja", "pedidos", "contratos", "conquistas", "tela", "corpo", "gente", "save"]:
+	for f: String in ["dados", "sombreadores", "relogio", "vigia", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "loja", "pedidos", "contratos", "conquistas", "tela", "corpo", "gente", "save"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -700,3 +700,20 @@ func t_relogio() -> void:
 	ok(RelogioDeCinto.forca(1.0, 3.0) > 0.95, "vida cheia: luz forte e parada")
 	var pouco: Array = range(40).map(func(i: int) -> float: return RelogioDeCinto.forca(0.1, i * 0.05))
 	ok(pouco.max() < 0.5 and pouco.max() - pouco.min() > 0.15, "vida baixa: luz fraca e pulsando")
+
+func t_vigia() -> void:
+	var base := "INICIO x\nPASSO 1.0s | forja: aberta | 60 qps\n"
+	ok(Vigia.terminou_mal(base), "sem despedida é queda")
+	ok(not Vigia.terminou_mal(base + "FIM\n"), "FIM é saída normal")
+	ok(not Vigia.terminou_mal(base + "FUNDO\n"), "em segundo plano quem encerra é o sistema")
+	ok(Vigia.terminou_mal(base + "FUNDO\nVOLTOU\nPASSO 2.0s | forja: golpe 3 | x\n"), "caiu depois de voltar")
+	ok(not Vigia.terminou_mal(""), "primeira vez não é queda")
+	ok(Vigia.ultimo_passo(base + "ERRO algo\n") == "forja: aberta", "último passo", Vigia.ultimo_passo(base))
+	var b := PackedByteArray([1, 2]); b.append_array("libGLES_mali.so".to_ascii_buffer()); b.append(0); b.append_array("abc".to_ascii_buffer())
+	ok(Vigia.palavras(b) == "libGLES_mali.so", "nomes no registro binário", Vigia.palavras(b))
+	Vigia.passo("teste")
+	ok("| teste |" in FileAccess.get_file_as_string(Vigia.AGORA), "passo já está no disco")
+	push_warning("aviso do teste da caixa-preta")
+	ok("aviso do teste da caixa-preta" in FileAccess.get_file_as_string(Vigia.AGORA), "erro do motor entra na caixa-preta")
+	ok("--- agora ---" in Vigia.relatorio(), "relatório monta")
+	ok(not ProjectSettings.get_setting("application/config/quit_on_go_back"), "voltar do Android não fecha o jogo")

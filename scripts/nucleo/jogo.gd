@@ -19,7 +19,7 @@ var ui: CanvasLayer
 var principal: Node
 var rng := RandomNumberGenerator.new()
 
-var opcoes := {"volume": 0.8, "sensibilidade": 1.0, "inverter_y": false, "sombras": 2, "efeitos": 2, "vibrar": true, "escala_3d": 1.0, "tamanho_toque": 1.0, "atraso_ritmo": 0.0}
+var opcoes := {"volume": 0.8, "sensibilidade": 1.0, "inverter_y": false, "sombras": 2, "efeitos": 2, "vibrar": true, "escala_3d": 1.0, "tamanho_toque": 1.0, "atraso_ritmo": 0.0, "forja_leve": false}
 
 func _ready() -> void:
 	rng.randomize()

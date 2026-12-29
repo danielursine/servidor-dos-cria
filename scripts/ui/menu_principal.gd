@@ -9,6 +9,7 @@ var _ap := {}
 var _nome := "Aprendiz"
 var _boneco: ModeloHumano
 var _t := 0.0
+var _na_capa := false
 
 const ROUPAS := ["#4b423e", "#5a6a4a", "#7a4a3a", "#4a5a6a"]
 const CABELOS := ["#1a1620", "#4a2c1a", "#8a3a1a", "#c8b48a"]
@@ -29,7 +30,13 @@ func _ready() -> void:
 	add_child(_v)
 	inicio()
 
+## Voltar do Android: da capa sai do jogo, do resto volta à capa.
+func voltar_atras() -> void:
+	if _na_capa: get_tree().quit()
+	else: inicio()
+
 func _limpar() -> void:
+	_na_capa = false
 	for f in _v.get_children():
 		_v.remove_child(f)
 		f.queue_free()
@@ -54,6 +61,7 @@ func _bt(t: String, f: Callable, ativo := true) -> Button:
 
 func inicio() -> void:
 	_limpar()
+	_na_capa = true
 	_titulo("Aprendiz\nde Hefesto", 74)
 	var rec := SaveSistema.mais_recente()
 	var c := _bt("Continuar", func() -> void: Jogo.principal.continuar(rec), rec >= 0)

@@ -18,10 +18,20 @@ var _p: AudioStreamPlayer
 var _s: AudioStreamSynchronized
 var _vol := {}
 var _calada := false
+var leve := false                 ## modo leve: uma camada só, sem mistura sincronizada
 
 func _ready() -> void:
 	_s = AudioStreamSynchronized.new()
 	_s.stream_count = CAMADAS.size()
+	_p = AudioStreamPlayer.new()
+	add_child(_p)
+	if leve:
+		var u: AudioStreamWAV = load("res://recursos/sons/forja_pulso.wav").duplicate()
+		u.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		u.loop_end = roundi(u.get_length() * u.mix_rate)
+		_p.stream = u
+		_p.volume_linear = CAMADAS.pulso[1]
+		return
 	for i in CAMADAS.size():
 		var nome: String = CAMADAS.keys()[i]
 		var w: AudioStreamWAV = load("res://recursos/sons/forja_%s.wav" % nome).duplicate()
@@ -31,9 +41,7 @@ func _ready() -> void:
 		_s.set_sync_stream(i, w)
 		_s.set_sync_stream_volume(i, -60.0)
 		_vol[nome] = 0.0
-	_p = AudioStreamPlayer.new()
 	_p.stream = _s
-	add_child(_p)
 
 func comecar(k: Compasso) -> void:
 	c = k
@@ -46,6 +54,9 @@ func _process(delta: float) -> void:
 	if c == null or not _p.playing: return
 	_p.pitch_scale = c.bpm / BPM
 	var soma := 0.0
+	if leve:
+		if _calada: _p.stop()
+		return
 	for i in CAMADAS.size():
 		var nome: String = CAMADAS.keys()[i]
 		var alvo: float = CAMADAS[nome][1] if c.combo >= int(CAMADAS[nome][0]) and not _calada else 0.0

@@ -24,3 +24,11 @@ Conferida no código em 29/12/2026, já com a HUD nova e a forja intuitiva (`PRO
 - **A silhueta só existe para quem já fez**: em "Lembrar" ela volta como referência. Se a peça fugir muito dela, vale o que a peça parece.
 - **Partes secundárias** (cabo, guarda, núcleo) podem ser forjadas por "Lembrar" ou encaixadas cruas no acabamento.
 - Janelas de acerto: 55 ms para perfeito e 125 ms para bom, ajustadas pelo martelo. No começo da sequência elas são 55 % maiores e apertam até 16 acertos; nas três primeiras peças, mais 15 %. O atraso do aparelho se corrige em Opções.
+
+## Forja fechando sozinha (0.4)
+
+- **Reproduzido na 0.3:** o "voltar" do Android (botão ou deslizar da borda) encerrava o jogo na hora, sem aviso e sem salvar, inclusive com a forja aberta. O padrão do motor é sair; agora `quit_on_go_back` está desligado e `Principal.voltar_atras()` recua uma tela.
+- **Não reproduzido:** queda do motor ou do vídeo dentro da forja. 14 ciclos completos no conteúdo do APK 0.3 e do 0.4, em dois renderizadores de PC, sem queda nem memória crescendo. No S21+ não foi testado.
+- **Prevenção:** motor 4.5.2; argolas do alvo num sombreador só (antes, malha criada e apagada a cada quadro); mundo escondido enquanto a forja está aberta; rebites só mudam quando a nota muda; botão tocado quando a peça racha não reabre o trabalho.
+- **Caixa-preta:** `scripts/nucleo/vigia.gd` anota cada passo em disco; se o jogo cair, `TelaQueda` abre na volta com o relatório para copiar. Forja em modo leve nas Opções.
+- **Pior caso da forja:** 86 → 47 chamadas de desenho, 37,8 mil → 4,5 mil triângulos (cenário `forja_medida`).

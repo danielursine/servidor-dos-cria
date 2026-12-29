@@ -27,9 +27,10 @@ func _ready() -> void:
 	_preto.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_camada.add_child(_preto)
 	_avulsas = CanvasLayer.new()
-	_avulsas.layer = 20
+	_avulsas.layer = 60          ## por cima da capa, que fica em _camada
 	add_child(_avulsas)
 	voltar_menu()
+	if Vigia.caiu: abrir_avulsa.call_deferred(TelaQueda.new(), null)
 
 # ---------------------------------------------------------------- menu
 func voltar_menu() -> void:
@@ -62,6 +63,22 @@ func abrir_avulsa(p: Painel, depois: Control) -> void:
 		if is_instance_valid(depois) and depois.is_inside_tree(): depois.grab_focus())
 
 func tem_avulsa() -> bool: return _avulsas.get_child_count() > 0
+
+## O "voltar" do Android (botão ou deslizar da borda) fechava o jogo na hora, sem aviso e sem salvar.
+## Aqui ele é só um passo atrás: fecha a tela de cima, recua na forja ou abre a pausa.
+func _notification(o: int) -> void:
+	if o == NOTIFICATION_WM_GO_BACK_REQUEST: voltar_atras.call_deferred()
+
+func voltar_atras() -> void:
+	Vigia.passo("voltar do Android")
+	if _ocupado: return
+	if tem_avulsa(): _avulsas.get_child(-1).fechar()
+	elif is_instance_valid(_ui) and _ui.tem_tela():
+		var t := _ui.telas.get_child(-1)
+		if t is Painel: t.fechar()
+	elif is_instance_valid(_forja): _forja.voltar_um_passo()
+	elif is_instance_valid(_menu): _menu.voltar_atras()
+	elif is_instance_valid(Jogo.jogador) and not Jogo.jogador.congelado and not Jogo.jogador.morto: _ui.abrir(TelaPausa.new())
 
 func _process(delta: float) -> void:
 	var real := delta / maxf(Engine.time_scale, 0.01)
@@ -110,6 +127,7 @@ func _erguer(id: String) -> void:
 	add_child(_mundo)
 	move_child(_mundo, 0)
 	_mundo.montar(id)
+	Vigia.passo("mundo: " + id)
 
 func _entrar() -> void:
 	_erguer(Jogo.d.mundo)
@@ -159,7 +177,10 @@ func abrir_forja() -> void:
 	escurecer(func() -> void:
 		_forja = load("res://cenas/tela_forja.tscn").instantiate()
 		_forja.position = Vector3(0, -300, 0)
-		_mundo.add_child(_forja)
+		_forja.process_mode = Node.PROCESS_MODE_PAUSABLE
+		add_child(_forja)
+		# De perto da bigorna o mundo não aparece: não gasta desenho nem sombra com ele.
+		_mundo.visible = false
 		_ui.hud.visible = false
 		_forja.terminou.connect(_fechar_forja))
 
@@ -168,6 +189,7 @@ func _fechar_forja() -> void:
 	escurecer(func() -> void:
 		if is_instance_valid(_forja): _forja.queue_free()
 		_forja = null
+		_mundo.visible = true
 		_ui.hud.visible = true
 		Jogo.jogador.congelado = false
 		Jogo.jogador.camera.cam.make_current()

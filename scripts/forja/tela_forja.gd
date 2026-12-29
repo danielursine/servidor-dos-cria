@@ -7,6 +7,7 @@ extends Node3D
 signal terminou
 
 enum F {MONTAR, LEMBRAR, FOGO, BIGORNA, TEMPERA, ACABAR, REVELAR}
+const PASSOS := ["escolhendo material", "lembrando receita", "no fogo", "na bigorna", "na têmpera", "acabamento", "peça pronta"]
 
 const AZUL := Color("#8fe6ff")   ## cor do compasso: lê bem tanto no ferro escuro quanto na peça em brasa
 const LEVE := 0.42
@@ -50,6 +51,8 @@ var _mira: MeshInstance3D
 var _aneis: Array[MeshInstance3D] = []
 var _laco: Mesh
 var _brasa: SphereMesh              ## a nota do fole: um tição que sobe
+var _rebites_cara := 0
+var leve := false                ## modo leve: sem partículas nem camadas de música
 var _rebites: MultiMeshInstance3D
 var _marcas := {}                ## meia batida -> julgamento, para acender o rebite
 var _martelo: Node3D
@@ -77,15 +80,22 @@ var _primeiro: Button
 var _dica_t := 0.0
 
 func _ready() -> void:
+	Vigia.passo("forja: abrindo")
+	leve = Jogo.opcoes.forja_leve
+	Efeitos.quietos = leve
 	Ambiente.na_forja = true
 	_com = Martelo.na_mao()
 	_cena()
 	_interface()
 	_musica = MusicaForja.new()
+	_musica.leve = leve
 	add_child(_musica)
 	_nova_peca()
+	Vigia.passo("forja: aberta")
 
 func _exit_tree() -> void:
+	Vigia.passo("forja: fechada")
+	Efeitos.quietos = false
 	Ambiente.na_forja = false
 	Som.laco("fogo", 0.0)
 
@@ -95,6 +105,7 @@ func _cena() -> void:
 	add_child(_cam)
 	_cam.fov = 40
 	_cam.near = 0.05
+	_cam.far = 14.0
 	var amb := Environment.new()
 	amb.background_mode = Environment.BG_COLOR
 	amb.background_color = Color("#0d0a12")
@@ -171,6 +182,7 @@ func _cena() -> void:
 	_brasas.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	_brasas.emission_box_extents = Vector3(0.6, 0.05, 0.05)
 	_brasas.position = Vector3(0, 0.0, -1.2)
+	_brasas.emitting = not leve
 	add_child(_brasas)
 	_luz = OmniLight3D.new()
 	_luz.light_color = Color("#ff8a3a")
@@ -363,7 +375,10 @@ func _nova_peca() -> void:
 	_ir(F.MONTAR)
 
 func _ir(f: F) -> void:
+	# Botão tocado no mesmo instante em que a peça rachou: ela já acabou, não volta ao trabalho.
+	if f in [F.FOGO, F.BIGORNA, F.TEMPERA] and (s.compasso == null or not _resultado.is_empty()): return
 	fase = f
+	Vigia.passo("forja: " + PASSOS[f])
 	_t = 0.0
 	_primeiro = null
 	if is_instance_valid(_papel): _papel.queue_free()
@@ -562,6 +577,7 @@ func _listar_materiais() -> void:
 	if _primeiro == null: _dizer("Bolsos vazios. Lá fora tem árvore, pedra e bicho.", 99)
 
 func _pegar(id: String) -> void:
+	Vigia.passo("forja: pegou " + id)
 	if int(_mao.get(id, 0)) <= 0: return
 	_soltar_material()
 	_mao[id] = int(_mao[id]) - 1
@@ -656,7 +672,7 @@ func _ao_fogo() -> void:
 	s.medir()
 	if s.mistura.is_empty():
 		Som.tocar("nao")
-		_dizer("Está fora da bigorna.")
+		_dizer("É pouco para o fogo. Ponha mais.")
 		return
 	for c: Dictionary in s.colocados: Jogo.tirar(c.mat)
 	esc = minf(1.62 / (s.dx * SessaoForja.N), 0.86 / (2.0 * s.ymax))
@@ -772,8 +788,8 @@ func _calor_visual(resta := 1.0) -> void:
 		p.emission_box_extents = Vector3(larg, 0.02, s.ymax * esc * 0.5)
 		p.position = _peca.position + Vector3.UP * 0.06
 	# No ponto certo o material "acorda": solta centelhas finas. Passou, solta fumaça escura.
-	_fagulha.emitting = e >= 0.0 and e <= 1.0 and resta == 1.0
-	_fumaca.emitting = e > 1.05 and resta == 1.0
+	_fagulha.emitting = not leve and e >= 0.0 and e <= 1.0 and resta == 1.0
+	_fumaca.emitting = not leve and e > 1.05 and resta == 1.0
 	_luz.light_energy = 0.7 + 0.9 * _folego + t * 0.5 + _pulso() * (0.12 + 0.3 * (s.compasso.embalo() if s.compasso else 0.0))
 	_brasas.speed_scale = 0.8 + _folego * 2.0
 	Som.laco("fogo", (0.2 + _folego * 0.25) if fase == F.FOGO else 0.08, 0.7 + clampf(e, -1, 2) * 0.35)
@@ -811,7 +827,7 @@ func _process(delta: float) -> void:
 				if _seq % 6 == 0: _medir()
 		F.FOGO:
 			_mover_peca(Vector3(0, -0.02, -1.12), 0.84, 0.95, delta)
-			_brasas.emitting = true
+			_brasas.emitting = not leve
 			_esquentar(delta, true)
 		F.BIGORNA:
 			_mover_peca(Vector3.ZERO, 1.0, 0.0, delta)
@@ -877,6 +893,9 @@ func _mostrar_notas() -> void:
 	if fase != F.BIGORNA: return
 	# Rebites na beirada: o compasso inteiro escrito na bigorna, com as pausas à vista.
 	var agora := roundi((c.batida - ajuste) * 2.0)
+	var cara := hash([agora, _marcas, c.grau, floori((c.batida - ajuste) / 8.0)])
+	if cara == _rebites_cara: return
+	_rebites_cara = cara
 	for i in 16:
 		var meia := i + 16 * floori((c.batida - ajuste) / 8.0)
 		var tem := c.tem_nota(meia)
@@ -950,6 +969,18 @@ func _na_bigorna(tela: Vector2) -> Vector2:
 	if absf(d.y) < 0.01: return Vector2.ZERO
 	var p := o + d * ((global_position.y + 0.03 - o.y) / d.y) - global_position
 	return Vector2(p.x, p.z) / esc
+
+## Voltar do Android, dentro da forja: um passo atrás, nunca para fora do jogo.
+func voltar_um_passo() -> void:
+	match fase:
+		F.MONTAR:
+			if _segura >= 0: _tirar()
+			elif s.livre: sair()
+			else: _voltar()
+		F.LEMBRAR: _voltar()
+		F.TEMPERA: if _mergulho < 0.0: _ir(F.BIGORNA)
+		F.BIGORNA: _ir(F.FOGO)
+		F.FOGO: _dizer("A peça está no fogo. Termine o que começou.")
 
 func _unhandled_input(e: InputEvent) -> void:
 	if s == null: return
@@ -1051,6 +1082,7 @@ func _entrada_martelo(e: InputEvent) -> void:
 func _bater(f: float) -> void:
 	var r := s.compasso.bater()
 	if r.repetiu: return
+	Vigia.passo("forja: golpe %d" % s.golpes)
 	var j: int = r.j
 	_marcas[roundi((s.compasso.batida - s.compasso.atraso / s.compasso.seg_batida()) * 2.0)] = j
 	# No tempo a mão não treme. Fora dele, treme como a de um aprendiz.
@@ -1103,6 +1135,7 @@ func _escolher_liquido(l: String) -> void:
 	_dizer("Segure para mergulhar. Solte no verde.", 99)
 
 func _entrar() -> void:
+	Vigia.passo("forja: mergulhou em " + _liq)
 	if _mergulho >= 0.0 or _liq == "" or _t < 0.15: return
 	var q: Dictionary = Dados.forja.liquidos[_liq]
 	if q.material != "": Jogo.tirar(q.material)
@@ -1133,6 +1166,7 @@ func _na_tempera(delta: float) -> void:
 
 ## Vapor de textura pequena, sem suavizar: névoa de jogo antigo, não cubinhos.
 func _vapor(n: int, vel: float) -> void:
+	if leve: return
 	var p := _bafo[_bafo_i]
 	_bafo_i = (_bafo_i + 1) % _bafo.size()
 	p.amount = n
@@ -1209,6 +1243,7 @@ func _sair_do_liquido() -> void:
 
 # ---------------------------------------------------------------- 5. acabamento
 func _concluir() -> void:
+	Vigia.passo("forja: fim da têmpera")
 	_fagulha.emitting = false
 	_fumaca.emitting = false
 	_musica.calar()

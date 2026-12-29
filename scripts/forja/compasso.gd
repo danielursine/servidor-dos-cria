@@ -63,6 +63,8 @@ func seg_batida() -> float: return 60.0 / bpm
 func embalo() -> float: return clampf(combo / 32.0, 0.0, 1.0)
 
 func avancar(delta: float) -> void:
+	if not is_finite(batida): batida = 0.0
+	delta = minf(delta, 0.5)
 	bpm = lerpf(bpm, _andamento(), 1.0 - exp(-delta * 1.5))
 	batida += delta / seg_batida()
 	var b := floori(batida / 8.0)
