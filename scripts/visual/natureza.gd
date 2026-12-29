@@ -311,6 +311,29 @@ static func rocha(v: int, forma: String, c: Array, prata: bool) -> Array:
 static func planta(v: int, tipo: String, c: Array) -> Mesh:
 	var m := Malha.new()
 	m.tex()
+	if tipo == "cogumelo_sonho":
+		# Chapéu em sino, alto e torto; saia de brasa por baixo e pinta que acende.
+		for i in 5:
+			var a := i * 2.4 + v
+			var p := Vector3(cos(a), 0, sin(a)) * (0.0 if i == 0 else 0.15 + 0.05 * i)
+			var h: float = [0.52, 0.36, 0.28, 0.20, 0.13][i]
+			var l := h * 0.44 + 0.02
+			var cor: Color = c[1] if (i + v) % 2 == 0 else c[2]
+			var tomba := Vector3(sin(a) * 12.0, 0, -cos(a) * 12.0)
+			var n: int = [8, 7, 6, 5, 5][i]
+			m.base = Transform3D(Basis.from_euler(tomba * PI / 180.0), p)
+			m.em(Vector3.ZERO).tubo(l * 0.26, l * 0.13, h * 0.86, 5, c[0], Color(c[0]).lightened(0.2))
+			m.brasa().em(Vector3.UP * h * 0.82).tubo(l * 1.03, l * 0.13, h * 0.05, n, cor.lightened(0.18))
+			m.tex().em(Vector3.UP * h * 0.82).tubo(l * 1.05, l * 0.80, h * 0.16, n, cor.darkened(0.12))
+			m.em(Vector3.UP * h * 0.98).tubo(l * 0.80, l * 0.40, h * 0.24, n, cor)
+			m.em(Vector3.UP * h * 1.22).tubo(l * 0.40, 0.0, h * 0.20, n, cor.lightened(0.15))
+			m.brasa()
+			if i < 3: for k in 5:
+				var g := k * 72.0 + i * 57.0
+				m.em(Vector3(cos(deg_to_rad(g)) * l * 0.68, h * (1.03 + 0.06 * (k % 2)), sin(deg_to_rad(g)) * l * 0.68), Vector3(0, -g, 0) + Vector3(0, 0, -45)).tubo(l * 0.13, 0.0, l * 0.09, 4, cor.lightened(0.62))
+			m.tex()
+			m.base = Transform3D.IDENTITY
+		return m.pronta()
 	if tipo == "cogumelo":
 		for i in 4:
 			var p := Vector3(cos(i * 2.2 + v) * 0.13 * (i + 0.4), 0, sin(i * 2.2 + v) * 0.13 * (i + 0.4))
@@ -320,7 +343,7 @@ static func planta(v: int, tipo: String, c: Array) -> Mesh:
 			m.em(p + Vector3.UP * h * 0.86).cilindro(l * 0.55, l, h * 0.12, 9, Color(c[0]).darkened(0.12))
 			m.em(p + Vector3.UP * h * 0.98).cilindro(l, l * 0.72, h * 0.22, 9, c[1]); m.em(p + Vector3.UP * h * 1.2).cilindro(l * 0.72, l * 0.1, h * 0.2, 9, Color(c[1]).lightened(0.08))
 			if i < 3:
-				for k in 5: m.em(p + Vector3(cos(k * 1.26 + i) * l * 0.68, h * 1.2, sin(k * 1.26 + i) * l * 0.68)).bola(l * 0.13, 5, 2, Color("#fff4e0"))
+				for k in 5: m.em(p + Vector3(cos(k * 1.26 + i) * l * 0.68, h * 1.2, sin(k * 1.26 + i) * l * 0.68)).bola(l * 0.13, 4, 2, Color("#fff4e0"))
 		return m.pronta()
 	for i in 6:            # folhas largas, dobradas na nervura
 		var a := i * TAU / 6 + v
@@ -337,8 +360,8 @@ static func planta(v: int, tipo: String, c: Array) -> Mesh:
 		Obra.viga_de(m.em(Vector3.ZERO), Vector3.ZERO, d + Vector3.UP * h, 0.022, Color(c[0]).darkened(0.1))
 		for k in 6:        # flor de seis pétalas em taça
 			var b := k * TAU / 6
-			m.em(d + Vector3.UP * h, Vector3(0, -rad_to_deg(b), 0) + Vector3(0, 0, 34)).caixa(Vector3(0.095, 0.02, 0.05), Color(c[1]).lightened(0.10 * (k % 2)), 1.0)
-			m.t = m.t * Transform3D(Basis.IDENTITY, Vector3(0.05, 0, 0))
-			m.caixa(Vector3(0.07, 0.018, 0.034), Color(c[1]).lightened(0.2), 0.6)
-		m.em(d + Vector3.UP * (h + 0.02)).bola(0.032, 5, 3, Color("#ffd24a"))
+			var r := Vector3(cos(b), 0, sin(b)); var t := Vector3(-sin(b), 0, cos(b)) * 0.036
+			m.em(d + Vector3.UP * h)
+			m.pano2(Vector3.ZERO, r * 0.062 + t + Vector3.UP * 0.034, r * 0.125 + Vector3.UP * 0.085, r * 0.062 - t + Vector3.UP * 0.034, Color(c[1]).lightened(0.10 * (k % 2)))
+		m.em(d + Vector3.UP * (h + 0.02)).bola(0.034, 5, 2, Color("#ffd24a"))
 	return m.pronta()

@@ -1148,5 +1148,39 @@
   },
   "encaixe": true,
   "dom": "hermes"
+ },
+ "cogumelo_sonho": {
+  "nome": "Cogumelo-do-Sonho",
+  "curto": "Sonho",
+  "g": "m",
+  "cor": "#9a52ff",
+  "tipo": "planta",
+  "forma": {
+   "comp": 9,
+   "larg": 7,
+   "esp": 4,
+   "ponta": 0.2,
+   "curva": 0
+  },
+  "oco": 0.3,
+  "flex": 0.6,
+  "dureza": 0.02,
+  "resistencia": 0.08,
+  "peso": 0.06,
+  "condutividade": 0.85,
+  "instabilidade": 0.3,
+  "calor": [
+   0.05,
+   0.14
+  ],
+  "valor": 14,
+  "natureza": {
+   "sono": 0.5
+  },
+  "alquimia": {
+   "sonho": 0.95,
+   "mana": 0.25
+  },
+  "comer": "sonho"
  }
 }

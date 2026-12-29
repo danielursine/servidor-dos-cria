@@ -1712,3 +1712,72 @@ func c_explosao() -> void:
 		else:
 			await seg(0.13); await foto(n + "_a"); await seg(0.22); await foto(n + "_b")
 			await seg(1.0)
+
+## Gruta, cogumelos e o que acontece com quem come um.
+func c_gruta() -> void:
+	await comecar("gaia" if not "merc" in so else "mercurio", 20.5)
+	var g: Node3D = Jogo.mundo.grutas[0]
+	var v := func(a: Vector3) -> Vector3: return g.to_global(a) - Vector3(0, Jogo.mundo.altura(g.to_global(a).x, g.to_global(a).z), 0)
+	so = PackedStringArray()
+	await _vistas([["fora", v.call(Vector3(5, 3.0, 19)), v.call(Vector3(0, 1.8, 0))], ["dentro", v.call(Vector3(0.6, 1.9, 5.2)), v.call(Vector3(-0.4, 1.1, -4))], ["perto", v.call(Vector3(0.6, 0.9, -1.8)), v.call(Vector3(0.0, 0.3, -4.2))]])
+
+func c_comer() -> void:
+	await comecar("gaia", 20.5)
+	var g: Node3D = Jogo.mundo.grutas[0]
+	var o := g.to_global(Vector3(0, 0, 12))
+	await levar(o.x, o.z, g.rotation.y)
+	Jogo.dar("cogumelo_sonho", 3, true)
+	var t := TelaInventario.new()
+	Jogo.ui.abrir(t)
+	t._mudar(1); await seg(0.2)
+	t.ficha_material("cogumelo_sonho"); await seg(0.2)
+	await foto("bolso"); fechar(); await seg(0.2)
+	Jogo.jogador.comer("cogumelo_sonho")
+	await seg(2.5); await foto("sonho")
+	print("diário: ", Caderno.conhece("alquimia", "cogumelo_sonho"), "  sonho: ", Jogo.ui.tela.sonhando())
+
+## Quanto pesa cada malha do mundo: triângulos vezes quantas cópias.
+func c_pesagem() -> void:
+	await comecar("gaia" if not "merc" in so else "mercurio", 11.0)
+	var soma := {}
+	for n in Jogo.mundo.find_children("*", "GeometryInstance3D", true, false):
+		var ml: Mesh = n.mesh if n is MeshInstance3D else n.multimesh.mesh if n is MultiMeshInstance3D and n.multimesh else null
+		if ml == null: continue
+		var t := 0
+		t = ml.get_faces().size() / 3
+		var pai: Node = n.get_parent()
+		var c: String = "%s/%s" % [pai.get_script().get_global_name() if pai.get_script() else pai.name.left(12), n.get_script().get_global_name() if n.get_script() else n.get_class()]
+		if n.get_parent() is NoColeta: c = "coleta " + str(n.get_parent().id)
+		for k: String in Jogo.mundo.enfeites._nos: if Jogo.mundo.enfeites._nos[k] == n: c = "enfeite " + k
+		var v: Array = soma.get(c, [0, 0])
+		var q: int = n.multimesh.instance_count if n is MultiMeshInstance3D else 1
+		soma[c] = [v[0] + t * q, v[1] + 1]
+	var l := soma.keys()
+	l.sort_custom(func(a: String, b: String) -> bool: return soma[a][0] > soma[b][0])
+	for k: String in l.slice(0, 26): print("  peso %-46s %7d tri  %d nós" % [k, soma[k][0], soma[k][1]])
+
+## Esconde um grupo de cada vez no pior ângulo da vila: quanto cada um custa em chamadas.
+func c_custo() -> void:
+	await comecar("gaia", 11.0)
+	await levar(40, -17)
+	Jogo.jogador.camera.guinada = PI / 2
+	await seg(0.5)
+	Jogo.principal.get_tree().paused = true
+	var a: Ambiente = Jogo.mundo.ambiente
+	var gr := {"nada": [], "enfeites": Jogo.mundo.enfeites._nos.values(), "bruma": [a._bruma_chao], "esporos": [a._esporos], "gruta": Jogo.mundo.grutas,
+		"sonho": Jogo.mundo.find_children("*", "NoColeta", false, false).filter(func(n: NoColeta) -> bool: return n.id == "cogumelo_sonho"),
+		"coleta": Jogo.mundo.find_children("*", "NoColeta", false, false), "gente": Jogo.mundo.find_children("*", "Npc", false, false), "bichos": Jogo.mundo.find_children("*", "Mob", false, false), "jogador": [Jogo.jogador], "ui": [Jogo.ui]}
+	for k: String in gr:
+		for n: Node in gr[k]: n.visible = false
+		for i in 3: await foto("x")
+		medir("sem " + k)
+		for n: Node in gr[k]: n.visible = true
+
+## Planta comum vista de perto, para conferir que o corte de peso não mudou a cara.
+func c_planta() -> void:
+	await comecar("gaia", 10.0)
+	for t: String in ["erva", "canhamo"]:
+		var n: NoColeta = Jogo.mundo.find_children("*", "NoColeta", false, false).filter(func(q: NoColeta) -> bool: return q.id == t)[2]
+		var p := n.global_position
+		so = PackedStringArray()
+		await _vistas([[t, Vector3(p.x + 0.9, 0.9, p.z + 1.1), Vector3(p.x, 0.35, p.z)]])

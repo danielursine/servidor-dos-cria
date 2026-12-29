@@ -156,6 +156,17 @@ func cilindro(r0: float, r1: float, alt: float, lados: int, cor: Color, cor_topo
 		if r0 > 0.001: tri(pa * r0, pb * r0, Vector3.ZERO, cor.darkened(0.2), o)
 	return self
 
+## Cone ou tubo sem as tampas: metade dos triângulos quando elas não aparecem.
+func tubo(r0: float, r1: float, alt: float, lados: int, cor: Color, cor_topo := Color(0, 0, 0, 0)) -> Malha:
+	var o := Vector3(0, alt * 0.5, 0)
+	var u := Vector3(0, alt, 0)
+	for i in lados:
+		var pa := Vector3(cos(TAU * i / lados), 0, sin(TAU * i / lados)); var pb := Vector3(cos(TAU * (i + 1) / lados), 0, sin(TAU * (i + 1) / lados))
+		if r1 < 0.001: tri(pa * r0, pb * r0, u, cor, o)
+		elif r0 < 0.001: tri(pa * r1 + u, pb * r1 + u, Vector3.ZERO, cor, o)
+		else: quad(pa * r0, pb * r0, pb * r1 + u, pa * r1 + u, cor if cor_topo.a == 0.0 else cor.lerp(cor_topo, 0.5), o)
+	return self
+
 ## Bola facetada. tremor deixa irregular (pedra, copa).
 func bola(r: float, lados: int, aneis: int, cor: Color, tremor := 0.0, sem := 0) -> Malha:
 	if grosso < 1.0: lados = maxi(4, int(lados * grosso)); aneis = maxi(2, int(aneis * grosso))

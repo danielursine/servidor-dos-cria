@@ -7,6 +7,7 @@ var _pulso := 0.0
 var _sonho := 0.0
 var _resta := 0.0              ## segundos de cogumelo
 var _t := 0.0
+var _som_antes := 0.0
 
 func _ready() -> void:
 	layer = 5
@@ -31,6 +32,7 @@ func _process(d: float) -> void:
 	_sonho = move_toward(_sonho, 1.0 if _resta > 1.2 else 0.0, d * 0.7)
 	var a := _pulso * _pulso * Ajustes.tela("aberracao")
 	var s := smoothstep(0.0, 1.0, _sonho) * Ajustes.tela("sonho")
+	if s != _som_antes: _som_antes = s; Som.sonho(s)
 	_folha.visible = a > 0.01 or s > 0.01
 	if not _folha.visible: return
 	_folha.material.set_shader_parameter("aberra", a)

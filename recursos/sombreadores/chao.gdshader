@@ -48,6 +48,8 @@ void fragment() {
 	vec3 rel = rb;
 
 	float solta = (r2.g - 0.5);
+	float nua = terra_nua(p, m);
+	float espelha = 0.0;            // poça rasa de chuva: só brilho, não machuca
 	float gasto = smoothstep(0.34, 0.66, m.g + solta * 0.55 + (lb - 1.0) * 0.16);
 	float rua = smoothstep(0.40, 0.56, m.r + solta * 0.16 + (le - 1.0) * (prata ? 0.16 : 0.10));
 
@@ -57,6 +59,11 @@ void fragment() {
 		float laje = smoothstep(0.62, 0.74, r1.g * 0.75 + r2.r * 0.35) * smoothstep(0.32, 0.48, lum(tv) - (tv.r - tv.b) * 0.35);
 		c = mix(c, mix(vec3(lum(tv)), tv, 0.35) * 1.05, laje);
 		rug = mix(rug, 0.55, laje);
+		// Pedra vulcânica escura, com líquen roxo na beira.
+		float basalto = smoothstep(0.35, 0.75, nua + solta * 0.5) * (1.0 - laje);
+		c = mix(c, vec3(0.27, 0.15, 0.15) * (0.55 + 0.75 * lb), basalto * 0.72);
+		c = mix(c, vec3(0.42, 0.24, 0.50) * (0.6 + 0.5 * lb), smoothstep(0.10, 0.32, nua) * (1.0 - smoothstep(0.35, 0.60, nua)) * smoothstep(0.50, 0.62, r2.r) * 0.75);
+		rug = mix(rug, 0.62, basalto);
 		// Rachadura escura, que some onde o povo pisa.
 		float rach = 1.0 - texture(ruido, p / 7.3 + r2.rg * 0.03).b;
 		c *= 1.0 - 0.55 * smoothstep(0.55, 0.95, rach) * smoothstep(0.35, 0.6, r1.r) * (1.0 - gasto) * (0.4 + 0.6 * perto);
@@ -69,8 +76,18 @@ void fragment() {
 	} else {
 		vec3 batida = mix(terra, terra * vec3(1.22, 1.16, 1.02), smoothstep(0.35, 0.75, r1.g));
 		batida = mix(batida * (0.55 + 0.45 * le), te, 0.30 * perto);
+		// Terra úmida que abre a relva: escura, com musgo na beira e poça onde afunda.
+		float um = smoothstep(0.30, 0.70, nua + solta * 0.55 + (le - 1.0) * 0.12);
+		vec3 lama = mix(terra * vec3(0.44, 0.40, 0.42), te * vec3(0.52, 0.48, 0.50), 0.45) * (0.62 + 0.42 * le);
+		c = mix(c, vec3(0.20, 0.33, 0.20) * (0.55 + 0.55 * lb), smoothstep(0.06, 0.28, nua) * (1.0 - um) * 0.62);
+		c = mix(c, lama, um * 0.95);
+		rug = mix(rug, 0.50, um);
+		rel = mix(rel, re, um);
 		c = mix(c, batida * mix(0.92, 1.0, m.g), gasto * 0.92);
+		rug = mix(rug, 0.95, gasto);
 		rel = mix(rel, re, gasto);
+		float cova = texture(ruido, p / 12.0 + 0.71).r;
+		espelha = smoothstep(0.66, 0.71, cova + (le - 1.0) * -0.05) * smoothstep(0.55, 0.85, nua) * (1.0 - gasto) * (1.0 - smoothstep(0.35, 0.5, m.b));
 	}
 
 	// Estrada.
@@ -91,6 +108,9 @@ void fragment() {
 		float roda = (1.0 - smoothstep(0.02, 0.075, abs(m.r + solta * 0.05 - 0.76)));
 		e *= 1.0 - 0.34 * roda * (0.6 + 0.4 * r2.r);
 		e = mix(e, terra * 1.32, smoothstep(0.84, 0.96, m.r) * 0.28);
+		// Água parada na marca da roda.
+		espelha = max(espelha, roda * smoothstep(0.73, 0.78, texture(ruido, p / 9.0 + 0.27).r));
+		e = mix(e, e * vec3(0.62, 0.58, 0.60), smoothstep(0.58, 0.76, texture(ruido, p / 9.0 + 0.27).r) * roda);
 	}
 	c = mix(c, e, rua);
 	rel = mix(rel, re, rua);
@@ -120,6 +140,16 @@ void fragment() {
 
 	else {
 		// Gaia: poça de água rasa, com beira encharcada e o céu tremendo em cima.
+		if (espelha > 0.02) {
+			vec3 olhar = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
+			vec3 nm = normalize(vec3((r2.r - 0.5) * 0.10 + 0.02 * sin(TIME * 1.3 + p.x * 3.0), 1.0, (r2.g - 0.5) * 0.10 + 0.02 * sin(TIME * 1.1 + p.y * 3.4)));
+			vec3 dd = reflect(-olhar, nm); dd.y = abs(dd.y);
+			float raso = 1.0 - clamp(olhar.y, 0.0, 1.0);
+			brilha = espelho(dd) * espelha * (0.30 + 0.70 * raso * raso) * mix(1.6, 1.0, g_dia);
+			c = mix(c, vec3(0.05, 0.06, 0.07), espelha * 0.85);
+			n = normalize(mix(n, nm, espelha));
+			rug = mix(rug, 0.25, espelha);
+		}
 		float beira = m.b + solta * 0.05;
 		c = mix(c, c * vec3(0.50, 0.58, 0.42), smoothstep(0.16, 0.44, beira));
 		rug = mix(rug, 0.45, smoothstep(0.25, 0.46, beira));
@@ -129,9 +159,9 @@ void fragment() {
 			vec3 olhar = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 			vec3 agua = mercurio(p, olhar, nm);
 			float fundo = smoothstep(0.52, 0.80, beira);
-			agua = mix(agua * vec3(0.52, 0.80, 0.74), vec3(0.05, 0.25, 0.29) * mix(0.30, 1.0, g_dia), 0.30 + 0.35 * fundo);
+			agua = mix(agua * vec3(0.52, 0.80, 0.74), vec3(0.05, 0.25, 0.29) * mix(0.48, 1.0, g_dia), 0.30 + 0.35 * fundo);
 			agua += vec3(0.75, 0.90, 0.85) * (1.0 - smoothstep(0.530, 0.560, beira)) * 0.30 * (0.3 + 0.7 * g_dia);
-			brilha = agua * liq;
+			brilha = mix(brilha, agua, liq);
 			c *= 1.0 - liq;
 			n = normalize(mix(n, vec3(0.0, 1.0, 0.0), liq));
 		}

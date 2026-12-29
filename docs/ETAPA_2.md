@@ -6,7 +6,7 @@ Pedido: `docs/PROMPT_13_ETAPA_2.md`. O player não muda. Nada de APK antes do si
 |---|---|
 | 1. Configurações | feito, falta provar no S21+ |
 | 2. Explosão do ataque aéreo | feito |
-| 3. Chão, lua, cogumelos | a fazer |
+| 3. Chão, lua, cogumelos | feito |
 | 4. Ferreiro contratado | a fazer |
 | 5. Morcego, dente, vampirismo | a fazer |
 | 6. Dicas na forja | a fazer |
@@ -24,3 +24,11 @@ Pedido: `docs/PROMPT_13_ETAPA_2.md`. O player não muda. Nada de APK antes do si
 - Comum: raio 2,3 m, dano 1,5 vez. Forte: raio 3,6 m, dano 2,6 vezes, quebra defesa.
 - Tipos: terra, fogo, veneno, slime, mercúrio, gelo, raio, sagrado, sombra, vento, peso, sono.
 - Primeira versão reprovada na foto: rachadura parecia polvo e a poeira saía da cor da relva.
+
+## 3. Chão, lua, cogumelos
+- Chão: `terra_nua()` em `chao_cor.gdshaderinc` abre a relva em terra úmida; poça rasa e marca de roda molhada no `chao.gdshader`; em Mercúrio, basalto e líquen roxo.
+- `scripts/mundos/enfeites.gd`: pedra torta, ruína caída, árvore morta, flor estranha e raiz. Uma chamada por tipo.
+- `bruma.gdshader` (névoa rasteira colorida), `esporo.gdshader`, lua grande no `ceu.gdshader`, noite mais clara.
+- Gruta (`Estruturas._gruta`): Gaia em (50,38), Mercúrio em (52,-60). A primeira versão tinha parede de tijolo e foi trocada por pedra bruta.
+- Cogumelo-do-Sonho: `coleta.json`, `materiais.json`, `alquimia.json`. Comer entorta cor, som e passo por 20 s; 45% de chance de envenenar, senão devolve magia. O Diário só conta depois.
+- `scripts/mundos/canteiro.gd`: planta, pedra e árvore a meia distância desenhadas em grupo. Pior ângulo, antes e depois da etapa: Gaia 182 para 167 chamadas, 179 mil para 242 mil triângulos; Mercúrio 231 para 212 chamadas, 185 mil para 244 mil triângulos.

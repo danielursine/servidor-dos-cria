@@ -20,6 +20,9 @@ var _halo: MultiMeshInstance3D
 var _fumo: MultiMeshInstance3D
 var _ar: MultiMeshInstance3D
 var _aves: MultiMeshInstance3D
+var _bruma_chao: MultiMeshInstance3D
+var _esporos: MultiMeshInstance3D
+var _chapeus: Array = []      ## [dono, posição, cor]: cogumelo que solta esporo
 var _veu: CanvasLayer
 var _ceu: ShaderMaterial
 var _sujo := true
@@ -91,6 +94,8 @@ func montar(d: Dictionary) -> void:
 	for i in 9:      # dois bandos soltos
 		_aves.multimesh.set_instance_transform(i, Transform3D.IDENTITY)
 		_aves.multimesh.set_instance_custom_data(i, Color(r.randf(), 0.1 + 0.6 * (i % 2) + r.randf() * 0.2, 0.4 * (i % 2) + r.randf() * 0.09, 0))
+	_esporos = _multi(QuadMesh.new(), _mat("esporo"))
+	_neblinar(ruido)
 	_veu = CanvasLayer.new()
 	_veu.layer = -1
 	var cr := ColorRect.new()
@@ -142,6 +147,24 @@ static func _ave() -> Mesh:
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	return m
+
+## Névoa colorida: poça, ruína e baixada, sempre nas cores do bioma.
+func _neblinar(ruido: Texture2D) -> void:
+	var mt := _mat("bruma")
+	mt.set_shader_parameter("ruido", ruido)
+	_bruma_chao = _multi(QuadMesh.new(), mt)
+	var b: Array = def.ambiente.get("bruma", [])
+	if b.is_empty(): return
+	var lugares: Array = []
+	for pc: Array in def.pocas: for i in 2: lugares.append([Vector2(pc[0], pc[1]) + Vector2.from_angle(i * 2.6 + pc[0]) * float(pc[2]) * 0.8, 0, 0.5])
+	for e: Dictionary in def.estruturas: if e.tipo in ["ruina", "gruta"]: for i in 3: lugares.append([Dados.v2(e.pos) + Vector2.from_angle(i * 2.1) * 5.0, 1, 0.6])
+	for i in 12: lugares.append([Vector2.from_angle(i * 2.399) * (22.0 + i * 4.2), i % 2, 0.3])
+	_bruma_chao.multimesh.instance_count = lugares.size()
+	for i in lugares.size():
+		var p: Vector2 = lugares[i][0]
+		_bruma_chao.multimesh.set_instance_transform(i, Transform3D(Basis.IDENTITY, Jogo.mundo.no_chao(p)))
+		_bruma_chao.multimesh.set_instance_color(i, Color(b[lugares[i][1]]))
+		_bruma_chao.multimesh.set_instance_custom_data(i, Color(fposmod(i * 0.618, 1.0), 0.5 + 0.25 * (i % 3), 0.30 + 0.10 * (i % 3), lugares[i][2]))
 
 # ---------------------------------------------------------------- serra
 ## Dois anéis de montanha em volta do mapa: o de perto com mata e encosta, o de longe quase ar.
@@ -205,10 +228,15 @@ func fumegar(dono: Node3D, pos: Vector3, cor: Color) -> void:
 	_bocas.append([dono, dono.to_global(pos), cor])
 	_sujo = true
 
+func esporear(dono: Node3D, pos: Vector3, cor: Color) -> void:
+	_chapeus.append([dono, dono.to_global(pos), cor])
+	_sujo = true
+
 ## Some com o que pertencia a uma construção que vai ser refeita.
 func esquecer(dono: Node3D) -> void:
 	_fontes = _fontes.filter(func(f: Array) -> bool: return is_instance_valid(f[0]) and f[0] != dono)
 	_bocas = _bocas.filter(func(f: Array) -> bool: return is_instance_valid(f[0]) and f[0] != dono)
+	_chapeus = _chapeus.filter(func(f: Array) -> bool: return is_instance_valid(f[0]) and f[0] != dono)
 	for l: Array in _lampadas: l[1] = -1; l[2] = 0.0; l[0].visible = false
 	_sujo = true
 
@@ -221,6 +249,13 @@ func _arrumar() -> void:
 		mh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * float(f[7])), f[1]))
 		mh.set_instance_color(i, f[2])
 		mh.set_instance_custom_data(i, Color(0.42 if f[6] >= 1.0 else 0.10, 0.85, f[6], fposmod(i * 0.37, 1.0)))
+	var me := _esporos.multimesh
+	me.instance_count = _chapeus.size() * 7
+	for i in me.instance_count:
+		var f: Array = _chapeus[i / 7]
+		me.set_instance_transform(i, Transform3D(Basis.IDENTITY, f[1]))
+		me.set_instance_color(i, f[2])
+		me.set_instance_custom_data(i, Color(fposmod(i * 0.618, 1.0), fposmod(i * 0.37, 1.0), fposmod(i * 0.271, 1.0), 0))
 	var bafos: Array = []
 	for b: Array in _bocas:
 		for i in 7: bafos.append([b[1], b[2], Color(i / 7.0 + fposmod(b[1].x * 0.13, 0.14), 0, 1.0, 0)])
@@ -255,6 +290,10 @@ func qualidade() -> void:
 	_ar.visible = _q > 0
 	_ar.multimesh.visible_instance_count = -1 if _q == 2 else _ar.multimesh.instance_count / 2
 	_aves.visible = _q > 0
+	_esporos.visible = _q > 0
+	_bruma_chao.visible = _q > 0 and k > 0.0
+	_bruma_chao.multimesh.visible_instance_count = -1 if _q == 2 else _bruma_chao.multimesh.instance_count / 2
+	(_bruma_chao.material_override as ShaderMaterial).set_shader_parameter("forca", k * 0.62)
 	_veu.visible = Ajustes.tela("vinheta") > 0.0
 	pintar()
 
@@ -292,10 +331,10 @@ func pintar() -> void:
 	sol.light_color = cor
 	# O renderizador móvel soma a luz com sombra já em sRGB; sem sombra, em linear.
 	# Os fatores diferentes deixam a cena com o mesmo brilho nos dois casos.
-	sol.light_energy = lerpf(0.13, 0.35, _dia) * lerpf(0.7, 1.0, smoothstep(0.0, 0.07, absf(s))) * (1.0 if sol.shadow_enabled else 2.4) * (1.0 - 0.38 * _nublado)
+	sol.light_energy = lerpf(0.24, 0.35, _dia) * lerpf(0.7, 1.0, smoothstep(0.0, 0.07, absf(s))) * (1.0 if sol.shadow_enabled else 2.4) * (1.0 - 0.38 * _nublado)
 	_global("g_ceu_alto", topo); _global("g_ceu_baixo", hor); _global("g_sol", cor)
 	_global("g_sol_dir", dir); _global("g_dia", _dia)
-	_global("g_luz_ceu", Color(a.luz_ceu).lerp(Color("#ffb080"), crep * 0.3) * lerpf(0.26, 1.0, _dia))
+	_global("g_luz_ceu", Color(a.luz_ceu).lerp(Color("#ffb080"), crep * 0.3) * lerpf(0.52, 1.0, _dia))
 	_global("g_rebote", Color(a.rebote) * lerpf(0.20, 1.0, _dia))
 	if na_forja:
 		sol.light_energy = 0.0
@@ -304,6 +343,9 @@ func pintar() -> void:
 		_global("g_dia", 0.0)
 	_ceu.set_shader_parameter("cor_astro", cor.lightened(0.15))
 	_ceu.set_shader_parameter("crepusculo", crep)
+	# A lua se desenha mais baixa que a luz dela: grande, rente à serra, à vista de quem anda.
+	_ceu.set_shader_parameter("lua", 1.0 if s < 0.0 else 0.0)
+	_ceu.set_shader_parameter("lua_dir", Vector3(dir.x * 0.9, 0.36, 0.62).normalized())
 
 func _process(delta: float) -> void:
 	_t -= delta

@@ -49,11 +49,15 @@ void vertex() {
 	float fora = max(abs(p.x - centro.x), abs(p.y - centro.y)) / (lado * 0.5);
 	float some = (1.0 - smoothstep(0.72, 1.0, fora));
 	float livre = (1.0 - smoothstep(0.30, 0.42, m.r)) * (1.0 - smoothstep(0.20, 0.30, m.b)) * (1.0 - smoothstep(0.70, 0.86, m.a));
+	float nua = terra_nua(p, m);
 	float tam = 0.0;
 	float peso = 0.0;
 	if (grama) {
 		float d = (prata ? smoothstep(0.52, 0.80, mancha) * 0.8 : 0.35 + mancha * 0.9) * (1.0 - smoothstep(0.30, 0.62, m.g));
 		tam = step(s1, d * densidade) * (0.55 + 0.75 * mancha + 0.3 * s2) * livre;
+		// Na terra nua não nasce; em volta dela a relva fica alta e falha.
+		tam *= 1.0 - (prata ? 0.9 : 1.0) * smoothstep(0.35, 0.62, nua);
+		tam *= 1.0 + 0.55 * smoothstep(0.04, 0.30, nua);
 		// Em volta de parede e pedra ninguém pisa: cresce mais alto.
 		tam *= 1.0 + 0.5 * smoothstep(0.12, 0.45, m.a);
 		peso = COLOR.r * COLOR.r * 0.22;
@@ -62,7 +66,7 @@ void vertex() {
 		cor = t * mix(0.62, 1.42, COLOR.r) * (0.9 + 0.2 * s3);
 	} else {
 		// 0,2 flor  0,5 folha caída  0,8 pedrinha
-		float jardim = smoothstep(0.60, 0.74, textureLod(ruido, p / 17.0 + 0.6, 0.0).g);
+		float jardim = (1.0 - smoothstep(0.4, 0.7, nua)) * smoothstep(0.60, 0.74, textureLod(ruido, p / 17.0 + 0.6, 0.0).g);
 		if (prata) jardim = max(jardim * 0.5, smoothstep(0.10, 0.35, m.a) * 0.8);
 		float quer = s1 < jardim * 0.85 ? 0.2 : (s1 < 0.62 ? 0.8 : 0.5);
 		if (quer < 0.3) tam = livre * (1.0 - smoothstep(0.3, 0.55, m.g)) * (0.8 + 0.5 * s2);

@@ -46,6 +46,24 @@ func _ready() -> void:
 		add_child(v)
 		_vozes.append(v)
 
+## Som de cogumelo: tudo abafa e ondula. Os efeitos ficam desligados o resto do tempo.
+var _onda: AudioEffectChorus
+var _abafa: AudioEffectLowPassFilter
+func sonho(k: float) -> void:
+	if _abafa == null:
+		if k <= 0.0: return
+		_onda = AudioEffectChorus.new()
+		_onda.voice_count = 2
+		_abafa = AudioEffectLowPassFilter.new()
+		AudioServer.add_bus_effect(0, _onda); AudioServer.add_bus_effect(0, _abafa)
+	var n := AudioServer.get_bus_effect_count(0)
+	for i in [n - 2, n - 1]: AudioServer.set_bus_effect_enabled(0, i, k > 0.01)
+	_onda.wet = 0.55 * k
+	for i in 2:
+		_onda.set_voice_depth_ms(i, 3.0 + 9.0 * k)
+		_onda.set_voice_rate_hz(i, 0.6 + 0.5 * i)
+	_abafa.cutoff_hz = lerpf(18000.0, 1500.0, k)
+
 func tocar(nome: String, tom := 1.0, volume := 1.0) -> void:
 	if not RECEITAS.has(nome):
 		return

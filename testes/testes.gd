@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["dados", "sombreadores", "relogio", "vigia", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "loja", "pedidos", "contratos", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "save"]:
+	for f: String in ["dados", "sombreadores", "relogio", "vigia", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "loja", "pedidos", "contratos", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "save"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -579,6 +579,15 @@ func t_alquimia() -> void:
 	ok(Alquimia.analisar(["erva_verde", "presa_cobrinha"]).resultado in ["explosivo", "lodo"], "vida contra veneno dá errado", Alquimia.analisar(["erva_verde", "presa_cobrinha"]))
 	ok(Alquimia.analisar(["erva_verde", "presa_cobrinha", "presa_cobrinha", "presa_cobrinha"]).resultado == "veneno", "errar a proporção vira veneno")
 	ok(Alquimia.analisar(["neve", "neve"]).resultado == "tonico_frio", "neve")
+
+## Cogumelo-do-Sonho: achado nos dois mundos, vira elixir, entra na forja e só conta o que faz depois de provado.
+func t_cogumelo() -> void:
+	ok(Alquimia.analisar(["cogumelo_sonho", "cogumelo_sonho"]).resultado == "sonho", "dois cogumelos viram elixir", Alquimia.analisar(["cogumelo_sonho", "cogumelo_sonho"]))
+	ok(Dados.coleta.cogumelo_sonho.get("brilha", false) and float(Dados.material("cogumelo_sonho").natureza.sono) >= 0.4, "brilha no mato e dá sono na lâmina")
+	for m: String in ["gaia", "mercurio"]:
+		ok(Dados.mundos[m].estruturas.any(func(e: Dictionary) -> bool: return e.tipo == "gruta"), "gruta em " + m)
+		ok(Dados.mundos[m].coleta.any(func(e: Dictionary) -> bool: return e.id == "cogumelo_sonho"), "cogumelo solto em " + m)
+	ok(not Caderno.conhece("alquimia", "cogumelo_sonho"), "o diário não conta antes de provar")
 
 func t_loja() -> void:
 	var it := FabricaItem.novo_item("espada", {"lamina": FabricaItem.parte_crua("espada", "lamina", "minerio_ferro")})

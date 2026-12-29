@@ -471,7 +471,9 @@ func _physics_process(delta: float) -> void:
 func _direcao() -> Vector3:
 	var v := Acoes.direcao()
 	if morto or estado == "dormindo": return Vector3.ZERO
-	return (Vector3(v.x, 0, v.y)).rotated(Vector3.UP, camera.rumo()).limit_length(1.0)
+	# Cabeça de cogumelo: o passo sai um pouco torto, ora para um lado, ora para o outro.
+	var zonzo: float = Jogo.ui.tela.sonhando() * 0.24 * sin(Time.get_ticks_msec() * 0.0011)
+	return (Vector3(v.x, 0, v.y)).rotated(Vector3.UP, camera.rumo() + zonzo).limit_length(1.0)
 
 ## O golpe para na frente do bicho em vez de atravessá-lo.
 func _ate_o_alvo(v: Vector3, delta: float) -> Vector3:
@@ -1157,9 +1159,33 @@ func usar_consumivel(chave: String) -> void:
 			untado = {"nat": "", "forca": 0.0, "golpes": 14, "slime": true}
 			Som.tocar("respingo")
 			Jogo.avisar("A lâmina ficou grudenta. Agora ela empurra.")
+		"sonho":
+			Jogo.d.mana = minf(Evolucao.mana_max(), float(Jogo.d.mana) + 22.0 * pot)
+			exaustao = 0.0
+			_sonhar(9.0 + 3.0 * pot)
+			Jogo.avisar("O elixir é o cogumelo sem o susto: a magia volta e o mundo só ondula.", Color("#d0a8ff"))
 		_:
 			estados.por("envenenar", 3.0)
 			Jogo.avisar("Era só lodo. E agora está no seu estômago.")
+
+func _sonhar(segundos: float) -> void:
+	Jogo.ui.tela.sonhar(segundos)
+	Som.tocar("sono", 0.7, 0.8)
+	Efeitos.estouro(global_position + Vector3.UP * 1.6, Color("#b070ff"), 16, 2.2, 0.06, -1.5)
+
+## Come algo do bolso que não é comida. É fantasia, e cobra: pode devolver magia ou virar o estômago.
+func comer(id: String) -> void:
+	if morto or not Jogo.tirar(id): return
+	_sonhar(20.0)
+	_gastar(30.0, 1.6)
+	if Jogo.rng.randf() < 0.45:
+		sofrer(6.0, false)
+		estados.por("envenenar", 4.0)
+		Jogo.avisar("O estômago vira do avesso. As cores não pedem desculpa.", Color("#d0a8ff"))
+	else:
+		Jogo.d.mana = minf(Evolucao.mana_max(), float(Jogo.d.mana) + 26.0)
+		Jogo.avisar("O chão respira. Alguma coisa na sua mão lembra como se faz magia.", Color("#d0a8ff"))
+	Caderno.anotar("alquimia", id, "Cogumelo-do-Sonho: comido cru, entorta as cores, o som e o passo por vinte segundos. Às vezes devolve magia, às vezes envenena. No frasco, com outros, vira elixir e não faz mal. Numa lâmina, dá sono em quem ela corta.")
 
 func _jogar_bumerangue() -> void:
 	if _bumerangue_fora:

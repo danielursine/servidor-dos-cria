@@ -12,6 +12,7 @@ var _alt := PackedFloat32Array()
 var _passo := 1.0
 var _ruido := FastNoiseLite.new()
 var perigos: Array = []         ## [a:Vector2, b:Vector2, raio] líquido que machuca
+var grutas: Array[Node3D] = []
 var solidos: Array = []         ## [Vector2, raio] para bichos trombarem
 var ambiente: Ambiente
 var canteiros: Malha            ## jardineiras da vila inteira numa malha só
@@ -20,6 +21,8 @@ var _mobs: Array = []           ## grupos: {id, centro, raio, falta:[tempos]}
 var _t := 0.0
 var chao: Chao
 var bosque: Bosque
+var canteiro: Canteiro
+var enfeites := Enfeites.new()
 
 func montar(mid: String) -> void:
 	id = mid
@@ -36,7 +39,7 @@ func montar(mid: String) -> void:
 	ambiente.montar(def)
 	for e: Dictionary in def.estruturas:
 		Estruturas.erguer(self, e)
-		_ocupado.append([Dados.v2(e.pos), {"forja": 11.0, "toca_serpente": 22.0, "torre_prata": 6.0, "ruina": 7.0}.get(e.tipo, 4.5)])
+		_ocupado.append([Dados.v2(e.pos), {"forja": 11.0, "toca_serpente": 22.0, "torre_prata": 6.0, "ruina": 7.0, "gruta": 10.0}.get(e.tipo, 4.5)])
 	for p: Dictionary in def.passagens: _passagem(p)
 	for i in def.runas.size(): _runa(def.runas[i], i)
 	if canteiros:
@@ -44,11 +47,16 @@ func montar(mid: String) -> void:
 		canteiros = null
 	_margens()
 	_espalhar()
+	enfeites.semear(self)
 	chao.pronto()
 	chao.detalhe(int(Jogo.grafico.grama))
+	enfeites.detalhe(int(Jogo.grafico.grama))
 	bosque = Bosque.new()
 	add_child(bosque)
 	bosque.juntar(self)
+	canteiro = Canteiro.new()
+	add_child(canteiro)
+	canteiro.juntar(self)
 	for g: Dictionary in def.mobs:
 		var grupo := {"id": g.id, "centro": Dados.v2(g.centro), "raio": float(g.raio), "falta": []}
 		_mobs.append(grupo)
@@ -214,6 +222,13 @@ func livre(p: Vector2, folga: float) -> bool:
 func _espalhar() -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(id)
+	for g in grutas:        # canteiro fixo de cogumelo dentro da gruta
+		for i in 6:
+			var q := g.to_global(Vector3([-3.2, 3.3, -1.6, 1.9, 0.2, -3.6][i], 0, [-1.2, -0.6, -3.6, -3.4, -4.2, 1.6][i]))
+			var n := NoColeta.new()
+			add_child(n)
+			n.position = no_chao(Vector2(q.x, q.z))
+			n.montar("cogumelo_sonho", 100 + i * 7)
 	for c: Dictionary in def.coleta:
 		for i in int(c.qtd):
 			for tenta in 14:
@@ -322,7 +337,7 @@ func _atravessar(p: Dictionary) -> void:
 
 func aplicar_opcoes() -> void:
 	ambiente.qualidade()
-	if chao: chao.detalhe(int(Jogo.grafico.grama))
+	if chao: chao.detalhe(int(Jogo.grafico.grama)); enfeites.detalhe(int(Jogo.grafico.grama))
 	get_tree().call_group("coleta", "alcance", int(Jogo.grafico.grama))
 
 func _process(delta: float) -> void:

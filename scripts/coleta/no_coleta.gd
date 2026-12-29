@@ -19,6 +19,8 @@ var tamanho := 1.0
 var no_bosque := -1            ## qual imagem de longe é esta árvore
 
 const PERTO := 20.0
+var perto := 0.0               ## de onde até onde o Canteiro desenha este nó
+var longe := 45.0
 var inter: Interagivel
 var _giro := 0.0
 var _tw: Tween
@@ -31,7 +33,7 @@ func montar(tipo: String, semente: int) -> void:
 	id = tipo
 	def = Dados.coleta[tipo]
 	vida = def.vida
-	var v := semente % Natureza.VARIANTES
+	var v := semente % (Natureza.VARIANTES if def.forma == "arvore" else 2)
 	variante = v
 	var prata: bool = Jogo.mundo.id == "mercurio"
 	var arvore: bool = def.forma == "arvore"
@@ -93,9 +95,17 @@ func montar(tipo: String, semente: int) -> void:
 			cs.shape = cv
 		_corpo.add_child(cs)
 		add_child(_corpo)
+	_acender()
 	inter = Interagivel.criar(self, Vector3.ZERO, _rotulo, _usar, raio + 1.5)
 	add_to_group("coleta")
 	alcance(int(Jogo.grafico.grama))
+
+## Planta que brilha: auréola fraca, luz curta e esporo subindo. Apaga ao ser colhida.
+func _acender() -> void:
+	if not def.get("brilha", false): return
+	var cor := Color(def.cores[1 + variante % 2])
+	Jogo.mundo.ambiente.acender(self, Vector3.UP * 0.4, cor, 0.0, 0.55, 3.6, 0.0, 1.5)
+	Jogo.mundo.ambiente.esporear(self, Vector3.ZERO, cor.lightened(0.25))
 
 ## Até onde o detalhe aparece, pela qualidade: árvore inteira de perto, pedra e planta miúda.
 func alcance(q: int) -> void:
@@ -103,7 +113,15 @@ func alcance(q: int) -> void:
 		var p: float = PERTO * [0.55, 0.8, 1.0][q]
 		_malha.visibility_range_end = p
 		_longe.visibility_range_begin = p
-	else: _malha.visibility_range_end = ([55.0, 70.0, 85.0] if def.ferramenta != "" else [26.0, 36.0, 45.0])[q]
+		perto = p
+		longe = Bosque.LONGE
+	else:
+		longe = ([55.0, 70.0, 85.0] if def.ferramenta != "" else [26.0, 36.0, 45.0])[q]
+		_malha.visibility_range_end = longe
+
+## Quem o Canteiro desenha em grupo enquanto ninguém mexe: a malha simples da árvore, ou o nó todo.
+func em_grupo() -> MeshInstance3D: return _longe if is_instance_valid(_longe) else _malha
+func sossegada() -> bool: return _renasce <= 0.0 and vida >= float(def.vida) and not (_tw and _tw.is_running())
 
 func _rotulo() -> String:
 	if vida <= 0.0: return ""
@@ -181,6 +199,7 @@ func bater(ferr: String, forca: float) -> bool:
 	var base := Basis.from_euler(Vector3(0, _giro, 0)).scaled(_escala)
 	_tw = create_tween()
 	_tw.tween_method(func(t: float) -> void: _malha.basis = Basis(eixo, amp * exp(-t * 5.0) * sin(t * 26.0)) * base, 0.0, 0.8, 0.8)
+	if is_instance_valid(Jogo.mundo.canteiro): Jogo.mundo.canteiro.refazer()
 	if vida <= 0.0:
 		_colhido(certa)
 		return true
@@ -244,6 +263,7 @@ func _colhido(certa: bool) -> void:
 		for d: Array in def.queda:
 			if Jogo.rng.randf() < float(d[1]): Jogo.dar(d[0], Jogo.rng.randi_range(int(d[2]), int(d[3])))
 		Som.tocar("pegar")
+		if def.get("brilha", false): Jogo.mundo.ambiente.esquecer(self)
 		Efeitos.estouro(global_position + Vector3.UP * 0.4, Color(def.cores[0]).lightened(0.2), 10, 2.6, 0.09, 4.0)
 		_malha.visible = false
 	else:
@@ -331,11 +351,13 @@ func _process(delta: float) -> void:
 		_renasce -= delta
 		if _renasce <= 0.0:
 			vida = def.vida
+			_acender()
 			if no_bosque >= 0: Jogo.mundo.bosque.mostrar(self, true)
 			_malha.visible = true
 			_malha.basis = Basis.from_euler(Vector3(0, _giro, 0)).scaled(Vector3.ONE * 0.1)
 			_malha.position.y = 0.0
 			_limpar_marcas()
 			if is_instance_valid(_toco): _toco.visible = false
-			create_tween().tween_property(_malha, "scale", _escala, 0.6).set_trans(Tween.TRANS_BACK)
+			_tw = create_tween()
+			_tw.tween_property(_malha, "scale", _escala, 0.6).set_trans(Tween.TRANS_BACK)
 			if _corpo: _corpo.process_mode = PROCESS_MODE_INHERIT

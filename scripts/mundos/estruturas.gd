@@ -26,7 +26,8 @@ static func erguer(mundo: Mundo, e: Dictionary) -> void:
 		"marco": _marco(n)
 		"ruina": _ruina(n)
 		"toca_serpente": _toca(n)
-	if not str(e.tipo) in ["forja", "casa", "casa_prata", "banca", "bandeirolas", "mural", "poco", "poste", "torre_prata", "fonte_hermes"]: barrar_camera(n)
+		"gruta": _gruta(mundo, n)
+	if not str(e.tipo) in ["forja", "casa", "casa_prata", "banca", "bandeirolas", "mural", "poco", "poste", "torre_prata", "fonte_hermes", "gruta"]: barrar_camera(n)
 	_assentar(mundo, n, str(e.tipo))
 
 ## Sombra de contato e terra gasta em volta do que foi erguido.
@@ -37,6 +38,10 @@ static func _assentar(mundo: Mundo, n: Node3D, tipo: String) -> void:
 	var c := Vector2(n.position.x, n.position.z)
 	match tipo:
 		"bandeirolas", "toca_serpente": return
+		"gruta":
+			mundo.chao.sombra(c, 9.5, 1.0)
+			mundo.chao.gasta(c, c, 11.0)
+			mundo.chao.gasta(frente.call(0, 1.0), frente.call(0, 9.5), 3.6, 0.9)
 		"poste", "marco", "placa": mundo.chao.sombra(c, 1.1, 0.8)
 		"cerca": mundo.chao.sombra_caixa(n, AABB(Vector3(-3.1, 0, -0.05), Vector3(6.2, 1, 0.1)), 0.7, 0.6)
 		"ruina": for i in 5: mundo.chao.sombra(c + Vector2.from_angle(i * 1.3) * 3.0, 2.6, 0.5)
@@ -272,3 +277,76 @@ static func _toca(n: Node3D) -> void:
 	buraco.material_override = Malha.brilhante(Color("#140a08"))
 	buraco.position.y = 0.08
 	n.add_child(buraco)
+
+## Gruta: morro oco com a boca virada para o +Z da peça. Casa de morcego e de cogumelo que brilha.
+const GRUTA_RAIO := 6.0
+const GRUTA_ALTO := 4.9
+static func _gruta(mundo: Mundo, n: Node3D) -> void:
+	var prata: bool = mundo.id == "mercurio"
+	var m := Malha.new()
+	var rd := FastNoiseLite.new()
+	rd.seed = 9; rd.frequency = 0.34
+	var pedra := Color("#8a4a34") if prata else Color("#7d7c78")
+	var topo := Color("#c0683a") if prata else Color("#4f7040")
+	var dentro := Color("#4a2a38") if prata else Color("#3a3a50")
+	const NI := 22; const NJ := 7
+	# A boca é um arco: larga no chão, fecha a meia altura.
+	var ponto := func(i: int, j: int, fora: bool) -> Vector3:
+		var fi := PI * 0.5 * j / NJ
+		var boca := deg_to_rad(33.0) * sqrt(maxf(0.0, 1.0 - pow(fi / deg_to_rad(52.0), 2.0)))
+		var th := lerpf(boca, TAU - boca, float(i) / NI)
+		var d := Vector3(sin(th) * cos(fi), sin(fi), cos(th) * cos(fi))
+		var k := 1.0 + rd.get_noise_3dv(d * 5.0 + Vector3.ONE * (3.0 if fora else 0.0)) * (0.30 if fora else 0.20)
+		return d * Vector3(8.6, 6.9, 8.6) * k - Vector3.UP * 0.5 if fora else d * Vector3(GRUTA_RAIO, GRUTA_ALTO, GRUTA_RAIO) * k - Vector3.UP * 0.12
+	m.sombras = [[-0.4, 2.2, 0.45]]
+	for j in NJ:
+		for i in NI:
+			for fora: bool in [true, false]:
+				var a: Vector3 = ponto.call(i, j, fora); var b: Vector3 = ponto.call(i + 1, j, fora)
+				var c: Vector3 = ponto.call(i + 1, j + 1, fora); var d: Vector3 = ponto.call(i, j + 1, fora)
+				var nv := (b - a).cross(d - a).normalized()
+				var cor := pedra.lerp(topo, smoothstep(0.45, 0.8, absf(nv.y))) if fora else dentro.lightened(0.10 * absf(sin(i * 2.7 + j)))
+				m.tex(("comum_pedra_molhada" if not (prata and fora) else "mercurio_chao_terra-laranja") if not fora or absf(nv.y) < 0.62 else "", 0.85)
+				var ref := (a + c) * 0.5 * (0.5 if fora else 1.8)
+				m.tri(a, b, c, cor, ref); m.tri(a, c, d, cor, ref)
+		# Beira da boca: liga o lado de fora ao de dentro.
+		m.tex()
+		for i: int in [0, NI]:
+			var a: Vector3 = ponto.call(i, j, true); var b: Vector3 = ponto.call(i, j + 1, true)
+			var c: Vector3 = ponto.call(i, j + 1, false); var d: Vector3 = ponto.call(i, j, false)
+			var ref := (a + c) * 0.5 - Vector3(0, 0, 3.0)
+			m.tri(a, b, c, pedra.darkened(0.12), ref); m.tri(a, c, d, pedra.darkened(0.12), ref)
+	# Estalactites no teto e pedra grande de cada lado da entrada.
+	for i in 11:
+		var a := i * 2.399; var r := 0.8 + 3.4 * float(i % 5) / 4.0
+		var y := GRUTA_ALTO * sqrt(1.0 - pow(r / GRUTA_RAIO, 2.0)) + 0.25
+		var h := 0.7 + 0.6 * absf(sin(i * 3.1))
+		m.em(Vector3(cos(a) * r, y, sin(a) * r - 0.6), Vector3(180, i * 40, 0)).cilindro(0.24, 0.02, h, 5, dentro.lightened(0.10))
+	m.sombras = [[-0.3, 1.0, 0.45]]
+	for q: Array in [[Vector3(-4.5, 0.6, 7.4), Vector3(1.4, 1.7, 1.3), 3], [Vector3(4.7, 0.4, 7.2), Vector3(1.6, 1.3, 1.2), 5], [Vector3(6.3, 0.1, 8.5), Vector3(0.8, 0.7, 0.8), 8], [Vector3(-6.4, 0.1, 8.7), Vector3(0.7, 0.6, 0.8), 11]]:
+		m.tex("mercurio_chao_terra-laranja" if prata else "comum_pedra_molhada", 0.8)
+		Natureza.pedra(m, q[0], q[1], pedra, q[2], 12, Color(topo, 0.8))
+	# Cogumelo preso na parede: não se colhe, só ilumina o caminho.
+	m.tex()
+	m.sombras = []
+	var roxo := Color("#a050ff"); var azul := Color("#40a8ff")
+	for i in 12:
+		var th := deg_to_rad(52.0 + i * 23.5)
+		var p := Vector3(sin(th) * 5.0, 0.7 + 1.0 * absf(sin(i * 2.3)), cos(th) * 5.0)
+		var cor := roxo if i % 2 else azul
+		for k in 3:
+			var o := p + Vector3(0.22 * (k - 1), 0.24 * (k % 2), 0).rotated(Vector3.UP, th)
+			m.tex().em(o, Vector3(12, rad_to_deg(th), 0)).cilindro(0.20 - 0.04 * k, 0.03, 0.13, 7, cor.darkened(0.25))
+			m.brasa().em(o - Vector3.UP * 0.03).cilindro(0.13 - 0.03 * k, 0.19 - 0.04 * k, 0.03, 7, cor)
+	var mi := m.no(n)
+	var b := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var f := ConcavePolygonShape3D.new()
+	f.backface_collision = true
+	f.set_faces(mi.mesh.get_faces())
+	cs.shape = f
+	b.add_child(cs)
+	n.add_child(b)
+	mundo.ambiente.acender(n, Vector3(-2.6, 1.5, -2.4), roxo, 1.5, 1.9, 8.5, 0.0, 0.01)
+	mundo.ambiente.acender(n, Vector3(2.8, 1.2, -1.6), azul, 1.2, 1.6, 7.5, 0.0, 0.01)
+	mundo.grutas.append(n)

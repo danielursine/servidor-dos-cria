@@ -147,7 +147,7 @@ func cabeca(pai: Container, t: String) -> Label:
 static func icone_material(id: String) -> String:
 	if id.begins_with("madeira"): return "arvore"
 	if id.begins_with("minerio") or id in ["cobre", "cristal"]: return "minerio"
-	if id.begins_with("erva") or id.begins_with("flor") or id in ["cogumelo", "fibra", "cacto_acafrao"]: return "colher"
+	if id.begins_with("erva") or id.begins_with("flor") or id.begins_with("cogumelo") or id in ["fibra", "cacto_acafrao"]: return "colher"
 	return "material"
 
 func limpar_dir() -> void:
@@ -182,6 +182,12 @@ func ficha_material(id: String) -> void:
 	cabeca(dir, m.nome)
 	texto(dir, Materiais.sentir(m))
 	texto(dir, "Você tem %d." % Jogo.qtd(id), 20, Color(Tema.TINTA, 0.7))
+	if m.has("comer") and is_instance_valid(Jogo.jogador):
+		if Caderno.conhece("alquimia", id): texto(dir, "Você já sabe o que ele faz. Cabeça leve, perna mole, e às vezes estômago virado.", 20)
+		else: texto(dir, "Brilha demais para ser comida. Ninguém da vila come isso.", 20)
+		botao(dir, "Comer mesmo assim", func() -> void:
+			fechar()
+			Jogo.jogador.comer(id))
 
 func fechar() -> void:
 	if not pode_fechar: return
