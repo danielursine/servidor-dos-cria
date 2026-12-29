@@ -6,7 +6,7 @@ Feito em **Godot 4.5** (GDScript, renderizador Compatibility). Cenário, bichos,
 
 ## Como rodar
 
-1. Instale o [Godot 4.5.1](https://godotengine.org/download) (versão padrão, sem .NET).
+1. Instale o [Godot 4.5.2](https://godotengine.org/download) (versão padrão, sem .NET).
 2. Abra o Godot, clique em **Importar** e escolha o arquivo `project.godot`.
 3. Aperte **F5**.
 
