@@ -2094,9 +2094,9 @@ func c_v3() -> void:
 		var y := func(p: Vector3) -> Vector3: return p + Vector3(0, Jogo.mundo.altura(p.x, p.z), 0)
 		for i in int(dur * 60.0):
 			cam.look_at_from_position(y.call(a.lerp(b, i / (dur * 60.0))), y.call(para)); await get_tree().process_frame
-	await voo.call(10.0, "Chão de Gaia", Vector3(36, 2.4, -10), Vector3(38.5, 2.0, -15), Vector3(43, 0.4, -24), 2.2)
-	await voo.call(21.5, "Lua", Vector3(-28, 2.4, -26), Vector3(-31, 2.0, -29), Vector3(-44, 0.4, -41), 1.8)
-	await voo.call(21.5, "Lua", Vector3(18, 2.0, 18), Vector3(21, 2.0, 21), Vector3(27, 9.0, 34), 1.8)
+	await voo.call(10.0, "Chão de Gaia", Vector3(37.5, 2.6, -15.2), Vector3(38.6, 2.1, -17.2), Vector3(42, 0.2, -24), 2.2)
+	await voo.call(21.5, "Chão à noite", Vector3(4, 2.6, 25), Vector3(5.6, 2.1, 26.5), Vector3(14, 0, 34), 1.8)
+	await voo.call(21.5, "Lua", Vector3(20, 2.0, 20), Vector3(20.5, 2.6, 21), Vector3(27, 9.0, 34), 1.6)
 	var g: Node3D = Jogo.mundo.grutas[0]
 	var v := func(p: Vector3) -> Vector3: return g.to_global(p) - Vector3(0, Jogo.mundo.altura(g.to_global(p).x, g.to_global(p).z), 0)
 	await voo.call(21.5, "Cogumelo-do-Sonho", v.call(Vector3(1.6, 1.8, 4.6)), v.call(Vector3(0.6, 0.9, -1.4)), v.call(Vector3(0, 0.4, -4.2)), 2.4)
@@ -2197,3 +2197,10 @@ func c_morro() -> void:
 	var v := func(a: Vector3) -> Vector3: return g.to_global(a) - Vector3(0, Jogo.mundo.altura(g.to_global(a).x, g.to_global(a).z), 0)
 	so = PackedStringArray()
 	await _vistas([["frente", v.call(Vector3(5, 3.0, 19)), v.call(Vector3(0, 2.4, 0))], ["lado", v.call(Vector3(-19, 3.4, 4)), v.call(Vector3(0, 2.4, 0))], ["tras", v.call(Vector3(6, 4.4, -20)), v.call(Vector3(0, 2.4, 0))]])
+
+# Começo e fim dos três voos do vídeo, em foto: confere antes de gravar.
+func c_voo() -> void:
+	await comecar("gaia", 10.0)
+	await _vistas([["dia_a", Vector3(37.5, 2.6, -15.2), Vector3(42, 0.2, -24)], ["dia_b", Vector3(38.6, 2.1, -17.2), Vector3(42, 0.2, -24)]])
+	Jogo.d.hora = 21.5
+	await _vistas([["noite_a", Vector3(4, 2.6, 25), Vector3(14, 0, 34)], ["noite_b", Vector3(5.6, 2.1, 26.5), Vector3(14, 0, 34)], ["lua_a", Vector3(20, 2.0, 20), Vector3(27, 9.0, 34)], ["lua_b", Vector3(20.5, 2.6, 21), Vector3(27, 9.0, 34)]])
