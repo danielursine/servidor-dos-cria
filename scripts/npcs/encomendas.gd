@@ -251,4 +251,4 @@ static func fala(id: String) -> String:
 static func animo(id: String) -> String:
 	var c: Dictionary = Jogo.d.contratados[id]
 	var h := float(c.humor); var k := float(c.get("cansaco", 0.0))
-	return "%s %s" % ["Contente." if h > 0.75 else "De bem com a vida." if h > 0.5 else "Calado demais." if h > 0.3 else "Olha para a porta mais do que devia.", "Descansado." if k < 0.35 else "Suado, mas firme." if k < 0.7 else "Braço pesado: rende menos e erra mais."]
+	return "%s %s" % ["Contente." if h > 0.75 else "De bem com a vida." if h > 0.5 else "Calado demais." if h > 0.3 else "Olha para a porta mais do que devia.", "Braço descansado." if k < 0.35 else "Cansaço leve, braço firme." if k < 0.7 else "Braço pesado: rende menos e erra mais."]

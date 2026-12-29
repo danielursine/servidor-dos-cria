@@ -76,8 +76,10 @@ func _caderno() -> void:
 	var cats := {}
 	for e: Dictionary in Jogo.d.caderno: cats[e.cat] = int(cats.get(e.cat, 0)) + 1
 	if not Jogo.d.receitas.is_empty(): botao(esq, "O que já sei fazer  (%d)" % Jogo.d.receitas.size(), func() -> void: pass, true, _receitas, "forjar")
+	var ouvidas := DicasForja.ouvidas()
+	if not ouvidas.is_empty(): botao(esq, "Rever dicas da forja  (%d)" % ouvidas.size(), func() -> void: pass, true, _dicas, "forjar")
 	if cats.is_empty():
-		if Jogo.d.receitas.is_empty(): texto(esq, "Páginas em branco.")
+		if Jogo.d.receitas.is_empty() and ouvidas.is_empty(): texto(esq, "Páginas em branco.")
 		return
 	for c: String in Caderno.CATEGORIAS:
 		if cats.has(c): botao(esq, "%s  (%d)" % [Caderno.CATEGORIAS[c], cats[c]], func() -> void: pass, true, _paginas.bind(c), "diario")
@@ -88,6 +90,15 @@ func _receitas() -> void:
 	cabeca(dir, "O que já sei fazer")
 	for t: String in Jogo.d.receitas: texto(dir, Receitas.pagina(t), 22)
 	if Jogo.d.receitas.size() < Dados.tipos.size(): texto(dir, "Sobram páginas. Quantidade, forma e matéria: mudando uma, muda a peça.", 20, Color(Tema.TINTA, 0.6))
+
+func _dicas() -> void:
+	limpar_dir()
+	cabeca(dir, "Dicas da forja")
+	var l := DicasForja.ouvidas()
+	l.reverse()
+	for id: String in l: texto(dir, Dados.dicas[id].texto, 22)
+	if l.size() < Dados.dicas.size(): texto(dir, "Quem bate mais ferro ouve mais.", 20, Color(Tema.TINTA, 0.6))
+	if not Jogo.opcoes.dicas: texto(dir, "Elas estão desligadas nas configurações.", 20, Color(Tema.TINTA, 0.6))
 
 func _paginas(c: String) -> void:
 	limpar_dir()

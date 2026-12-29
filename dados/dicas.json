@@ -1,0 +1,22 @@
+{
+"faca_ou_montante": {"fase": ["montar"], "xp": 20, "falta": ["espadao"], "texto": "Pouco metal vira faca. Muito metal pede as duas mãos."},
+"cor_certa": {"fase": ["fogo"], "xp": 20, "texto": "Laranja vivo é a hora. Quando clareia demais, ela sofre."},
+"lado_grosso": {"fase": ["bigorna"], "xp": 20, "texto": "A mão segura pelo lado mais grosso. Afine o outro."},
+"oleo_agua": {"fase": ["tempera"], "xp": 22, "sabe": ["forja:licao_banho"], "texto": "Óleo demora e perdoa. Água é rápida e cobra."},
+"punho": {"fase": ["acabar"], "xp": 25, "tipo": ["madeira", "couro", "fibra"], "texto": "Couro ou madeira no punho poupam o braço."},
+"madeira_larga": {"fase": ["montar"], "xp": 30, "tipo": ["madeira"], "falta": ["escudo", "arco"], "texto": "Madeira bem larga segura pancada. Bem comprida, ela quer corda."},
+"couro_pouco": {"fase": ["montar"], "xp": 35, "tipo": ["couro", "pele"], "falta": ["sandalias", "peitoral"], "texto": "Pouco couro calça o pé. Muito couro cobre o peito."},
+"dente_bastao": {"fase": ["montar"], "xp": 40, "tem": ["presa_javali", "dente_morcego", "chifre_demonio", "presa_serpente"], "falta": ["martelo"], "texto": "Um dente grande talvez funcione como bastão. Curto e grosso."},
+"dente_bebe": {"fase": ["montar", "bigorna"], "xp": 40, "tem": ["dente_morcego"], "sabe": ["bicho:morcego"], "ignora": ["forja:vampirismo"], "texto": "Dente de morcego na lâmina pode beber vida."},
+"sobra": {"fase": ["montar"], "xp": 45, "falta": ["flecha"], "texto": "Sobra pequena também serve. Pontinha leve voa longe."},
+"abre_um_lado": {"fase": ["bigorna"], "xp": 55, "falta": ["machado"], "texto": "Abra um lado só, bem largo. As árvores vão entender."},
+"mancha_azul": {"fase": ["bigorna"], "xp": 60, "texto": "Mancha azulada é metal cansado. Mude o lugar do golpe."},
+"queima_por_dentro": {"fase": ["fogo"], "xp": 60, "peca": ["madeira", "osso", "couro", "pele", "planta", "pena"], "texto": "O que já foi vivo queima depressa. Sopre pouco."},
+"joia": {"fase": ["montar"], "xp": 65, "tipo": ["cristal", "gema"], "falta": ["anel", "cajado", "orbe"], "texto": "Pedra que brilha: um grão vira joia, um monte vira cajado."},
+"torta_curva": {"fase": ["bigorna"], "xp": 75, "texto": "Curva não é defeito. Defeito é tremido."},
+"cava": {"fase": ["bigorna"], "xp": 85, "falta": ["picareta"], "texto": "Ponta dos dois lados e corpo em arco: isso cava pedra."},
+"haste": {"fase": ["bigorna"], "xp": 95, "falta": ["lanca"], "texto": "Fina nas pontas e larga no meio, ela pede uma haste."},
+"dente_no_miolo": {"fase": ["acabar"], "xp": 100, "tem": ["dente_morcego"], "sabe": ["forja:vampirismo"], "texto": "O dente também bebe lá do pomo. Só que menos."},
+"sabre": {"fase": ["tempera"], "xp": 110, "texto": "O óleo puxa a curva que já existe. Bom para sabre."},
+"brigam": {"fase": ["montar"], "xp": 120, "sabe": ["material:runa_brasa", "material:runa_geada"], "texto": "Brasa e geada na mesma peça não dormem em paz."}
+}

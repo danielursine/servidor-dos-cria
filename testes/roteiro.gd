@@ -1985,3 +1985,47 @@ func c_oficina() -> void:
 	var t: TelaEncomenda = Jogo.ui.telas.get_child(-1)
 	t.ped = {"modelo": {}, "cabo": "", "jeito": 1, "tipo": "espada", "mat": "minerio_ferro"}
 	for p: String in ["tipo", "mat", "jeito"]: t._para(p); await seg(0.2); await foto("h_" + p)
+
+## Dicas de canto em cada fase da forja, no botão e no toque, e a página do Diário.
+func c_dicas() -> void:
+	await comecar("gaia", 11.0)
+	for m: String in ["minerio_ferro", "madeira_carvalho", "couro_javali", "dente_morcego"]: Jogo.dar(m, 9, true)
+	Jogo.d.uso.forja = 70.0
+	Caderno.anotar("bicho", "morcego", "Morcego", false)
+	Caderno.anotar("forja", "licao_banho", "Banho", false)
+	if "toque" in so: Acoes.dispositivo = "toque"
+	Jogo.principal.abrir_forja()
+	await seg(3.6)
+	var f: TelaForja = Jogo.principal._forja
+	await foto("a_montar")
+	for i in 2: f._pegar("minerio_ferro")
+	f._soltar_material()
+	f._ao_fogo()
+	for q: Array in [["b_fogo", -1], ["c_bigorna", TelaForja.F.BIGORNA], ["d_tempera", TelaForja.F.TEMPERA]]:
+		if q[1] >= 0: f._ir(q[1])
+		f._canto._folga = 99.0
+		var bat: float = f.s.compasso.batida
+		await seg(2.6)
+		await foto(q[0])
+		print(q[0], " visível ", f._canto.visible, " '", f._canto._texto.text, "' caixa ", f._canto.get_global_rect(), " compasso andou ", f.s.compasso.batida - bat)
+	f.sair()
+	await seg(1.0)
+	var t := TelaInventario.new()
+	Jogo.ui.abrir(t)
+	t._mudar(3)
+	await seg(0.3)
+	t._dicas()
+	await foto("e_diario")
+	fechar()
+
+## Contratar: a ficha antes e a conversa depois.
+func c_contrato() -> void:
+	await comecar("gaia", 10.0)
+	Jogo.d.ouro = 500
+	for n: Npc in Jogo.mundo.find_children("*", "Npc", false, false):
+		if n.id != "dora": continue
+		Jogo.ui.abrir_dialogo(n, n.def.falas[0]); await seg(0.4); await foto("a_sem_fama"); fechar()
+		Jogo.d.reputacao = 30.0
+		Jogo.ui.abrir_dialogo(n, n.def.falas[0]); await seg(0.4); await foto("b_com_fama"); fechar()
+		Contratos.contratar("dora")
+		Jogo.ui.abrir_dialogo(n, Encomendas.fala("dora")); await seg(0.4); await foto("c_contratada"); fechar()

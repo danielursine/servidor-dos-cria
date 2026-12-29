@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["dados", "sombreadores", "relogio", "vigia", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "loja", "pedidos", "contratos", "encomendas", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "save"]:
+	for f: String in ["dados", "sombreadores", "relogio", "vigia", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "save"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -714,6 +714,42 @@ func t_encomendas() -> void:
 	for id: String in Dados.npcs.contratados:
 		if Encomendas.eh_ferreiro(id):
 			for t: String in Encomendas.ficha(id).sabe: ok(ModeloArma.malha(Encomendas.fazer(id, {"tipo": t, "mat": "minerio_ferro", "cabo": "madeira_carvalho", "modelo": {}, "jeito": 1})).get_surface_count() > 0, "malha de " + t)
+
+func t_dicas() -> void:
+	ok(DicasForja.escolher("montar", {"minerio_ferro": 1.0}) == "" and DicasForja.escolher("bigorna", {"minerio_ferro": 1.0}) == "", "no começo ninguém entrega nada")
+	Jogo.d.materiais = {"dente_morcego": 3}
+	Jogo.d.uso.forja = 45.0
+	ok(DicasForja.escolher("montar", {}) == "dente_bastao", "dente na bolsa e prática lembram bastão", DicasForja.escolher("montar", {}))
+	ok(not DicasForja.serve(Dados.dicas.dente_bebe, "montar", {}), "quem nunca caçou morcego não ouve do vampirismo")
+	Caderno.anotar("bicho", "morcego", "x")
+	ok(DicasForja.serve(Dados.dicas.dente_bebe, "montar", {}), "depois de caçar, ouve")
+	Caderno.anotar("forja", "vampirismo", "x")
+	ok(not DicasForja.serve(Dados.dicas.dente_bebe, "montar", {}), "quem já descobriu não precisa")
+	Jogo.d.receitas = {"martelo": {}}
+	ok(not DicasForja.serve(Dados.dicas.dente_bastao, "montar", {}), "já fez bastão, a dica cala")
+	Jogo.d.materiais = {}
+	ok(not DicasForja.serve(Dados.dicas.dente_no_miolo, "acabar", {}), "sem o material, nada")
+	Jogo.d.uso.forja = 9999.0
+	var x := DicasForja.new()
+	add_child(x)
+	x.canto(true)
+	for i in 400: x.andar(0.05, "bigorna", {"minerio_ferro": 1.0}, true)
+	ok(Jogo.d.dicas.size() in [1, 2] and Jogo.d.dicas.values().max() == 1, "uma de cada vez, sem repetir na visita", Jogo.d.dicas)
+	x.mudou_de_fase()
+	for i in 20: x.andar(0.05, "", {}, true)
+	ok(not x.visible, "some sozinha")
+	Jogo.opcoes.dicas = false
+	var n: int = Jogo.d.dicas.size()
+	for i in 600: x.andar(0.05, "tempera", {"minerio_ferro": 1.0}, true)
+	ok(Jogo.d.dicas.size() == n and not x.visible, "desligada, cala")
+	Jogo.opcoes.dicas = true
+	x.queue_free()
+	for id: String in Dados.dicas:
+		var d: Dictionary = Dados.dicas[id]
+		ok(d.texto.length() <= 72, "dica curta: " + id, d.texto.length())
+		ok(d.fase.all(func(f: String) -> bool: return f in TelaForja.FALA) and float(d.xp) >= 20.0, "fase e prática: " + id)
+		for m: String in d.get("tem", []): ok(Dados.materiais.has(m), "material existe: " + m)
+		for t: String in d.get("falta", []): ok(Dados.tipos.has(t), "peça existe: " + t)
 
 func t_golpes() -> void:
 	for f: String in Dados.movimentos:

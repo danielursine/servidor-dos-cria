@@ -34,7 +34,7 @@ func estado_novo() -> Dictionary:
 		"mundo": "gaia", "pos": null, "hora": 8.0, "dia": 1, "tempo_jogado": 0.0,
 		"ouro": 20, "reputacao": 0, "vida": 60.0, "mana": 30.0,
 		"materiais": {}, "escorias": {}, "itens": [], "partes": [], "na_mao": "", "consumiveis": {}, "equipado": {}, "prox_uid": 1,
-		"uso": {}, "contadores": {}, "conquistas": [], "caderno": [],
+		"uso": {}, "contadores": {}, "conquistas": [], "caderno": [], "dicas": {},
 		"mundos_livres": ["gaia"], "bosses": [], "marcas": {},
 		"npcs": {}, "contratados": {}, "encomendas": [], "entregas": [], "pedidos": [], "vitrine": [], "loja_aberta": false,
 		"upgrades": [], "secador": [], "receitas": {}, "runas": {}, "magias": [], "magia_atual": 0, "afinidade": {}, "explorado": {}, "especial": "",

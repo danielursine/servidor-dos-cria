@@ -30,6 +30,7 @@ var _raiz: Control
 var _lista: VBoxContainer
 var _rol: ScrollContainer
 var _dica: Label
+var _canto: DicasForja
 var _alvo: AlvoForja
 var _solto := false               ## a mão tomou o alvo: ele para de sugerir onde bater
 var _combo: Label
@@ -323,6 +324,8 @@ func _interface() -> void:
 	_dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_dica.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	faixa.add_child(_dica)
+	_canto = DicasForja.new()
+	_raiz.add_child(_canto)
 	_combo = Tema.rotulo("", 58, Tema.CLARO, Tema.titulo())
 	_combo.add_theme_color_override("font_outline_color", Color(0.1, 0.06, 0.04, 0.95))
 	_combo.add_theme_constant_override("outline_size", 12)
@@ -355,6 +358,13 @@ func _bt(pai: Container, t: String, f: Callable, foco := true, larg := 0) -> But
 	if foco and _primeiro == null: _primeiro = b
 	return b
 
+const FALA := ["montar", "", "fogo", "bigorna", "tempera", "acabar", ""]
+func _na_mao() -> Dictionary:
+	if not s.mats.is_empty(): return s.mats
+	var r := {}
+	for c: Dictionary in s.colocados: r[c.mat] = 1.0
+	return r
+
 func _dizer(t: String, tempo := 4.0) -> void:
 	_dica.text = t
 	_dica.visible = t != ""
@@ -381,6 +391,8 @@ func _ir(f: F) -> void:
 	Vigia.passo("forja: " + PASSOS[f])
 	_t = 0.0
 	_primeiro = null
+	_canto.canto(f in [F.FOGO, F.BIGORNA])
+	_canto.mudou_de_fase()
 	if is_instance_valid(_papel): _papel.queue_free()
 	_limpar(_lista)
 	_limpar(_barra)
@@ -807,6 +819,7 @@ func _process(delta: float) -> void:
 	_queda += delta
 	_abalo = maxf(0.0, _abalo - delta * 5.0)
 	if _dica_t < 0.0: _dica.modulate.a = maxf(0.0, _dica.modulate.a - delta * 2.0)
+	if s: _canto.andar(delta, FALA[fase], _na_mao(), _mergulho < 0.0)
 	var k := 1.0 - exp(-7.0 * delta)
 	_cam.position = _cam.position.lerp(_cam_de, k)
 	_olho = _olho.lerp(_cam_para, k)

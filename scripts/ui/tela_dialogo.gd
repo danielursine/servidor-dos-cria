@@ -27,6 +27,7 @@ func atualizar() -> void:
 				var r := Contratos.contratar(npc.def.contrato)
 				fala = r if r != "" else "Fechado. Tô indo pra lá agora." if Encomendas.eh_ferreiro(npc.def.contrato) else "Fechado. Amanhã cedo eu tô lá."
 				refazer())
+			if c.has("nivel"): texto(dir, "Ferreiro de nível %d de 4." % int(c.nivel) if npc.def.visual.sexo == "m" else "Ferreira de nível %d de 4." % int(c.nivel), 22)
 			if c.has("oficio"): texto(dir, c.oficio, 22)
 			if Encomendas.eh_ferreiro(npc.def.contrato) and not Encomendas.liberado(npc.def.contrato): texto(dir, "Seu nome ainda não chegou até aqui. Encomendas do mural fazem fama.", 21, Tema.BRASA.darkened(0.25))
 			texto(dir, "%d de ouro agora, %d por dia. %s" % [int(int(c.custo) * (1.0 - Loja.labia())), int(c.salario), c.limite], 21, Color(Tema.TINTA, 0.75))

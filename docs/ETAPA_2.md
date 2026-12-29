@@ -9,7 +9,7 @@ Pedido: `docs/PROMPT_13_ETAPA_2.md`. O player não muda. Nada de APK antes do si
 | 3. Chão, lua, cogumelos | feito |
 | 4. Ferreiro contratado | feito |
 | 5. Morcego, dente, vampirismo | feito |
-| 6. Dicas na forja | a fazer |
+| 6. Dicas na forja | feito |
 | 7. Modelos baixados | licença pendente |
 
 ## 1. Configurações
@@ -56,3 +56,9 @@ Pedido: `docs/PROMPT_13_ETAPA_2.md`. O player não muda. Nada de APK antes do si
 - Fogo, sagrado e raio ferem 1,6 vez e derrubam. Perto de lampião ou com lâmina em chama ele não ataca, e desiste depois de 7 s.
 - Dente: 16% por morte, e o sétimo morcego sempre dá. Membrana: 70%.
 - Vampirismo: dente em lâmina, ponta ou núcleo de adaga, espadas, lança, cajado ou orbe. Um gole cura 25% do dano, com teto de 8 e intervalo de 1,4 s. A ficha e o Diário só explicam depois do primeiro gole.
+
+## 6. Dicas na forja
+- `scripts/forja/dicas_forja.gd` e `dados/dicas.json`: vinte dicas de uma frase, no canto de baixo (320 px de 1280). Fica à esquerda no fogo e na bigorna, à direita quando a lista ocupa a esquerda.
+- Cada dica pede prática de forja, e às vezes uma matéria à mão ou algo já anotado no Diário. Com prática zero, nenhuma aparece. Quem já fez a peça ou já descobriu o efeito não ouve mais.
+- Não pega toque, não para o compasso, some em 5 a 8 segundos, com ao menos 11 entre duas. Cala durante o mergulho da têmpera.
+- "Rever dicas da forja" no Diário. Liga e desliga em Configurações.
