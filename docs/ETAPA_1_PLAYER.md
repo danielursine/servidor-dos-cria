@@ -50,3 +50,6 @@ martelo da cintura dentro do corpo, relógio sumindo. Reprovou: volta ao passo 1
 - **Agora: A (Zelda jovem), B (chubby fofo) e C (ferreiro forte) entregues para o Daniel escolher.** Gerador: `ferramentas/personagem/opcoes.py` e `rosto.py`; medidas em `docs/REFERENCIAS_HEROI.md`.
 - São modelos parados, só para escolha: sem pesos de osso, sem animação e fora do jogo. Cada um tem 16.972 triângulos; o limite final é 14 mil.
 - Depois da escolha: acertar o rosto e as emendas da opção, cortar triângulos, ligar ao esqueleto, provar a pegada das seis armas, animar em vídeo.
+
+## Troca de método (decisão do Daniel, `PROMPT_10_GRATUITO.md`)
+As silhuetas A/B/C esculpidas em `opcoes.py` ficam só como estudo de proporção. As novas A/B/C saem de peças prontas: corpo, cabelo e roupa modular do Quaternius (CC0), recoloridos, mais relógio, martelo e bandana nossos.
