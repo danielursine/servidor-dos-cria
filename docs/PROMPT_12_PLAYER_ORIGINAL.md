@@ -9,3 +9,7 @@ O que pode melhorar sem trocar o player:
 - HUD/inventário/menus/gráfico/mobs/forja pelo plano definitivo
 
 Prova em vídeo curto esse primeiro player correndo, pulando, rolando, combo leve, forte segurado, aéreo, dash+ataque, parry/contra, levando pancada. Se animação quebrar o modelo, corrige rig/skin sem trocar visual. Para e espera aprovação antes de APK.
+
+
+## Resposta do Daniel na prancha numerada
+"2" (aprendiz de regata e bermuda, `53f8e02`).

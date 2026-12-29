@@ -15,7 +15,6 @@ var modelo: ModeloHumano
 var camera: CameraJogador
 var relogio: RelogioDeBolso
 var relogio_cinto: RelogioDeCinto
-var _martelo_cinto: MeshInstance3D   ## o martelo pendurado enquanto a mão leva outra coisa
 var estados := Estados.new()
 
 var estado := "livre"      ## livre, golpe, rolar, aparar, dano, coletar, caido, relogio, lancar, dormindo
@@ -100,12 +99,7 @@ func _ready() -> void:
 	modelo.j.ante_e.add_child(_escudo_no)
 	relogio_cinto = RelogioDeCinto.new()
 	modelo.j.quadril.add_child(relogio_cinto)
-	relogio_cinto.position = modelo.refs.cinto_atras + Vector3(-0.055, 0.012, 0.016)
-	_martelo_cinto = MeshInstance3D.new()
-	_martelo_cinto.position = modelo.refs.cinto_lado + Vector3(-0.035, -0.37, 0.165)
-	_martelo_cinto.rotation_degrees = Vector3(-6, 62, 4)
-	_martelo_cinto.scale = Vector3.ONE * 0.62
-	modelo.j.quadril.add_child(_martelo_cinto)
+	relogio_cinto.position = modelo.refs.cinto_atras
 	rastro = RastroLamina.new()
 	add_child(rastro)
 	camera = CameraJogador.new()
@@ -182,8 +176,7 @@ func _pisou(_lado: String) -> void:
 func _veste(m: Malha, junta: String) -> void:
 	var mi := m.no(modelo.j[junta])
 	mi.set_meta("veste", true)
-	if junta == "peito": mi.scale = Vector3(1.28, 1.05, 1.42)     # o ferreiro é largo
-	else: mi.scale = Vector3(1.12, 1.0, 1.10)
+	if junta == "peito": mi.scale = Vector3(0.98, 1.0, 1.02)
 
 func defesa() -> float:
 	var s := 0.0
@@ -329,7 +322,10 @@ func _physics_process(delta: float) -> void:
 			var a0 := float(g.ativo[0]); var a1 := float(g.ativo[1])
 			var tt := _t * vm
 			if tt < a0: _virar(_dir_golpe(dir), delta, 14.0)
-			if tt > a0 * 0.6 and tt < a1: vel_alvo = -global_basis.z * float(g.avanco)
+			# Quem anda é o clipe: o pé que pisa no golpe é o pé que leva o corpo.
+			if modelo.animador.passo >= 0.0: vel_alvo = -global_basis.z * clampf(modelo.animador.passo / delta, 0.0, 17.0)
+			elif tt > a0 * 0.6 and tt < a1: vel_alvo = -global_basis.z * float(g.avanco)
+			vel_alvo = _ate_o_alvo(vel_alvo, delta)
 			if tt >= a0 and tt <= a1: _acertar(g)
 			if tt > a1 and g.has("onda") and not _onda_saiu: _onda_saiu = true; _onda_no_chao(ponta_arma(), float(g.onda), 0.45)
 			# Janela de encadear: depois do golpe ativo, atacar/rolar/aparar cancelam o resto.
@@ -364,7 +360,7 @@ func _physics_process(delta: float) -> void:
 			elif not Input.is_action_pressed(_segura_carga) and _carga >= CARGA_MINIMA: _descarregar()
 		"rolar":
 			anim = "rolar"
-			vel_alvo = _dir_rolar * (11.0 if prog < 0.55 else lerpf(11.0, 3.2, (prog - 0.55) / 0.45)) * agil * Evolucao.dist_rolar()
+			vel_alvo = _dir_rolar * clampf(modelo.animador.passo / delta, 0.0, 14.0) * 1.15 * agil * Evolucao.dist_rolar()
 			if _t > 0.12 and _t_buffer > 0.0 and _buffer in ["atacar", "atacar_forte"]: _investir(_buffer == "atacar_forte")
 			elif _t >= _dur:
 				_pos_rolar = 0.16
@@ -379,6 +375,14 @@ func _physics_process(delta: float) -> void:
 		"dano":
 			anim = "dano"
 			if _t >= _dur: _ir("livre")
+		"derrubado":
+			# Golpe pesado joga longe; no chão ninguém bate de novo, e dá para sair rolando.
+			anim = "derrubado"
+			_iframes = maxf(_iframes, 0.15)
+			var voa: float = modelo.animador.passo
+			if voa > -0.9: vel_alvo = -global_basis.z * clampf(voa / delta, -9.0, 0.0) * 0.85
+			if _t > 0.95 and _consome("desviar"): _rolar(dir)
+			elif _t >= _dur: _ir("livre")
 		"coletar":
 			anim = "coletar" if _no_coleta and _no_coleta.def.ferramenta != "" else "pegar"
 			prog = clampf(_t / _dur, 0, 1)
@@ -429,7 +433,7 @@ func _physics_process(delta: float) -> void:
 			Evolucao.praticar("salto")
 			Conquistas.contar("saltos")
 			_poeira(5, 2.4)
-	if estado in ["rolar", "golpe"]: acel = 160.0
+	if estado in ["rolar", "golpe", "derrubado"]: acel = 160.0
 	vel_alvo += _empurra
 	velocity.x = move_toward(velocity.x, vel_alvo.x, acel * delta)
 	velocity.z = move_toward(velocity.z, vel_alvo.z, acel * delta)
@@ -454,6 +458,8 @@ func _physics_process(delta: float) -> void:
 			_metros = 0.0
 			Conquistas.contar("metros", 2.3)
 	modelo.animador.vy = velocity.y
+	modelo.animador.forte = _pesado
+	if estado in ["golpe", "aereo", "carregar", "aparar", "dano", "derrubado"] or is_instance_valid(alvo_travado) or is_instance_valid(alvo_perto): modelo.animador.alerta = 2.5
 	modelo.animar(anim, v2, delta, prog, nome_golpe)
 	var corta: bool = estado == "golpe" and not _golpe.get("projetil", false) and _t * _vel_ataque() > float(_golpe.ativo[0]) - 0.05 and _t * _vel_ataque() < float(_golpe.ativo[1]) + 0.03
 	corta = corta or estado == "aereo" and _t > float(_golpe.ativo[0]) * 0.8
@@ -466,6 +472,14 @@ func _direcao() -> Vector3:
 	var v := Acoes.direcao()
 	if morto or estado == "dormindo": return Vector3.ZERO
 	return (Vector3(v.x, 0, v.y)).rotated(Vector3.UP, camera.rumo()).limit_length(1.0)
+
+## O golpe para na frente do bicho em vez de atravessá-lo.
+func _ate_o_alvo(v: Vector3, delta: float) -> Vector3:
+	if v.length_squared() < 0.01: return v
+	var a := Combate.mais_perto(global_position, v, 4.5, 50.0)
+	if a == null or absf(a.global_position.y - global_position.y) > 1.5: return v
+	var d := Vector2(a.global_position.x - global_position.x, a.global_position.z - global_position.z).length()
+	return v.limit_length(maxf(0.0, (d - float(a.raio) * 0.8 - 0.42) / delta))
 
 func _virar(d: Vector3, delta: float, k: float) -> void:
 	if Vector2(d.x, d.z).length() > 0.01: rotation.y = lerp_angle(rotation.y, atan2(-d.x, -d.z), 1.0 - exp(-k * delta))
@@ -924,7 +938,11 @@ func levar_golpe(g: Dictionary) -> String:
 		relogio.visible = false
 		camera.no_relogio = false
 		vestir_ferramenta("")
-		_ir("dano", 0.34)
+		if float(g.get("empurra", 3.0)) >= 8.0:
+			if de.length() > 0.1: rotation.y = atan2(-de.x, -de.z)
+			_empurra = Vector3.ZERO      # quem leva o corpo é o tombo
+			_ir("derrubado", 1.85)
+		else: _ir("dano", 0.40)
 		_iframes = 0.65
 	return "acertou"
 
@@ -1018,6 +1036,7 @@ func coletar(n: NoColeta) -> void:
 	rotation.y = atan2(-d.x, -d.z)
 	_ir("coletar", 0.62 if n.def.ferramenta != "" else 0.5)
 	vestir_ferramenta(n.def.ferramenta)
+	modelo.animador.ferramenta = n.def.ferramenta
 	rastro.comecar(RastroLamina.cores_de(_ferramenta(n.def.ferramenta), {}), false)
 
 func _ferramenta(tipo: String) -> Dictionary:
@@ -1029,14 +1048,14 @@ func _ferramenta(tipo: String) -> Dictionary:
 
 func _por_na_mao(it: Dictionary) -> void:
 	_arma_malha.mesh = ModeloArma.malha(it) if not it.is_empty() else null
+	_arma_malha.transform = ModeloArma.assento(it)
+	modelo.animador.assento = _arma_malha.basis
 	_comprimento = _arma_malha.mesh.get_aabb().end.y if _arma_malha.mesh else 0.25
 	modelo.animador.comp = _comprimento if _arma_malha.mesh else 0.0
 	modelo.animador.folga = clampf(_arma_malha.mesh.get_aabb().size.x * 0.45, 0.02, 0.15) if _arma_malha.mesh else 0.03
 	modelo.animador.empunha = _empunhadura(it)
-	var guardado := {}
-	if it.get("tipo", "") != "martelo":
-		for q: Dictionary in Jogo.d.itens: if q.tipo == "martelo" and (guardado.is_empty() or float(q.atributos.dano) > float(guardado.atributos.dano)): guardado = q
-	_martelo_cinto.mesh = ModeloArma.malha(guardado) if not guardado.is_empty() else null
+	# O martelo da cintura faz parte do aprendiz: sai de lá quando vai para a mão.
+	if modelo.martelo_cinto: modelo.martelo_cinto.visible = it.get("tipo", "") != "martelo" and Jogo.d.itens.any(func(q: Dictionary) -> bool: return q.tipo == "martelo")
 
 ## Mostra a ferramenta na mão durante a coleta, sem trocar a arma equipada.
 func vestir_ferramenta(tipo: String) -> void:

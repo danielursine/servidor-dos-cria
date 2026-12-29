@@ -1,6 +1,6 @@
 # Etapa 1: player, mão, arma e animação
 
-Situação: base proposta, aguardando o sim do Daniel. O player que está no jogo hoje está REPROVADO.
+Situação: player oficial é o aprendiz de regata e bermuda (escolha "2" do Daniel). Rig, mão e movimentos prontos, com vídeo, **aguardando o sim do Daniel**. O estado atual está na última seção; o resto é histórico.
 
 ## Por que trocar a base
 O modelo Tripo é uma peça só: mão sem dedos separados, cabo atravessando o punho, manga soldada na camisa.
@@ -79,4 +79,21 @@ Roupa escolhida como base para A/B/C: **Peasant masculino claro** (camisa clara 
 ## Ferreiro Quaternius vestido: REPROVADO pelo Daniel (`PROMPT_12_PLAYER_ORIGINAL.md`)
 Parado. `montar*.py` não é mais base de nada visual. A base oficial volta a ser o primeiro player do jogo, sem trocar modelo, roupa, rosto ou cabelo.
 Versões que já estiveram no jogo (dá para recuperar todas do histórico): `98875eb` blocos; `53f8e02` aprendiz de regata e bermuda (`57199ee`: mesmo visual, esqueleto novo); `2420da1` aprendiz de calça e manga; `141edf8` ferreiro chubby.
-Falta o Daniel confirmar o número na prancha antes de mexer.
+O Daniel respondeu **"2"**: aprendiz de regata e bermuda (`53f8e02`).
+
+
+## Aprendiz de regata e bermuda de volta (29/12/2026)
+Mesmo modelo, roupa, rosto, cabelo e pintura de `53f8e02`. Só mudou o que não se vê parado: esqueleto (53 ossos, 5 dedos por mão), pesos, e um remendo na bermuda atrás do martelo, que antes era soldado ao corpo e agora é peça separada.
+- Tamanho: 8.846 triângulos no corpo, 282 no martelo da cintura (limite: 14 mil).
+- Movimento: 33 clipes UAL1/UAL2 em `movimentos.res`, tocados por `scripts/visual/animador_clipes.gd`. Pé de apoio travado no chão por IK. Sem clipe, ainda na pose antiga: arco, relógio, bigorna e voo.
+- Quem leva o corpo no golpe e no rolamento é o próprio clipe. O golpe para na frente do bicho em vez de atravessá-lo.
+- Pancada leve dobra o tronco. Golpe com empurrão 8 ou mais (chefe, pesado) derruba: 1,85 s, sem levar dano no chão, e dá para sair rolando a partir de 0,95 s. Isso é regra nova de jogo, a confirmar com o Daniel.
+- Mão: dedos resolvidos em volta do cabo para martelo, espada, adaga, machado, picareta e arco (`testes/boneco.tscn -- mao`).
+- Martelo na cintura some quando o martelo está na mão; relógio vermelho atrás; relógio dourado da frente faz parte do modelo e ficou.
+- Vídeo: cenários `prova1` e `prova2` de `testes/roteiro.gd`.
+
+Testes que mudaram de limite, porque o corpo e o método mudaram: deslize do pé medido pela sola (média até 10 mm por quadro de apoio, antes a conta era pela pose escrita); pele até 11,5 cm de esticão ou 3 vezes (era 9 cm); rolamento até 5 cm, porque o martelo na mão raspa a grama por 3 quadros (o corpo fica em 1 cm); mergulho até 0,50 m por quadro.
+
+Medido aqui, mesma cena e ângulos: Gaia de 157–180 para 151–172 chamadas, e cerca de 10 mil triângulos a menos. Mercúrio e forja não foram medidos nesta entrega. Nada foi medido no S21+.
+
+Ainda feio: emenda visível na barra direita da bermuda, onde ficava o martelo soldado; peitoral equipado parece um bloco; na guarda bem baixa o cabo do martelo fica na horizontal; correndo no máximo o pé ainda desliza um pouco na chegada.

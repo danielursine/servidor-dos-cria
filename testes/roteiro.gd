@@ -1523,3 +1523,83 @@ func c_corpo2() -> void:
 	j.levar_golpe({"dano": 6.0, "origem": a.global_position, "autor": a, "empurra": 3.0}); await seg(0.14); await foto("f_dano"); await seg(0.9)
 	_dizer("Cair")
 	j.sofrer(9999.0); await seg(0.5); await foto("g_cair0"); await seg(0.7); await foto("g_cair1")
+
+## Prova da etapa 1, na ordem do pedido do Daniel, em duas metades que rodam juntas.
+## Espada na mão, martelo na cintura, relógio vermelho atrás.
+func _clareira() -> Array:
+	var j := await _palco()
+	Jogo.equipar(item("espada", "minerio_ferro", 4))
+	j.camera.distancia_foto = 3.4
+	# Palco limpo: longe de árvore e pedra, um bicho só.
+	var qual: String = Combate.mais_perto(j.global_position, Vector3.FORWARD, 400.0, 360.0).id
+	for x: Node in get_tree().get_nodes_in_group("alvo"): x.queue_free()
+	var a := Mob.new()
+	Jogo.mundo.add_child(a); a.montar(qual, Vector3(0, -50, 0))
+	a.set_physics_process(false); a.vida = 9000.0
+	var c := Vector2(20, 34); var folga := 0.0
+	for x in range(-52, 41, 4):
+		for z in range(-52, 53, 4):
+			var v := Vector2(x, z); var d := 99.0
+			if absf(Jogo.mundo.no_chao(v).y - Jogo.mundo.no_chao(v + Vector2(14, 0)).y) > 0.8: continue
+			# Nada sólido no caminho: casa, cerca, pedra.
+			var raio := PhysicsShapeQueryParameters3D.new(); var caixa := BoxShape3D.new(); caixa.size = Vector3(20, 1.0, 8)
+			raio.shape = caixa; raio.transform.origin = Jogo.mundo.no_chao(v + Vector2(6, 0), 1.6); raio.exclude = [j.get_rid()]
+			if not j.get_world_3d().direct_space_state.intersect_shape(raio, 1).is_empty(): continue
+			if v.distance_to(Vector2.ZERO) < 26.0: continue
+			for n: Node3D in get_tree().get_nodes_in_group("coleta"):
+				var o := Vector2(n.global_position.x, n.global_position.z)
+				d = minf(d, Geometry2D.get_closest_point_to_segment(o, v, v + Vector2(14, 0)).distance_to(o))
+			if d > folga: folga = d; c = v
+	print("clareira ", c, " folga ", folga)
+	await levar(c.x, c.y, PI)
+	j.camera.inclina = -0.14
+	return [j, a, c]
+
+func c_prova1() -> void:
+	var k := await _clareira()
+	var j: Jogador = k[0]
+	_quadro = 0
+	_dizer("O aprendiz de sempre")
+	for q: float in [PI * 0.82, PI * 0.5, 0.35]: j.camera.guinada = j.rotation.y + q; await seg(0.9)
+	_dizer("Correndo")
+	j.camera.guinada = -PI / 2 + 0.55
+	Input.action_press("mover_frente"); Input.action_press("correr"); await seg(0.9)
+	Input.action_release("mover_frente")
+	j.global_position = Jogo.mundo.no_chao(Vector2(28, 52), 0.05); j.rotation.y = -PI / 2; j.camera.guinada = 0.0
+	Input.action_press("mover_direita"); await seg(1.0)
+	_dizer("Pulando")
+	await acao("pular", 0.2); await seg(0.95)
+	_dizer("Rolando")
+	await acao("desviar", 0.05); await seg(0.75)
+	Input.action_release("mover_direita"); Input.action_release("correr"); await seg(0.8)
+
+func c_prova2() -> void:
+	var k := await _clareira()
+	var j: Jogador = k[0]; var a: Node3D = k[1]; var c: Vector2 = k[2]
+	var perto := func(d: float) -> void:
+		a.global_position = Jogo.mundo.no_chao(c + Vector2(8, 0)); j.global_position = Jogo.mundo.no_chao(c + Vector2(8 - d, 0), 0.05); j.velocity = Vector3.ZERO
+		a.rotation.y = PI / 2
+		j.rotation.y = -PI / 2; j.camera.guinada = 0.25; j.folego = 100.0
+	perto.call(2.2); await seg(0.5)
+	print("palco: jogador ", j.global_position, " bicho ", a.global_position, " visível ", a.is_visible_in_tree())
+	_quadro = 0
+	_dizer("Combo leve")
+	await seg(0.4)
+	for i in 3: await acao("atacar", 0.05); await seg(0.36)
+	await seg(0.9)
+	_dizer("Forte segurado")
+	perto.call(2.2); await seg(0.3); Input.action_press("atacar"); await seg(1.3); Input.action_release("atacar"); await seg(1.4)
+	_dizer("Aéreo")
+	perto.call(3.0); Input.action_press("mover_direita"); await acao("pular", 0.16); await seg(0.12); await acao("atacar", 0.05); await seg(0.1)
+	Input.action_release("mover_direita"); await seg(1.2)
+	_dizer("Desvio + ataque")
+	perto.call(4.6); await seg(0.4); Input.action_press("mover_direita"); await acao("desviar", 0.05); await acao("atacar", 0.05); await seg(0.2)
+	Input.action_release("mover_direita"); await seg(1.2)
+	_dizer("Aparar e contra-atacar")
+	perto.call(1.9); await seg(0.4); Input.action_press("aparar"); await seg(0.06)
+	j.levar_golpe({"dano": 6.0, "origem": a.global_position, "autor": a, "empurra": 3.0}); await seg(0.25); Input.action_release("aparar")
+	await acao("atacar", 0.05); await seg(1.3)
+	_dizer("Levando pancada")
+	for f: Array in [[6.0, 4.0], [22.0, 9.0]]:
+		perto.call(1.9); await seg(0.35); j._iframes = 0.0
+		j.levar_golpe({"dano": f[0], "origem": a.global_position, "autor": a, "empurra": f[1]}); await seg(0.9 if f[1] < 8.0 else 2.3)

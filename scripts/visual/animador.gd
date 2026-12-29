@@ -161,6 +161,11 @@ var vy := 0.0                     ## velocidade vertical (subindo ou caindo)
 var chao := Callable()            ## func(x, z) -> float: altura do terreno, para o pé acompanhar a ladeira
 var fase := 0.0                   ## ciclo da passada, 0 a 1
 var tempo := 0.0
+var passo := -1.0                  ## metros que o clipe andou neste quadro; -1 = quem manda é o jogo
+var alerta := 0.0                  ## segundos em guarda depois de lutar ou com bicho perto
+var assento := Basis.IDENTITY      ## giro da arma dentro da mão (o arco assenta de outro jeito)
+var forte := false                 ## golpe segurado
+var ferramenta := ""               ## o que está na mão durante a coleta
 
 var _estado := ""
 var _de := PackedFloat32Array()

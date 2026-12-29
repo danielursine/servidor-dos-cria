@@ -1,6 +1,11 @@
 # Personagem
 
-**Em uso: `chubby.py`.** Lê o GLB cru do ferreiro (fora do repositório, 19 MB) e grava `recursos/personagem/ferreiro.*`:
+**Em uso: pasta `aprendiz/`** (aprendiz de regata e bermuda, player oficial). Precisa da pasta `$TRABALHO` com `arte/mesh.npz` e `arte/seg.npy`
+(saída de `1_curvatura.py` e `partes.py`), `vers/53f8e02` e `vers/57199ee` (cópias desses commits), os zips UAL abertos e uma subpasta `rig/`. Ordem:
+`dedos.py` (juntas dos dedos), `rig.py` (esqueleto e pesos), `pegada.py` (dedos em volta do cabo, rode sempre depois do rig),
+`passar.py` (clipes UAL no corpo dele) e, no Godot, `guardar_movimentos.gd -- $TRABALHO/rig/movimentos.json`. Os zips não ficam no repositório.
+
+**`chubby.py` (ferreiro da 0.4, saiu do jogo).** Lê o GLB cru do ferreiro (fora do repositório, 19 MB) e grava `recursos/personagem/ferreiro.*`:
 recorta o martelo soldado, acerta a proporção, amarra a bandana, limpa a pintura, reduz de 408 mil para 11 mil triângulos e prende às 18 juntas.
 
     pip install numpy scipy pillow fast-simplification xatlas

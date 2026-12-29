@@ -2,8 +2,8 @@ class_name ModeloHumano
 extends Node3D
 ## Boneco low poly articulado e animado por código.
 ## Usado pelo jogador, NPCs e clientes; a aparência vem de um dicionário.
-## Quem usa faixa (o aprendiz) veste a escultura de recursos/personagem, presa às
-## mesmas juntas por um esqueleto; os outros são esculpidos por Corpo, também numa malha só.
+## Quem usa faixa (o aprendiz) veste a escultura de recursos/personagem, com esqueleto
+## próprio e clipes do Quaternius; os outros são esculpidos por Corpo, também numa malha só.
 
 var j := {}                  ## juntas: nome -> Node3D
 var animador := Animador.new()
@@ -14,6 +14,11 @@ var refs := {}               ## pontos do corpo do ferreiro: nó da bandana, cin
 var _esq: Skeleton3D
 var _ossos: Array[Node3D] = []
 var _cab := 3
+var martelo_cinto: MeshInstance3D   ## o martelo da cintura faz parte do aprendiz; some quando está na mão
+var _qual := PackedInt32Array()
+var _dedos: Array = []
+var _mao_ant := Vector3.INF
+var _velho := {}
 var falando := false         ## mexe a boca
 var _palpebra := -1
 var _boca := -1
@@ -30,6 +35,7 @@ var _obras: Array = []        ## [tarefa, Corpo, malhas que vão receber o resul
 func montar(ap: Dictionary, contorno := 0.006, aos_poucos := false) -> void:
 	for f in get_children(): f.queue_free()
 	j.clear()
+	_velho = {}; _qual = PackedInt32Array(); _mao_ant = Vector3.INF
 	_esq = null
 	if ap.has("faixa"): _aprendiz(ap)
 	else: _morador(ap, contorno, aos_poucos)
@@ -40,8 +46,8 @@ func montar(ap: Dictionary, contorno := 0.006, aos_poucos := false) -> void:
 	m.coxa = -j.canela_d.position.y; m.canela = -j.pe_d.position.y
 	m.braco = -j.ante_d.position.y; m.ante = -j.mao_d.position.y; m.mao = 0.11
 	if not m.has("costas"): m.costas = 0.17; m.cranio = 0.24
-	animador.j = j
-	animador.punho_d = mao_d; animador.punho_e = mao_e
+	animador.j = j if _velho.is_empty() else _velho
+	animador.punho_d = animador.j.punho_d; animador.punho_e = animador.j.punho_e
 	animador.tempo = randf() * 20.0     # cada um respira no seu ritmo
 	animar("parado", 0.0, 0.016)
 
@@ -124,20 +130,43 @@ func _process(_d: float) -> void:
 	if _obras.is_empty(): set_process(false)
 	else: _recolher()
 
+## O jogador: o aprendiz de regata e bermuda, animado pelos clipes do Quaternius (AnimadorClipes).
 func _aprendiz(ap: Dictionary) -> void:
-	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://recursos/personagem/ferreiro_juntas.json"))
+	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://recursos/personagem/aprendiz_juntas.json"))
+	var pos := {}
+	for n: String in info.juntas: pos[n] = Vector3(info.juntas[n][0], info.juntas[n][1], info.juntas[n][2])
+	for n: String in info.juntas:
+		if n.right(3).left(1).is_valid_int(): continue      # dedos ficam só no esqueleto
+		_junta(n, self if info.pai[n] == "" else j[info.pai[n]], pos[n])
+	# Corpo invisível para as poses que ainda não têm clipe: as mesmas medidas, sem clavícula nem pescoço.
+	var velho := {}
+	var par := {"cabeca": pos.pescoco + pos.cabeca, "dedos_e": Vector3(0, -0.135, 0), "dedos_d": Vector3(0, -0.135, 0),
+		"braco_e": pos.ombro_e + pos.braco_e, "braco_d": pos.ombro_d + pos.braco_d}
 	for n: String in PAIS:
-		var p: Array = info.juntas[n]
-		_junta(n, self if n == "quadril" else j[PAIS[n]], Vector3(p[0], p[1], p[2]))
-	animador.med = info.pe.duplicate()
-	animador.med.merge(info.corpo)
-	refs = {}
-	for k: String in info.refs: refs[k] = Vector3(info.refs[k][0], info.refs[k][1], info.refs[k][2])
-	_punhos()
+		var no := Node3D.new()
+		no.position = par.get(n, pos.get(n, Vector3.ZERO))
+		(self if n == "quadril" else velho[PAIS[n]]).add_child(no)
+		velho[n] = no
+	var clipes := AnimadorClipes.new()
+	animador = clipes
+	clipes.med = info.pe.duplicate()
+	clipes.med.merge({"costas": 0.17, "cranio": 0.24})
+	refs = {"cinto_atras": Vector3(0.0, 0.075, 0.150), "cinto_lado": Vector3(0.16, 0.05, 0.0)}
+	mao_d = _junta("punho_d", j.mao_d, _v(info.pegada.centro_d))
+	mao_e = _junta("punho_e", j.mao_e, _v(info.pegada.centro_e))
+	mao_d.basis = AnimadorClipes.PEGADA; mao_e.basis = AnimadorClipes.PEGADA
+	clipes.punho_vis = mao_d
+	clipes.ligar(load("res://recursos/personagem/movimentos.res"), j)
+	for l: String in ["d", "e"]:
+		var no := Node3D.new()
+		no.position = Vector3(-0.03 if l == "d" else 0.03, -0.115, 0)
+		velho["mao_" + l].add_child(no)
+		velho["punho_" + l] = no
+	_velho = velho
 	material = ShaderMaterial.new()
 	material.shader = load("res://recursos/sombreadores/personagem.gdshader")
-	material.set_shader_parameter("pintura", load("res://recursos/personagem/ferreiro_pintura.png"))
-	material.set_shader_parameter("mascara", load("res://recursos/personagem/ferreiro_mascara.png"))
+	material.set_shader_parameter("pintura", load("res://recursos/personagem/aprendiz_pintura.png"))
+	material.set_shader_parameter("mascara", load("res://recursos/personagem/aprendiz_mascara.png"))
 	material.set_shader_parameter("pele", Color(ap.get("pele", "#d8a47c")))
 	material.set_shader_parameter("cabelo", Color(ap.get("cor_cabelo", "#1a1620")))
 	material.set_shader_parameter("cor_faixa", Color(ap.faixa))
@@ -147,13 +176,14 @@ func _aprendiz(ap: Dictionary) -> void:
 	traco.set_shader_parameter("espessura", 0.006)
 	traco.set_shader_parameter("por_normal", 1.0)
 	material.next_pass = traco
-	var cena: Node = load("res://recursos/personagem/ferreiro.glb").instantiate()
+	var cena: Node = load("res://recursos/personagem/aprendiz.glb").instantiate()
 	add_child(cena)
 	_esq = cena.find_children("*", "Skeleton3D", true, false)[0]
 	var estilo: int = int(ap.get("cabelo", 0))
 	for mi: MeshInstance3D in cena.find_children("*", "MeshInstance3D", true, false):
 		mi.material_override = material
-		mi.visible = (mi.name == "corpo") == (estilo == 0)
+		if mi.name == "martelo_cinto": martelo_cinto = mi
+		else: mi.visible = (mi.name == "corpo") == (estilo == 0)
 		mi.extra_cull_margin = 1.0
 	if estilo == 2:   # preso atrás
 		var m := Malha.new()
@@ -161,21 +191,37 @@ func _aprendiz(ap: Dictionary) -> void:
 		m.em(Vector3(0, 0.2, 0.13), Vector3(30, 0, 0)).bola(0.075, 7, 5, cor, 0.08, 2)
 		m.em(Vector3(0, 0.2, 0.17), Vector3(205, 0, 0)).cilindro(0.06, 0.015, 0.3, 6, cor)
 		m.no(j.cabeca)
-	var pontas := PontasBandana.new()
-	j.cabeca.add_child(pontas)
-	pontas.position = refs.no
-	pontas.montar(Color(ap.faixa))
-	animador.pontas = pontas
-	_ossos = []
-	for i in _esq.get_bone_count(): _ossos.append(j[_esq.get_bone_name(i)])
+	_ossos = []; _qual = PackedInt32Array(); _dedos = []
+	for i in _esq.get_bone_count():
+		var n := _esq.get_bone_name(i)
+		if j.has(n): _ossos.append(j[n]); _qual.append(i)
+		else:
+			var a: Array = info.pegada.punho[n]; var b: Array = info.pegada.cabo[n]
+			_dedos.append([i, 0 if n.ends_with("_d") else 1, Quaternion(a[0], a[1], a[2], a[3]), Quaternion(b[0], b[1], b[2], b[3])])
 	_cab = _esq.find_bone("cabeca")
+
+static func _v(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
 
 func _posar_ossos() -> void:
 	if _esq == null: return
-	for i in _ossos.size(): _esq.set_bone_pose_rotation(i, _ossos[i].quaternion)
+	if _qual.is_empty():
+		for i in _ossos.size(): _esq.set_bone_pose_rotation(i, _ossos[i].quaternion)
+	else:
+		for i in _ossos.size(): _esq.set_bone_pose_rotation(_qual[i], _ossos[i].quaternion)
+		_fechar_dedos()
 	_esq.set_bone_pose_position(0, j.quadril.position)
 	# A câmera de dentro da cabeça esconde a junta; o osso encolhe junto.
 	_esq.set_bone_pose_scale(_cab, Vector3.ONE if j.cabeca.visible else Vector3.ONE * 0.01)
+
+## Dedos: abertos, punho fechado ou em volta do cabo. Só mexe quando muda.
+func _fechar_dedos() -> void:
+	var a := animador as AnimadorClipes
+	var quer := Vector3(a.pega[0], a.pega[1], 1.0 if a.empunha != "" else 0.0)
+	if quer.distance_squared_to(_mao_ant) < 0.0001: return
+	_mao_ant = quer
+	for d: Array in _dedos:
+		var cabo: bool = d[1] == 0 and a.empunha != ""
+		_esq.set_bone_pose_rotation(d[0], Quaternion.IDENTITY.slerp(d[3] if cabo else d[2], a.pega[d[1]]))
 
 ## Pisca de vez em quando e abre a boca enquanto fala.
 func _viver(delta: float) -> void:

@@ -45,6 +45,10 @@ func _ready() -> void:
 		await _gente()
 		get_tree().quit()
 		return
+	if "mao" in OS.get_cmdline_user_args():
+		await _mao()
+		get_tree().quit()
+		return
 	# nome: [estado, velocidade, progresso, golpe, quadros antes da foto]
 	await folha("parado", [["parado", 0.0, 0.0, "", 90]], mart)
 	var passos: Array = []
@@ -82,6 +86,48 @@ func _rosto() -> void:
 	RenderingServer.render_loop_enabled = true
 	for i in 4: await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(saida + "/boneco_rosto.png")
+
+## A mão de perto, com cada arma de verdade: frente, lado e cima. Colunas: martelo, espada, adaga, machado, picareta, arco.
+func _mao() -> void:
+	cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+	cam.fov = 14.0
+	cam.near = 0.02
+	for n in get_children(): if n is MeshInstance3D: n.visible = false
+	var b := ModeloHumano.new()
+	add_child(b)
+	b.montar(AP)
+	var luz := DirectionalLight3D.new()
+	luz.light_color = Color("#9fb4e8"); luz.light_energy = 0.35
+	add_child(luz)
+	var mi := MeshInstance3D.new()
+	b.mao_d.add_child(mi)
+	var armas := ["martelo", "espada", "adaga", "machado", "picareta", "arco"]
+	get_window().size = Vector2i(340, 340)
+	var o := Image.create(340 * armas.size(), 340 * 3, false, Image.FORMAT_RGB8)
+	for x in armas.size():
+		var ps := {}
+		for pa: Dictionary in Dados.tipos[armas[x]].partes.slice(0, 3): ps[pa.id] = FabricaItem.parte_crua(armas[x], pa.id, "minerio_ferro" if pa.id != "cabo" else "madeira_carvalho")
+		var it := FabricaItem.novo_item(armas[x], ps) if x > 0 else FabricaItem.inicial("martelo_hefesto", Dados.forja.inicial.martelo_hefesto)
+		mi.mesh = ModeloArma.malha(it)
+		mi.transform = ModeloArma.assento(it)
+		b.animador.assento = mi.basis
+		if b.martelo_cinto: b.martelo_cinto.visible = x > 0
+		b.animador.empunha = Jogador._empunhadura(it)
+		b.animador.comp = mi.mesh.get_aabb().end.y
+		for i in 40: b.animar("golpe", 0.0, 1 / 60.0, 0.40, "corte_e" if x < 5 else "disparo")
+		var c := b.mao_d.global_position
+		var q := b.mao_d.global_basis.orthonormalized()
+		# frente = os nós dos dedos; lado = as pontas dos dedos fechando; cima = ao longo do cabo
+		for y in 3:
+			var de: Vector3 = [q * Vector3(0.75, 0.25, 0.5), q * Vector3(0.1, 0.2, -1.0), q * Vector3(-0.15, 1.0, -0.35)][y]
+			cam.look_at_from_position(c + de.normalized() * 1.7, c, Vector3.UP if absf(de.normalized().y) < 0.95 else Vector3.FORWARD)
+			luz.look_at_from_position(cam.position, c + Vector3(0.2, -0.3, 0))
+			RenderingServer.render_loop_enabled = true
+			for i in 3: await RenderingServer.frame_post_draw
+			var im := get_viewport().get_texture().get_image(); im.convert(Image.FORMAT_RGB8)
+			o.blit_rect(im, Rect2i(0, 0, 340, 340), Vector2i(x * 340, y * 340))
+			RenderingServer.render_loop_enabled = false
+	o.save_png(saida + "/boneco_mao.png")
 
 ## Gestos dos moradores: quem faz, o quê, e quatro instantes de cada.
 func _gente() -> void:

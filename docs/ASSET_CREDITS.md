@@ -4,9 +4,10 @@ Regra: só entra no jogo com licença lida no arquivo do pacote ou na página do
 
 | Asset | Autor | Licença | De onde veio | Situação |
 |---|---|---|---|---|
+| Aprendiz de regata e bermuda (escultura do player) | arquivo do Daniel, feito no Meshy | **a confirmar**: depende do plano do Meshy usado na criação | GLB enviado pelo Daniel; esqueleto, pesos e pintura são nossos | **no jogo**: player oficial |
 | Universal Base Characters, Standard (corpo Superhero Male) | Quaternius | CC0 1.0, lida em `QUATERNIUS-LICENSE.txt` | cópia pública em github.com/programasweights/avatar | base escolhida, ainda fora do jogo |
-| Universal Animation Library, Standard (43 clipes) | Quaternius | CC0 1.0, lida em `License.txt` | zip enviado pelo Daniel | base de animação, ainda fora do jogo |
-| Universal Animation Library 2, Standard (43 clipes, manequim feminino) | Quaternius | CC0 1.0, lida em `License.txt` | zip enviado pelo Daniel | base de animação, ainda fora do jogo |
+| Universal Animation Library, Standard (43 clipes) | Quaternius | CC0 1.0, lida em `License.txt` | zip enviado pelo Daniel | **no jogo**: 33 clipes das duas bibliotecas, passados para o corpo do aprendiz em `recursos/personagem/movimentos.res` |
+| Universal Animation Library 2, Standard (43 clipes, manequim feminino) | Quaternius | CC0 1.0, lida em `License.txt` | zip enviado pelo Daniel | **no jogo**, no mesmo arquivo |
 | KayKit Adventurers 1.0 (76 clipes, armas) | Kay Lousberg | CC0 1.0, lida em `LICENSE.txt` | github.com/KayKit-Game-Assets (repositório do autor) | só pose e tempo, fora do jogo |
 | Modular Character Outfits - Fantasy, Standard (Peasant masculino: camisa, mangas, cinto, calça, botas) | Quaternius | CC0 1.0, lida em `License_Standard.txt` do pacote | zip enviado pelo Daniel; origem quaternius.itch.io/modular-character-outfits-fantasy | reprovado como player; fora do jogo |
 | Universal Base Characters, Standard (cabelos: Buzzed como touca, mechas soltas de Buns) | Quaternius | CC0 1.0, lida em `License_Standard.txt` do pacote | zip enviado pelo Daniel; origem quaternius.itch.io/universal-base-characters | reprovado como player; fora do jogo |

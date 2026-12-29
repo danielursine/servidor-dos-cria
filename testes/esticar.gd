@@ -16,7 +16,7 @@ func _ready() -> void:
 
 static func lista() -> Array:
 	var l := [["parado", 0.0, ""], ["andar", 1.7, ""], ["andar", 3.6, ""], ["andar", 6.6, ""]]
-	for e: String in ["freio", "pular", "ar", "pouso", "rolar", "aparar", "dano", "caido", "coletar", "pegar", "lancar", "relogio", "cravar", "voar"]: l.append([e, 0.0, ""])
+	for e: String in ["freio", "pular", "ar", "pouso", "rolar", "aparar", "dano", "caido", "derrubado", "coletar", "pegar", "lancar", "relogio", "cravar", "voar"]: l.append([e, 0.0, ""])
 	for g: String in ["corte_d", "corte_e", "vertical", "estocada", "giro", "redemoinho", "ascendente", "investida", "contra", "aereo", "mergulho", "disparo"]: l.append(["golpe", 0.0, g])
 	return l
 

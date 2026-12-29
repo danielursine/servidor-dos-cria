@@ -2,6 +2,12 @@ class_name ModeloArma
 ## Desenha o item na mão usando o MOLDE real de cada parte: se entortou na forja, está torto aqui.
 ## Origem no cabo, item apontando para -Z local da mão via rotação do chamador (+Y = ponta).
 
+## Como a peça assenta na mão fechada. No arco, a madeira fica dentro do punho e a corda do lado do arqueiro.
+static func assento(it: Dictionary) -> Transform3D:
+	if it.get("tipo", "") != "arco": return Transform3D.IDENTITY
+	var c := float(it.partes[FabricaItem.id_principal("arco")].molde.comp) * 0.012
+	return Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(-c * 0.18, 0, 0))
+
 static func malha(it: Dictionary) -> ArrayMesh:
 	var m := Malha.new()
 	m.varia = 0.07
