@@ -57,7 +57,11 @@ static func misturar(ids: Array) -> Dictionary:
 	a.quantidade = n
 	return a
 
+## O bumerangue volta para a mão; o resto se gasta.
+static func gasta(chave: String) -> bool: return not Dados.alquimia.resultados[partir(chave)[0]].get("volta", false)
+
 static func nome(id: String, pot: int) -> String:
+	if Dados.alquimia.resultados[id].get("unico", false): return Dados.alquimia.resultados[id].nome
 	return str(Dados.alquimia.resultados[id].nome) + ["", " I", " II", " III"][pot]
 
 static func partir(chave: String) -> Array:

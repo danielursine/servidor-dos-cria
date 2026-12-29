@@ -14,12 +14,14 @@ var topo: HBoxContainer
 var rolagem: ScrollContainer
 var _tit: Label
 var _ouro: Label
+var _moeda: TextureRect
 var _foco := 0
 var _botoes: Array[Button] = []
 
 func _ready() -> void:
 	theme = Tema.pegar()
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	process_mode = PROCESS_MODE_ALWAYS
 	var fundo := ColorRect.new()
 	fundo.color = Color(0.07, 0.045, 0.03, 0.62)
@@ -28,7 +30,7 @@ func _ready() -> void:
 	var centro := MarginContainer.new()
 	centro.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	for m: String in ["left", "right"]: centro.add_theme_constant_override("margin_" + m, 70)
-	for m: String in ["top", "bottom"]: centro.add_theme_constant_override("margin_" + m, 26)
+	for m: String in ["top", "bottom"]: centro.add_theme_constant_override("margin_" + m, 18)
 	add_child(centro)
 	var pc := PanelContainer.new()
 	pc.size_flags_horizontal = SIZE_SHRINK_CENTER
@@ -40,20 +42,28 @@ func _ready() -> void:
 	topo = HBoxContainer.new()
 	topo.add_theme_constant_override("separation", 12)
 	v.add_child(topo)
+	v.add_child(Fio.new())
 	_tit = Tema.rotulo(titulo, 38, Tema.TINTA, Tema.titulo())
 	_tit.size_flags_horizontal = SIZE_EXPAND_FILL
 	topo.add_child(_tit)
-	_ouro = Tema.rotulo("", 26, Color("#9a5a12"), Tema.negrito())
+	_moeda = TextureRect.new()
+	_moeda.texture = Arte.tex("i_moeda")
+	_moeda.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_moeda.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_moeda.custom_minimum_size = Vector2(34, 34)
+	topo.add_child(_moeda)
+	_ouro = Tema.rotulo("", 26, Color("#6a3c0c"), Tema.negrito())
 	topo.add_child(_ouro)
 	if pode_fechar:
 		var x := Button.new()
 		x.text = "Voltar"
+		x.icon = Arte.tex("i_sair")
 		x.focus_mode = FOCUS_NONE
 		x.pressed.connect(fechar)
 		topo.add_child(x)
 	var h := HBoxContainer.new()
 	h.size_flags_vertical = SIZE_EXPAND_FILL
-	h.add_theme_constant_override("separation", 22)
+	h.add_theme_constant_override("separation", 26)
 	v.add_child(h)
 	rolagem = ScrollContainer.new()
 	rolagem.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -63,6 +73,7 @@ func _ready() -> void:
 	h.add_child(rolagem)
 	esq = VBoxContainer.new()
 	esq.size_flags_horizontal = SIZE_EXPAND_FILL
+	esq.custom_minimum_size.x = 0
 	esq.add_theme_constant_override("separation", 7)
 	rolagem.add_child(esq)
 	var rd := ScrollContainer.new()
@@ -87,7 +98,8 @@ func refazer() -> void:
 			c.remove_child(f)
 			f.queue_free()
 	_botoes.clear()
-	_ouro.text = "%d de ouro" % int(Jogo.d.ouro) if Jogo.slot >= 0 else ""
+	_ouro.text = str(int(Jogo.d.ouro)) if Jogo.slot >= 0 else ""
+	_moeda.visible = Jogo.slot >= 0
 	atualizar()
 	_tit.text = titulo
 	_focar.call_deferred()
@@ -99,9 +111,10 @@ func _focar() -> void:
 	if i >= _botoes.size(): i = 0
 	if not _botoes[i].disabled: _botoes[i].grab_focus()
 
-func botao(pai: Container, texto: String, f: Callable, ativo := true, ao_focar := Callable()) -> Button:
+func botao(pai: Container, texto: String, f: Callable, ativo := true, ao_focar := Callable(), icone := "") -> Button:
 	var b := Button.new()
 	b.text = texto
+	if icone != "": b.icon = Arte.tex("i_" + icone)
 	b.custom_minimum_size.y = 52
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -131,6 +144,12 @@ func cabeca(pai: Container, t: String) -> Label:
 	pai.add_child(l)
 	return l
 
+static func icone_material(id: String) -> String:
+	if id.begins_with("madeira"): return "arvore"
+	if id.begins_with("minerio") or id in ["cobre", "cristal"]: return "minerio"
+	if id.begins_with("erva") or id.begins_with("flor") or id in ["cogumelo", "fibra", "cacto_acafrao"]: return "colher"
+	return "material"
+
 func limpar_dir() -> void:
 	for f in dir.get_children():
 		if f is Button: _botoes.erase(f)
@@ -140,9 +159,15 @@ func limpar_dir() -> void:
 func ficha_item(it: Dictionary) -> void:
 	limpar_dir()
 	cabeca(dir, it.nome)
+	var q := Dados.qualidade(int(it.qualidade))
+	texto(dir, "◆ %s" % q.nome, 22, Color(q.cor).darkened(0.45))
 	var foto := FotoItem.new()
 	foto.item = it
-	dir.add_child(foto)
+	var mold := PanelContainer.new()
+	var cx := Arte.caixa("placa", 13, 8)
+	mold.add_theme_stylebox_override("panel", cx)
+	mold.add_child(foto)
+	dir.add_child(mold)
 	texto(dir, FabricaItem.descrever(it), 22)
 	var ps := PackedStringArray()
 	for d: Dictionary in Dados.tipos[it.tipo].partes:
@@ -169,3 +194,12 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("ui_cancel") or e.is_action_pressed("pausar") or e.is_action_pressed("inventario"):
 		get_viewport().set_input_as_handled()
 		fechar()
+
+## Fio de latão com losango no meio, debaixo do título.
+class Fio extends Control:
+	func _init() -> void: custom_minimum_size.y = 12; mouse_filter = MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var y := size.y * 0.5; var c := Vector2(size.x * 0.5, y)
+		for q: Array in [[3.0, Color("#4a3218")], [1.4, Color("#d8b068")]]: draw_line(Vector2(0, y), Vector2(size.x, y), q[1], q[0])
+		for q: Array in [[8.0, Color("#4a3218")], [6.0, Color("#d8b068")], [3.0, Color("#6a2418")]]:
+			for x: float in [0.0, size.x * 0.5, size.x]: draw_colored_polygon([Vector2(x, y - q[0]), Vector2(x + q[0], y), Vector2(x, y + q[0]), Vector2(x - q[0], y)], q[1])

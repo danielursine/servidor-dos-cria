@@ -2,7 +2,8 @@ class_name TelaInventario
 extends Painel
 ## Bolsa, materiais, frascos, caderno do ferreiro e grimório.
 
-const ABAS := ["Peças", "Materiais", "Frascos", "Caderno", "Grimório"]
+const ABAS := ["Peças", "Materiais", "Frascos", "Diário", "Grimório"]
+const ICONES := ["espada", "material", "pocao", "diario", "grimorio"]
 var aba := 0
 var _cat := ""
 var _mag := {"forma": "", "efeitos": [], "mods": []}
@@ -26,11 +27,16 @@ func atualizar() -> void:
 	for i in ABAS.size():
 		var b := Button.new()
 		b.text = ABAS[i]
+		b.icon = Arte.tex("i_" + ICONES[i])
+		b.expand_icon = false
+		b.add_theme_constant_override("icon_max_width", 26)
+		b.add_theme_constant_override("h_separation", 5)
 		b.focus_mode = FOCUS_NONE
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
-		b.add_theme_font_size_override("font_size", 20)
+		b.add_theme_font_size_override("font_size", 18)
 		b.custom_minimum_size.y = 46
-		if i == aba: b.add_theme_stylebox_override("normal", Tema.caixa(Color("#d6b576"), Tema.BRASA, 2, 5, 6))
+		if i == aba: b.add_theme_stylebox_override("normal", Arte.caixa("placa_sel", 13, 5))
+		else: b.add_theme_stylebox_override("normal", Arte.caixa("placa", 13, 5))
 		b.pressed.connect(_mudar.bind(i))
 		f.add_child(b)
 	esq.add_child(f)
@@ -46,7 +52,7 @@ func _pecas() -> void:
 		var eq := Jogo.esta_equipado(it.uid)
 		botao(esq, ("◆ " if eq else "") + str(it.nome), func() -> void: Jogo.equipar(it); refazer(), true, func() -> void:
 			ficha_item(it)
-			texto(dir, "Em uso." if eq else "", 20, Tema.BRASA))
+			texto(dir, "Em uso." if eq else "", 20, Tema.BRASA.darkened(0.3)), Arte.de_item(it))
 	if not Jogo.d.partes.is_empty():
 		texto(esq, "Partes soltas", 22, Color(Tema.TINTA, 0.65))
 		for p: Dictionary in Jogo.d.partes: texto(esq, "%s, %s" % [FabricaItem.nome_parte(p), str(Dados.qualidade(p.qualidade).nome).to_lower()], 21)
@@ -54,26 +60,27 @@ func _pecas() -> void:
 func _materiais() -> void:
 	if Jogo.d.materiais.is_empty(): texto(esq, "Nada nos bolsos.")
 	for id: String in Jogo.d.materiais:
-		botao(esq, "%s  ×%d" % [Dados.material(id).nome, Jogo.qtd(id)], func() -> void: pass, true, ficha_material.bind(id))
+		botao(esq, "%s  ×%d" % [Dados.material(id).nome, Jogo.qtd(id)], func() -> void: pass, true, ficha_material.bind(id), icone_material(id))
 
 func _frascos() -> void:
 	if Jogo.d.consumiveis.is_empty(): texto(esq, "Nenhum frasco.")
 	for k: String in Jogo.d.consumiveis:
 		var par := Alquimia.partir(k)
-		botao(esq, "%s%s  ×%d" % ["◆ " if Jogo.d.na_mao == k else "", Alquimia.nome(par[0], par[1]), int(Jogo.d.consumiveis[k])], func() -> void:
-			Jogo.d.na_mao = k
-			refazer())
+		botao(esq, "%s%s  ×%d" % ["◆ " if k in [Jogo.d.na_mao, Jogo.d.especial] else "", Alquimia.nome(par[0], par[1]), int(Jogo.d.consumiveis[k])] if Alquimia.gasta(k) else ("◆ " if Jogo.d.especial == k else "") + Alquimia.nome(par[0], par[1]), func() -> void:
+			if k.get_slice(":", 0) in Jogador.ESPECIAIS: Jogo.d.especial = k
+			else: Jogo.d.na_mao = k
+			refazer(), true, Callable(), Arte.de_frasco(k))
 	texto(dir, "O frasco marcado fica à mão durante a caçada.", 21, Color(Tema.TINTA, 0.7))
 
 func _caderno() -> void:
 	var cats := {}
 	for e: Dictionary in Jogo.d.caderno: cats[e.cat] = int(cats.get(e.cat, 0)) + 1
-	if not Jogo.d.receitas.is_empty(): botao(esq, "O que já sei fazer  (%d)" % Jogo.d.receitas.size(), func() -> void: pass, true, _receitas)
+	if not Jogo.d.receitas.is_empty(): botao(esq, "O que já sei fazer  (%d)" % Jogo.d.receitas.size(), func() -> void: pass, true, _receitas, "forjar")
 	if cats.is_empty():
 		if Jogo.d.receitas.is_empty(): texto(esq, "Páginas em branco.")
 		return
 	for c: String in Caderno.CATEGORIAS:
-		if cats.has(c): botao(esq, "%s  (%d)" % [Caderno.CATEGORIAS[c], cats[c]], func() -> void: pass, true, _paginas.bind(c))
+		if cats.has(c): botao(esq, "%s  (%d)" % [Caderno.CATEGORIAS[c], cats[c]], func() -> void: pass, true, _paginas.bind(c), "diario")
 
 ## Cada criação guarda como ELA saiu. O que falta descobrir não aparece, só se diz que existe.
 func _receitas() -> void:

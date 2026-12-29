@@ -136,11 +136,12 @@ func _margens() -> void:
 			var a := TAU * (i + 0.3 * sin(i * 7.3)) / n
 			pts.append(c + Vector2.from_angle(a) * (float(fora.call(a)) + 0.22 + 0.16 * sin(i * 3.7)))
 		var avisos: Array[Vector2] = []
-		for i in 3:
+		for i in 0 if def.get("agua_rasa", false) else 3:
 			var a := c.y + i * TAU / 3.0
 			avisos.append(c + Vector2.from_angle(a) * (float(fora.call(a)) + 1.0))
 		_margem(no_chao(c), pts, avisos, int(c.x * 3.0))
-		for i in 2: ambiente.fumegar(self, no_chao(c + Vector2.from_angle(i * 3.0) * raio * 0.4), Color("#cfd4de"))
+		if not def.get("agua_rasa", false):
+			for i in 2: ambiente.fumegar(self, no_chao(c + Vector2.from_angle(i * 3.0) * raio * 0.4), Color("#cfd4de"))
 	for r: Array in def.riachos:
 		for i in r.size() - 1:
 			var a := Dados.v2(r[i]); var b := Dados.v2(r[i + 1])
@@ -184,7 +185,7 @@ func _margem(centro: Vector3, pedras: Array[Vector2], avisos: Array[Vector2], se
 
 func em_perigo(p: Vector3) -> bool:
 	var q := Vector2(p.x, p.z)
-	if p.y > altura(p.x, p.z) + 0.35: return false
+	if def.get("agua_rasa", false) or p.y > altura(p.x, p.z) + 0.35: return false
 	# Na estrada há ponte: a pedra clara cobre o riacho.
 	if _na_estrada(q): return false
 	for d: Array in perigos:

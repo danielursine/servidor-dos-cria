@@ -35,7 +35,7 @@ func estado_novo() -> Dictionary:
 		"uso": {}, "contadores": {}, "conquistas": [], "caderno": [],
 		"mundos_livres": ["gaia"], "bosses": [], "marcas": {},
 		"npcs": {}, "contratados": {}, "pedidos": [], "vitrine": [], "loja_aberta": false,
-		"upgrades": [], "secador": [], "receitas": {}, "runas": {}, "magias": [], "magia_atual": 0, "afinidade": {},
+		"upgrades": [], "secador": [], "receitas": {}, "runas": {}, "magias": [], "magia_atual": 0, "afinidade": {}, "explorado": {}, "especial": "",
 	}
 
 # ---------------------------------------------------------------- partida
@@ -174,6 +174,21 @@ func dormir() -> void:
 
 func de_noite() -> bool:
 	return d.hora < 5.5 or d.hora >= 18.5
+
+const ESTACOES := [["primavera", "Primavera"], ["verao", "Verão"], ["outono", "Outono"], ["inverno", "Inverno"]]
+const DIAS_ESTACAO := 7
+const CLIMAS := [["limpo", "Limpo"], ["nublado", "Nublado"], ["neblina", "Neblina"], ["vento", "Vento"]]
+
+## [ícone, nome]. Sete dias cada.
+func estacao() -> Array: return ESTACOES[(maxi(int(d.dia), 1) - 1) / DIAS_ESTACAO % 4]
+
+## [ícone, nome] do clima agora. Sai do dia e do quarto do dia: salvar e voltar não muda o céu.
+func clima() -> Array: return CLIMAS[clima_em(int(d.dia), float(d.hora))]
+
+static func clima_em(dia: int, hora: float) -> int:
+	if dia <= 1: return 0
+	var v := absi(hash(dia * 4 + int(hora / 6.0))) % 10
+	return 0 if v < 5 else 1 if v < 7 else 2 if v < 8 else 3
 
 ## -1 (lua cheia no alto) a +1 (sol a pino). Forja, materiais e magia usam isto.
 func forca_do_sol() -> float:

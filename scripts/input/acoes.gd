@@ -19,24 +19,25 @@ const MAPA := {
 	"camera_direita": {"eixo": [[JOY_AXIS_RIGHT_X, 1.0]], "tecla": [KEY_RIGHT]},
 	"pular": {"pad": [JOY_BUTTON_A], "tecla": [KEY_SPACE], "nome": ["A", "Espaço", "Pular"]},
 	"desviar": {"pad": [JOY_BUTTON_B], "tecla": [KEY_CTRL, KEY_C], "nome": ["B", "C", "Rolar"]},
-	"atacar": {"pad": [JOY_BUTTON_X], "mouse": [MOUSE_BUTTON_LEFT], "tecla": [KEY_J], "nome": ["X", "Clique", "Atacar"]},
+	"atacar": {"pad": [JOY_BUTTON_X], "mouse": [MOUSE_BUTTON_LEFT], "tecla": [KEY_J], "nome": ["X", "Clique", "Ataque"]},
 	"interagir": {"pad": [JOY_BUTTON_Y], "tecla": [KEY_E], "nome": ["Y", "E", "Usar"]},
 	"correr": {"pad": [JOY_BUTTON_RIGHT_SHOULDER], "tecla": [KEY_SHIFT], "nome": ["RB", "Shift", "Correr"]},
 	"aparar": {"pad": [JOY_BUTTON_LEFT_SHOULDER], "tecla": [KEY_Q], "nome": ["LB", "Q", "Aparar"]},
 	"atacar_forte": {"eixo": [[JOY_AXIS_TRIGGER_RIGHT, 1.0]], "mouse": [MOUSE_BUTTON_RIGHT], "tecla": [KEY_K], "nome": ["RT", "Clique dir.", "Forte"]},
 	"habilidade": {"eixo": [[JOY_AXIS_TRIGGER_LEFT, 1.0]], "tecla": [KEY_F], "nome": ["LT", "F", "Poder"]},
 	"ver_vida": {"pad": [JOY_BUTTON_DPAD_UP], "tecla": [KEY_R], "nome": ["↑", "R", "Relógio"]},
-	"trocar_arma": {"pad": [JOY_BUTTON_DPAD_LEFT], "tecla": [KEY_1], "nome": ["←", "1", "Arma"]},
-	"trocar_magia": {"pad": [JOY_BUTTON_DPAD_RIGHT], "tecla": [KEY_2], "nome": ["→", "2", "Magia"]},
+	"trocar_arma": {"pad": [JOY_BUTTON_DPAD_LEFT], "tecla": [KEY_1], "nome": ["←", "1", "Itens (segure)"]},
+	"trocar_magia": {"pad": [JOY_BUTTON_DPAD_RIGHT], "tecla": [KEY_2], "nome": ["→", "2", "Especial"]},
 	"usar_pocao": {"pad": [JOY_BUTTON_DPAD_DOWN], "tecla": [KEY_3], "nome": ["↓", "3", "Poção"]},
 	"travar_mira": {"pad": [JOY_BUTTON_RIGHT_STICK], "mouse": [MOUSE_BUTTON_MIDDLE], "tecla": [KEY_T], "nome": ["R3", "T", "Mirar"]},
-	"inventario": {"pad": [JOY_BUTTON_BACK], "tecla": [KEY_TAB, KEY_I], "nome": ["Select", "Tab", "Caderno"]},
+	"inventario": {"pad": [JOY_BUTTON_BACK], "tecla": [KEY_TAB, KEY_I], "nome": ["Select", "Tab", "Diário"]},
 	"pausar": {"pad": [JOY_BUTTON_START], "tecla": [KEY_ESCAPE], "nome": ["Start", "Esc", "Pausa"]},
 }
 
 var dispositivo := "teclado"          ## "controle", "toque" ou "teclado"
 var arrasto_camera := Vector2.ZERO    ## acumulado por mouse/toque, consumido pela câmera
 var direcao_toque := Vector2.ZERO     ## analógico virtual
+var roda_aberta := false              ## com a roda aberta o analógico direito escolhe, não gira a câmera
 
 ## Navegação nos menus. O Godot não traz o controle ligado nestas ações em toda versão.
 const MENU := {
@@ -116,6 +117,7 @@ func direcao() -> Vector2:
 
 ## Quanto girar a câmera neste quadro (radianos).
 func camera(delta: float) -> Vector2:
+	if roda_aberta: return Vector2.ZERO
 	var v := Input.get_vector("camera_esquerda", "camera_direita", "camera_cima", "camera_baixo", 0.15)
 	var r := v * v.length() * 3.4 * delta + arrasto_camera
 	arrasto_camera = Vector2.ZERO

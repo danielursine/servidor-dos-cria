@@ -119,28 +119,54 @@ func _perna(cor: Color, s: float, pai: Node3D, pos: Vector3, alt: float, r: floa
 	_por(m, p)
 
 func _javali(c: Array) -> void:
+	# Barril de ombro alto, crina em leque, focinho comprido e presa clara: silhueta de javali de longe.
 	var corpo := _junta("corpo", self, Vector3(0, 0.6, 0))
 	var m := Malha.new()
-	m.em(Vector3(0, 0.02, 0.1), Vector3.ZERO, Vector3(0.75, 0.8, 1.35)).bola(0.46, 7, 6, c[0], 0.05, 2)
-	for i in 6:
-		m.em(Vector3(0, 0.32 - absf(i - 2) * 0.03, -0.35 + i * 0.16), Vector3(25, 0, 0)).cilindro(0.06, 0.0, 0.2, 4, c[1])
-	m.em(Vector3(0, 0.1, 0.72), Vector3(60, 0, 0)).cilindro(0.025, 0.01, 0.2, 4, c[1])
+	m.em(Vector3(0, 0.0, 0.26), Vector3(4, 0, 0), Vector3(0.78, 0.82, 1.1)).bola(0.42, 9, 6, c[0], 0.03, 2)
+	m.em(Vector3(0, 0.10, -0.16), Vector3(-8, 0, 0), Vector3(0.88, 1.02, 0.95)).bola(0.44, 9, 6, c[0].lightened(0.05), 0.03, 3)
+	m.em(Vector3(0, -0.20, 0.06), Vector3.ZERO, Vector3(0.66, 0.42, 1.2)).bola(0.40, 8, 4, c[0].lightened(0.22))
+	for i in 8:
+		var u := i / 7.0
+		m.em(Vector3(0, 0.44 - 0.20 * u + 0.05 * sin(u * PI), -0.46 + u * 0.98), Vector3(34, 0, 0)).cilindro(0.075, 0.0, 0.30 - 0.12 * u, 4, c[1])
+	m.em(Vector3(0, 0.12, 0.70), Vector3(70, 0, 0)).cilindro(0.028, 0.018, 0.16, 5, c[0])
+	m.em(Vector3(0, 0.16, 0.86), Vector3(20, 0, 0)).bola(0.05, 5, 3, c[1])
 	_por(m, corpo)
-	var cab := _junta("pescoco", corpo, Vector3(0, 0.02, -0.52))
+	var cab := _junta("pescoco", corpo, Vector3(0, 0.02, -0.50))
 	m = Malha.new()
-	m.em(Vector3(0, 0, -0.05), Vector3.ZERO, Vector3(0.85, 0.9, 1)).bola(0.3, 7, 5, c[0].darkened(0.08))
-	m.em(Vector3(0, -0.06, -0.22), Vector3(-90, 0, 0)).cilindro(0.17, 0.12, 0.26, 6, c[1])
-	m.em(Vector3(0, -0.06, -0.49)).caixa(Vector3(0.18, 0.14, 0.03), Color("#c08a7a"))
+	m.em(Vector3(0, 0.02, -0.06), Vector3.ZERO, Vector3(0.82, 0.88, 1)).bola(0.31, 9, 6, c[0].lightened(0.03))
+	m.em(Vector3(0, -0.05, -0.22), Vector3(-96, 0, 0)).cilindro(0.18, 0.115, 0.36, 8, c[0].lerp(c[1], 0.35))
+	m.em(Vector3(0, -0.09, -0.59), Vector3(-90, 0, 0)).cilindro(0.125, 0.12, 0.05, 8, Color("#d99a86"))
 	for s: float in [-1.0, 1.0]:
-		m.em(Vector3(0.13 * s, -0.1, -0.38), Vector3(-30, 0, -22 * s)).cilindro(0.035, 0.0, 0.24, 4, c[2])
-		m.em(Vector3(0.17 * s, 0.2, 0.02), Vector3(-15, 0, -25 * s)).cilindro(0.08, 0.0, 0.18, 4, c[1])
-		m.em(Vector3(0.17 * s, 0.07, -0.26)).caixa(Vector3(0.03, 0.05, 0.05), Color("#1c1512"))
+		m.em(Vector3(0.042 * s, -0.08, -0.645)).caixa(Vector3(0.03, 0.045, 0.015), Color("#5a2c26"))
+		m.em(Vector3(0.11 * s, -0.13, -0.42), Vector3(-24, 0, -40 * s)).cilindro(0.045, 0.026, 0.15, 6, c[2])
+		m.em(Vector3(0.205 * s, -0.02, -0.47), Vector3(-10, 0, 12 * s)).cilindro(0.027, 0.0, 0.17, 6, c[2])
+		m.em(Vector3(0.18 * s, 0.22, 0.02), Vector3(-8, 0, -34 * s), Vector3(1, 1, 0.45)).cilindro(0.10, 0.0, 0.24, 5, c[1])
+		m.em(Vector3(0.175 * s, 0.09, -0.25)).bola(0.042, 6, 4, Color("#fff6dc"))
+		m.em(Vector3(0.196 * s, 0.09, -0.275)).bola(0.026, 5, 3, Color("#1c1512"))
+		m.em(Vector3(0.17 * s, 0.15, -0.26), Vector3(0, 0, -20 * s)).caixa(Vector3(0.11, 0.035, 0.09), c[1])
 	_por(m, cab)
 	for q: Array in [["pernae", -1, -0.3], ["pernad", 1, -0.3], ["traze", -1, 0.4], ["trazd", 1, 0.4]]:
-		var p := _junta(q[0], corpo, Vector3(0.2 * q[1], -0.2, q[2]))
+		var p := _junta(q[0], corpo, Vector3(0.21 * q[1], -0.16, q[2]))
 		m = Malha.new()
-		m.em(Vector3(0, -0.4, 0)).cilindro(0.06, 0.1, 0.4, 5, c[1])
+		m.em(Vector3(0, -0.30, 0)).cilindro(0.065, 0.13, 0.34, 6, c[0].darkened(0.08))
+		m.em(Vector3(0, -0.44, -0.01)).cilindro(0.075, 0.062, 0.15, 6, Color("#3a2a24"))
 		_por(m, p)
+
+## Gota de brejo: corpo mole, olhos grandes, miolo claro e um broto na cabeça.
+func _slime(c: Array) -> void:
+	var corpo := _junta("corpo", self, Vector3.ZERO)
+	var m := Malha.new()
+	m.em(Vector3(0, 0.02, 0), Vector3.ZERO, Vector3(1.12, 0.22, 1.12)).bola(0.50, 12, 4, c[1])
+	m.em(Vector3(0, 0.30, 0), Vector3.ZERO, Vector3(1, 0.86, 1)).bola(0.46, 12, 8, c[0])
+	m.em(Vector3(0, 0.62, 0.03), Vector3(14, 0, 0)).cilindro(0.17, 0.02, 0.24, 8, c[0].lightened(0.08))
+	m.em(Vector3(-0.15, 0.52, -0.20), Vector3(20, 20, 30), Vector3(1, 0.5, 0.5)).bola(0.11, 6, 4, c[2])
+	m.em(Vector3(0, 0.80, 0.08), Vector3(20, 0, 24), Vector3(1, 0.2, 0.55)).bola(0.12, 6, 3, Color("#4fae3a"))
+	m.em(Vector3(-0.09, 0.80, 0.05), Vector3(20, 0, -30), Vector3(1, 0.2, 0.55)).bola(0.10, 6, 3, Color("#62c244"))
+	for s: float in [-1.0, 1.0]:
+		m.em(Vector3(0.16 * s, 0.38, -0.37), Vector3.ZERO, Vector3(0.85, 1.1, 0.5)).bola(0.105, 8, 6, Color("#fffdf0"))
+		m.em(Vector3(0.155 * s, 0.37, -0.425), Vector3.ZERO, Vector3(0.8, 1.15, 0.4)).bola(0.056, 7, 5, Color("#16301a"))
+	m.em(Vector3(0, 0.20, -0.44), Vector3.ZERO, Vector3(1.5, 0.5, 0.4)).bola(0.06, 6, 4, c[1].darkened(0.35))
+	_por(m, corpo)
 
 func _cobrinha(c: Array) -> void:
 	for i in 8:
@@ -192,6 +218,22 @@ func _mover(estado: String, vel: float, delta: float) -> void:
 		j.pescoco.position.z = lerpf(j.pescoco.position.z, -0.7 if estado == "ataque" else 0.0 if estado == "aviso" else -0.2, k)
 		return
 	var corpo: Node3D = j.corpo
+	if tipo == "slime":
+		# Tudo nele é esticar e achatar, sempre com o mesmo volume.
+		var pulo := absf(sin(fase * 0.9)) if vel > 0.3 or estado == "ataque" else 0.0
+		var e := 1.0 + 0.05 * sin(fase * 1.4) + pulo * 0.22 - (0.18 if vel > 0.3 and pulo < 0.25 else 0.0)
+		var alto := pulo * 0.30
+		match estado:
+			"aviso": e = 0.62 + 0.05 * sin(fase * 9.0)
+			"ataque": e = 1.35; alto = 0.35
+			"tonto": e = 0.8 + 0.12 * sin(fase * 3.0)
+			"dormir": e = 0.6
+			"morto": e = 0.12
+		var f := 1.0 / sqrt(maxf(e, 0.2))
+		corpo.scale = corpo.scale.lerp(Vector3(f, e, f), k)
+		corpo.position.y = lerpf(corpo.position.y, alto, k)
+		corpo.rotation.z = sin(fase * 2.0) * 0.2 if estado == "tonto" else 0.0
+		return
 	var rot := Vector3.ZERO
 	var y := 0.95 if tipo == "dodo" else 0.6 if tipo == "javali" else 0.0
 	var pesc := Vector3.ZERO

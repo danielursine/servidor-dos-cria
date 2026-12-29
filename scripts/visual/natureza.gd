@@ -102,6 +102,63 @@ static func na_casca(m: Malha, pos: Vector3, tam: Vector3, semente: int, cortes:
 	return m.t * (d.normalized() * casca(planos(semente, cortes), d.normalized()))
 
 # ---------------------------------------------------------------- árvore
+static func _eixo(v: int, k: float) -> Vector3: return Vector3(sin(k * 2.6 + v) * 0.16 * k, k * (2.35 + v * 0.22), cos(k * 2.1 + v * 2) * 0.13 * k)
+
+## Só o tronco e as raízes, engordados de `folga`: casca virada do avesso que faz o contorno dourado.
+static func traco_tronco(v: int, folga: float) -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const L := 16
+	var an: Array = []
+	for i in 7:
+		var k := i / 6.0
+		var l: Array[Vector3] = []
+		for q in L:
+			var a := TAU * q / L
+			var ponta := absf(fposmod(q * 0.5, 2.0) - 1.0)      # raiz grande, raiz pequena, como no tronco
+			var r := lerpf(0.27, 0.15, k) + 0.24 * pow(1.0 - minf(k * 3.0, 1.0), 2.0) * lerpf(0.35, 1.0, ponta) + folga
+			l.append(_eixo(v, k) + Vector3(cos(a) * r, -0.18 if i == 0 else 0.0, sin(a) * r))
+		an.append(l)
+	for i in 6:
+		for q in L:
+			var w := (q + 1) % L
+			for p: Vector3 in [an[i][q], an[i][w], an[i + 1][w], an[i][q], an[i + 1][w], an[i + 1][q]]: st.add_vertex(p)
+	return st.commit()
+
+## Qualquer malha engordada por igual: cantos soldados e normais somadas, para o contorno não abrir.
+static func engordar(malha: Mesh, folga: float) -> Mesh:
+	var a := malha.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var soma := {}
+	for i in v.size():
+		var k := Vector3i((v[i] * 400.0).round())
+		var antes: Vector3 = soma.get(k, Vector3.ZERO)
+		soma[k] = antes + n[i]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ix: Variant = a[Mesh.ARRAY_INDEX]
+	for i in (ix.size() if ix else v.size()):
+		var j: int = ix[i] if ix else i
+		st.add_vertex(v[j] + (soma[Vector3i((v[j] * 400.0).round())] as Vector3).normalized() * folga)
+	return st.commit()
+
+## O que fica no chão depois do corte.
+static func toco(prata: bool, tronco: String) -> Mesh:
+	var m := Malha.new()
+	var c := Color("#c9ccd2") if prata else Color("#7d5232")
+	m.tex(tronco, 0.35).em(Vector3(0, -0.1, 0)).cilindro(0.42, 0.27, 0.42, 8, c)
+	m.tex().em(Vector3(0, 0.31, 0)).cilindro(0.265, 0.25, 0.03, 8, Color("#e6c48a"))
+	m.em(Vector3(0, 0.335, 0)).cilindro(0.13, 0.12, 0.012, 8, Color("#b98a50"))
+	return m.pronta()
+
+## Pedaço do tronco caído, deitado em Y.
+static func tora(prata: bool, tronco: String) -> Mesh:
+	var m := Malha.new()
+	m.tex(tronco, 0.35).em(Vector3(0, -0.35, 0)).cilindro(0.20, 0.18, 0.7, 7, Color("#c9ccd2") if prata else Color("#7d5232"))
+	m.tex()
+	for y: float in [-0.365, 0.345]: m.em(Vector3(0, y, 0)).cilindro(0.175, 0.17, 0.02, 7, Color("#e6c48a"))
+	return m.pronta()
+
 ## partes: "tudo" ou "longe" (metade das folhas, sem ramo).
 static func arvore(v: int, prata: bool, tronco: String, folhas: String, longe := false) -> Mesh:
 	var m := Malha.new()
@@ -114,7 +171,7 @@ static func arvore(v: int, prata: bool, tronco: String, folhas: String, longe :=
 	var alt := 2.35 + v * 0.22
 	# Tronco torcido, em anéis, com raiz que se abre no chão.
 	var lados := 5 if longe else 8
-	var eixo := func(k: float) -> Vector3: return Vector3(sin(k * 2.6 + v) * 0.16 * k, k * alt, cos(k * 2.1 + v * 2) * 0.13 * k - 0.0)
+	var eixo := func(k: float) -> Vector3: return _eixo(v, k)
 	m.tex(tronco, 0.35)
 	m.em(Vector3.ZERO)
 	var aneis: Array = []

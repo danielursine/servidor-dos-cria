@@ -194,8 +194,14 @@ func levar_golpe(g: Dictionary) -> void:
 	de.y = 0
 	_empurra = de.normalized() * float(g.get("empurra", 2.0)) * (1.0 + float(nat.get("vento", 0.0)) * 2.0 + float(nat.get("peso", 0.0)))
 	_lampejo = 0.8
-	Som.em("acerto_forte" if g.get("pesado", false) else "acerto", global_position)
-	Efeitos.estouro(global_position + Vector3.UP * altura * 0.6, Color(def.cores[0]).lightened(0.2), 7, 4.0)
+	var forte: bool = g.get("pesado", false)
+	var meio := global_position + Vector3.UP * altura * 0.6 - de.normalized() * raio * 0.5
+	Som.em("acerto_forte" if forte else "acerto", global_position)
+	Som.em("respingo" if def.get("mole", false) else "corte", global_position, 0.8 if forte else 1.0)
+	Efeitos.estouro(meio, Color(def.get("sangue", "#b8382c")), 14 if forte else 7, 5.5 if forte else 4.0, 0.10 if forte else 0.08)
+	Efeitos.estouro(meio, Color(g.get("cor", "#fff1cf")), 12 if forte else 5, 7.0 if forte else 5.0, 0.05, 4.0)
+	if forte: Efeitos.clarao(meio, Color(g.get("cor", "#fff1cf")), 1.9, 0.18)
+	Efeitos.numero(global_position + Vector3.UP * (altura + 0.35), dano, forte, Color("#ffc94a") if forte else Color("#ffe2a0") if dano > float(g.dano) * 1.2 else Color("#fff1cf"))
 	if g.get("pesado", false) and estado != E.ATACAR: _mudar(E.RECUPERAR, 0.55)
 	if def.comportamento == "medroso": _fugir(4.0)
 	else:
@@ -209,6 +215,10 @@ func _ferir(d: float) -> void:
 		_mudar(E.MORTO, 2.2)
 		remove_from_group("alvo")
 		Queda.sortear(def.queda, global_position)
+		if def.has("frasco") and Jogo.rng.randf() < float(def.frasco[1]):
+			var par := Alquimia.partir(def.frasco[0])
+			Jogo.dar_consumivel(par[0], par[1])
+			Jogo.avisar("Você pegou: %s" % Alquimia.nome(par[0], par[1]), Color("#c8f59a"))
 		Conquistas.contar(def.contador)
 		Evolucao.praticar("lutador", 4.0)
 		Caderno.anotar("bicho", id, "%s. Deixa: %s." % [def.nome, ", ".join(def.queda.map(func(q: Array) -> String: return Dados.material(q[0]).nome))])

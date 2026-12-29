@@ -78,6 +78,62 @@ static func clarao(pos: Vector3, cor: Color, tam: float, tempo := 0.35) -> void:
 	tw.tween_property(mi, "scale", Vector3.ONE * 0.02, tempo).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	tw.tween_callback(mi.queue_free)
 
+static var _numeros: Array = []
+
+## Número de dano que salta e some. Doze no máximo; o mais velho é reaproveitado.
+static func numero(pos: Vector3, valor: float, forte := false, cor := Color("#fff1cf")) -> void:
+	if not is_instance_valid(Jogo.mundo) or valor < 0.5: return
+	_numeros = _numeros.filter(func(x: Variant) -> bool: return is_instance_valid(x) and x.get_parent() == Jogo.mundo)
+	var l: Label3D = null
+	for x: Label3D in _numeros: if not x.visible: l = x; break
+	if l == null and _numeros.size() >= 12: l = _numeros[0]
+	if l == null:
+		l = Label3D.new()
+		l.font = load("res://recursos/fontes/alegreya-latin-700-normal.woff2")
+		l.font_size = 72
+		l.outline_modulate = Color("#24140c")
+		l.outline_size = 20
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		l.no_depth_test = true
+		Jogo.mundo.add_child(l)
+	else: _numeros.erase(l)
+	_numeros.append(l)
+	if l.has_meta("tw") and (l.get_meta("tw") as Tween).is_valid(): (l.get_meta("tw") as Tween).kill()
+	l.visible = true
+	l.text = str(roundi(valor))
+	l.modulate = cor
+	l.outline_modulate = Color("#24140c")
+	l.pixel_size = 0.0078 if forte else 0.0052
+	l.global_position = pos + Vector3(randf_range(-0.25, 0.25), 0.1, randf_range(-0.25, 0.25))
+	l.scale = Vector3.ONE * 0.4
+	var tw := l.create_tween()
+	l.set_meta("tw", tw)
+	tw.tween_property(l, "scale", Vector3.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(l, "global_position:y", l.global_position.y + (1.0 if forte else 0.7), 0.75).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.25).set_delay(0.5)
+	tw.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.25).set_delay(0.5)
+	tw.tween_callback(func() -> void: l.visible = false)
+
+## Pedaço sólido que voa, quica uma vez e some: lasca de tronco, naco de pedra.
+static func naco(malha: Mesh, pos: Vector3, vel: Vector3, tempo := 0.9, tam := 1.0) -> void:
+	if not is_instance_valid(Jogo.mundo): return
+	var mi := MeshInstance3D.new()
+	mi.mesh = malha
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	Jogo.mundo.add_child(mi)
+	mi.global_position = pos
+	mi.scale = Vector3.ONE * tam
+	var chao: float = Jogo.mundo.altura(pos.x, pos.z) + 0.08
+	var gira := Vector3(randf_range(-9, 9), randf_range(-9, 9), randf_range(-9, 9))
+	var tw := mi.create_tween()
+	tw.tween_method(func(t: float) -> void:
+		var p := pos + vel * t + Vector3.DOWN * 7.0 * t * t
+		if p.y < chao: p.y = chao + absf(sin((t - tempo * 0.6) * 9.0)) * 0.14 * (1.0 - t / tempo)
+		mi.global_position = p
+		mi.rotation = gira * minf(t, tempo * 0.7), 0.0, tempo, tempo)
+	tw.tween_property(mi, "scale", Vector3.ONE * 0.01, 0.2)
+	tw.tween_callback(mi.queue_free)
+
 ## Anel que cresce no chão: aviso de ataque em área ou onda.
 static func anel(pos: Vector3, r: float, cor: Color, tempo: float) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()

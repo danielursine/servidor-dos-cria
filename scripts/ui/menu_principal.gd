@@ -18,6 +18,7 @@ const CORTES := ["Bagunçado", "Curto", "Preso"]
 
 func _ready() -> void:
 	theme = Tema.pegar()
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	_v = VBoxContainer.new()
@@ -39,9 +40,12 @@ func _titulo(t: String, tam: int) -> void:
 	l.add_theme_constant_override("outline_size", 10)
 	_v.add_child(l)
 
+const ICONES := {"Continuar": "ataque", "Novo jogo": "forjar", "Carregar": "diario", "Opções": "opcoes", "Voltar": "sair", "Acender a forja": "poder"}
+
 func _bt(t: String, f: Callable, ativo := true) -> Button:
 	var b := Button.new()
 	b.text = t
+	if ICONES.has(t): b.icon = Arte.tex("i_" + ICONES[t])
 	b.custom_minimum_size.y = 58
 	b.disabled = not ativo
 	b.pressed.connect(func() -> void: Som.tocar("menu"); f.call())

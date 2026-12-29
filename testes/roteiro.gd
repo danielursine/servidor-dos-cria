@@ -1,7 +1,7 @@
 extends Node
 ## Joga sozinho e tira fotos: serve para ver se nada quebrou na tela.
 ##   godot --fixed-fps 60 res://testes/roteiro.tscn -- cenario=menu saida=/tmp/fotos
-## Cenários: menu, gaia, forja, forja_ruim, forja_toque, paineis, mercurio, luta, serpente, poderes, toque, dedos, controle, loja, camera, camera_casas, camera_casas1, camera_casas2, camera_prata, casas, casas_mercurio, gente, desempenho, peso, cena_gaia, cena_mercurio, cena_noite, claro_dia, claro_noite, opcoes, oclusao, vila_gaia, vila_mercurio
+## Cenários: menu, gaia, forja, forja_ruim, forja_toque, paineis, mercurio, luta, serpente, poderes, toque, dedos, roda, recurso, forte, controle, loja, camera, camera_casas, camera_casas1, camera_casas2, camera_prata, casas, casas_mercurio, gente, desempenho, peso, cena_gaia, cena_mercurio, cena_noite, claro_dia, claro_noite, opcoes, oclusao, vila_gaia, vila_mercurio
 
 var saida := "user://"
 var cenario := "menu"
@@ -607,6 +607,148 @@ func c_dedos() -> void:
 	await seg(0.2)
 	print("camera girou ", absf(Jogo.jogador.camera.guinada - g) > 0.2)
 	dedo(2, Vector2(900, 200), false)
+
+## A roda: aberta com o dedo, escolhendo machado, picareta e frasco; o tempo tem de voltar ao normal.
+func c_roda() -> void:
+	await comecar()
+	Acoes.trocar("toque")
+	for q: Array in [["espada", "minerio_ferro", 4], ["machado", "minerio_ferro", 2], ["picareta", "minerio_ferro", 3], ["arco", "madeira_carvalho", 2]]: item(q[0], q[1], q[2])
+	Jogo.dar_consumivel("cura", 1, 3)
+	Jogo.dar_consumivel("bumerangue", 1)
+	Jogo.dar_consumivel("glandula", 1, 2)
+	Jogo.d.vida = 34.0
+	Jogo.d.hora = 17.4
+	await levar(20, 16, 0.6)
+	await foto("antes")
+	var b: Array = Jogo.ui.toque._botoes.filter(func(x: Array) -> bool: return x[0] == "itens")[0]
+	for q: Array in [["machado", 1], ["picareta", 2], ["frasco", 4], ["bumerangue", 5]]:
+		dedo(0, b[1], true)
+		await seg(0.45)
+		print("aberta ", Jogo.ui.roda.aberta, " tempo ", Engine.time_scale)
+		var v := Vector2.from_angle(int(q[1]) * TAU / 8 - PI / 2) * 90.0
+		arrasto(0, b[1] + v, v)
+		await seg(0.3)
+		await foto(q[0])
+		dedo(0, b[1] + v, false)
+		await seg(0.25)
+		if q[1] == 5: await foto("voando")
+		await seg(0.5)
+		print(q[0], ": mao ", Jogo.equipado("arma").tipo, " vida ", Jogo.d.vida, " tempo ", Engine.time_scale)
+	await foto("depois")
+	# Agora no controle: segurar a seta esquerda e o analógico direito.
+	Acoes.trocar("controle")
+	await seg(0.3)
+	await foto("controle")
+	Input.action_press("trocar_arma")
+	await seg(0.4)
+	Input.action_press("camera_cima")
+	await seg(0.3)
+	await foto("controle_roda")
+	Input.action_release("camera_cima")
+	Input.action_release("trocar_arma")
+	await seg(0.5)
+	print("espada: mao ", Jogo.equipado("arma").tipo, " tempo ", Engine.time_scale)
+
+## Mirar, cortar e minerar até o fim, com foto de cada fase.
+func c_recurso() -> void:
+	await comecar()
+	Acoes.trocar("toque")
+	for q: String in ["espada", "machado", "picareta"]: item(q, "minerio_ferro", 3)
+	for q: Array in [["carvalho", "arvore"], ["veio_ferro", "minerio"]]:
+		var melhor: NoColeta = null
+		for n: NoColeta in get_tree().get_nodes_in_group("coleta"):
+			if n.def.nome == Dados.coleta[q[0]].nome and (melhor == null or n.global_position.length() < melhor.global_position.length()): melhor = n
+		var o := melhor.global_position
+		var d := Vector2(-o.x, -o.z).normalized().rotated(0.5)
+		var longe := melhor.raio + 1.0
+		await levar(o.x + d.x * longe, o.z + d.y * longe, atan2(d.x, d.y))
+		Jogo.jogador.camera.guinada += 0.55
+		await seg(0.5)
+		await foto(q[1] + "_mira")
+		print(q[0], " mira ", Jogo.jogador.recurso == melhor, " placa ", Jogo.ui.hud.placa_em)
+		var antes: Dictionary = Jogo.d.materiais.duplicate()
+		var golpes := 0
+		while melhor.vivo() and golpes < 25:
+			golpes += 1
+			await acao("interagir" if golpes % 2 else "atacar", 0.05)
+			await seg(0.28)
+			if golpes in [1, 3]: await foto("%s_golpe%d" % [q[1], golpes])
+			await seg(0.35)
+		print(q[0], " golpes ", golpes)
+		await foto(q[1] + "_cai0")
+		if q[1] == "arvore":
+			await seg(0.45); await foto("arvore_cai1")
+			await seg(0.45); await foto("arvore_cai2")
+		await seg(0.6)
+		await foto(q[1] + "_queda")
+		for i in 6:
+			Input.action_press("mover_frente"); await seg(0.3)
+		Input.action_release("mover_frente")
+		await seg(1.5)
+		await foto(q[1] + "_fim")
+		print("ganhou ", Jogo.d.materiais, " antes ", antes)
+
+## Segurar o ataque, soltar, e o rastro de cada matéria.
+func c_forte() -> void:
+	await comecar()
+	Acoes.trocar("toque")
+	var g: Dictionary = Jogo.mundo.def.mobs.filter(func(m: Dictionary) -> bool: return m.id == "slime")[0]
+	await levar(24, 14, PI)
+	Jogo.equipar(item("espada", "minerio_ferro", 4))
+	for q: Array in [["ferro", {}], ["veneno", {"nat": "veneno", "forca": 0.7, "golpes": 40}], ["slime", {"nat": "", "forca": 0.0, "golpes": 40, "slime": true}], ["fogo", {"nat": "fogo", "forca": 0.7, "golpes": 40}]]:
+		Jogo.jogador.untado = q[1]
+		Jogo.jogador.folego = 100.0
+		Input.action_press("atacar")
+		await seg(0.05)
+		while Jogo.jogador.estado == "golpe" and not Jogo.jogador.estado == "carregar": await seg(0.02)
+		await seg(0.45)
+		if q[0] == "ferro": await foto("carga_meia")
+		await seg(0.5)
+		if q[0] == "ferro": await foto("carga_cheia")
+		print("carga ", Jogo.jogador.estado, " ", Jogo.jogador.carga_visivel())
+		Input.action_release("atacar")
+		for i in 60:
+			if Jogo.jogador.estado == "golpe": break
+			await seg(0.01)
+		if Jogo.jogador.estado != "golpe": continue
+		while Jogo.jogador._t * Jogo.jogador._vel_ataque() < float(Jogo.jogador._golpe.ativo[0]) + 0.07: await seg(0.01)
+		await foto("rastro_" + q[0])
+		await seg(1.0)
+	Jogo.jogador.untado = {}
+	Jogo.jogador.folego = 100.0
+	Input.action_press("atacar"); await seg(0.03); Input.action_release("atacar")
+	while Jogo.jogador._t * Jogo.jogador._vel_ataque() < float(Jogo.jogador._golpe.ativo[1]) - 0.03: await seg(0.01)
+	await foto("leve")
+	await seg(0.8)
+	var a: Node3D = Combate.mais_perto(Jogo.jogador.global_position, Vector3.FORWARD, 40.0, 360.0)
+	a.global_position = Jogo.mundo.no_chao(Vector2(26, 20))
+	print("perto: ", a.id, " vida ", a.vida)
+	a.vida = 200.0
+	a.set_physics_process(false)
+	for forte: bool in [false, true]:
+		var o := a.global_position + Vector3(0, 0, -1.6)
+		Jogo.jogador.global_position = Jogo.mundo.no_chao(Vector2(o.x, o.z), 0.1)
+		Jogo.jogador.rotation.y = PI
+		Jogo.jogador.camera.guinada = PI - 0.5
+		Jogo.jogador.folego = 100.0
+		var v: float = a.vida
+		Input.action_press("atacar"); await seg(0.9 if forte else 0.03); Input.action_release("atacar")
+		var k := 0
+		while a.vida == v and k < 90: k += 1; await seg(0.01)
+		await seg(0.04)
+		await foto("acerto_forte" if forte else "acerto_leve")
+		print("dano ", v - a.vida, " tempo ", Engine.time_scale)
+		await seg(0.9)
+	print("tempo no fim ", Engine.time_scale)
+	for m: Mob in get_tree().get_nodes_in_group("alvo").filter(func(x: Node) -> bool: return x is Mob):
+		if m.id in ["slime", "javali"] and not has_meta(m.id):
+			set_meta(m.id, true)
+			var q := m.global_position + Vector3(1.9, 0, 1.6)
+			Jogo.jogador.congelado = true
+			await levar(q.x, q.z, 0.86)
+			m.look_at(Jogo.jogador.global_position)
+			await foto(m.id)
+			Jogo.jogador.congelado = false
 
 func c_loja() -> void:
 	await comecar()

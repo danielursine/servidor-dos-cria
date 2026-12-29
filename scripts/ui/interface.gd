@@ -4,6 +4,7 @@ extends CanvasLayer
 
 var hud: Hud
 var toque: ControlesToque
+var roda: RodaDeItens
 var telas: Control
 var _girar: Control
 
@@ -15,6 +16,8 @@ func _ready() -> void:
 	add_child(hud)
 	toque = ControlesToque.new()
 	add_child(toque)
+	roda = RodaDeItens.new()
+	add_child(roda)
 	telas = Control.new()
 	telas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	telas.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -69,6 +72,9 @@ func _physics_process(_d: float) -> void:
 	if Acoes.dispositivo != "toque" or tem_tela() or not is_instance_valid(Jogo.jogador) or Jogo.jogador.congelado: return
 	if Input.is_action_just_pressed("pausar"): abrir(TelaPausa.new())
 	elif Input.is_action_just_pressed("inventario"): abrir(TelaInventario.new())
+
+func abrir_inventario() -> void:
+	if not tem_tela(): abrir(TelaInventario.new())
 
 func piscar_dano() -> void: hud.piscar()
 

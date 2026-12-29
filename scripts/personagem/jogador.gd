@@ -7,6 +7,9 @@ const VEL_CORRER := 6.6
 const GRAVIDADE := 22.0
 const PULO := 8.2
 const JANELA_APARAR := 0.20
+const CARGA_CHEIA := 0.70     ## segundos segurando até o golpe pesado completo
+const CARGA_MINIMA := 0.22
+const ESPECIAIS := ["bumerangue", "glandula"]
 
 var modelo: ModeloHumano
 var camera: CameraJogador
@@ -41,6 +44,8 @@ var _voando := false
 var _adagas_fora := 0
 var _arma_no: Node3D
 var _arma_malha: MeshInstance3D
+var _luz_arma: StandardMaterial3D
+var _comprimento := 0.6    ## do punho até a ponta do que está na mão
 var _escudo_no: Node3D
 var _bolha: MeshInstance3D
 var _t_perigo := 0.0
@@ -50,6 +55,13 @@ var _t_inter := 0.0
 var _hab := 0
 var untado := {}           ## óleo/veneno passado na lâmina: {nat, forca, golpes}
 var interagivel: Interagivel
+var recurso: NoColeta      ## árvore, veio ou planta na mira
+var alvo_perto: Node3D     ## bicho na frente da câmera
+var rastro: RastroLamina
+var _pedido := {}
+var _carga := 0.0
+var _segura_carga := ""    ## ação que segura o golpe forte
+var _bumerangue_fora := false
 var congelado := false     ## menus, forja e transições seguram o jogador
 
 func _ready() -> void:
@@ -79,6 +91,8 @@ func _ready() -> void:
 	relogio_cinto = RelogioDeCinto.new()
 	modelo.j.quadril.add_child(relogio_cinto)
 	relogio_cinto.position = Vector3(-0.065, 0.075, 0.150)
+	rastro = RastroLamina.new()
+	add_child(rastro)
 	camera = CameraJogador.new()
 	camera.dono = self
 	add_child(camera)
@@ -90,8 +104,7 @@ func _ready() -> void:
 # ---------------------------------------------------------------- equipamento
 func vestir() -> void:
 	var a := Jogo.equipado("arma")
-	_arma_malha.mesh = ModeloArma.malha(a) if not a.is_empty() else null
-	modelo.animador.empunha = _empunhadura(a)
+	_por_na_mao(a)
 	acumulo = 0
 	for f in _escudo_no.get_children(): f.queue_free()
 	var e := Jogo.equipado("escudo")
@@ -227,7 +240,7 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		if estado != "caido": modelo.animar("parado", 0, delta)
 		return
-	if not morto and estado != "dormindo": _ler_acoes()
+	if not morto and estado != "dormindo": _ler_acoes(); _atender()
 	var dir := _direcao()
 	var vel_alvo := Vector3.ZERO
 	var anim := "parado"
@@ -260,16 +273,35 @@ func _physics_process(delta: float) -> void:
 			if tt > a0 * 0.6 and tt < a1: vel_alvo = -global_basis.z * float(g.avanco)
 			if tt >= a0 and tt <= a1: _acertar(g)
 			# Janela de encadear: depois do golpe ativo, atacar/rolar/aparar cancelam o resto.
-			if tt > a1 + 0.04:
+			if tt > a1 + 0.02 and not _pesado and _buffer == "" and Input.is_action_pressed("atacar"): _carregar("atacar")
+			elif tt > a1 + 0.04:
 				if _buffer in ["atacar", "atacar_forte"] and _t_buffer > 0.0:
 					var forte := _buffer == "atacar_forte"
 					_buffer = ""
-					_atacar(forte)
+					if forte: _carregar("atacar_forte")
+					else: _atacar(false)
 				elif _buffer in ["desviar", "aparar"] and _t_buffer > 0.0:
 					_ir("livre"); _agir()
 			if tt >= float(g.dur) and estado == "golpe":
 				_t_combo = 0.45
 				_ir("livre")
+		"carregar":
+			# Prepara o golpe pesado: anda devagar, a arma sobe, o som também.
+			anim = "golpe"
+			var antes := _carga
+			_carga += delta
+			vel_alvo = dir * 1.7 * agil
+			_virar(_dir_golpe(dir), delta, 9.0)
+			nome_golpe = _golpe.anim
+			modelo.animador.janela = Vector2(float(_golpe.ativo[0]), float(_golpe.ativo[1])) / float(_golpe.dur)
+			prog = modelo.animador.janela.x * (0.94 * (1.0 - exp(-_carga * 7.0)) + 0.012 * sin(_t * 46.0) * minf(_carga, 1.0))
+			_brilhar(clampf(_carga / CARGA_CHEIA, 0.0, 1.0))
+			if antes < CARGA_CHEIA and _carga >= CARGA_CHEIA:
+				Som.tocar("carga_cheia")
+				Acoes.vibrar(0.5, 0.06)
+				Efeitos.clarao(ponta_arma(), RastroLamina.cores_de(Jogo.equipado("arma"), untado)[0], 1.3, 0.25)
+			if _buffer in ["desviar", "aparar", "pular"] and _t_buffer > 0.0: _soltar_carga(); _ir("livre"); _agir()
+			elif not Input.is_action_pressed(_segura_carga) and _carga >= CARGA_MINIMA: _descarregar()
 		"rolar":
 			anim = "rolar"
 			vel_alvo = _dir_rolar * lerpf(10.5, 4.0, prog) * agil
@@ -292,7 +324,7 @@ func _physics_process(delta: float) -> void:
 				_bater_coleta()
 			if _buffer == "desviar" and _t_buffer > 0: _ir("livre"); _agir()
 			elif _t >= _dur:
-				if is_instance_valid(_no_coleta) and _no_coleta.vivo() and Input.is_action_pressed("interagir"): coletar(_no_coleta)
+				if is_instance_valid(_no_coleta) and _no_coleta.vivo() and (Input.is_action_pressed("interagir") or Input.is_action_pressed("atacar")) or _buffer in ["interagir", "atacar"] and _t_buffer > 0.0 and is_instance_valid(_no_coleta) and _no_coleta.vivo(): _buffer = ""; coletar(_no_coleta)
 				else: _ir("livre"); vestir_ferramenta("")
 		"lancar":
 			anim = "lancar"
@@ -352,6 +384,9 @@ func _physics_process(delta: float) -> void:
 			Conquistas.contar("metros", 2.3)
 	modelo.animador.vy = velocity.y
 	modelo.animar(anim, v2, delta, prog, nome_golpe)
+	var corta: bool = estado == "golpe" and not _golpe.get("projetil", false) and _t * _vel_ataque() > float(_golpe.ativo[0]) - 0.05 and _t * _vel_ataque() < float(_golpe.ativo[1]) + 0.03
+	corta = corta or estado == "coletar" and prog > 0.36 and prog < 0.58 and _no_coleta and _no_coleta.def.ferramenta != ""
+	rastro.passar(delta, corta, ponta_arma(), ponta_arma(0.42))
 	_arma_malha.visible = _adagas_fora < 2
 	_ambiente(delta)
 
@@ -366,8 +401,9 @@ func _virar(d: Vector3, delta: float, k: float) -> void:
 func _ler_acoes() -> void:
 	for a: String in ["pular", "desviar", "atacar", "atacar_forte", "aparar", "interagir", "habilidade", "ver_vida", "usar_pocao"]:
 		if Input.is_action_just_pressed(a): _guardar(a)
-	if Input.is_action_just_pressed("trocar_arma"): _trocar_arma()
-	if Input.is_action_just_pressed("trocar_magia"): _trocar_habilidade()
+	if Input.is_action_just_pressed("trocar_magia"):
+		if habilidades().size() > 1 or especial() == "": _trocar_habilidade()
+		else: pedir({"usar": especial()})
 	if Input.is_action_just_pressed("travar_mira"): _travar()
 	if is_instance_valid(alvo_travado) and (not alvo_travado.vivo() or alvo_travado.global_position.distance_to(global_position) > 32.0): alvo_travado = null
 
@@ -384,8 +420,12 @@ func _agir() -> void:
 				_gastar(6.0, 0.3)
 		"desviar":
 			if chao: _buffer = ""; _rolar(_direcao())
-		"atacar": _buffer = ""; _atacar(false)
-		"atacar_forte": _buffer = ""; _atacar(true)
+		"atacar":
+			_buffer = ""
+			# Com um tronco ou veio na mira e nenhum bicho por perto, bater é trabalhar.
+			if chao and is_instance_valid(recurso) and recurso.def.ferramenta != "" and recurso.inter == interagivel and not is_instance_valid(alvo_travado) and Combate.mais_perto(global_position, -global_basis.z, 5.0, 100.0) == null: coletar(recurso)
+			else: _atacar(false)
+		"atacar_forte": _buffer = ""; _carregar("atacar_forte")
 		"aparar":
 			_buffer = ""
 			_ir("aparar")
@@ -394,7 +434,7 @@ func _agir() -> void:
 		"habilidade": _buffer = ""; _habilidade()
 		"ver_vida":
 			if chao: _buffer = ""; ver_relogio(true)
-		"usar_pocao": _buffer = ""; usar_consumivel(str(Jogo.d.get("na_mao", "")))
+		"usar_pocao": _buffer = ""; usar_consumivel(frasco())
 
 func _gastar(q: float, pausa := 0.8) -> void:
 	folego = maxf(0.0, folego - q)
@@ -423,6 +463,46 @@ func _vel_ataque() -> float:
 	var a := Jogo.equipado("arma")
 	return float(a.atributos.get("vel", 1.0)) if not a.is_empty() else 1.2
 
+## Ponta de verdade da arma na mão (k = 1) ou um ponto no meio do cabo para a ponta.
+func ponta_arma(k := 1.0) -> Vector3: return _arma_no.global_transform * Vector3(0, _comprimento * k, 0)
+
+func _carregar(acao: String) -> void:
+	var a := Jogo.equipado("arma")
+	if folego < 10.0 or _adagas_fora >= 2 and FabricaItem.efeito(a, "arremesso") > 0: _atacar(false); return
+	_segura_carga = acao
+	_carga = 0.0
+	_golpe = Combate.golpes_da_arma(a).pesado
+	_ir("carregar")
+	Som.tocar("carga")
+
+func _descarregar() -> void:
+	var k := clampf(_carga / CARGA_CHEIA, 0.0, 1.0)
+	_soltar_carga()
+	_atacar(true)
+	if estado != "golpe": _ir("livre"); return
+	_golpe = _golpe.duplicate()
+	_golpe.mult = float(_golpe.mult) * lerpf(0.75, 1.25, k)
+	_golpe.cheio = k >= 1.0
+	_t = float(_golpe.ativo[0]) * 0.72 / _vel_ataque()     # a preparação já aconteceu enquanto segurava
+
+func _soltar_carga() -> void:
+	_carga = 0.0
+	_brilhar(0.0)
+
+## Luz que sobe na lâmina ou no martelo enquanto carrega.
+func _brilhar(k: float) -> void:
+	if k <= 0.0:
+		_arma_malha.material_overlay = null
+		return
+	if _luz_arma == null:
+		_luz_arma = StandardMaterial3D.new()
+		_luz_arma.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_luz_arma.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_luz_arma.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	var c: Color = RastroLamina.cores_de(Jogo.equipado("arma"), untado)[0]
+	_luz_arma.albedo_color = Color(c, k * (0.55 + 0.12 * sin(_t * 30.0)))
+	_arma_malha.material_overlay = _luz_arma
+
 func _atacar(forte: bool) -> void:
 	var custo := 20.0 if forte else 9.0
 	if folego < custo * 0.5:
@@ -446,6 +526,7 @@ func _atacar(forte: bool) -> void:
 	_ja = []
 	_saiu = false
 	_gastar(custo)
+	rastro.comecar(RastroLamina.cores_de(a, untado), forte)
 	_ir("golpe", float(_golpe.dur))
 
 func _flecha() -> Dictionary:
@@ -462,9 +543,9 @@ func montar_golpe(a: Dictionary, mult: float, forte: bool) -> Dictionary:
 	for esp: String in ["anel", "peito", "pes"]:
 		for e: Dictionary in Jogo.equipado(esp).get("efeitos", []):
 			if e.id == "aura": nat[e.nat] = float(nat.get(e.nat, 0.0)) + float(e.forca) * 0.4
-	if int(untado.get("golpes", 0)) > 0: nat[untado.nat] = float(nat.get(untado.nat, 0.0)) + float(untado.forca)
+	if int(untado.get("golpes", 0)) > 0 and untado.nat != "": nat[untado.nat] = float(nat.get(untado.nat, 0.0)) + float(untado.forca)
 	if a.get("maldito", false): dano *= 1.3
-	return {"dano": dano * mult * Evolucao.mult_dano(), "naturezas": nat, "origem": global_position, "autor": self, "empurra": 5.0 if forte else 2.2, "pesado": forte}
+	return {"dano": dano * mult * Evolucao.mult_dano(), "naturezas": nat, "origem": global_position, "autor": self, "empurra": (7.0 if forte else 2.2) + (6.0 if int(untado.get("golpes", 0)) > 0 and untado.get("slime", false) else 0.0), "cor": RastroLamina.cores_de(a, untado)[0], "pesado": forte}
 
 func _acertar(g: Dictionary) -> void:
 	var a := Jogo.equipado("arma")
@@ -495,8 +576,8 @@ func _acertar(g: Dictionary) -> void:
 func _acertou(a: Dictionary, golpe: Dictionary, n: int) -> void:
 	Evolucao.praticar("lutador", 1.5 * n)
 	Acoes.vibrar(0.7 if _pesado else 0.35, 0.09)
-	Jogo.principal.congelar_impacto(0.075 if _pesado else 0.04)
-	if _pesado: Jogo.principal.tremer(0.18)
+	Jogo.principal.congelar_impacto((0.12 if _golpe.get("cheio", false) else 0.09) if _pesado else 0.04)
+	if _pesado: Jogo.principal.tremer(0.30 if _golpe.get("cheio", false) else 0.22)
 	acumulo = mini(acumulo + 1, 5)
 	if int(untado.get("golpes", 0)) > 0: untado.golpes -= 1
 	var dreno := float(golpe.naturezas.get("demoniaco", 0.0))
@@ -622,7 +703,10 @@ func levar_golpe(g: Dictionary) -> String:
 		if _t <= JANELA_APARAR + Conquistas.bonus("janela_aparar"):
 			# No instante certo: nega o dano e abre o inimigo.
 			Som.tocar("aparar")
-			Efeitos.estouro(global_position + Vector3.UP * 1.2 - global_basis.z * 0.6, Color("#fff2c0"), 16, 7.0, 0.08)
+			var choque := global_position + Vector3.UP * 1.2 - global_basis.z * 0.6
+			Efeitos.estouro(choque, Color("#fff2c0"), 18, 7.5, 0.07)
+			Efeitos.clarao(choque, Color("#eef4ff"), 2.6, 0.20)
+			Efeitos.clarao(choque, Color("#ffd98a"), 1.3, 0.32)
 			Jogo.principal.congelar_impacto(0.11)
 			Jogo.principal.tremer(0.2)
 			Acoes.vibrar(1.0, 0.14)
@@ -642,6 +726,7 @@ func levar_golpe(g: Dictionary) -> String:
 		_tomar(float(g.dano) * (1.0 - seg), {})
 		return "bloqueou"
 	_empurra = -de.normalized() * float(g.get("empurra", 3.0))
+	if estado == "carregar": _soltar_carga()
 	_revidar(autor, 0.35, true)
 	_tomar(float(g.dano), g.get("naturezas", {}))
 	relogio_cinto.apanhou()
@@ -743,6 +828,7 @@ func coletar(n: NoColeta) -> void:
 	rotation.y = atan2(-d.x, -d.z)
 	_ir("coletar", 0.62 if n.def.ferramenta != "" else 0.5)
 	vestir_ferramenta(n.def.ferramenta)
+	rastro.comecar(RastroLamina.cores_de(_ferramenta(n.def.ferramenta), {}), false)
 
 func _ferramenta(tipo: String) -> Dictionary:
 	var melhor := {}
@@ -751,12 +837,16 @@ func _ferramenta(tipo: String) -> Dictionary:
 			if melhor.is_empty() or float(it.atributos.dano) > float(melhor.atributos.dano): melhor = it
 	return melhor
 
+func _por_na_mao(it: Dictionary) -> void:
+	_arma_malha.mesh = ModeloArma.malha(it) if not it.is_empty() else null
+	_comprimento = _arma_malha.mesh.get_aabb().end.y if _arma_malha.mesh else 0.25
+	modelo.animador.empunha = _empunhadura(it)
+
 ## Mostra a ferramenta na mão durante a coleta, sem trocar a arma equipada.
 func vestir_ferramenta(tipo: String) -> void:
 	var it := _ferramenta(tipo) if tipo != "" else {}
 	if it.is_empty(): it = Jogo.equipado("arma")
-	_arma_malha.mesh = ModeloArma.malha(it) if not it.is_empty() else null
-	modelo.animador.empunha = _empunhadura(it)
+	_por_na_mao(it)
 
 func _bater_coleta() -> void:
 	if not is_instance_valid(_no_coleta): return
@@ -771,18 +861,56 @@ func _bater_coleta() -> void:
 		_no_coleta.bater(tipo, float(it.atributos.dano))
 		_gastar_arma(it, 0.8)
 	Acoes.vibrar(0.3, 0.06)
+	Jogo.principal.congelar_impacto(0.035)
 
-func _trocar_arma() -> void:
+## Frasco que o botão de poção usa agora; "" se não houver nenhum.
+func frasco() -> String:
+	var k: String = Jogo.d.get("na_mao", "")
+	if int(Jogo.d.consumiveis.get(k, 0)) > 0 and not k.get_slice(":", 0) in ESPECIAIS: return k
+	for q: String in Jogo.d.consumiveis: if q.begins_with("cura"): return q
+	for q: String in Jogo.d.consumiveis: if not q.get_slice(":", 0) in ESPECIAIS: return q
+	return ""
+
+## Item especial do losango pequeno.
+func especial() -> String:
+	var k: String = Jogo.d.get("especial", "")
+	if int(Jogo.d.consumiveis.get(k, 0)) > 0: return k
+	for q: String in Jogo.d.consumiveis: if q.get_slice(":", 0) in ESPECIAIS: return q
+	return ""
+
+## A roda pede; o corpo atende assim que as mãos estiverem livres.
+func pedir(p: Dictionary) -> void: _pedido = p
+
+func _atender() -> void:
+	if _pedido.is_empty() or not estado in ["livre", "coletar"]: return
+	var p := _pedido
+	_pedido = {}
+	if p.has("arma"): empunhar(int(p.arma))
+	elif str(p.usar).begins_with("cura") and float(Jogo.d.vida) >= Evolucao.vida_max(): Jogo.avisar("À mão para quando doer.")
+	else: usar_consumivel(p.usar)
+
+func empunhar(uid: int) -> void:
+	var it := Jogo.item(uid)
+	if it.is_empty(): return
+	Jogo.d.equipado["arma"] = uid
+	_hab = 0
+	Jogo.equipamento_mudou.emit()
+	Jogo.avisar(it.nome)
+	Som.tocar("metal", 1.4, 0.4)
+
+func progresso_no() -> float:
+	return clampf(1.0 - recurso.vida / float(recurso.def.vida), 0.0, 1.0) if is_instance_valid(recurso) and recurso.vida > 0.0 else 0.0
+
+## Quanto do golpe forte já está carregado, de 0 a 1.
+func carga_visivel() -> float: return snappedf(clampf(_carga / CARGA_CHEIA, 0.0, 1.0), 0.04) if estado == "carregar" else 0.0
+
+func trocar_arma() -> void:
 	var armas: Array = Jogo.d.itens.filter(func(i: Dictionary) -> bool: return Dados.tipos[i.tipo].espaco == "arma")
 	if armas.size() < 2 or estado != "livre": return
 	var i := 0
 	for k in armas.size():
 		if int(armas[k].uid) == int(Jogo.d.equipado.get("arma", -1)): i = k + 1
-	Jogo.d.equipado["arma"] = armas[i % armas.size()].uid
-	_hab = 0
-	Jogo.equipamento_mudou.emit()
-	Jogo.avisar(armas[i % armas.size()].nome)
-	Som.tocar("metal", 1.4, 0.4)
+	empunhar(int(armas[i % armas.size()].uid))
 
 func usar_consumivel(chave: String) -> void:
 	if int(Jogo.d.consumiveis.get(chave, 0)) <= 0:
@@ -794,7 +922,7 @@ func usar_consumivel(chave: String) -> void:
 			return
 	var par := Alquimia.partir(chave)
 	var pot := float(par[1])
-	Jogo.d.consumiveis[chave] = int(Jogo.d.consumiveis[chave]) - 1
+	if Alquimia.gasta(chave): Jogo.d.consumiveis[chave] = int(Jogo.d.consumiveis[chave]) - 1
 	if Jogo.d.consumiveis[chave] <= 0: Jogo.d.consumiveis.erase(chave)
 	match str(Dados.alquimia.resultados[par[0]].uso):
 		"cura": curar(14.0 + 14.0 * pot); estados.tirar("envenenar")
@@ -807,9 +935,36 @@ func usar_consumivel(chave: String) -> void:
 		"resistir_gelo": estados.por("resistir_gelo", 60.0 * pot); Som.tocar("cura")
 		"resistir_fogo": estados.por("resistir_fogo", 60.0 * pot); Som.tocar("cura")
 		"explodir": _jogar_frasco(pot)
+		"bumerangue": _jogar_bumerangue()
+		"untar_slime":
+			untado = {"nat": "", "forca": 0.0, "golpes": 14, "slime": true}
+			Som.tocar("respingo")
+			Jogo.avisar("A lâmina ficou grudenta. Agora ela empurra.")
 		_:
 			estados.por("envenenar", 3.0)
 			Jogo.avisar("Era só lodo. E agora está no seu estômago.")
+
+func _jogar_bumerangue() -> void:
+	if _bumerangue_fora:
+		Jogo.avisar("Ele ainda não voltou.")
+		return
+	_ir("lancar", 0.3)
+	_bumerangue_fora = true
+	var d := mira()
+	var p := Projetil.criar(Malha.guardada("bumerangue", func() -> Mesh:
+		var m := Malha.new()
+		for i in 7:
+			var a := lerpf(-1.15, 1.15, i / 6.0)
+			var g := 0.085 * (1.0 - 0.55 * absf(i - 3.0) / 3.0)
+			m.em(Vector3(sin(a) * 0.34, cos(a) * 0.34 - 0.22, 0), Vector3(0, 0, -rad_to_deg(a) + 90)).cilindro(g, g, 0.13, 6, Color("#6a4a20") if i in [0, 6] else Color("#ffd23c"))
+		return m.pronta()), global_position + Vector3.UP * 1.25 + d * 0.6, d * 15.0)
+	p.vida = 0.62
+	p.raio = 0.6
+	p.volta = self
+	p.gira = 22.0
+	p.golpe = {"dano": 9.0, "naturezas": {}, "origem": global_position, "autor": self, "empurra": 5.0, "cor": Color("#ffe27a")}
+	p.tree_exited.connect(func() -> void: _bumerangue_fora = false)
+	Som.tocar("vento", 1.3)
 
 func _jogar_frasco(pot: float) -> void:
 	_ir("lancar", 0.3)
@@ -858,7 +1013,7 @@ func _ambiente(delta: float) -> void:
 		_t_inter = 0.1
 		interagivel = null
 		var melhor := 1e9
-		if estado == "livre":
+		if estado in ["livre", "coletar"]:
 			for n: Node in get_tree().get_nodes_in_group("interagivel"):
 				if not n.is_inside_tree(): continue
 				var d: Vector3 = n.global_position - global_position
@@ -869,3 +1024,25 @@ func _ambiente(delta: float) -> void:
 				if k < melhor and n.rotulo() != "":
 					melhor = k
 					interagivel = n
+		_escolher_recurso()
+		alvo_perto = Combate.mais_perto(global_position, camera.frente(), 13.0, 32.0)
+
+## O que está na mira: primeiro o que a mão alcança; senão, a árvore ou o veio para onde a câmera olha.
+func _escolher_recurso() -> void:
+	var novo: NoColeta = null
+	if interagivel and interagivel.get_parent() is NoColeta: novo = interagivel.get_parent()
+	elif estado in ["golpe", "coletar", "carregar"] and is_instance_valid(recurso) and recurso.vivo(): novo = recurso
+	elif interagivel == null and estado == "livre":
+		var nota := 1e9
+		var f := camera.frente()
+		for n: NoColeta in get_tree().get_nodes_in_group("coleta"):
+			if n.def.ferramenta == "" or not n.vivo(): continue
+			var d := n.global_position - global_position
+			if absf(d.x) > 7.0 or absf(d.z) > 7.0: continue
+			d.y = 0.0
+			var ang := rad_to_deg(f.angle_to(d))
+			if d.length() - n.raio < 5.0 and ang < 22.0 and d.length() + ang * 0.1 < nota: nota = d.length() + ang * 0.1; novo = n
+	if novo != recurso:
+		if is_instance_valid(recurso): recurso.realcar(false)
+		recurso = novo
+		if recurso: recurso.realcar(true)

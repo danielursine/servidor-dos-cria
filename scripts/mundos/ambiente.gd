@@ -27,6 +27,9 @@ var _t := 0.0
 var _relogio := 0.0
 var _q := 2
 var _dia := 1.0
+var _nublado := -1.0           ## quanto o céu fechou, 0 a 1; -1 = ainda não olhou
+var _bruma := 0.0
+var _sopro := 0.0
 
 func montar(d: Dictionary) -> void:
 	def = d
@@ -259,6 +262,18 @@ func pintar() -> void:
 	var topo := Color("#101638").lerp(Color(def.ceu[0]), _dia).lerp(Color("#5a4a90"), crep * 0.4)
 	var hor := Color("#2c3362").lerp(Color(def.ceu[1]), _dia).lerp(Color("#ff9050"), crep * 0.6)
 	var nev := Color("#28305c").lerp(Color(a.nevoa[0]), _dia).lerp(Color("#e88858"), crep * 0.45)
+	# O clima chega devagar: nuvem apaga a cor, bruma encurta a vista, vento dobra a grama.
+	var cl: String = Jogo.clima()[0]
+	var passo := 1.0 if _nublado < 0.0 else 0.03
+	_nublado = move_toward(maxf(_nublado, 0.0), {"nublado": 1.0, "neblina": 0.7, "vento": 0.35}.get(cl, 0.0), passo)
+	_bruma = move_toward(_bruma, 1.0 if cl == "neblina" else 0.0, passo)
+	_sopro = move_toward(_sopro, 1.0 if cl == "vento" else 0.0, passo)
+	var cinza := func(c: Color) -> Color: return c.lerp(Color.from_hsv(c.h, c.s * 0.35, c.v * 0.86), _nublado * 0.75)
+	topo = cinza.call(topo); hor = cinza.call(hor); nev = cinza.call(nev)
+	_ceu.set_shader_parameter("cobre", lerpf(float(a.cobre), 0.95, _nublado))
+	amb.fog_depth_begin = lerpf(a.nevoa[1], 7.0, _bruma)
+	amb.fog_depth_end = lerpf(a.nevoa[2], 62.0, _bruma)
+	_global("g_vento", Vector4(a.vento[0], a.vento[1], float(a.vento[2]) * (1.0 + 0.9 * _sopro), 0))
 	amb.background_color = hor
 	amb.fog_light_color = nev
 	amb.ambient_light_color = Color("#5a68a8").lerp(Color(a.sombra), _dia)
@@ -271,7 +286,7 @@ func pintar() -> void:
 	sol.light_color = cor
 	# O renderizador móvel soma a luz com sombra já em sRGB; sem sombra, em linear.
 	# Os fatores diferentes deixam a cena com o mesmo brilho nos dois casos.
-	sol.light_energy = lerpf(0.13, 0.35, _dia) * lerpf(0.7, 1.0, smoothstep(0.0, 0.07, absf(s))) * (1.0 if sol.shadow_enabled else 2.4)
+	sol.light_energy = lerpf(0.13, 0.35, _dia) * lerpf(0.7, 1.0, smoothstep(0.0, 0.07, absf(s))) * (1.0 if sol.shadow_enabled else 2.4) * (1.0 - 0.38 * _nublado)
 	_global("g_ceu_alto", topo); _global("g_ceu_baixo", hor); _global("g_sol", cor)
 	_global("g_sol_dir", dir); _global("g_dia", _dia)
 	_global("g_luz_ceu", Color(a.luz_ceu).lerp(Color("#ffb080"), crep * 0.3) * lerpf(0.26, 1.0, _dia))

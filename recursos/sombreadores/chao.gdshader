@@ -118,6 +118,25 @@ void fragment() {
 		}
 	}
 
+	else {
+		// Gaia: poça de água rasa, com beira encharcada e o céu tremendo em cima.
+		float beira = m.b + solta * 0.05;
+		c = mix(c, c * vec3(0.50, 0.58, 0.42), smoothstep(0.16, 0.44, beira));
+		rug = mix(rug, 0.45, smoothstep(0.25, 0.46, beira));
+		float liq = smoothstep(0.495, 0.530, beira);
+		if (liq > 0.0) {
+			vec3 nm;
+			vec3 olhar = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
+			vec3 agua = mercurio(p, olhar, nm);
+			float fundo = smoothstep(0.52, 0.80, beira);
+			agua = mix(agua * vec3(0.52, 0.80, 0.74), vec3(0.05, 0.25, 0.29) * mix(0.30, 1.0, g_dia), 0.30 + 0.35 * fundo);
+			agua += vec3(0.75, 0.90, 0.85) * (1.0 - smoothstep(0.530, 0.560, beira)) * 0.30 * (0.3 + 0.7 * g_dia);
+			brilha = agua * liq;
+			c *= 1.0 - liq;
+			n = normalize(mix(n, vec3(0.0, 1.0, 0.0), liq));
+		}
+	}
+
 	c = matiz(c);
 	float ao = 1.0 - 0.62 * smoothstep(0.0, 1.0, m.a);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);

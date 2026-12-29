@@ -11,7 +11,8 @@ var _preto: ColorRect
 var _camada: CanvasLayer
 var _avulsas: CanvasLayer
 var _ocupado := false
-var _imp := 0
+var _imp := 0.0               ## quanto falta da micro pausa, em segundos de verdade
+var lento := 1.0              ## câmera lenta pedida pela roda de itens
 var _t := 0.0
 
 func _ready() -> void:
@@ -63,6 +64,10 @@ func abrir_avulsa(p: Painel, depois: Control) -> void:
 func tem_avulsa() -> bool: return _avulsas.get_child_count() > 0
 
 func _process(delta: float) -> void:
+	var real := delta / maxf(Engine.time_scale, 0.01)
+	_imp = maxf(0.0, _imp - real)
+	# Único dono do relógio do mundo: pancada e roda pedem, aqui se decide.
+	Engine.time_scale = 0.06 if _imp > 0.0 else 1.0 if get_tree().paused else lento
 	_t += delta
 	if is_instance_valid(_cam_menu):
 		var criando := is_instance_valid(_boneco)
@@ -87,7 +92,8 @@ func continuar(slot: int) -> void:
 
 func _desmontar() -> void:
 	get_tree().paused = false
-	Engine.time_scale = 1.0
+	_imp = 0.0; lento = 1.0; Engine.time_scale = 1.0
+	Acoes.roda_aberta = false
 	Som.laco("fogo", 0.0)
 	for n: Variant in [_menu, _ui, _forja, _mundo]:
 		if is_instance_valid(n):
@@ -189,8 +195,5 @@ func tremer(f: float) -> void:
 
 ## Micro pausa quando o golpe acerta: dá peso sem custar nada.
 func congelar_impacto(t: float) -> void:
-	_imp += 1
-	var meu := _imp
+	_imp = maxf(_imp, t)
 	Engine.time_scale = 0.06
-	await get_tree().create_timer(t, true, false, true).timeout
-	if meu == _imp: Engine.time_scale = 1.0
