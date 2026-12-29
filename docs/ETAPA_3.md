@@ -1,0 +1,28 @@
+# Etapa 3: andamento
+
+Pedido completo em `PROMPT_14_ETAPA_3.md`. Ordem: uma parte por vez, com foto ou vídeo, parando para o Daniel ver.
+
+| Parte | Itens do pedido | Situação |
+|---|---|---|
+| A. Foto de grupo NPC, mobs, Vênus e armas | base de 2, 4, 6, 9, 12 | prancha pronta, **esperando aprovação** |
+| B. Criativo: opção no novo save, catálogo, spawn, clima e hora | 1, 4 | |
+| C. NPC reagindo, com memória e dados prontos para IA futura (sem chave no jogo) | 2 | |
+| D. HUD e mapa grande com névoa | 5 | |
+| E. Mesa de madeira, arco, besta, pontas de flecha; atalho de arma aprendida | 7, 8 | |
+| F. Vênus: cidade, cobre de Chipre, Fofúo, amantes | 9 | |
+| G. Bananarangue | 10 | |
+| H. Desvio, sorte e coelho | 11 | |
+| I. Goblin da noite e mobs neutros | 6, 12 | |
+| J. Colar vampírico | 13 | |
+| K. Pássaros e borboletas, desempenho no pior ângulo, entrega | 3 | |
+
+## Parte A
+Como os modelos ganham o nosso estilo: `recursos/sombreadores/base.gdshader` passa a pintura de origem por uma rampa de três cores nossas, reduz os tons e usa a mesma luz de gravura do resto. A malha e o esqueleto ficam como vieram.
+Fotos: `ELENCO=<pasta dos modelos>` e os cenários `elenco_mobs`, `elenco_npc`, `elenco_armas`, `elenco_venus`.
+
+Proporção mexida: goblin com cabeça 22% e mãos 25% maiores; javali com cabeça 12% maior e 2 m de comprimento; slime sem pedestal e com 0,95 m.
+
+O que ainda falta nos modelos:
+- Aldeões: seguem os atuais, só para comparar. O corpo com cabelo do Quaternius é o estilo já reprovado no player, então não foi reaproveitado. Falta a base CC0 (Kenney Mini Characters).
+- Espadas elementais e Nautilia pesam de 4,9 a 21 mil triângulos cada: reduzir para perto de 3 mil antes de ir para a mão.
+- Templo, stoa e terraço já viram uma malha só cada. Vênus será medida quando for um mundo de verdade; a cena da prancha está por cima de Gaia e não serve de medida.

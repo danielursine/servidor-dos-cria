@@ -28,3 +28,20 @@ Modelos citados pelo Daniel no pedido 13, todos **fora do jogo** até a licença
 | Elemental Swords | uma busca aponta um modelo de mesmo nome no Sketchfab, listado como CC Atribuição; a página não abriu daqui, então a licença **não está confirmada** | arquivo baixado e confirmação de que é esta a página |
 | Astral Slime | nenhuma página encontrada com esse nome | arquivo e página de origem |
 | Nautilia Evil Cutter | nenhuma página encontrada com esse nome | arquivo e página de origem |
+
+## Etapa 3 (modelos do pedido 14)
+Nenhum está no jogo nem no repositório: só aparecem na prancha de aprovação, lidos de fora do projeto por `testes/elenco.gd`. O repositório é público e parte das licenças proíbe redistribuir o arquivo.
+
+| Modelo | Autor e página | Licença | Situação |
+|---|---|---|---|
+| Goblin Base HD (4.910 triângulos, Idle, Walk, Run) | Polyfork, polyfork.dev/asset/goblin-base?edition=hd | própria: uso comercial livre, sem crédito; ou CC BY 4.0. Não redistribuir o arquivo | liberado para o jogo, depois da aprovação |
+| Templo, stoa e terraço gregos (7.568 / 7.228 / 4.904) | 1DesignTool, 1designtool.com/3d | uso comercial livre, sem crédito; não revender nem republicar os arquivos. Licença completa ainda não lida | liberado, falta ler a página completa |
+| Bestas de 1 e 2 mãos (584 / 792) | Kay Lousberg, KayKit Fantasy Weapons Bits | CC0, pelo texto que veio no zip | liberado; `rogue_texture.png` não veio, pintadas com as nossas texturas |
+| Nautilia, The Evil Cutter (16.630) | Sirolalo, sketchfab.com/3d-models/nautilia-the-evil-cutter-84a495be2174490c991937c09909bf16 | CC Atribuição, vista no resultado da busca (a página não abre daqui) | crédito obrigatório; Daniel confirma a página |
+| Astral Slime (10.234 com pedestal) | Jek (@therealnicolaslaube), sketchfab.com/3d-models/astral-slime-3cdb5a3fd27b4a659bd9bd01713d3a5b | CC Atribuição, vista na busca; o número de triângulos bate com o arquivo | crédito obrigatório; Daniel confirma a página |
+| Elemental Swords, 7 espadas (77.046 no total) | sketchfab.com/3d-models/elemental-swords-1bcc64c7ee0f48948b80ecd1e72dcdfd, conceito de @kyrin21; autor do modelo a confirmar | CC Atribuição, vista na busca | só criativo e referência até ter o nome do autor |
+| Fantasy Boar (4.584, 7 animações) | não achado | **desconhecida** | só criativo e referência; fora do APK final |
+| Wild Boar, Turok Evolution (860) | parece extraído do jogo comercial | sem direito de uso | **recusado**, não entra nem no criativo |
+
+Feitos por código do projeto, sem terceiros: Fofúo, árvore-coração, flor de Vênus, relva rosa.
+

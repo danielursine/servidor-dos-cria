@@ -2204,3 +2204,114 @@ func c_voo() -> void:
 	await _vistas([["dia_a", Vector3(37.5, 2.6, -15.2), Vector3(42, 0.2, -24)], ["dia_b", Vector3(38.6, 2.1, -17.2), Vector3(42, 0.2, -24)]])
 	Jogo.d.hora = 21.5
 	await _vistas([["noite_a", Vector3(4, 2.6, 25), Vector3(14, 0, 34)], ["noite_b", Vector3(5.6, 2.1, 26.5), Vector3(14, 0, 34)], ["lua_a", Vector3(20, 2.0, 20), Vector3(27, 9.0, 34)], ["lua_b", Vector3(20.5, 2.6, 21), Vector3(27, 9.0, 34)]])
+
+# ---------------------------------------------------------------- prancha de aprovação da etapa 3
+## Modelos prontos no nosso estilo, ao lado do player. Precisa de ELENCO=pasta com os arquivos.
+func _boneco(ap: Dictionary, pos: Vector3, gui: float) -> ModeloHumano:
+	var b := ModeloHumano.new(); add_child(b); b.montar(ap)
+	if not ap.has("faixa") or not ap.get("jogador", false): Npc.preparar(b, ap)
+	b.position = pos; b.rotation.y = gui
+	b.animador.tempo = 2.0
+	for q in 40: b.animar("parado", 0.0, 1 / 60.0)
+	return b
+
+func _por(n: Node3D, pos: Vector3, gui := 0.0, tam := 1.0) -> Node3D:
+	add_child(n); n.scale = Vector3.ONE * tam; n.rotation.y = gui; n.position = pos
+	return n
+
+## Caixa do que se vê, medida nos ossos quando a malha tem pele.
+func _caixa(n: Node3D) -> AABB:
+	var c := AABB(); var pri := true
+	for s: Skeleton3D in n.find_children("*", "Skeleton3D", true, false):
+		for i in s.get_bone_count():
+			var o := (s.global_transform * s.get_bone_global_pose(i)).origin
+			c = AABB(o, Vector3.ZERO) if pri else c.expand(o); pri = false
+	if not pri: return c
+	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		if not m.is_visible_in_tree(): continue
+		var b := m.global_transform * m.get_aabb(); c = b if pri else c.merge(b); pri = false
+	return c
+
+func _elenco_palco(hora := 10.0) -> Array:
+	await comecar("gaia", hora)
+	Jogo.jogador.set_physics_process(false); Jogo.ui.visible = false
+	for x: Node in get_tree().get_nodes_in_group("alvo"): x.queue_free()
+	await levar(0, 7); Jogo.jogador.visible = false
+	var c := Camera3D.new(); add_child(c); c.make_current(); c.fov = 30
+	return [Jogo.mundo.no_chao(Vector2(0, 7)), c]
+
+func _chaozinho(p: Vector3) -> Vector3: return Jogo.mundo.no_chao(Vector2(p.x, p.z))
+
+func c_elenco_mobs() -> void:
+	var r := await _elenco_palco(); var o: Vector3 = r[0]; var c: Camera3D = r[1]
+	_boneco(Jogo.d.aparencia.merged({"jogador": true}), _chaozinho(o), PI)
+	var verde := ["#2c3a1c", "#7d9a48", "#c6cf86"]; var couro := ["#2a1a14", "#7a4a2c", "#b98a58", "#2a1230", "#7a3560", "#b8607e"]
+	_por(Elenco.goblin(verde, couro), _chaozinho(o + Vector3(1.35, 0, 0)), 0.0, 1.0)
+	_por(Elenco.goblin(["#24303a", "#5d8a86", "#b6d2b8"], ["#1c1a22", "#4b4658", "#8c86a0", "#3a1414", "#a8402c", "#e08a4a"], "Run", 0.30), _chaozinho(o + Vector3(2.5, 0, 0.2)), -0.35, 1.0)
+	for d: Array in [[{"escura": "#23130c", "media": "#74503a", "clara": "#cfa477", "tinge": 0.95, "poupa": 0.8, "ganho": 1.9, "meio": 0.34}, "idle", 0.4, -1.75, 0.55, 2.0], [{"escura": "#141826", "media": "#4d6a8e", "clara": "#b8dcea", "tinge": 0.55, "poupa": 0.8, "ganho": 2.3, "meio": 0.34}, "run", 0.35, -3.9, 0.55, 2.0]]:
+		var b := _por(Elenco.javali(d[0], d[1], d[2]), Vector3.ZERO, 0.0)
+		await get_tree().process_frame
+		var cx := _caixa(b); b.scale = Vector3.ONE * float(d[5]) / maxf(cx.size.x, cx.size.z)
+		cx = _caixa(b); b.rotation.y = d[4]
+		print("javali ", cx)
+		b.position = _chaozinho(o + Vector3(d[3], 0, 0)) - Vector3(0, cx.position.y - 0.03, 0)
+	var s := _por(Elenco.slime(), Vector3.ZERO, 0.0)
+	await get_tree().process_frame
+	var cs := _caixa(s); print("slime ", cs); s.scale = Vector3.ONE * 0.95 / cs.size.y; cs = _caixa(s)
+	s.rotation.y = -PI / 2; s.position = _chaozinho(o + Vector3(3.9, 0, 0)) - Vector3(0, cs.position.y, 0)
+	await seg(0.3)
+	c.look_at_from_position(o + Vector3(0, 1.5, 10.6), o + Vector3(0, 0.75, 0)); await seg(0.2); await foto("grupo")
+	for q: Array in [["goblin", 1.9], ["javali", -2.8], ["slime", 3.7]]:
+		c.look_at_from_position(o + Vector3(q[1] + 0.5, 1.2, 4.6), o + Vector3(q[1], 0.65, 0)); await seg(0.1); await foto(q[0])
+
+func c_elenco_npc() -> void:
+	var r := await _elenco_palco(); var o: Vector3 = r[0]; var c: Camera3D = r[1]
+	_boneco(Jogo.d.aparencia.merged({"jogador": true}), _chaozinho(o), PI)
+	var k := 0
+	for id: String in Dados.npcs.moradores:
+		if k >= 6: break
+		var x := (k + 1) * 1.05 if k < 3 else -(k - 2) * 1.05
+		_boneco(Dados.npcs.moradores[id].visual, _chaozinho(o + Vector3(x, 0, 0)), PI); k += 1
+	await seg(0.3)
+	c.look_at_from_position(o + Vector3(0, 1.4, 8.6), o + Vector3(0, 0.95, 0)); await seg(0.2); await foto("grupo")
+
+func c_elenco_armas() -> void:
+	var r := await _elenco_palco(); var o: Vector3 = r[0]; var c: Camera3D = r[1]
+	_boneco(Jogo.d.aparencia.merged({"jogador": true}), _chaozinho(o + Vector3(-3.3, 0, 0)), PI)
+	var i := 0
+	for n: String in Elenco.ESPADAS.keys() + ["nautilia"]:
+		var e := _por(Elenco.espada(n) if n != "nautilia" else Elenco.nautilia(), Vector3.ZERO, PI / 2 if n != "nautilia" else 0.0)
+		await get_tree().process_frame
+		var b := _caixa(e); var esc := 1.75 / b.size.y; e.scale *= esc; b = _caixa(e)
+		print(n, " ", b.size)
+		e.position += _chaozinho(o + Vector3(-2.3 + i * 0.74, 0, 0)) + Vector3(0, 0.25, 0) - Vector3(b.get_center().x, b.position.y, b.get_center().z)
+		i += 1
+	for q: Array in [["crossbow_1handed.gltf", 3.65, 1.25], ["crossbow_2handed.gltf", 3.65, 0.55]]:
+		var b := Elenco.besta(q[0]); add_child(b); b.scale = Vector3.ONE * 0.8; b.rotation = Vector3(deg_to_rad(62), 0, 0)
+		b.position = _chaozinho(o + Vector3(q[1], 0, 0)) + Vector3(0, q[2], 0)
+	await seg(0.3)
+	c.look_at_from_position(o + Vector3(0.2, 1.4, 8.6), o + Vector3(0.2, 1.05, 0)); await seg(0.2); await foto("grupo")
+
+func c_elenco_venus() -> void:
+	var r := await _elenco_palco(); var o: Vector3 = r[0]; var c: Camera3D = r[1]
+	for x: Node in get_tree().get_nodes_in_group("coleta"): x.queue_free()
+	var t0 := Time.get_ticks_msec()
+	var fundo := func(x: float, z: float) -> Vector3: return _chaozinho(Vector3(x, 0, z))
+	var base := Vector2(-52, 20)
+	o = Jogo.mundo.no_chao(base); await levar(base.x, base.y)
+	for q: Array in [["templo-grego.glb", 0.36, Vector2(2, -34), 0.25], ["stoa-grega.glb", 0.36, Vector2(-15, -20), 0.95], ["terraco-grego.glb", 0.30, Vector2(15, -20), 0.0]]:
+		var b := Elenco.grego(q[0], q[1]); add_child(b); b.position = fundo.call(base.x + q[2].x, base.y + q[2].y) - Vector3(0, 0.1, 0); b.rotation.y = q[3]
+	for q: Array in [[-5.4, -7.0, 1.0], [5.6, -8.0, 1.1], [-9.5, -13.0, 1.2], [8.6, -14.5, 1.0]]:
+		var a := Elenco.arvore_coracao(int(q[0]) + 20, q[2]); add_child(a); a.position = fundo.call(base.x + q[0], base.y + q[1]); a.rotation.y = 0.12 * q[0] / 5.0
+	add_child(Elenco.relva(base, 46.0, 1.0))
+	for i in 110:
+		var f := Elenco.flor([Color("#ff8fb8"), Color("#ffd3e2"), Color("#c97bff"), Color("#ff6f8f")][i % 4], i); add_child(f)
+		f.position = fundo.call(base.x + sin(i * 2.4) * (2.4 + i * 0.10), base.y - 4.0 + cos(i * 2.4) * (2.2 + i * 0.06)); f.rotation.y = i
+	_boneco(Jogo.d.aparencia.merged({"jogador": true}), fundo.call(base.x, base.y), PI)
+	for v in 3: _por(Elenco.fofuo(v), fundo.call(base.x + [-1.35, 1.2, 2.45][v], base.y + 0.1), PI + [0.25, -0.15, -0.3][v], 1.0)
+	print("venus montado em ms ", Time.get_ticks_msec() - t0)
+	await seg(0.3)
+	c.fov = 42; c.look_at_from_position(o + Vector3(0.4, 1.9, 7.4), o + Vector3(0, 2.0, -4)); await seg(0.2); await foto("cena"); medir("venus")
+	c.fov = 30; c.look_at_from_position(o + Vector3(0.6, 1.1, 5.6), o + Vector3(0.6, 0.72, 0)); await seg(0.1); await foto("fofuo")
+	c.fov = 30; c.look_at_from_position(o + Vector3(1.9, 0.9, 4.0), o + Vector3(1.75, 0.55, 0)); await seg(0.1); await foto("perto")
+	c.fov = 45; c.look_at_from_position(o + Vector3(4, 5.0, -10), o + Vector3(1, 3.0, -30)); await seg(0.1); await foto("cidade")
