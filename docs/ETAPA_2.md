@@ -7,7 +7,7 @@ Pedido: `docs/PROMPT_13_ETAPA_2.md`. O player não muda. Nada de APK antes do si
 | 1. Configurações | feito, falta provar no S21+ |
 | 2. Explosão do ataque aéreo | feito |
 | 3. Chão, lua, cogumelos | feito |
-| 4. Ferreiro contratado | a fazer |
+| 4. Ferreiro contratado | feito |
 | 5. Morcego, dente, vampirismo | feito |
 | 6. Dicas na forja | a fazer |
 | 7. Modelos baixados | licença pendente |
@@ -32,6 +32,22 @@ Pedido: `docs/PROMPT_13_ETAPA_2.md`. O player não muda. Nada de APK antes do si
 - Gruta (`Estruturas._gruta`): Gaia em (50,38), Mercúrio em (52,-60). A primeira versão tinha parede de tijolo e foi trocada por pedra bruta.
 - Cogumelo-do-Sonho: `coleta.json`, `materiais.json`, `alquimia.json`. Comer entorta cor, som e passo por 20 s; 45% de chance de envenenar, senão devolve magia. O Diário só conta depois.
 - `scripts/mundos/canteiro.gd`: planta, pedra e árvore a meia distância desenhadas em grupo. Pior ângulo, antes e depois da etapa: Gaia 182 para 167 chamadas, 179 mil para 242 mil triângulos; Mercúrio 231 para 212 chamadas, 185 mil para 244 mil triângulos.
+
+## 4. Ferreiro contratado
+- `scripts/npcs/encomendas.gd` (regras), `scripts/mundos/oficina.gd` (puxado ao lado da forja), `tela_encomenda.gd`, `tela_entrega.gd`. Fichas em `dados/npcs.json`.
+
+| Quem | Nível | Fama | Contrato / dia | Especialidade |
+|---|---|---|---|---|
+| Nilo (Gaia) | 1 | 0 | 15 / 6 | nenhuma |
+| Dora (Gaia) | 2 | 4 | 70 / 18 | lâmina |
+| Tales (Mercúrio) | 3 | 9 | 160 / 32 | impacto, escudo, armadura |
+| Ismene (Mercúrio) | 4 | 18 | 420 / 55 | lâmina, magia, joia, arco |
+
+- Uma bigorna de ajudante; duas com o upgrade Quartos. Fila de quatro pedidos por ferreiro.
+- Turno das 6h às 12h e das 13h às 19h. Dormir conta as horas que faltavam. Uma hora do jogo são 30 segundos.
+- A matéria sai do estoque quando o serviço começa. Sem matéria, o pedido espera e o próximo passa.
+- Capricho, ritmo da casa ou pressa mudam tempo, sorte, cansaço e humor. Folga devolve o braço.
+- Teto: Obra-prima. Lendária só na bigorna do jogador.
 
 ## 5. Morcego, dente, vampirismo
 - `scripts/visual/modelo_morcego.gd` (desenho e poses), `scripts/combate/morcego.gd` (comportamento). Feito por código: os pacotes CC0 da lista não puderam ser baixados daqui.

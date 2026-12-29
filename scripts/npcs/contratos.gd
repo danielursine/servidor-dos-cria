@@ -8,17 +8,30 @@ static func vagas() -> int:
 static func contratar(id: String) -> String:
 	var c: Dictionary = Dados.npcs.contratados[id]
 	if Jogo.d.contratados.has(id): return "Já trabalho pra você."
-	if Jogo.d.contratados.size() >= vagas(): return "Não tem cama sobrando na sua forja."
+	if Encomendas.eh_ferreiro(id):
+		if not Encomendas.liberado(id): return str(c.recusa)
+		if Encomendas.turma().size() >= Encomendas.bigornas(): return "Só vejo uma bigorna de ajudante aqui, e já tem dono." if Encomendas.bigornas() == 1 else "As duas bigornas já têm dono."
+	elif Jogo.d.contratados.keys().filter(func(x: String) -> bool: return not Encomendas.eh_ferreiro(x)).size() >= vagas(): return "Não tem cama sobrando na sua forja."
 	var custo := int(int(c.custo) * (1.0 - Loja.labia()))
 	if int(Jogo.d.ouro) < custo: return "Volta quando a bolsa pesar mais."
 	Jogo.ganhar_ouro(-custo)
-	Jogo.d.contratados[id] = {"dias": 0, "humor": 0.6, "devendo": 0}
+	Jogo.d.contratados[id] = {"dias": 0, "humor": 0.6, "devendo": 0, "cansaco": 0.0}
 	Caderno.anotar("gente", id, "%s veio trabalhar na forja. %s" % [c.nome, c.limite])
 	Som.tocar("moeda")
+	Jogo.contratados_mudaram.emit()
 	return ""
 
 static func dispensar(id: String) -> void:
 	Jogo.d.contratados.erase(id)
+	# Peça pronta não some com ele; pedido na fila volta para a bolsa.
+	for e: Dictionary in Encomendas.fila(id): Encomendas.cancelar(e)
+	for x: Dictionary in Encomendas.prontas(id): Encomendas.receber(x)
+	Jogo.contratados_mudaram.emit()
+
+## Em que mundo a pessoa mora agora: ferreiro contratado vive ao lado da forja.
+static func onde(nid: String) -> String:
+	var def: Dictionary = Dados.npcs.moradores[nid]
+	return "gaia" if def.has("contrato") and Jogo.d.contratados.has(def.contrato) and Encomendas.eh_ferreiro(def.contrato) else str(def.mundo)
 
 static func trabalha(funcao: String) -> bool:
 	for id: String in Jogo.d.contratados:
@@ -31,6 +44,7 @@ static func no_horario(id: String) -> bool:
 	return Jogo.d.hora >= float(h[0]) and Jogo.d.hora < float(h[1])
 
 static func novo_dia() -> void:
+	Encomendas.novo_dia()
 	for id: String in Jogo.d.contratados.keys():
 		var c: Dictionary = Dados.npcs.contratados[id]
 		var e: Dictionary = Jogo.d.contratados[id]
@@ -44,7 +58,7 @@ static func novo_dia() -> void:
 			e.humor = float(e.humor) - 0.35
 			Jogo.avisar("%s não recebeu hoje." % c.nome, Color("#e09060"))
 			if float(e.humor) <= 0.0 or int(e.devendo) >= 2:
-				Jogo.d.contratados.erase(id)
+				dispensar(id)
 				Jogo.d.reputacao = maxf(0.0, float(Jogo.d.reputacao) - 1.0)
 				Jogo.avisar("%s foi embora." % c.nome, Color("#e06050"))
 			continue

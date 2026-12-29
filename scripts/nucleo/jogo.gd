@@ -5,6 +5,7 @@ signal aviso(texto: String, cor: Color)
 signal conquista(c: Dictionary)
 signal caderno_novo(texto: String)
 signal equipamento_mudou
+signal contratados_mudaram
 signal upgrades_mudaram
 signal dia_virou
 signal vitrine_mudou
@@ -35,7 +36,7 @@ func estado_novo() -> Dictionary:
 		"materiais": {}, "escorias": {}, "itens": [], "partes": [], "na_mao": "", "consumiveis": {}, "equipado": {}, "prox_uid": 1,
 		"uso": {}, "contadores": {}, "conquistas": [], "caderno": [],
 		"mundos_livres": ["gaia"], "bosses": [], "marcas": {},
-		"npcs": {}, "contratados": {}, "pedidos": [], "vitrine": [], "loja_aberta": false,
+		"npcs": {}, "contratados": {}, "encomendas": [], "entregas": [], "pedidos": [], "vitrine": [], "loja_aberta": false,
 		"upgrades": [], "secador": [], "receitas": {}, "runas": {}, "magias": [], "magia_atual": 0, "afinidade": {}, "explorado": {}, "especial": "",
 	}
 
@@ -171,6 +172,7 @@ func dormir() -> void:
 	if d.hora >= 6.0:
 		virar_dia()
 	d.hora = 6.5
+	Encomendas.andar()
 	salvar()
 
 func de_noite() -> bool:

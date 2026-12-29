@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["dados", "sombreadores", "relogio", "vigia", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "loja", "pedidos", "contratos", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "save"]:
+	for f: String in ["dados", "sombreadores", "relogio", "vigia", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "loja", "pedidos", "contratos", "encomendas", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "save"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -654,6 +654,67 @@ func t_contratos() -> void:
 	ok(Jogo.d.contratados.is_empty(), "sem salário vai embora")
 
 ## Golpes novos: todo movimento aponta para uma animação que existe, com tempos possíveis.
+func t_encomendas() -> void:
+	ok(Contratos.contratar("tales") != "" and Contratos.contratar("dora") != "", "sem fama não vem ferreiro bom")
+	Jogo.d.ouro = 2000
+	ok(Contratos.contratar("aprendiz") == "" and Contratos.onde("nilo") == "gaia", "aprendiz aceita sem fama")
+	Jogo.d.reputacao = 30.0
+	ok(Contratos.contratar("dora") != "", "uma bigorna, um ferreiro")
+	Contratos.dispensar("aprendiz")
+	ok(Contratos.contratar("tales") == "" and Contratos.onde("tales") == "gaia", "contratado muda para perto da forja")
+	var precos := []
+	for id: String in ["aprendiz", "dora", "tales", "ismene"]: precos.append([Encomendas.ficha(id).nivel, Encomendas.ficha(id).salario, Encomendas.ficha(id).fama])
+	ok(range(1, 4).all(func(i: int) -> bool: return precos[i][0] > precos[i - 1][0] and precos[i][1] > precos[i - 1][1] and precos[i][2] > precos[i - 1][2]), "melhor custa mais e pede mais fama", precos)
+	# Matéria sai do estoque só quando começa, e o tempo do turno vale.
+	Jogo.d.materiais = {"minerio_ferro": 1, "madeira_carvalho": 1}
+	Jogo.d.hora = 8.0
+	Encomendas.andar()
+	ok(Encomendas.pedir("tales", "martelo", "minerio_ferro", "madeira_carvalho", {}, Encomendas.NORMAL) == "", "entra na fila")
+	Jogo.d.hora = 9.0; Encomendas.andar()
+	ok(Encomendas.falta(Jogo.d.encomendas[0]) != "" and Jogo.qtd("minerio_ferro") == 1, "sem matéria espera e não gasta", Encomendas.falta(Jogo.d.encomendas[0]))
+	Jogo.d.materiais.minerio_ferro = 9
+	Jogo.d.hora = 9.5; Encomendas.andar()
+	ok(Jogo.qtd("minerio_ferro") == 9 - Encomendas.quantos("martelo", "minerio_ferro") and Jogo.qtd("madeira_carvalho") == 0, "ao começar gasta do estoque", Jogo.d.materiais)
+	Jogo.d.hora = 12.0; Encomendas.andar()
+	var antes: float = Jogo.d.encomendas[0].feitas if not Jogo.d.encomendas.is_empty() else -1.0
+	Jogo.d.hora = 12.9; Encomendas.andar()
+	ok(antes > 0.0 and is_equal_approx(antes, Jogo.d.encomendas[0].feitas if not Jogo.d.encomendas.is_empty() else -2.0), "no almoço não bate", antes)
+	Jogo.dormir()
+	ok(Jogo.d.encomendas.is_empty() and Jogo.d.entregas.size() == 1, "dormir conta o resto do turno", [Jogo.d.encomendas.size(), Jogo.d.entregas.size()])
+	var it := Encomendas.receber(Jogo.d.entregas[0])
+	ok(it.tipo == "martelo" and it.feito_por == "tales" and not Jogo.item(it.uid).is_empty(), "peça entregue vai para a bolsa")
+	# Sorte: nunca lendária, mestre melhor que aprendiz, pressa erra mais.
+	var media := func(id: String, tipo: String, jeito: int) -> Array:
+		var soma := 0.0; var topo := 0; var ruins := 0
+		for i in 400:
+			var x := Encomendas.fazer(id, {"tipo": tipo, "mat": "minerio_ferro", "cabo": "", "modelo": {}, "jeito": jeito})
+			soma += int(x.qualidade); topo = maxi(topo, int(x.qualidade))
+			ruins += 0 if x.partes[FabricaItem.id_principal(tipo)].defeitos.is_empty() else 1
+		return [soma / 400.0, topo, ruins]
+	var a: Array = media.call("aprendiz", "adaga", 1); var b: Array = media.call("dora", "adaga", 1); var c: Array = media.call("ismene", "adaga", 1)
+	ok(a[0] < b[0] and b[0] < c[0] and c[1] <= 4, "nível pesa e ninguém faz lenda", [a, b, c])
+	var p: Array = media.call("dora", "adaga", 2); var q: Array = media.call("dora", "adaga", 0)
+	ok(p[0] < q[0] and p[2] > q[2], "pressa piora, capricho melhora", [p, q])
+	ok(not Encomendas.aguenta("aprendiz", "presa_serpente") and Encomendas.aguenta("ismene", "presa_serpente"), "matéria dura pede mão boa")
+	# Cansaço rende menos; folga conserta.
+	var e: Dictionary = Jogo.d.contratados.tales
+	e.cansaco = 1.0; var lento := Encomendas.pique("tales")
+	Encomendas.dar_folga("tales")
+	ok(Encomendas.pique("tales") > lento and Encomendas.de_folga("tales"), "folga devolve o braço", [lento, Encomendas.pique("tales")])
+	for i in 6: Encomendas.pedir("tales", "escudo", "madeira_carvalho", "", {}, 1)
+	ok(Encomendas.fila("tales").size() == Encomendas.FILA_MAX, "fila tem limite")
+	var u: Dictionary = Jogo.d.encomendas[-1]
+	Encomendas.passar_na_frente(u)
+	ok(is_same(Encomendas.fila("tales")[0], u), "dá para passar na frente")
+	for id: String in Dados.npcs.contratados:
+		if not Encomendas.eh_ferreiro(id): continue
+		for t: String in Encomendas.ficha(id).sabe: ok(Dados.tipos.has(t) and Encomendas.SERVE.has(Dados.tipos[t].grupo), "%s sabe %s" % [id, t])
+		for k: String in ["livre", "batendo", "pronto", "cansado", "triste", "folga", "falta"]: ok(Encomendas.ficha(id).falas.has(k), "%s fala %s" % [id, k])
+	Jogo.d.materiais["minerio_ferro"] = 9
+	for id: String in Dados.npcs.contratados:
+		if Encomendas.eh_ferreiro(id):
+			for t: String in Encomendas.ficha(id).sabe: ok(ModeloArma.malha(Encomendas.fazer(id, {"tipo": t, "mat": "minerio_ferro", "cabo": "madeira_carvalho", "modelo": {}, "jeito": 1})).get_surface_count() > 0, "malha de " + t)
+
 func t_golpes() -> void:
 	for f: String in Dados.movimentos:
 		var lista: Array = Dados.movimentos.comum.values() if f == "comum" else []

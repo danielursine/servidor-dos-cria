@@ -111,6 +111,15 @@ func abrir_dialogo(n: Npc, fala: String) -> void:
 	t.fala = fala
 	abrir(t)
 
+func abrir_encomendas(quem: String) -> void:
+	var t := TelaEncomenda.new()
+	t.quem = quem
+	abrir(t)
+func abrir_entrega(e: Dictionary) -> void:
+	var t := TelaEntrega.new()
+	t.entrega = e
+	abrir(t)
+
 func abrir_pedidos() -> void: abrir(TelaPedidos.new())
 func abrir_bancada() -> void: abrir(TelaBancada.new())
 func abrir_vitrine() -> void: abrir(TelaVitrine.new())

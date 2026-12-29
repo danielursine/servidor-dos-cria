@@ -1942,3 +1942,46 @@ func c_morcego_regras() -> void:
 	Jogo.d.hora = 8.0
 	await seg(22.0)
 	dizer.call(Jogo.mundo._soltos.is_empty(), "com o Sol vão embora (restam %d)" % Jogo.mundo._soltos.size())
+
+## Ferreiro contratado: chega à oficina, bate, almoça e entrega a carta. so=dora,um | so=dois
+func c_oficina() -> void:
+	await comecar("gaia", 9.0)
+	Jogo.d.reputacao = 30.0; Jogo.d.ouro = 3000
+	if "dois" in so: Jogo.d.upgrades.append("quartos")
+	for m: String in ["minerio_ferro", "madeira_carvalho", "couro_javali", "dente_morcego"]: Jogo.dar(m, 20, true)
+	Contratos.contratar("dora")
+	if "dois" in so: Contratos.contratar("aprendiz")
+	Encomendas.andar()
+	Encomendas.pedir("dora", "espada", "minerio_ferro", "madeira_carvalho", {}, Encomendas.NORMAL)
+	Encomendas.pedir("dora", "adaga", "dente_morcego", "couro_javali", {}, Encomendas.CAPRICHO)
+	if "dois" in so: Encomendas.pedir("aprendiz", "picareta", "minerio_ferro", "madeira_carvalho", {}, Encomendas.PRESSA)
+	var c := Oficina.ponto(Vector3(0, 0, 8.0))
+	await levar(c.x, c.z, deg_to_rad(Oficina.GIRO))
+	var d: Npc = null
+	for n: Npc in Jogo.mundo.find_children("*", "Npc", false, false): if n.id == "dora": d = n
+	print("dora começa em ", d.position.snapped(Vector3.ONE * 0.1))
+	d.position = Vector3(14, 0, 10)
+	for i in 40:
+		await seg(1.0)
+		if d._vel < 0.2 and i > 3: print("chegou em %d s: " % i, d.position.snapped(Vector3.ONE * 0.1)); break
+	Jogo.ui.visible = false
+	var cam := Camera3D.new(); Jogo.mundo.add_child(cam); cam.fov = 48; cam.make_current()
+	var olhar := func(de: Vector3, para: Vector3) -> void: cam.look_at_from_position(Oficina.ponto(de), Oficina.ponto(para))
+	olhar.call(Vector3(-4.5, 2.4, 7.0), Vector3(0, 1.1, 0)); await seg(0.6); await foto("a_geral")
+	olhar.call(Vector3(-3.0, 1.75, 2.9), Vector3(-1.7, 0.95, 0)); await foto("b_perto")
+	await seg(0.35); await foto("b_perto2")
+	olhar.call(Vector3(-2.6, 1.7, 1.6), Vector3(-1.6, 0.9, 0.2)); await seg(0.2); await foto("b_zoom")
+	Jogo.d.hora = 12.4; await seg(9.0)
+	olhar.call(Vector3(-5.4, 1.5, 4.6), Vector3(-3.0, 0.8, 0.5)); await foto("c_almoco")
+	Jogo.d.hora = 18.7; Encomendas.andar(); await seg(8.0)
+	olhar.call(Vector3(1.5, 2.1, 4.2), Vector3(0, 0.7, 0.6)); await foto("d_mesa")
+	Jogo.d.hora = 20.5; await seg(5.0)
+	olhar.call(Vector3(4.5, 2.2, 6.5), Vector3(0, 1.1, 0)); await foto("e_noite")
+	Jogo.ui.visible = true
+	print("entregas ", Jogo.d.entregas.size(), " fila ", Jogo.d.encomendas.size())
+	if not Jogo.d.entregas.is_empty():
+		Jogo.ui.abrir_entrega(Jogo.d.entregas[0]); await seg(0.7); await foto("f_carta"); fechar()
+	Jogo.ui.abrir_encomendas("dora"); await seg(0.3); await foto("g_fila")
+	var t: TelaEncomenda = Jogo.ui.telas.get_child(-1)
+	t.ped = {"modelo": {}, "cabo": "", "jeito": 1, "tipo": "espada", "mat": "minerio_ferro"}
+	for p: String in ["tipo", "mat", "jeito"]: t._para(p); await seg(0.2); await foto("h_" + p)

@@ -67,7 +67,7 @@ func montar(mid: String) -> void:
 		var p := Dados.v2(def.boss.pos)
 		b.montar(def.boss.id, Vector3(p.x, altura(p.x, p.y), p.y))
 	for nid: String in Dados.npcs.moradores:
-		if Dados.npcs.moradores[nid].mundo == mid:
+		if Contratos.onde(nid) == mid:
 			var n: Npc = load("res://cenas/npc.tscn").instantiate()
 			add_child(n)
 			n.montar(nid)
@@ -377,6 +377,7 @@ func _process(delta: float) -> void:
 	_t -= delta
 	if _t <= 0.0:
 		_t = 0.5
+		Encomendas.andar()
 		for n in get_tree().get_nodes_in_group("passagem"):
 			n.get_node("Veu").visible = _aberta(n.get_meta("passagem"))
 		_noite_dos_morcegos()

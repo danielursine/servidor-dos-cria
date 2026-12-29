@@ -21,15 +21,48 @@ static func estado(nid: String) -> Dictionary:
 func montar(nid: String) -> void:
 	id = nid
 	def = Dados.npcs.moradores[nid]
-	modelo = ModeloHumano.new()
-	add_child(modelo)
-	modelo.montar(def.visual, 0.006, true)
-	modelo.animador.chao = func(x: float, z: float) -> float: return Jogo.mundo.altura(x, z)
-	preparar(modelo, def.visual)
+	_vestir()
+	Jogo.contratados_mudaram.connect(_mudou_de_vida)
 	inter = Interagivel.criar(self, Vector3.ZERO, func() -> String: return "Falar com " + str(def.nome), falar, 2.4)
 	var p := destino()
 	position = Vector3(p.x, Jogo.mundo.altura(p.x, p.y), p.y)
 	rotation.y = randf() * TAU
+
+## Contratado como ferreiro, ganha martelo e avental, seja quem for.
+var _ferreiro := false
+func _vestir() -> void:
+	_ferreiro = contratado()
+	var vis: Dictionary = def.visual
+	if _ferreiro:
+		vis = vis.duplicate(true)
+		if not "martelo" in vis.itens: vis.itens.append("martelo")
+		if not vis.has("avental"): vis.avental = "#7a4a2c"
+	if modelo: modelo.queue_free()
+	modelo = ModeloHumano.new()
+	add_child(modelo)
+	modelo.montar(vis, 0.006, true)
+	modelo.animador.chao = func(x: float, z: float) -> float: return Jogo.mundo.altura(x, z)
+	preparar(modelo, vis)
+
+func contratado() -> bool: return def.has("contrato") and Jogo.d.contratados.has(def.contrato) and Encomendas.eh_ferreiro(def.contrato)
+
+var _indo_embora := 0.0
+func _mudou_de_vida() -> void:
+	if Contratos.onde(id) != Jogo.mundo.id: _indo_embora = 14.0
+	elif _ferreiro != contratado(): _vestir()
+
+## Dia de quem trabalha na oficina: bate, almoça sentado, bate, descansa e some para dormir.
+func _turno() -> Dictionary:
+	var k := maxi(0, Encomendas.turma().find(def.contrato))
+	var h := float(Jogo.d.hora)
+	var lugar: Vector3 = Oficina.LUGAR[mini(k, 1)]
+	var r := {"faz": "folga", "p": Vector3(-3.75 if k == 0 else 3.75, 0, 1.0), "olha": Vector3(-3.75 if k == 0 else 3.75, 0, 9.0)}
+	if h < 5.5 or h >= 22.0: r.faz = "dorme"
+	elif Encomendas.trabalhando(h) and not Encomendas.de_folga(def.contrato):
+		r.faz = "bate" if not Encomendas.atual(def.contrato).is_empty() else "espera"
+		r.p = lugar + Vector3(0, 0, -0.80)
+		r.olha = lugar
+	return r
 
 ## Diz ao animador o que a pessoa traz nas mãos.
 static func preparar(m: ModeloHumano, visual: Dictionary) -> void:
@@ -40,6 +73,20 @@ static func preparar(m: ModeloHumano, visual: Dictionary) -> void:
 	a.segura = "caixa" if "caixa" in it else "cesta" if "cesta" in it else "ombro" if "picareta" in it else ""
 
 func destino() -> Vector2:
+	if _indo_embora > 0.0: return Vector2(position.x, position.z) + Vector2(position.x, position.z).normalized() * 6.0
+	if contratado():
+		# Vem da vila dando a volta pela frente da forja, não por dentro dela.
+		if position.x > 1.0: return Vector2(0.0, 8.0)
+		var alvo := Oficina.ponto(_turno().p)
+		var l := Transform3D(Basis(Vector3.UP, deg_to_rad(Oficina.GIRO)), Oficina.ONDE).affine_inverse() * position
+		var fundo: bool = _turno().p.z < 0.0
+		var x: float = signf(_turno().p.x)
+		# Entra e sai pelo corredor ao lado da bigorna: entre o cepo e o esteio.
+		var no_corredor := absf(l.x - x * 2.6) < 0.3
+		if fundo and l.z > 0.05: alvo = Oficina.ponto(Vector3(x * 2.6, 0, -0.2 if no_corredor else maxf(2.3, l.z - 0.3)))
+		elif not fundo and absf(l.x) < 3.0 and l.z < 1.9: alvo = Oficina.ponto(Vector3(x * 2.6, 0, 2.3 if no_corredor else -0.3))
+		elif not fundo and absf(l.x) < 3.4 and l.z < 3.0: alvo = Oficina.ponto(Vector3(x * 3.8, 0, 2.4))
+		return Vector2(alvo.x, alvo.z)
 	var r := passo()
 	return Vector2(r.pos[0], r.pos[1])
 
@@ -51,12 +98,16 @@ func passo() -> Dictionary:
 	return atual
 
 func falar() -> void:
+	if contratado() and not Encomendas.prontas(def.contrato).is_empty():
+		Jogo.ui.abrir_entrega(Encomendas.prontas(def.contrato)[0])
+		return
 	_ouvindo = 5.0
 	var e := estado(id)
 	e.conhece = true
 	var falas: Array = def.noite if Jogo.de_noite() and randf() < 0.6 else def.falas
 	var t: String = falas[int(e.falas) % falas.size()]
 	e.falas = int(e.falas) + 1
+	if contratado() and int(e.falas) % 2 == 1: t = Encomendas.fala(def.contrato)
 	Caderno.anotar("gente", "conheci_" + id, "%s, de %s." % [def.nome, Dados.mundos[def.mundo].nome], false)
 	if def.has("ensina") and int(e.falas) == 3:
 		t = "Você volta sempre. Toma: uma palavra pequena, pra não tropeçar no escuro."
@@ -68,29 +119,36 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(j): return
 	var dj := global_position.distance_to(j.global_position)
 	visible = dj < 70.0
+	if _indo_embora > 0.0:
+		_indo_embora -= delta
+		if _indo_embora <= 0.0: queue_free(); return
+	var tn := _turno() if contratado() else {}
+	if not tn.is_empty() and tn.faz == "dorme": visible = false
 	if not visible: return
 	var p := destino()
 	var alvo := Vector3(p.x, 0, p.y) - Vector3(position.x, 0, position.z)
 	var quer := 0.0
-	if alvo.length() > 0.5 and dj > 2.2:
+	if alvo.length() > (0.5 if tn.is_empty() else 0.16) and (dj > 2.2 or not tn.is_empty()):
 		quer = 1.5
 		rotation.y = lerp_angle(rotation.y, atan2(-alvo.x, -alvo.z), delta * 6.0)
 		position += alvo.normalized() * _vel * delta
 		position.y = Jogo.mundo.altura(position.x, position.z)
 	else:
 		var olha := Vector3.ZERO
-		if dj < 4.0: olha = j.global_position - global_position
+		if not tn.is_empty() and _ouvindo <= 0.0 and (tn.faz != "espera" or dj > 4.0): olha = Oficina.ponto(tn.olha) - global_position
+		elif dj < 4.0: olha = j.global_position - global_position
 		elif passo().has("olha"): olha = Vector3(passo().olha[0], 0, passo().olha[1]) - global_position
 		if olha != Vector3.ZERO: rotation.y = lerp_angle(rotation.y, atan2(-olha.x, -olha.z), 1.0 - exp(-5.0 * delta))
 	_vel = lerpf(_vel, quer, delta * 6.0)
 	_ouvindo = maxf(_ouvindo - delta, 0.0)
 	modelo.falando = _ouvindo > 0.0
 	var gesto := "andar" if _vel > 0.2 else _fazer(delta, dj)
+	if not tn.is_empty() and _vel <= 0.2 and _ouvindo <= 0.0: gesto = {"bate": "martelar", "folga": "sentado", "espera": "cruzados"}[tn.faz]
 	modelo.animar(gesto, _vel, delta)
 	# Faísca no instante em que o martelo encontra a bigorna.
 	if gesto == "martelar" and dj < 24.0:
 		var bate := fposmod(modelo.animador.tempo / float(modelo.animador.LACO.martelar), 1.0) * 3.0
-		if _batida < 1.7 and bate >= 1.7: Efeitos.estouro(global_position - global_basis.z * 0.8 + Vector3.UP * 0.95, Color("#ffc46a"), 9, 3.4, 0.035, 8.0)
+		if _batida < 1.7 and bate >= 1.7: Efeitos.estouro(global_position - global_basis.z * 0.8 + Vector3.UP * 0.95, Color("#ffc46a"), 9, 3.4, 0.035, 8.0); Som.em("metal", global_position, 1.15 if _ferreiro else 1.0)
 		_batida = bate
 
 ## Parado no lugar: trabalha no ofício ou alterna gestos. Com alguém perto, para e dá atenção.
