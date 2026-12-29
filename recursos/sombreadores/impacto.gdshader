@@ -35,10 +35,21 @@ void fragment() {
 		v *= smoothstep(t * 0.75 - 0.18, t * 0.75, r + 0.02);
 		miolo = 1.0 - smoothstep(0.1, 0.55, r);
 	} else if (modo == 2) {
-		float borda = 0.16 * sin(a * 3.0 + sorte) + 0.10 * sin(a * 5.0 - sorte * 2.0 + t * 3.0) + 0.05 * sin(a * 9.0 + sorte * 3.0);
-		float raio = mix(0.25, 0.72, 1.0 - foge * foge) + borda * 0.8;
-		v = (1.0 - smoothstep(raio - 0.05, raio + 0.02, r)) * smoothstep(t * 0.9 - 0.30, t * 0.9 + 0.02, r + borda + 0.28) * 0.85;
-		miolo = 1.0 - smoothstep(0.0, 0.5, r + t * 0.5 - q.y * 0.2);
+		// Rolo de fumaça: sete bolas que se afastam; luz vem de cima, sombra embaixo; some furando.
+		float luz = 0.0; float abre = 1.0 - foge * foge;
+		for (int k = 0; k < 7; k++) {
+			float an = float(k) * 2.399 + sorte;
+			vec2 c = vec2(cos(an), sin(an) * 0.75) * (0.16 + 0.42 * abre) * (0.55 + 0.45 * fract(sorte * 3.1 + float(k) * 0.37));
+			float ra = (0.17 + 0.20 * fract(sorte * 1.7 + float(k) * 0.61)) * (0.62 + 0.48 * abre);
+			vec2 d = (q - c) / ra;
+			float h = 1.0 - dot(d, d);
+			float dentro = smoothstep(0.0, 0.16, h);
+			luz = mix(luz, clamp(0.42 - d.y * 0.42 + h * 0.22, 0.0, 1.0), dentro);
+			v = max(v, dentro);
+		}
+		float furo = 0.5 + 0.25 * sin(q.x * 11.0 + sorte + sin(q.y * 7.0) * 1.6) + 0.25 * sin(q.y * 9.0 - sorte * 2.0 + sin(q.x * 13.0));
+		v *= smoothstep(t * 1.35 - 0.62, t * 1.35 - 0.30, furo) * 0.90;
+		miolo = floor(luz * 4.0 + 0.5) / 4.0;
 	} else if (modo == 3) {
 		float borda = 0.05 * sin(a * 7.0 + sorte) + 0.035 * sin(a * 13.0 - sorte);
 		float raio = 0.88 * (1.0 - foge * foge * foge) + borda;

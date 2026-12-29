@@ -643,6 +643,11 @@ func t_golpes() -> void:
 	var m := Combate.golpes_da_arma(it)
 	for k: String in ["leves", "ritmo", "pesado", "perfeito", "aereo", "mergulho", "investida", "contra"]: ok(m.has(k), "martelo tem " + k)
 	ok(float(m.perfeito.mult) > float(m.pesado.mult) and float(m.mergulho.mult) > float(m.aereo.mult), "acertar o ponto e mergulhar valem mais")
+	# A pancada do alto: o que a arma carrega decide a explosão.
+	ok(Explosao.tipo({}, {}) == "terra" and Explosao.tipo(it, {"golpes": 3, "slime": true, "nat": "", "forca": 0.0}) == "slime", "sem natureza levanta terra; untada de slime espirra slime")
+	for n: String in ["fogo", "veneno", "gelo", "eletrico", "sagrado", "demoniaco"]:
+		ok(Explosao.tipo(it, {"golpes": 3, "slime": false, "nat": n, "forca": 0.8}) == n and Explosao.cores(n, it, {}).size() == 2, "explosão de " + n)
+	ok(float(m.mergulho.raio) > float(m.aereo.raio) and float(m.aereo.raio) <= 2.5, "a explosão comum é pequena e a forte alcança mais")
 	ok(Conquistas.bonus("contra_auto") == 0.0, "contra-ataque automático começa escondido")
 	for i in 29: Conquistas.contar("contras")
 	ok(Conquistas.bonus("contra_auto") == 0.0, "29 respostas ainda não")

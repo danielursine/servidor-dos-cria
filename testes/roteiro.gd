@@ -1685,3 +1685,30 @@ func c_efeitos_tela() -> void:
 	Jogo.aplicar_opcoes()
 	await seg(0.5)
 	await foto("desligado")
+
+## Explosão do ataque aéreo, uma por material, no mesmo lugar.
+func c_explosao() -> void:
+	var k := await _clareira()
+	var j: Jogador = k[0]; var c: Vector2 = k[2]
+	(k[1] as Node3D).visible = false
+	j.camera.distancia_foto = 6.2; j.camera.inclina = -0.30
+	j.global_position = Jogo.mundo.no_chao(c, 0.05); j.rotation.y = -PI / 2; j.camera.guinada = 0.5
+	var casos := {"terra": ["minerio_ferro", ""], "mercurio": ["minerio_mercurio", ""], "fogo": ["minerio_ferro", "fogo"], "veneno": ["minerio_ferro", "veneno"], "slime": ["minerio_ferro", "slime"], "gelo": ["minerio_ferro", "gelo"], "eletrico": ["minerio_ferro", "eletrico"], "sagrado": ["minerio_ferro", "sagrado"], "demoniaco": ["minerio_ferro", "demoniaco"]}
+	for n: String in casos:
+		if so.size() > 0 and not n in so: continue
+		Jogo.equipar(item("espada", casos[n][0], 4))
+		j.untado = {"nat": "" if casos[n][1] in ["", "slime"] else casos[n][1], "forca": 0.8, "golpes": 9 if casos[n][1] != "" else 0, "slime": n == "slime"}
+		print(n, " -> ", Explosao.tipo(Jogo.equipado("arma"), j.untado))
+		_dizer(n)
+		j.global_position = Jogo.mundo.no_chao(c, 0.05); j.velocity = Vector3.ZERO; j.rotation.y = -PI / 2; j.folego = 100.0
+		await seg(0.5)
+		if _quadro == 0 and _filme: _quadro = 0
+		await acao("pular", 0.2); await seg(0.12)
+		Input.action_press("atacar")
+		var t := 0.0
+		while j.estado != "cravar" and t < 2.5: await get_tree().physics_frame; t += 1.0 / 60.0
+		Input.action_release("atacar")
+		if _filme: await seg(1.5)
+		else:
+			await seg(0.13); await foto(n + "_a"); await seg(0.22); await foto(n + "_b")
+			await seg(1.0)

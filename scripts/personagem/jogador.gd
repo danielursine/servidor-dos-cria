@@ -579,26 +579,28 @@ func _aereo(forte: bool) -> void:
 	_ir("aereo", 2.5)
 	Som.tocar("vento_forte" if forte else "vento", 0.9)
 
-## A arma chega ao chão: onda pequena, poeira e um tranco curto.
+## A arma chega ao chão e ele explode (ver Explosao): racha, levanta terra e empurra quem está perto.
 func _cravar() -> void:
 	var onde := global_position - global_basis.z * minf(_comprimento, 1.1)
-	_onda_no_chao(onde, float(_golpe.raio), 1.0)
+	_onda_no_chao(onde, float(_golpe.raio), 1.0, true)
 	modelo.animador.impacto(4.0)
-	Jogo.principal.tremer(0.34 if _pesado else 0.16)
-	Acoes.vibrar(0.8 if _pesado else 0.4, 0.10)
 	_ir("cravar", 0.52 if _pesado else 0.32)
 
-func _onda_no_chao(onde: Vector3, r: float, k: float) -> void:
+func _onda_no_chao(onde: Vector3, r: float, k: float, explode := false) -> void:
 	var a := Jogo.equipado("arma")
 	onde.y = Jogo.mundo.altura(onde.x, onde.z)
 	var golpe := montar_golpe(a, float(_golpe.mult) * k, _pesado)
 	golpe.origem = onde if onde.distance_to(global_position) < 0.4 else global_position
 	golpe.quebra = _golpe.get("quebra", false)
 	golpe.ergue = 3.4 if _pesado else 1.5
-	Efeitos.onda(onde, r, Color(Jogo.mundo.def.chao[1]).lightened(0.25))
-	Efeitos.estouro(onde + Vector3.UP * 0.1, Color(Jogo.mundo.def.chao[1]).darkened(0.1), 14 if _pesado else 8, 5.0 if _pesado else 3.4, 0.13)
-	Efeitos.natureza(onde + Vector3.UP * 0.3, golpe.naturezas, untado, _pesado)
-	Som.tocar("acerto_forte", 0.75, 0.8)
+	if explode:
+		golpe.empurra = float(golpe.empurra) + (3.5 if _pesado else 2.6)
+		Explosao.no_chao(onde, r, _pesado, a, untado)
+	else:
+		Efeitos.onda(onde, r, Color(Jogo.mundo.def.chao[1]).lightened(0.25))
+		Efeitos.estouro(onde + Vector3.UP * 0.1, Color(Jogo.mundo.def.chao[1]).darkened(0.1), 14 if _pesado else 8, 5.0 if _pesado else 3.4, 0.13)
+		Efeitos.natureza(onde + Vector3.UP * 0.3, golpe.naturezas, untado, _pesado)
+		Som.tocar("acerto_forte", 0.75, 0.8)
 	var n := Combate.roda(self, onde, r, golpe, _ja)
 	if n > 0: _acertou(a, golpe, n)
 

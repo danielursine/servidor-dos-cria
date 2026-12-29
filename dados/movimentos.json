@@ -1,7 +1,7 @@
 {
  "comum":{
-  "aereo":{"dur":0.60,"ativo":[0.15,0.60],"mult":1.5,"arco":140,"avanco":0,"anim":"aereo","raio":1.9},
-  "mergulho":{"dur":0.90,"ativo":[0.34,0.90],"mult":2.6,"arco":160,"avanco":0,"anim":"mergulho","raio":3.0,"quebra":true},
+  "aereo":{"dur":0.60,"ativo":[0.15,0.60],"mult":1.5,"arco":140,"avanco":0,"anim":"aereo","raio":2.3},
+  "mergulho":{"dur":0.90,"ativo":[0.34,0.90],"mult":2.6,"arco":160,"avanco":0,"anim":"mergulho","raio":3.6,"quebra":true},
   "investida":{"dur":0.46,"ativo":[0.05,0.22],"mult":1.45,"arco":170,"avanco":17,"anim":"investida","atravessa":true},
   "contra":{"dur":0.62,"ativo":[0.18,0.32],"mult":2.8,"arco":360,"avanco":5,"anim":"contra"}},
  "espada":{"modos":{"base":{"leves":[

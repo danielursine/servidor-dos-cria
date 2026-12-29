@@ -5,7 +5,7 @@ Pedido: `docs/PROMPT_13_ETAPA_2.md`. O player não muda. Nada de APK antes do si
 | Item | Situação |
 |---|---|
 | 1. Configurações | feito, falta provar no S21+ |
-| 2. Explosão do ataque aéreo | a fazer |
+| 2. Explosão do ataque aéreo | feito |
 | 3. Chão, lua, cogumelos | a fazer |
 | 4. Ferreiro contratado | a fazer |
 | 5. Morcego, dente, vampirismo | a fazer |
@@ -18,3 +18,9 @@ Pedido: `docs/PROMPT_13_ETAPA_2.md`. O player não muda. Nada de APK antes do si
 - `scripts/input/acoes.gd`: `mapear()` troca o botão; se já era de outra ação, as duas trocam entre si.
 - `scripts/ui/editor_toque.gd`: arrastar botões; `scripts/ui/efeitos_tela.gd`: aberração e visão do cogumelo, abaixo do HUD e só quando há efeito.
 - O "bloom" é pintado (auréola em volta de cada luz), não é passada de tela. "Textura" reduz o miúdo lido, não a memória.
+
+## 2. Explosão do ataque aéreo
+- `scripts/combate/explosao.gd` (desenho e som) e `recursos/sombreadores/{rachadura,pilar}.gdshader`. O dano fica em `Jogador._onda_no_chao`.
+- Comum: raio 2,3 m, dano 1,5 vez. Forte: raio 3,6 m, dano 2,6 vezes, quebra defesa.
+- Tipos: terra, fogo, veneno, slime, mercúrio, gelo, raio, sagrado, sombra, vento, peso, sono.
+- Primeira versão reprovada na foto: rachadura parecia polvo e a poeira saía da cor da relva.
