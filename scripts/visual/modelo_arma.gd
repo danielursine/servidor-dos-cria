@@ -14,10 +14,9 @@ static func malha(it: Dictionary) -> ArrayMesh:
 	match str(t.grupo):
 		"lamina":
 			var y := 0.06
-			_peca(m, p, "cabo", k, Vector3(0, -0.08, 0), false)
-			_peca(m, p, "pomo", k, Vector3(0, -0.14, 0), false)
-			_transversal(m, p, "guarda", k * 1.1, y)
-			_peca(m, p, "lamina", k * (1.35 if it.tipo == "adaga" else 1.0), Vector3(0, y + 0.01, 0), true)
+			var kl := k * (1.35 if it.tipo == "adaga" else 1.0)
+			_empunhadura(m, it, p, y)
+			if p.has("lamina"): _lamina(m, it, p.lamina, kl, y + 0.012)
 			if p.has("lamina") and str(p.lamina.props.get("principal", "")) == "garra_dodo": _farpas(m, p.lamina, k * (1.35 if it.tipo == "adaga" else 1.0), y)
 		"haste":
 			_peca(m, p, "haste", k, Vector3(0, -0.75, 0), false)
@@ -57,6 +56,104 @@ static func malha(it: Dictionary) -> ArrayMesh:
 			var parte: Dictionary = p[FabricaItem.id_principal(it.tipo)]
 			m.em(Vector3.ZERO).perfil(_esc(parte.molde.w, k), _esc(parte.molde.c, k), float(parte.molde.comp) * k, 0.05, Color(parte.props.cor), it.tipo != "peitoral")
 	return m.pronta()
+
+const RAIOS := {"fogo": "#ff7a28", "gelo": "#8fe0ff", "veneno": "#9a5cff", "vento": "#c8fff0", "sagrado": "#fff0a8", "demoniaco": "#ff3050", "raio": "#ffe45a", "agua": "#58b8ff"}
+
+## Lâmina de verdade: costado, sulco, bisel e um fio claro que corre até a ponta.
+## Curva: fio só do lado de fora, com a linha ondulada da têmpera.
+static func _lamina(m: Malha, it: Dictionary, x: Dictionary, k: float, y: float) -> void:
+	var ws: Array = x.molde.w; var cs: Array = x.molde.c
+	var a := -1; var b := -1
+	for i in ws.size():
+		if ws[i] > 0.0:
+			if a < 0: a = i
+			b = i
+	if a < 0: return
+	var alt := float(x.molde.comp) * k / ws.size()
+	var cor := Color(x.props.cor)
+	var mat := str(x.props.get("principal", ""))
+	if Dados.material(mat).get("tipo", "") in ["minerio", "metal"]: cor = cor.lerp(Color("#c3ccd8"), 0.45)
+	var fio := cor.lightened(0.55)
+	var esp := clampf(float(x.props.espessura) * k * 0.55, 0.010, 0.026)
+	var cv := Leitura.curvatura(cs, ws, float(x.molde.comp))
+	var so := signf(cv) if absf(cv) >= 0.04 else 0.0
+	var velho := m.varia
+	m.varia = 0.015
+	m.tex().em(Vector3(0, y - a * alt, 0))
+	var c0: float = cs[a]
+	var ant: Array = []
+	for i in range(a, b + 1):
+		var w := maxf(float(ws[i]) * k, 0.002)
+		var c := (float(cs[i]) - c0) * k
+		var e := esp * clampf(w / (0.022 if it.tipo != "espadao" else 0.03), 0.25, 1.0)
+		# [x, z] do costado ao fio, de -1 a 1.
+		var pts: Array = []
+		for u: float in [-1.0, -0.80, -0.30, 0.30, 0.80, 1.0]:
+			var z := e
+			if absf(u) == 1.0: z = 0.001 if so == 0.0 or signf(u) == so else e * 0.75
+			elif absf(u) == 0.80: z = e * 0.34 if so == 0.0 or signf(u) == so else e
+			pts.append(Vector2(c + w * u, z))
+		if not ant.is_empty():
+			var y0 := (i - 1) * alt; var y1 := i * alt
+			var o := Vector3(c, (y0 + y1) * 0.5, 0)
+			for s: float in [-1.0, 1.0]:
+				for q in 5:
+					var cc := cor
+					var borda := q == 0 or q == 4
+					var do_fio := so == 0.0 or (q == 4) == (so > 0.0)
+					if borda: cc = fio if do_fio else cor.darkened(0.35)
+					elif q == 2: cc = cor.darkened(0.22) if so == 0.0 else cor.darkened(0.08)
+					elif so != 0.0 and (q == 3) == (so > 0.0): cc = cor.lightened(0.34 if i % 4 < 2 else 0.22)
+					elif so != 0.0: cc = cor.darkened(0.18)
+					else: cc = cor.lightened(0.14 if (q == 3) == (s > 0) else 0.02)
+					m.quad(Vector3(ant[q].x, y0, ant[q].y * s), Vector3(ant[q + 1].x, y0, ant[q + 1].y * s), Vector3(pts[q + 1].x, y1, pts[q + 1].y * s), Vector3(pts[q].x, y1, pts[q].y * s), cc, o)
+				if so != 0.0:
+					var l := 5 if so < 0.0 else 0
+					m.quad(Vector3(ant[l].x, y0, 0), Vector3(ant[l].x, y0, ant[l].y * s), Vector3(pts[l].x, y1, pts[l].y * s), Vector3(pts[l].x, y1, 0), cor.darkened(0.4), o)
+		ant = pts
+	# O que ela guarda corre aceso pelo sulco; a trinca aparece onde é.
+	var dom := Materiais.dominante(x.props.natureza, 0.22)
+	var sulco: Array = []
+	for i in range(a + 2, a + int((b - a) * 0.72), 3): sulco.append([(float(cs[i]) - c0) * k, i * alt])
+	if RAIOS.has(dom) and sulco.size() > 1:
+		m.brasa()
+		for s: float in [-1.0, 1.0]: m.risco(sulco, 0.009, (esp + 0.001) * s, 0.003, Color(RAIOS[dom]))
+		m.tex()
+	if "trincada" in x.defeitos:
+		for q in 3:
+			var i := a + int((b - a) * (0.3 + q * 0.2))
+			var cx := (float(cs[i]) - c0) * k; var w := float(ws[i]) * k
+			for s: float in [-1.0, 1.0]: m.risco([[cx - w * 0.9, i * alt], [cx - w * 0.2, i * alt + 0.016], [cx + w * 0.1, i * alt - 0.006], [cx + w * 0.7, i * alt + 0.020]], 0.005, (esp + 0.002) * s, 0.003, Color("#17100e"))
+	m.varia = velho
+
+## Guarda, cabo enrolado e pomo. O que não foi forjado vira remendo de pano e uma chapa simples.
+static func _empunhadura(m: Malha, it: Dictionary, p: Dictionary, y: float) -> void:
+	var velho := m.varia
+	m.varia = 0.03
+	var grande: float = {"adaga": 0.8, "espada_curta": 0.95, "espada": 1.05, "espadao": 1.35}.get(it.tipo, 1.0)
+	var feitio := str(p.lamina.get("feitio", "")) if p.has("lamina") else ""
+	var metal := Color(p.guarda.props.cor).lerp(Color("#b08a4a"), 0.25) if p.has("guarda") else Color("#7a6248")
+	var pano := Color(p.cabo.props.cor) if p.has("cabo") else Color("#b8a58a")
+	var baixo := y - 0.20 * grande
+	m.tex().em(Vector3.ZERO).prisma([[baixo, 0.017, 0.013, 0.006], [(baixo + y) * 0.5, 0.021, 0.016, 0.007], [y - 0.008, 0.017, 0.013, 0.006]], pano.darkened(0.25))
+	var voltas := 6
+	for i in voltas:
+		var h := lerpf(baixo + 0.016, y - 0.022, float(i) / (voltas - 1))
+		m.em(Vector3(0, h, 0), Vector3(0, 0, 14 if i % 2 else -14)).prisma([[-0.007, 0.023, 0.018, 0.008], [0.007, 0.023, 0.018, 0.008]], pano if i % 2 else pano.darkened(0.12))
+	m.em(Vector3(0, y, 0))
+	if feitio == "katana":
+		m.em(Vector3(0, y - 0.004, 0)).cilindro(0.046, 0.046, 0.012, 10, metal)
+	elif p.has("guarda") or feitio in ["larga", "cimitarra"]:
+		var g := 0.085 * grande
+		m.em(Vector3(0, y, 0)).caixa(Vector3(0.050, 0.030, 0.036), metal.lightened(0.08))
+		for s: float in [-1.0, 1.0]:
+			m.em(Vector3(g * 0.5 * s, y + 0.004, 0), Vector3(0, 0, 8 * s)).caixa(Vector3(g, 0.018, 0.024), metal)
+			m.em(Vector3(g * s, y + 0.012, 0), Vector3(0, 0, 45)).caixa(Vector3(0.026, 0.026, 0.028), metal.lightened(0.15))
+	else: m.em(Vector3(0, y, 0)).prisma([[-0.010, 0.050 * grande, 0.018, 0.006], [0.010, 0.044 * grande, 0.016, 0.006]], metal)
+	var pc := Color(p.pomo.props.cor) if p.has("pomo") else metal
+	m.em(Vector3(0, baixo - 0.014, 0), Vector3.ZERO, Vector3(1, 0.9, 0.75)).bola(0.030 if p.has("pomo") else 0.024, 7, 4, pc)
+	if int(it.get("qualidade", 0)) >= 4: m.em(Vector3(0, y, 0), Vector3(0, 0, 45)).caixa(Vector3(0.018, 0.018, 0.046), Color("#e8b84a"))
+	m.varia = velho
 
 ## O martelo do deus: bloco de ferro chanfrado, duas faces iguais, miolo rachado com brasa.
 static func _hefesto(m: Malha) -> void:

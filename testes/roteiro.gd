@@ -142,7 +142,9 @@ func tocar(f: TelaForja, ate: Callable, mira := Callable(), aperta := Callable()
 		var c := f.s.compasso
 		var vem: Array = c.proximas(1.0)
 		if not vem.is_empty() and vem[0] != ultima:
-			if mira.is_valid(): f._cursor = mira.call(feitas)
+			if mira.is_valid():
+				f._solto = true
+				f._cursor = mira.call(feitas)
 			var folga := 0.25 if erra > 0 and feitas % erra == erra - 1 else 0.0
 			if (vem[0] - c.batida) * c.seg_batida() <= 0.012 + folga:
 				ultima = vem[0]

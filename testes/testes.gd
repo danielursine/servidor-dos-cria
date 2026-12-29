@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["dados", "sombreadores", "relogio", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "loja", "pedidos", "contratos", "conquistas", "corpo", "gente", "save"]:
+	for f: String in ["dados", "sombreadores", "relogio", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "loja", "pedidos", "contratos", "conquistas", "corpo", "gente", "save"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -198,7 +198,11 @@ func t_compasso() -> void:
 	ok(c.combo == 0 and c.conta[0] == 1, "bater na pausa quebra o combo, e dedo trêmulo conta uma vez", [c.combo, c.conta])
 	var tarde := Compasso.new()
 	bate.call(tarde, 15.0, 0.09)
-	ok(tarde.conta[1] > 10 and tarde.conta[2] == 0, "0,09 s atrasado é bom, não perfeito", tarde.conta)
+	ok(tarde.conta[1] > 10 and tarde.conta[2] <= 3, "0,09 s atrasado é bom; só no comecinho passa por perfeito", tarde.conta)
+	var novato := Compasso.new()
+	ok(novato.folga() > 1.5 * novato.janela and novato.bpm < novato.base * 0.85, "começa devagar e perdoando", [novato.folga(), novato.bpm])
+	novato.combo = 32
+	ok(is_equal_approx(novato.folga(), novato.janela) and novato._andamento() > novato.base * 1.15, "com sequência aperta e corre", novato._andamento())
 	Jogo.opcoes.atraso_ritmo = 90.0
 	var ajustado := Compasso.new()
 	bate.call(ajustado, 15.0, 0.09)
@@ -267,6 +271,39 @@ func t_livre() -> void:
 		ruim += float(b.parte.qualidade) if b.ok else 0.0
 	print("    qualidade média no tempo %.1f, fora do tempo %.1f" % [bom / 12.0, ruim / 12.0])
 	ok(bom > ruim + 12.0, "bater no tempo faz peça melhor", [bom, ruim])
+
+## Bater sempre na mesma quina curva; nas duas, não. E cada forma tem nome.
+func t_feitio() -> void:
+	var faz := func(uma_quina: bool, n: int, liq: String) -> Dictionary:
+		var s := livre("minerio_ferro", n)
+		s.compasso = Compasso.new()
+		for g in 30:
+			var q := 0
+			while s.estado_calor() < 0.35 and q < 60: s.soprar(1.0); q += 1
+			var e := Leitura.extremos(s)
+			var tam := e.y - e.x + 1
+			var col := e.x + int(tam * (0.5 + 0.40 * sin(g * 1.7)))
+			var y := s.c[col]
+			if g % 2 == 1: y += s.w[col] * (0.9 if uma_quina or g % 4 == 1 else -0.9)
+			s.bater(s.x_de(col), y, 0.62, 2)
+			s.compasso.conta[2] += 1
+		s.temperar(liq, 0.0)
+		return s.concluir()
+	for n: int in [2, 3, 4]:
+		var reta: Dictionary = faz.call(false, n, "agua")
+		var curva: Dictionary = faz.call(true, n, "oleo")
+		var ver := func(r: Dictionary) -> Array: return [r.parte.tipo, r.parte.get("feitio", ""), snappedf(Leitura.curvatura(r.parte.molde.c, r.parte.molde.w, r.parte.molde.comp), 0.001)] if r.ok else ["x", r.causa, s_nota(r)]
+		print("    %d ferros: reta %s, uma quina só %s" % [n, ver.call(reta), ver.call(curva)])
+		ok(reta.ok and str(reta.parte.get("feitio", "")) in ["", "larga"], "quinas alternadas saem retas", ver.call(reta))
+		ok(curva.ok and str(curva.parte.get("feitio", "")) in ["katana", "cimitarra", "faca_curva"], "uma quina só curva a lâmina", ver.call(curva))
+	var it := FabricaItem.novo_item("espada", {"lamina": FabricaItem.nova_parte("espada", "lamina", 3, FabricaItem.parte_crua("espada", "lamina", "minerio_ferro").props, [], {"w": [2, 2, 2, 1], "c": [0, 1, 1, 0], "comp": 70.0})})
+	it.partes.lamina.feitio = "katana"
+	FabricaItem.recalcular(it)
+	ok(it.nome.begins_with("Katana de Ferro"), "o nome segue a forma", it.nome)
+	var a := Leitura.afiar([0, 2, 2, 2.4, 2, 2, 2, 2, 2, 2, 0], [0, 0, 0.6, 0, 0.6, 0, 0, 0, 0, 0, 0], false)
+	ok(a[0][9] < 0.3 and a[0][4] > 1.5, "a pedra fecha a ponta e não come o meio", a[0])
+
+func s_nota(r: Dictionary) -> String: return str(r.get("texto", ""))
 
 func t_sustento() -> void:
 	var s := livre("minerio_ferro", 2)

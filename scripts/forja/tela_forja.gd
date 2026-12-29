@@ -29,6 +29,8 @@ var _raiz: Control
 var _lista: VBoxContainer
 var _rol: ScrollContainer
 var _dica: Label
+var _alvo: AlvoForja
+var _solto := false               ## a mão tomou o alvo: ele para de sugerir onde bater
 var _combo: Label
 var _barra: HBoxContainer
 var _silhueta: MeshInstance3D
@@ -294,20 +296,26 @@ func _interface() -> void:
 	_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lista.add_theme_constant_override("separation", 6)
 	_rol.add_child(_lista)
-	_dica = Tema.rotulo("", 27, Tema.CLARO)
+	_alvo = AlvoForja.new()
+	_raiz.add_child(_alvo)
+	_raiz.move_child(_alvo, 0)
+	var faixa := CenterContainer.new()
+	faixa.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	faixa.offset_left = 380; faixa.offset_right = -30; faixa.offset_top = 18; faixa.offset_bottom = 78
+	faixa.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_raiz.add_child(faixa)
+	_dica = Tema.rotulo("", 25, Tema.CLARO)
+	_dica.add_theme_stylebox_override("normal", Arte.caixa("placa", 14.0, 12.0))
 	_dica.add_theme_color_override("font_outline_color", Color(0.1, 0.06, 0.04, 0.95))
-	_dica.add_theme_constant_override("outline_size", 8)
-	_dica.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_dica.offset_left = 380; _dica.offset_right = -30; _dica.offset_top = 26
+	_dica.add_theme_constant_override("outline_size", 4)
 	_dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_dica.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_dica.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_raiz.add_child(_dica)
+	faixa.add_child(_dica)
 	_combo = Tema.rotulo("", 58, Tema.CLARO, Tema.titulo())
 	_combo.add_theme_color_override("font_outline_color", Color(0.1, 0.06, 0.04, 0.95))
 	_combo.add_theme_constant_override("outline_size", 12)
 	_combo.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_combo.offset_left = -190; _combo.offset_right = -40; _combo.offset_top = 76; _combo.offset_bottom = 160
+	_combo.offset_left = -190; _combo.offset_right = -40; _combo.offset_top = 86; _combo.offset_bottom = 170
 	_combo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_combo.pivot_offset = Vector2(110, 42)
 	_combo.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -337,6 +345,7 @@ func _bt(pai: Container, t: String, f: Callable, foco := true, larg := 0) -> But
 
 func _dizer(t: String, tempo := 4.0) -> void:
 	_dica.text = t
+	_dica.visible = t != ""
 	_dica.modulate.a = 1.0
 	_dica_t = tempo
 
@@ -361,7 +370,10 @@ func _ir(f: F) -> void:
 	_limpar(_lista)
 	_limpar(_barra)
 	_rol.visible = f in [F.MONTAR, F.LEMBRAR, F.TEMPERA, F.ACABAR]
-	_mira.visible = f in [F.FOGO, F.BIGORNA]
+	_mira.visible = false
+	_solto = false
+	_alvo.regua = {}
+	_alvo.ligado = false
 	_mira.position = ANEL + Vector3(0, 0, 0.02)
 	_mira.rotation.x = PI / 2 if f == F.FOGO else 0.0
 	_mira.scale = Vector3.ONE * (2.6 if f == F.FOGO else 1.0)
@@ -403,7 +415,7 @@ func _ir(f: F) -> void:
 			_pecas.visible = false
 			_silhueta.visible = false
 			_tarefa("fole")
-			if s.golpes == 0: _dizer("Sopre quando a brasa passar pela argola. Olhe a cor da peça.", 7)
+			_dizer("Sopre quando a argola ficar verde. Pare no ponto.", 7)
 			_bt(_barra, "Fole %s" % _so_ctrl("atacar"), func() -> void: pass, false, 260).button_down.connect(_soprar)
 			_bt(_barra, "À bigorna %s" % _so_ctrl("interagir"), func() -> void: _ir(F.BIGORNA), false)
 		F.BIGORNA:
@@ -414,18 +426,34 @@ func _ir(f: F) -> void:
 			if Acoes.dispositivo == "toque": _bt(_barra, "Mão pesada" if _pesada else "Mão leve", _trocar_mao, false, 170)
 			if Martelo.disponiveis().size() > 1: _bt(_barra, "Martelo %s" % _so_ctrl("trocar_arma"), _trocar_martelo, false)
 			_bt(_barra, "Têmpera %s" % _so_ctrl("interagir"), func() -> void: _ir(F.TEMPERA), false)
-			if s.golpes == 0: _dizer("Bata quando a argola fechar. %s" % ("Onde tocar, ele bate." if Acoes.dispositivo == "toque" else "%s leve, %s pesado." % [_ic("atacar"), _ic("atacar_forte")]), 7)
+			if s.golpes == 0: _dizer("Bata no verde. Meio estica, quina afina. %s" % ("" if Acoes.dispositivo == "toque" else "%s leve, %s pesado." % [_ic("atacar"), _ic("atacar_forte")]), 7)
 		F.TEMPERA:
 			_cam_de = COCHO + Vector3(0, 1.5, 1.6)
 			_cam_para = COCHO + Vector3(0, -0.05, 0.0)
 			_silhueta.visible = false
 			_tarefa("vapor")
-			_dizer("Mergulhar em quê?", 99)
+			_dizer("Quente ela é mole e não segura fio. O banho endurece." if s.estado_calor() > -0.6 else "Esfriou demais para o banho pegar. Volte e esquente.", 99)
+			_regua_banho(0.0)
 			for l: String in Dados.forja.liquidos:
 				var q: Dictionary = Dados.forja.liquidos[l]
 				if q.material == "" or Jogo.qtd(q.material) > 0:
-					_bt(_lista, q.nome + ("" if q.material == "" else "  (%d)" % Jogo.qtd(q.material)), _escolher_liquido.bind(l)).focus_entered.connect(_tingir.bind(l))
-			_bt(_lista, "Deixar esfriar sozinha", func() -> void: s.tempera = 0.3; _concluir())
+					var b := _bt(_lista, q.nome + ("" if q.material == "" else "  (%d)" % Jogo.qtd(q.material)), _escolher_liquido.bind(l))
+					b.focus_entered.connect(_tingir.bind(l))
+					b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+					var r := s.risco(l)
+					var g := 0 if r > 0.55 else 1 if r > 0.25 else 2
+					var risco := Tema.rotulo(["risco alto", "risco médio", "risco baixo"][g], 20, AlvoForja.CORES[g])
+					risco.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+					risco.offset_right = -16
+					risco.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+					risco.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+					risco.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					b.add_child(risco)
+					var como := _letra(str(q.jeito), 20)
+					como.add_theme_font_override("font", Tema.negrito())
+					como.add_theme_constant_override("outline_size", 5)
+					_lista.add_child(como)
+			_bt(_lista, "Esfriar ao ar (fica mole)", func() -> void: s.tempera = 0.3; _concluir())
 			_bt(_barra, "Voltar à bigorna %s" % _so_ctrl("desviar"), func() -> void: _ir(F.BIGORNA), false)
 		F.ACABAR:
 			_desenhar_peca()
@@ -644,15 +672,17 @@ func _ao_fogo() -> void:
 # ---------------------------------------------------------------- a peça em 3D
 func _desenhar_peca() -> void:
 	var m := Malha.new()
-	m.varia = 0.03
+	m.varia = 0.02
 	var cor := Color(s.mistura.cor)
+	var ws := _alisar(s.w); var cs := _alisar(s.c)
+	var pontas := Leitura.extremos(s)
 	var lim := 2.6 + float(s.mistura.resistencia) * 3.2
 	for i in SessaoForja.N - 1:
 		if s.v[i] <= 0.0 or s.v[i + 1] <= 0.0:
 			continue
 		var x0 := s.x_de(i) * esc; var x1 := s.x_de(i + 1) * esc
-		var w0 := s.w[i] * esc; var w1 := s.w[i + 1] * esc
-		var c0 := s.c[i] * esc; var c1 := s.c[i + 1] * esc
+		var w0 := ws[i] * esc; var w1 := ws[i + 1] * esc
+		var c0 := cs[i] * esc; var c1 := cs[i + 1] * esc
 		var h0 := clampf(s.v[i] / (2.0 * s.w[i] * s.dx) * esc, 0.008, 0.16)
 		var h1 := clampf(s.v[i + 1] / (2.0 * s.w[i + 1] * s.dx) * esc, 0.008, 0.16)
 		# Metal cansado fica azulado e opaco: o ponto fraco se vê antes de partir.
@@ -661,9 +691,16 @@ func _desenhar_peca() -> void:
 		var o := Vector3((x0 + x1) * 0.5, minf(h0, h1) * 0.4, (c0 + c1) * 0.5)
 		m.t = Transform3D.IDENTITY
 		for l: float in [-1.0, 1.0]:
-			var a := Vector3(x0, h0, c0 + w0 * 0.55 * l); var b := Vector3(x1, h1, c1 + w1 * 0.55 * l)
-			m.quad(Vector3(x0, h0, c0), Vector3(x1, h1, c1), b, a, cf.lightened(0.06), o)
-			m.quad(a, b, Vector3(x1, 0, c1 + w1 * l), Vector3(x0, 0, c0 + w0 * l), cf.darkened(0.08), o)
+			# Do meio para fora: chapa, bisel, fio claro e a beirada que toca a bigorna.
+			var antes0 := Vector3(x0, h0, c0); var antes1 := Vector3(x1, h1, c1)
+			for q: Array in [[0.42, 1.0, 0.0], [0.80, 0.70, 0.10], [0.97, 0.42, 0.26], [1.0, 0.0, -0.25]]:
+				var a := Vector3(x0, h0 * q[1], c0 + w0 * q[0] * l); var b := Vector3(x1, h1 * q[1], c1 + w1 * q[0] * l)
+				m.quad(antes0, antes1, b, a, cf.lightened(q[2]) if q[2] >= 0.0 else cf.darkened(-q[2]), o)
+				antes0 = a; antes1 = b
+			if i == pontas.x or i + 1 == pontas.y:
+				var d := i == pontas.x
+				var x := x0 if d else x1; var h := h0 if d else h1; var cc := c0 if d else c1; var ww := w0 if d else w1
+				m.quad(Vector3(x, h, cc), Vector3(x, h * 0.7, cc + ww * 0.8 * l), Vector3(x, 0, cc + ww * l), Vector3(x, 0, cc), cf.darkened(0.15), Vector3((x0 + x1) * 0.5, 0, cc))
 	# Trincas à vista.
 	var r := RandomNumberGenerator.new()
 	r.seed = 7
@@ -674,6 +711,13 @@ func _desenhar_peca() -> void:
 		m.em(Vector3(s.x_de(i) * esc, h, (s.c[i] + r.randf_range(-0.6, 0.6) * s.w[i]) * esc), Vector3(0, r.randf_range(0, 180), 0)).caixa(Vector3(0.09 + 0.08 * s.trinca, 0.006, 0.008), Color("#120c0a"))
 	_peca.mesh = m.pronta()
 	_peca.material_override = _mat_peca
+
+## Só para os olhos: média com as vizinhas, sem mexer na peça de verdade.
+func _alisar(a: PackedFloat32Array) -> PackedFloat32Array:
+	var r := a.duplicate()
+	for i in range(1, a.size() - 1):
+		if s.v[i - 1] > 0.0 and s.v[i] > 0.0 and s.v[i + 1] > 0.0: r[i] = (a[i - 1] + a[i] * 2.0 + a[i + 1]) * 0.25
+	return r
 
 ## O contorno diz o que a peça aguenta: azul fino está firme; quanto mais vermelho e grosso, mais perto de ceder ali.
 func _contorno() -> void:
@@ -712,9 +756,9 @@ func _plana(m: Malha) -> ArrayMesh:
 	r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	return r
 
-func _calor_visual() -> void:
+func _calor_visual(resta := 1.0) -> void:
 	# Corpo negro estilizado: escuro, rubro, laranja, amarelo, branco.
-	var t := s.temp
+	var t := s.temp * resta
 	var c := Color("#3a0804")
 	var pts := [[0.10, "#000000"], [0.22, "#4a0a04"], [0.36, "#a81c08"], [0.50, "#e8480e"], [0.64, "#ff8a22"], [0.78, "#ffc850"], [0.95, "#fff2d0"]]
 	for i in pts.size() - 1:
@@ -728,8 +772,8 @@ func _calor_visual() -> void:
 		p.emission_box_extents = Vector3(larg, 0.02, s.ymax * esc * 0.5)
 		p.position = _peca.position + Vector3.UP * 0.06
 	# No ponto certo o material "acorda": solta centelhas finas. Passou, solta fumaça escura.
-	_fagulha.emitting = e >= 0.0 and e <= 1.0
-	_fumaca.emitting = e > 1.05
+	_fagulha.emitting = e >= 0.0 and e <= 1.0 and resta == 1.0
+	_fumaca.emitting = e > 1.05 and resta == 1.0
 	_luz.light_energy = 0.7 + 0.9 * _folego + t * 0.5 + _pulso() * (0.12 + 0.3 * (s.compasso.embalo() if s.compasso else 0.0))
 	_brasas.speed_scale = 0.8 + _folego * 2.0
 	Som.laco("fogo", (0.2 + _folego * 0.25) if fase == F.FOGO else 0.08, 0.7 + clampf(e, -1, 2) * 0.35)
@@ -773,7 +817,9 @@ func _process(delta: float) -> void:
 			_mover_peca(Vector3.ZERO, 1.0, 0.0, delta)
 			_esquentar(delta, false)
 			if ctrl != Vector2.ZERO and Acoes.dispositivo != "toque":
+				_solto = true
 				_cursor = _dentro(_cursor + ctrl * delta * 0.75 / esc)
+			if not _solto: _cursor = _cursor.lerp(sugestao(), 1.0 - exp(-14.0 * delta))
 			_mira.position = Vector3(_cursor.x * esc, 0.05, _cursor.y * esc)
 			# Sobe com a batida e espera no alto: quem cai é a mão do jogador.
 			var volta := smoothstep(0.05, 0.30, _queda)
@@ -812,7 +858,7 @@ func _mostrar_notas() -> void:
 	if fase == F.TEMPERA and _mergulho >= 0.0: vem = [_mergulho + s.mergulho_ideal(_liq)]
 	for i in _aneis.size():
 		var a := _aneis[i]
-		a.visible = i < vem.size()
+		a.visible = i < vem.size() and fase == F.FOGO
 		if not a.visible: continue
 		var falta: float = vem[i] - c.batida + ajuste
 		if fase == F.FOGO:
@@ -827,6 +873,7 @@ func _mostrar_notas() -> void:
 		mt.albedo_color = Color("#fff0b0") if fase == F.FOGO else Color(AZUL, clampf(1.25 - falta * 0.55, 0.15, 1.0))
 	var mt2: StandardMaterial3D = _mira.material_override
 	mt2.albedo_color = Color.WHITE if not vem.is_empty() and absf(vem[0] - c.batida + ajuste) < 0.13 else Color("#c08a3c") if fase == F.FOGO else Color(AZUL, 0.9)
+	_mostrar_alvo(vem, c, ajuste)
 	if fase != F.BIGORNA: return
 	# Rebites na beirada: o compasso inteiro escrito na bigorna, com as pausas à vista.
 	var agora := roundi((c.batida - ajuste) * 2.0)
@@ -839,6 +886,38 @@ func _mostrar_notas() -> void:
 		_rebites.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(tam, 1, tam)), Vector3(-0.83 + i * 0.1107, 0.008, 0.485)))
 		_rebites.multimesh.set_instance_color(i, cor)
 
+## Entrega ao alvo na tela onde ele fica, o que vem vindo e o que a régua marca.
+func _mostrar_alvo(vem: Array, c: Compasso, ajuste: float) -> void:
+	var onde := ANEL if fase == F.FOGO else _mira.position if fase == F.BIGORNA else COCHO + Vector3(0, 0.02, 0)
+	_alvo.centro = _cam.unproject_position(global_position + onde) * _raiz.size / get_viewport().get_visible_rect().size
+	_alvo.ligado = fase != F.TEMPERA or _mergulho >= 0.0
+	_alvo.perfeita = c._janela_perfeita() if fase != F.TEMPERA else SessaoForja.FOLGA_BANHO * c.seg_batida()
+	_alvo.boa = c._janela_boa() if fase != F.TEMPERA else c.seg_batida()
+	_alvo.notas = vem.map(func(n: float) -> float: return (n - c.batida + ajuste) * c.seg_batida())
+	if fase == F.TEMPERA:
+		if _liq != "": _regua_banho(c.batida - _mergulho if _mergulho >= 0.0 else 0.0)
+		return
+	_alvo.regua = {"y": _raiz.size.y - 196.0 if fase == F.FOGO else 104.0, "pos": clampf((s.estado_calor() + 1.0) / 3.0, 0.0, 1.0), "zonas": [[1.0 / 3.0, Color("#5a8fd0"), "frio"], [2.0 / 3.0, AlvoForja.VERDE, "no ponto"], [1.0, AlvoForja.VERMELHO, "quente demais"]]}
+
+## Tempo de banho: cedo sai mole e entorta, no ponto trava, tarde trinca.
+func _regua_banho(t: float) -> void:
+	var ideal := float(s.mergulho_ideal(_liq if _liq != "" else "agua"))
+	var fim := ideal + 3.0
+	_alvo.regua = {"pos": t / fim, "desvio": 0.0 if _liq != "" else 175.0, "zonas": [[(ideal - 1.0) / fim, Color("#ff9038"), "quente, mole"], [(ideal + 1.0) / fim, AlvoForja.VERDE, "no ponto"], [1.0, AlvoForja.VERMELHO, "frio: trinca"]]}
+
+## Onde um ferreiro bateria agora: estica pelo meio e afina a ponta pelos dois lados.
+func sugestao() -> Vector2:
+	var e := Leitura.extremos(s)
+	if e.x < 0: return Vector2.ZERO
+	var n := e.y - e.x + 1
+	var g := s.golpes
+	var pano := Leitura._parcela(s, ["couro", "pele", "fibra", "pena", "planta", "carne", "madeira", "cristal", "gema"]) > 0.5
+	if pano or g % 3 == 0:
+		var col := e.x + int(n * (0.5 + 0.42 * sin(g * 1.7)))
+		return Vector2(s.x_de(col), s.c[col])
+	var k := e.y - (g % maxi(2, n / 4))
+	return Vector2(s.x_de(k), s.c[k] + s.w[k] * (0.9 if g % 2 == 0 else -0.9))
+
 func _mostrar_combo(pula := true) -> void:
 	var n: int = s.compasso.combo
 	_combo.text = str(n) if n >= 3 else ""
@@ -849,13 +928,13 @@ func _mostrar_combo(pula := true) -> void:
 
 ## A palavra do julgamento nasce onde a mão bateu, sobe e some.
 func _julgar(r: Dictionary, onde: Vector3) -> void:
-	var l := _letra(["cedo" if r.desvio < 0.0 else "tarde", "bom", "perfeito"][r.j] if r.nota >= 0 or absf(r.desvio) < 0.4 else "fora", [25, 27, 34][r.j])
-	l.add_theme_color_override("font_color", [Color("#ff7a5a"), Color("#bfe8f8"), Color("#fff6c8")][r.j])
+	var l := _letra(["cedo" if r.desvio < 0.0 else "tarde", "bom", "perfeito!"][r.j] if r.nota >= 0 or absf(r.desvio) < 0.4 else "fora", [30, 32, 40][r.j])
+	l.add_theme_color_override("font_color", AlvoForja.CORES[r.j].lightened(0.15))
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_raiz.add_child(l)
 	var tela := _cam.unproject_position(global_position + onde) * _raiz.size / get_viewport().get_visible_rect().size
-	l.position = tela + Vector2(34, -64)
+	l.position = tela + Vector2(58, -84)
 	var tw := l.create_tween().set_parallel()
 	tw.tween_property(l, "position:y", l.position.y - 34, 0.45).set_ease(Tween.EASE_OUT)
 	tw.tween_property(l, "modulate:a", 0.0, 0.2).set_delay(0.28)
@@ -941,6 +1020,7 @@ func _soprar() -> void:
 	if r.j == Compasso.ERRO: Efeitos.estouro(global_position + Vector3(0, 0.3, -1.1), Color("#3a3432"), 6, 0.8, 0.09, -1.0, self)
 	else: Efeitos.estouro(global_position + ANEL + Vector3(0, 0, 0.05), Color("#ffc050"), 6 + r.j * 6, 1.4, 0.022, 1.0, self)
 	Acoes.vibrar(0.2 + 0.15 * r.j, 0.08)
+	_alvo.acusar(r.j)
 	_julgar(r, ANEL)
 	_mostrar_combo()
 
@@ -951,7 +1031,14 @@ func _trocar_mao() -> void:
 		if b.text.begins_with("Mão"): b.text = "Mão pesada" if _pesada else "Mão leve"
 
 func _entrada_martelo(e: InputEvent) -> void:
-	if e is InputEventMouseMotion or e is InputEventMouseButton: _cursor = _dentro(_na_bigorna(e.position))
+	if e is InputEventMouseMotion or e is InputEventMouseButton:
+		var onde := _dentro(_na_bigorna(e.position))
+		if Acoes.dispositivo == "toque":
+			# Dedo perto do alvo vale o alvo; longe, vale o dedo.
+			if e is InputEventMouseButton and e.is_pressed() and onde.distance_to(_cursor) * esc > 0.13: _cursor = onde
+		else:
+			_solto = true
+			_cursor = onde
 	if e.is_action_pressed("aparar"): _ir(F.FOGO); return
 	if e.is_action_pressed("interagir"): _ir(F.TEMPERA); return
 	if e.is_action("atacar_forte"):
@@ -972,6 +1059,7 @@ func _bater(f: float) -> void:
 	var ev := s.bater(_cursor.x + randfn(0.0, treme * 0.5), _cursor.y + randfn(0.0, treme * 0.3), f, j)
 	_queda = 0.0
 	_abalo = maxf(_abalo, f * [0.5, 0.6, 0.9][j])
+	_alvo.acusar(j)
 	Acoes.vibrar(0.25 + f * [0.3, 0.45, 0.7][j], 0.05 + f * 0.05)
 	_musica.golpe(r, f)
 	var alvo := Vector3(_cursor.x * esc, 0.08, _cursor.y * esc)
@@ -1012,7 +1100,7 @@ func _escolher_liquido(l: String) -> void:
 	b.button_down.connect(_entrar)
 	b.button_up.connect(_sair_do_liquido, CONNECT_DEFERRED)
 	_bt(_barra, "Outro líquido %s" % _so_ctrl("desviar"), func() -> void: _ir(F.TEMPERA), false)
-	_dizer("Segure enquanto o vapor sobe. Solte quando a argola fechar.", 99)
+	_dizer("Segure para mergulhar. Solte no verde.", 99)
 
 func _entrar() -> void:
 	if _mergulho >= 0.0 or _liq == "" or _t < 0.15: return
@@ -1024,12 +1112,13 @@ func _entrar() -> void:
 	_vapor(18, 1.8)
 
 func _na_tempera(delta: float) -> void:
-	_mover_peca(COCHO + Vector3(0, -0.30 if _mergulho >= 0.0 else 0.30, 0.0), 0.95, 0.15, delta)
+	_mover_peca(COCHO + Vector3(0, -0.10 if _mergulho >= 0.0 else 0.26, 0.0), 0.95, 0.15, delta)
 	_liquido.material_override.set_shader_parameter("cor_brilho", Color("#ff7a30"))
 	_liquido.material_override.set_shader_parameter("brilho", (0.10 + 0.22 * _pulso()) * clampf(s.temp * 1.6, 0.0, 1.0) if _mergulho >= 0.0 else 0.0)
 	if _mergulho < 0.0:
 		_calor_visual()
 		return
+	_calor_visual(1.0 - 0.9 * clampf((s.compasso.batida - _mergulho) / (s.mergulho_ideal(_liq) + 1.0), 0.0, 1.0))
 	# Um bafo por batida, cada um mais ralo e mais agudo que o anterior.
 	var ideal := s.mergulho_ideal(_liq)
 	var n := floori(s.compasso.batida - _mergulho + 0.02)
@@ -1106,14 +1195,15 @@ func _sair_do_liquido() -> void:
 	_limpar(_barra)
 	var ev := s.temperar(l, erro)
 	Som.nota("forja_prato", 1.0, 0.8)
-	if absf(erro) <= 0.3: Som.nota("forja_perfeito", 1.0, 0.6)
+	if absf(erro) <= SessaoForja.FOLGA_BANHO: Som.nota("forja_perfeito", 1.0, 0.6)
 	_musica.calar()
 	_vapor(26, 2.2)
 	_abalo = 0.6
-	_julgar({"j": 2 if absf(erro) <= 0.3 else 1 if absf(erro) <= 0.8 else 0, "desvio": erro * 0.1, "nota": 0}, COCHO)
+	_julgar({"j": 2 if absf(erro) <= SessaoForja.FOLGA_BANHO else 1 if absf(erro) <= 1.0 else 0, "desvio": erro * 0.1, "nota": 0}, COCHO)
 	_desenhar_peca()
 	_dizer(ev.texto + (" Ouviu-se um estalo." if ev.trincou else ""), 5)
 	if ev.efeito != "": Caderno.anotar("forja", "tempera_%s_%s" % [l, s.principal()], "%s mergulhado em %s: %s" % [Dados.material(s.principal()).curto, str(Dados.forja.liquidos[l].nome).to_lower(), ev.texto])
+	Caderno.anotar("forja", "licao_banho", "Quente, a lâmina é mole e não segura fio. O banho trava a forma. Água é rápida: endurece, mas pode trincar. Óleo é devagar: fica flexível e ajuda lâmina curva. Tirar cedo entorta; tirar tarde trinca.")
 	await get_tree().create_timer(1.6).timeout
 	if is_inside_tree() and fase == F.TEMPERA: _concluir()
 
@@ -1138,7 +1228,7 @@ func _concluir() -> void:
 
 ## Escolher o que prender em cada lugar: parte já forjada, material cru, ou nada.
 func _acabamento() -> void:
-	_dizer("Saiu %s. Prende o quê nela?" % Leitura.nome_um(tipo), 99)
+	_dizer("Saiu %s. Prende o quê nela?" % Leitura.nome_parte_um(tipo, _encaixe[parte]), 99)
 	_lista.add_child(_letra("Acabamento", 34))
 	var ps: Array = Dados.tipos[tipo].partes
 	for i in ps.size():
@@ -1236,6 +1326,7 @@ func _revelar() -> void:
 			_rot(v, FabricaItem.descrever(it), 23)
 			var melhor := int(_encaixe[parte].qualidade)
 			if melhor > int(it.qualidade): _rot(v, "A %s saiu melhor que o resto. Partes à altura levantariam a peça." % str(Dados.parte(tipo, parte).nome).to_lower(), 21, Color(Tema.TINTA, 0.7))
+			if "trincada" in _encaixe[parte].defeitos and s.causa != "": _rot(v, "Por que trincou: " + str(Dados.forja.causas.get(s.causa, "")), 24, Color("#a8301c"))
 			registrar(it)
 		else:
 			var p: Dictionary = _resultado.parte
@@ -1243,7 +1334,7 @@ func _revelar() -> void:
 			_rot(v, str(q.nome), 28, Color(q.cor).darkened(0.35))
 			for d: String in p.defeitos: _rot(v, "✕ " + str(Dados.forja.defeitos[d].texto), 22)
 			_rot(v, "Guardada com as outras partes. A bancada sabe o que fazer com ela.", 22)
-		if _resultado.get("nova", false): _rot(v, "Você nunca tinha feito %s. Agora está no caderno." % Leitura.nome_um(tipo), 24, Tema.BRASA)
+		if _resultado.get("nova", false): _rot(v, "Você nunca tinha feito %s. Agora está no Diário." % Leitura.nome_parte_um(tipo, _encaixe[parte]), 24, Tema.BRASA)
 		if _resultado.sorte: _rot(v, "O martelo cantou diferente no último golpe.", 24, Tema.BRASA)
 	if s.compasso and s.compasso.julgados() > 0:
 		_rot(v, "%d no tempo, %d fora. Maior sequência: %d." % [s.compasso.conta[1] + s.compasso.conta[2], s.compasso.conta[0], s.compasso.melhor], 21, Color(Tema.TINTA, 0.7))

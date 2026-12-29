@@ -175,11 +175,69 @@ static func _lamina(vol: float, comp: float) -> String:
 	if vol < float(q[2]): return "espada"
 	return "espadao"
 
+## A pedra de amolar: tira o tremido do martelo, fecha a ponta e deixa a curva em paz.
+## Lâmina que saiu torta continua torta; a pedra não faz milagre.
+static func afiar(w0: Array, c0: Array, torta: bool) -> Array:
+	var w := w0.duplicate(); var c := c0.duplicate()
+	var a := -1; var b := -1
+	for i in w.size():
+		if w[i] > 0.0:
+			if a < 0: a = i
+			b = i
+	if b - a < 6: return [w, c]
+	for volta in (1 if torta else 7):
+		var wa := w.duplicate(); var ca := c.duplicate()
+		for i in range(a + 1, b):
+			w[i] = (wa[i - 1] + wa[i] * 2.0 + wa[i + 1]) * 0.25
+			c[i] = (ca[i - 1] + ca[i] * 2.0 + ca[i + 1]) * 0.25
+	var ini := a + (b - a) * 0.74
+	for i in range(ceili(ini), b + 1):
+		var u := (i - ini) / (b - ini)
+		w[i] = maxf(minf(w[i], w[int(ini)]) * sqrt(maxf(0.0, 1.0 - u * u)), 0.06)
+	for i in range(a, b + 1): w[i] = snappedf(w[i], 0.01); c[i] = snappedf(c[i], 0.01)
+	return [w, c]
+
+## Quanto a lâmina foge da reta entre o cabo e a ponta, com sinal, em parte do comprimento.
+static func curvatura(c: Array, w: Array, comp: float) -> float:
+	var a := -1; var b := -1
+	for i in w.size():
+		if w[i] > 0.0:
+			if a < 0: a = i
+			b = i
+	if b - a < 4: return 0.0
+	var maior := 0.0
+	for i in range(a, b + 1):
+		var d: float = c[i] - lerpf(c[a], c[b], float(i - a) / (b - a))
+		if absf(d) > absf(maior): maior = d
+	return maior / maxf(comp * float(b - a + 1) / w.size(), 0.1)
+
+## Variação da lâmina pela forma que ela tomou. "" = reta comum.
+static func feitio(tipo: String, w: Array, c: Array, comp: float) -> String:
+	var curva := absf(curvatura(c, w, comp))
+	var larg := 0.0
+	var cheias := 0
+	for x: float in w:
+		larg = maxf(larg, x * 2.0)
+		if x > 0.0: cheias += 1
+	var razao := comp * cheias / w.size() / maxf(larg, 0.1)
+	if tipo == "adaga": return "faca_curva" if curva >= 0.05 else ""
+	if tipo in ["espada_curta", "espada"]:
+		if curva >= 0.04: return "katana" if razao >= 7.0 else "cimitarra"
+		if razao < 4.0: return "larga"
+	return ""
+
+static func nome_parte_um(tipo: String, parte: Dictionary) -> String:
+	var f := str(parte.get("feitio", ""))
+	return nome_um(tipo) if f == "" else "uma " + str(Dados.forja.feitios[f].nome).to_lower()
+
 ## O que o aprendiz diria olhando agora. Só dá o nome se já fez uma dessas.
 static func palpite(s: SessaoForja) -> String:
 	var l := ler(s)
 	if l.tipo == "": return ""
 	if l.certeza < 0.6: return "Ainda é uma barra. Falta decidir a ponta."
+	if Dados.tipos[l.tipo].grupo == "lamina":
+		var cv := absf(curvatura(Array(s.c), Array(s.w), s.dx * SessaoForja.N))
+		if cv >= 0.04: return "Está pegando curva. Bata na outra quina para endireitar, ou deixe."
 	if Jogo.d.receitas.has(l.tipo): return "Está virando %s." % nome_um(l.tipo)
 	return {"lamina": "Tem jeito de lâmina.", "haste": "Parece coisa de espetar.", "impacto": "Tem peso de bater.", "distancia": "Verga e volta.",
 		"municao": "Miúda e pontuda.", "magica": "Zumbe quando o martelo encosta.", "defesa": "Larga. Dá para se esconder atrás.",

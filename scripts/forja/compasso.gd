@@ -30,7 +30,9 @@ func _init(m := {}, quais := "martelo") -> void:
 	janela = float(m.get("janela", 1.0))
 	perdoa = m.get("quica", false)
 	atraso = float(Jogo.opcoes.get("atraso_ritmo", 0.0)) / 1000.0
-	bpm = base
+	# Mão nova na bigorna: as primeiras peças perdoam mais.
+	if int(Jogo.d.get("contadores", {}).get("pecas_forjadas", 0)) < 3: janela *= 1.15
+	bpm = _andamento()
 	_escolher_frase()
 
 ## Muda de tarefa (fole, martelo, vapor) sem parar a música nem perder o combo.
@@ -52,13 +54,16 @@ func empunhar(m: Dictionary) -> void:
 	janela = float(m.janela)
 	perdoa = m.quica
 
+## Começa devagar, para dar tempo de ver a argola fechar, e corre com a sequência.
+func _andamento() -> float: return base * lerpf(float(Dados.forja.ritmo.devagar), float(Dados.forja.ritmo.depressa), embalo())
+
 func seg_batida() -> float: return 60.0 / bpm
 
 ## Quanto a música já subiu: 0 no começo, 1 com o combo no alto.
 func embalo() -> float: return clampf(combo / 32.0, 0.0, 1.0)
 
 func avancar(delta: float) -> void:
-	bpm = lerpf(bpm, base * (1.0 + 0.2 * embalo()), 1.0 - exp(-delta * 1.5))
+	bpm = lerpf(bpm, _andamento(), 1.0 - exp(-delta * 1.5))
 	batida += delta / seg_batida()
 	var b := floori(batida / 8.0)
 	if b != _bloco:
@@ -75,8 +80,10 @@ func avancar(delta: float) -> void:
 	if _vazias > 8 and combo > 0: combo = maxi(0, combo - 1)
 
 func _ch(n: float) -> int: return roundi(n * 2.0)
-func _janela_boa() -> float: return float(Dados.forja.ritmo.janela_boa) * janela
-func _janela_perfeita() -> float: return float(Dados.forja.ritmo.janela_perfeita) * janela
+## Folga do começo: some conforme a sequência cresce.
+func folga() -> float: return janela * (1.0 + float(Dados.forja.ritmo.folga_inicio) * (1.0 - clampf(combo / 16.0, 0.0, 1.0)))
+func _janela_boa() -> float: return float(Dados.forja.ritmo.janela_boa) * folga()
+func _janela_perfeita() -> float: return float(Dados.forja.ritmo.janela_perfeita) * folga()
 
 func _entre(a: float, b: float) -> Array:
 	var r: Array = []

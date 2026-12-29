@@ -140,6 +140,10 @@ static func recalcular(it: Dictionary) -> void:
 		elif Dados.forja.inicial.get(it.get("origem", ""), {}).has("dano"):
 			s.dano = float(Dados.forja.inicial[it.origem].dano)
 		s.vel = snappedf(float(t.vel) * clampf(0.72 + conforto * 0.36 - (peso - 0.7) * 0.22, 0.6, 1.5), 0.01)
+	var ft: Dictionary = Dados.forja.feitios.get(str(pr.get("feitio", "")), {})
+	if not ft.is_empty() and s.has("dano"):
+		s.dano = snappedf(float(s.dano) * float(ft.dano), 0.1)
+		s.vel = snappedf(float(s.vel) * float(ft.vel), 0.01)
 	if t.has("defesa"):
 		var cobre := float(p.dureza) * 0.6 + float(p.resistencia) * 0.7
 		s.defesa = snappedf(float(t.defesa) * (0.35 + cobre) * mult * dano_def, 0.1)
@@ -260,6 +264,10 @@ static func _nome(it: Dictionary, t: Dictionary, pr: Dictionary, total: Dictiona
 	var fem: bool = str(t.g).begins_with("f")
 	var plural: bool = str(t.g).ends_with("p")
 	var base: String = t.nome
+	var ft := str(pr.get("feitio", ""))
+	if ft != "":
+		base = Dados.forja.feitios[ft].nome
+		fem = Dados.forja.feitios[ft].g == "f"
 	for ident: Dictionary in Dados.forja.identidades:
 		if _combina(it, ident, total):
 			base = ident.nome

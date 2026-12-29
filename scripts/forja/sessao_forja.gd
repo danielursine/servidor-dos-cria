@@ -38,6 +38,7 @@ var golpes := 0
 var soma_calor := 0.0
 var tempera := 0.0
 var tempera_dureza := 0.0
+var tempera_flex := 0.0     ## banho manso deixa a peça mais flexível
 var liquido := ""
 var extra_nat := {}
 var fogo_max := 0.85
@@ -49,6 +50,7 @@ var martelo := {}           ## Martelo.perfil() de quem bateu
 var folego := 14.0          ## golpes que a peça aguenta antes de cansar inteira
 var _golpe_fadiga := 1.0
 
+const FOLGA_BANHO := 0.45   ## batidas de sobra para tirar do líquido no ponto
 const LIVRE_CM := 96.0      ## largura da bigorna quando não há silhueta
 
 static func nova_livre() -> SessaoForja: return SessaoForja.new("", "")
@@ -261,9 +263,9 @@ func martelar(x: float, y: float, forca: float) -> Dictionary:
 				_receber(i - 3, sai * 0.5, i)
 		else:
 			# Na beirada: estreita daquele lado e engrossa.
-			var corta := w[i] * 0.30 * f * minf(absf(rel), 1.0)
+			var corta := w[i] * (0.19 if livre else 0.30) * f * minf(absf(rel), 1.0)
 			w[i] = maxf(0.12, w[i] - corta)
-			c[i] -= signf(rel) * corta
+			c[i] -= signf(rel) * corta * (0.3 if livre else 1.0)
 			# Material mole demais foge do martelo e entorta.
 			if float(mistura.flex) > 0.55 and forca > 0.6 and est > 0.75:
 				var foge := signf(rel) * f * float(mistura.flex) * dx * 0.25
@@ -272,7 +274,10 @@ func martelar(x: float, y: float, forca: float) -> Dictionary:
 				ev.torto = true
 	if tocadas == 0:
 		return ev
-	if livre: _escoar(resp)
+	if livre:
+		var na_quina := (y - c[clampi(roundi(i0), 0, N - 1)]) / maxf(w[clampi(roundi(i0), 0, N - 1)], 0.15)
+		if absf(na_quina) >= 0.55: _entortar(i0, signf(na_quina), forca * resp)
+		_escoar(resp)
 	ev.acertou = true
 	golpes += 1
 	soma_calor += clampf(1.0 - maxf(0.0, maxf(-est, est - 1.0)) * 1.3, 0.0, 1.0)
@@ -285,6 +290,17 @@ func martelar(x: float, y: float, forca: float) -> Dictionary:
 		_trincar(forca * (golpes - folego) * 0.0035 * (1.2 - float(mistura.resistencia)) * (1.0 - controle * 0.5), "repetido")
 	ev.trinca = trinca - antes
 	return ev
+
+## Bater sempre na mesma quina estica aquele lado e a lâmina se curva para o outro.
+## Quina de lá e quina de cá se anulam: é assim que se mantém reta, ou se faz uma katana sem querer.
+func _entortar(i0: float, lado: float, f: float) -> void:
+	var e := Leitura.extremos(self)
+	if e.x < 0: return
+	var para_direita := e.y - i0 < i0 - e.x
+	var i := roundi(i0)
+	while i >= e.x and i <= e.y:
+		c[i] = clampf(c[i] - lado * f * 0.070 * absf(i - i0) * dx, -ymax * 0.85, ymax * 0.85)
+		i += 1 if para_direita else -1
 
 ## Metal quente é uma massa só: o que o martelo empurra para fora engrossa a borda até ela crescer,
 ## e degrau brusco se acomoda. Sem isto sobrariam farelos soltos na bigorna.
@@ -307,6 +323,8 @@ func _escoar(mole: float) -> void:
 		w[f] = w[borda] * 0.9
 		c[f] = c[borda]
 	var q := 0.10 * clampf(mole, 0.0, 1.0)
+	# Tremido pequeno se desfaz; curva comprida fica.
+	for i in range(e.x + 1, e.y): c[i] += ((c[i - 1] + c[i + 1]) * 0.5 - c[i]) * 0.35 * clampf(mole, 0.0, 1.0)
 	for i in range(e.x, e.y):
 		var d := (v[i + 1] - v[i]) * q
 		v[i] += d
@@ -380,6 +398,12 @@ func falta() -> float:
 func mergulho_ideal(id: String) -> int:
 	return clampi(roundi(lerpf(7.0, 2.5, float(Dados.forja.liquidos[id].severidade)) + clampf(estado_calor(), 0.0, 1.2)), 2, 8)
 
+## 0 a 1: chance de este banho rachar a peça como ela está agora.
+func risco(id: String) -> float:
+	var sev := float(Dados.forja.liquidos[id].severidade)
+	var fragil := clampf(1.0 - float(mistura.resistencia) * 0.75 - float(mistura.flex) * 0.6, 0.0, 1.0)
+	return clampf(maxf(0.0, sev * fragil - 0.24) * 2.6 + maxf(0.0, estado_calor() - 1.05) * sev * 1.6 + trinca * 0.6 + sev * 0.35, 0.0, 1.0)
+
 ## erro em batidas: negativo tirou cedo (entorta), positivo tirou tarde (trinca).
 func temperar(id: String, erro := 0.0) -> Dictionary:
 	liquido = id
@@ -398,9 +422,12 @@ func temperar(id: String, erro := 0.0) -> Dictionary:
 	else:
 		tempera = clampf(1.0 - absf(clampf(est, -1.0, 2.0) - 0.5) * 0.5, 0.2, 1.0) + float(liq.get("bonus", 0.0))
 		tempera_dureza = sev * 0.22
+		tempera_flex = maxf(0.0, 0.42 - sev) * 0.7
+		# O óleo esfria por igual e deixa o costado puxar: curva que já existia se firma.
+		if livre and sev < 0.4: for i in N: c[i] *= 1.18
 		_trincar(maxf(0.0, sev * fragil - 0.24) * 1.3, "tempera_fragil")
 		ev.texto = "O líquido gritou e a peça calou." if sev > 0.4 else "Chiou manso, soltando fumaça grossa."
-	var fora := maxf(0.0, absf(erro) - 0.3)
+	var fora := maxf(0.0, absf(erro) - FOLGA_BANHO)
 	if fora > 0.0:
 		tempera = maxf(0.15, tempera - fora * 0.16)
 		if erro < 0.0:
@@ -535,6 +562,7 @@ func principal() -> String:
 
 func _criar_parte(q: int, defeitos: Array) -> Dictionary:
 	var area := 0.0
+	var lamina: bool = def.classe == "principal" and Dados.tipos[tipo].grupo == "lamina"
 	var pw := []
 	var pc := []
 	var comp := dx * N
@@ -545,20 +573,27 @@ func _criar_parte(q: int, defeitos: Array) -> Dictionary:
 		area += 2.0 * w[i] * dx if v[i] > 0.0 else 0.0
 		pw.append(snappedf(w[i] if v[i] > 0.0 else 0.0, 0.01))
 		pc.append(snappedf(c[i], 0.01))
+	var feitio := ""
+	if lamina:
+		var m := Leitura.afiar(pw, pc, defeitos.has("torta"))
+		pw = m[0]; pc = m[1]
+		feitio = Leitura.feitio(tipo, pw, pc, comp)
 	var nat := _nat_final()
 	Materiais.somar_natureza(nat, ponta.natureza, 0.25)   # o que está na ponta pesa mais
 	# Fio: ponta estreita + material duro ali.
 	var fio := 0.0
 	for i in range(N - SOBRA - 4, N):
 		fio += clampf(1.0 - w[i] / maxf(maior if livre else alvo_w[N / 2], 0.3), 0.0, 1.0) / (SOBRA + 4.0)
-	return FabricaItem.nova_parte(tipo, def.id, q, {
+	var pt := FabricaItem.nova_parte(tipo, def.id, q, {
 		"materiais": mats.duplicate(), "principal": principal(),
-		"flex": mistura.flex, "dureza": clampf(lerpf(mistura.dureza, ponta.dureza, 0.35) + tempera_dureza, 0, 1.1),
+		"flex": clampf(float(mistura.flex) + tempera_flex, 0.0, 1.0), "dureza": clampf(lerpf(mistura.dureza, ponta.dureza, 0.35) + tempera_dureza, 0, 1.1),
 		"resistencia": clampf(mistura.resistencia - tempera_dureza * 0.4, 0.02, 1.0),
 		"peso": mistura.peso, "volume": volume(), "espessura": volume() / maxf(area, 0.1),
 		"condutividade": mistura.condutividade, "instabilidade": mistura.instabilidade, "fio": fio,
 		"natureza": nat, "dom": mistura.dom, "cor": mistura.cor}, defeitos,
 		{"w": pw, "c": pc, "comp": comp})
+	if feitio != "": pt.feitio = feitio
+	return pt
 
 ## Peça livre pode ter nascido em qualquer canto da bigorna e com a ponta para qualquer lado.
 ## Estica as colunas ocupadas para a moldura padrão (SOBRA vazia em cada ponta), cabo primeiro.
