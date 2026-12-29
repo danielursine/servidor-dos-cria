@@ -19,6 +19,10 @@ func _ready() -> void:
 		if a == "filme": _filme = true
 	process_mode = PROCESS_MODE_ALWAYS
 	RenderingServer.render_loop_enabled = cenario == "desempenho"
+	# Aqui não há placa de vídeo: o Automático veria lentidão e estragaria as fotos.
+	Jogo.opcoes = Ajustes.PADRAO.duplicate(true)
+	Jogo.opcoes.qualidade = Ajustes.ALTO
+	Jogo.aplicar_opcoes()
 	p = load("res://cenas/principal.tscn").instantiate()
 	add_child(p)
 	await seg(1.2)
@@ -980,7 +984,7 @@ func c_opcoes() -> void:
 	await levar(0, -29)
 	var a: Ambiente = Jogo.mundo.ambiente
 	for q in 3:
-		Jogo.opcoes.efeitos = q; Jogo.opcoes.sombras = q; Jogo.opcoes.escala_3d = [0.6, 0.8, 1.0][q]
+		Jogo.opcoes.qualidade = q
 		Jogo.aplicar_opcoes()
 		await seg(3.0)
 		await foto("q%d" % q)
@@ -1603,3 +1607,81 @@ func c_prova2() -> void:
 	for f: Array in [[6.0, 4.0], [22.0, 9.0]]:
 		perto.call(1.9); await seg(0.35); j._iframes = 0.0
 		j.levar_golpe({"dano": f[0], "origem": a.global_position, "autor": a, "empurra": f[1]}); await seg(0.9 if f[1] < 8.0 else 2.3)
+
+# ---------------------------------------------------------------- etapa 2 (docs/PROMPT_13_ETAPA_2.md)
+## Chão antes e depois: sempre os mesmos ângulos, um mundo e uma hora por vez.
+func c_chao_dia() -> void: await _chao("gaia", 10.0, [["vila", Vector3(28, 7, -8), Vector3(43, 1.5, -24)], ["rente", Vector3(37.5, 2.6, -15.2), Vector3(42, 0.2, -24)], ["lago", Vector3(4, 2.6, 25), Vector3(14, 0, 34)], ["floresta", Vector3(-28, 2.6, -26), Vector3(-44, 0.4, -41)]])
+func c_chao_tarde() -> void: await _chao("gaia", 17.7, [["caminho", Vector3(12, 2.4, 2.4), Vector3(26, 0.4, -9)], ["floresta", Vector3(-28, 2.6, -26), Vector3(-44, 0.4, -41)]])
+func c_chao_noite() -> void: await _chao("gaia", 21.5, [["lago", Vector3(4, 2.6, 25), Vector3(14, 0, 34)], ["floresta", Vector3(-28, 2.6, -26), Vector3(-44, 0.4, -41)], ["lua", Vector3(20, 2.0, 20), Vector3(27, 9.0, 34)]])
+func c_chao_merc() -> void: await _chao("mercurio", 10.0, [["rua", Vector3(2.8, 2.4, -20), Vector3(-1, 0.0, -30)], ["poca", Vector3(-20, 3.6, 15), Vector3(-31, 0, 23)], ["campo", Vector3(-20, 2.6, -12), Vector3(-44, 0.6, -28)]])
+
+func _chao(m: String, hora: float, vistas: Array) -> void:
+	await comecar(m, hora)
+	await _vistas(vistas)
+
+## Pior lugar da forja para o celular, em separado dos mundos (rodada curta).
+func c_medir_forja() -> void:
+	await comecar("gaia", 11.0)
+	Jogo.principal.abrir_forja()
+	await seg(1.0)
+	Jogo.dar("minerio_ferro", 2, true)
+	var f: TelaForja = Jogo.principal._forja
+	f._mao = Jogo.d.materiais.duplicate()
+	for i in 2: f._pegar("minerio_ferro")
+	f._soltar_material()
+	f._ao_fogo()
+	for q: Array in [["fole", -1], ["martelo", TelaForja.F.BIGORNA], ["têmpera", TelaForja.F.TEMPERA]]:
+		if q[1] >= 0: f._ir(q[1])
+		await seg(0.8)
+		if q[0] == "martelo": f._bater(0.95); await seg(0.05)
+		await foto(q[0])
+		medir("forja, " + q[0])
+
+## Configurações: as cinco páginas, o editor de toque e a troca de botões.
+func c_config() -> void:
+	await comecar("gaia", 10.0)
+	await levar(28, 6, 0.6)
+	var t := TelaOpcoes.new()
+	Jogo.ui.abrir(t)
+	for i in 5:
+		t._mudar(i)
+		await seg(0.2)
+		await foto("aba%d" % i)
+	t.disp = "controle"
+	t._mudar(0)
+	t._capturar("desviar")
+	await seg(0.4)
+	await foto("captura")
+	apertar_pad(JOY_BUTTON_X, true); await seg(0.1); apertar_pad(JOY_BUTTON_X, false)
+	await seg(0.2)
+	await foto("trocou")
+	print("rolar: ", Acoes.nomes_de("desviar", "controle"), "  ataque: ", Acoes.nomes_de("atacar", "controle"))
+	t._mudar(1)
+	var e := EditorToque.new()
+	t.get_parent().add_child(e)
+	await seg(0.2)
+	await foto("editor")
+	e.queue_free()
+	Acoes.aplicar_mapa({})
+
+## Os efeitos de tela, um por vez, com o HUD por cima.
+func c_efeitos_tela() -> void:
+	await comecar("gaia", 20.6)
+	await levar(36, -10, -0.5)
+	await seg(0.6)
+	await foto("normal")
+	Jogo.ui.tela._pulso = 1.0; Jogo.ui.tela.set_process(false)
+	var m: ShaderMaterial = Jogo.ui.tela._folha.material
+	Jogo.ui.tela._folha.visible = true
+	m.set_shader_parameter("aberra", 0.5)
+	await foto("aberracao")
+	m.set_shader_parameter("aberra", 0.0); m.set_shader_parameter("sonho", 1.0); m.set_shader_parameter("t", 3.0)
+	await foto("sonho")
+	medir("com efeito de tela")
+	Jogo.ui.tela._folha.visible = false
+	medir("sem efeito de tela")
+	Ajustes.restaurar(Jogo.opcoes, Ajustes.DE_TELA)
+	Jogo.opcoes.efeitos_tela = false
+	Jogo.aplicar_opcoes()
+	await seg(0.5)
+	await foto("desligado")

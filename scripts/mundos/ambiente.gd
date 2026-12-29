@@ -26,6 +26,7 @@ var _sujo := true
 var _t := 0.0
 var _relogio := 0.0
 var _q := 2
+var _sombra_antes := -1
 var _dia := 1.0
 var _nublado := -1.0           ## quanto o céu fechou, 0 a 1; -1 = ainda não olhou
 var _bruma := 0.0
@@ -107,8 +108,6 @@ func montar(d: Dictionary) -> void:
 		add_child(l)
 		_lampadas.append([l, -1, 0.0])
 	_serra()
-	var m: Array = a.matiz
-	_global("g_matiz", Vector4(m[0], m[1], m[2], m[3]))
 	_global("g_vento", Vector4(a.vento[0], a.vento[1], a.vento[2], 0))
 	qualidade()
 
@@ -239,17 +238,24 @@ func _arrumar() -> void:
 
 # ---------------------------------------------------------------- qualidade
 func qualidade() -> void:
-	_q = int(Jogo.opcoes.efeitos)
-	var s := int(Jogo.opcoes.sombras)
+	_q = int(Jogo.grafico.efeitos)
+	var s := int(Jogo.grafico.sombras)
 	sol.shadow_enabled = s > 0
 	sol.directional_shadow_max_distance = 34.0 if s == 1 else 44.0
-	RenderingServer.directional_shadow_atlas_set_size(1024 if s < 2 else 2048, true)
-	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_HARD if s < 2 else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+	if s != _sombra_antes:       # refazer o mapa de sombra engasga: só quando muda
+		_sombra_antes = s
+		RenderingServer.directional_shadow_atlas_set_size(1024 if s < 2 else 2048, true)
+		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_HARD if s < 2 else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+	var tinta: Array = def.ambiente.matiz
+	var k := Ajustes.tela("nevoa")
+	_global("g_matiz", Vector4(1, 1, 1, 1).lerp(Vector4(tinta[0], tinta[1], tinta[2], tinta[3]), k))
+	amb.fog_density = float(def.ambiente.nevoa[3]) * k
+	_veu.get_child(0).material.set_shader_parameter("forca", Ajustes.tela("vinheta"))
 	_global("g_relevo", 0.0 if _q == 0 else 1.0)
 	_ar.visible = _q > 0
 	_ar.multimesh.visible_instance_count = -1 if _q == 2 else _ar.multimesh.instance_count / 2
 	_aves.visible = _q > 0
-	_veu.visible = _q > 0
+	_veu.visible = Ajustes.tela("vinheta") > 0.0
 	pintar()
 
 # ---------------------------------------------------------------- hora do dia

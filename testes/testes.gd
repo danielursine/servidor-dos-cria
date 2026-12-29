@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["dados", "sombreadores", "relogio", "vigia", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "loja", "pedidos", "contratos", "conquistas", "tela", "golpes", "pele", "corpo", "gente", "save"]:
+	for f: String in ["dados", "sombreadores", "relogio", "vigia", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "loja", "pedidos", "contratos", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "save"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -303,6 +303,83 @@ func t_tela() -> void:
 	ok(Jogador.CARGA_MINIMA < Jogador.CARGA_CHEIA, "segurar vira golpe forte")
 	for v: Array in Arte.DE_VERBO.values(): ok(Arte.tem("i_" + v[0]), "ícone " + v[0])
 	for v: String in Arte.DE_TIPO.values() + Arte.DE_FRASCO.values(): ok(Arte.tem("i_" + v), "ícone " + v)
+
+## Configurações: níveis, remapear sem deixar ação órfã, automático que não oscila, restaurar.
+func t_ajustes() -> void:
+	var guarda: Dictionary = Jogo.opcoes.duplicate(true)
+	var o: Dictionary = Ajustes.PADRAO.duplicate(true)
+	for q in 3: ok(Ajustes.resolver(o.merged({"qualidade": q}, true)) == Ajustes.NIVEIS[q], "nível %d vale" % q)
+	o.qualidade = Ajustes.MEDIO
+	Ajustes.fino(o, "sombras", 2)
+	ok(o.qualidade == Ajustes.PERSONALIZADO and o.sombras == 2 and o.grama == 1, "ajuste fino parte do nível que estava valendo", o)
+	Ajustes.restaurar(o, Ajustes.DE_GRAFICO + Ajustes.DE_CONTROLES + Ajustes.DE_TOQUE + Ajustes.DE_TELA)
+	ok(o == Ajustes.PADRAO, "restaurar volta ao de fábrica")
+	o.mapa["x"] = 1
+	ok(Ajustes.PADRAO.mapa.is_empty(), "o padrão não é estragado pelo uso")
+	# Todo ajuste pertence a uma página ou é da página de som.
+	for k: String in Ajustes.PADRAO: ok(k in Ajustes.DE_GRAFICO + Ajustes.DE_CONTROLES + Ajustes.DE_TOQUE + Ajustes.DE_TELA + ["volume", "atraso_ritmo", "forja_leve", "dicas"], "ajuste com página: " + k)
+	# Remapear.
+	Acoes.aplicar_mapa({})
+	ok(Acoes.mapear("desviar", "pad", JOY_BUTTON_X) == "atacar", "botão ocupado troca")
+	ok(Acoes.entradas("desviar").pad == [JOY_BUTTON_X] and Acoes.entradas("atacar").pad == [JOY_BUTTON_B], "os dois trocam de botão")
+	ok(Acoes.nome_em("desviar", "controle") == "X" and Acoes.nome_em("atacar", "controle") == "B", "o nome na tela acompanha")
+	ok(Acoes.entradas("atacar").tecla == [KEY_J], "trocar o controle não mexe no teclado")
+	ok(Acoes.mapear("pular", "eixo", [JOY_AXIS_TRIGGER_RIGHT, 1.0]) == "atacar_forte" and Acoes.entradas("atacar_forte").pad == [JOY_BUTTON_A], "gatilho e botão trocam entre si")
+	var e := InputEventJoypadButton.new(); e.button_index = JOY_BUTTON_X; e.pressed = true
+	ok(e.is_action("desviar") and not e.is_action("atacar"), "a ação nova responde ao botão")
+	var r := RandomNumberGenerator.new(); r.seed = 5
+	for i in 300:
+		var acoes: Array = Acoes.MAPA.keys().filter(func(a: String) -> bool: return not a.begins_with("mover") and not a.begins_with("camera"))
+		var a: String = acoes[r.randi() % acoes.size()]
+		if r.randf() < 0.5: Acoes.mapear(a, "pad", r.randi() % 15)
+		elif r.randf() < 0.5: Acoes.mapear(a, "tecla", [KEY_A, KEY_E, KEY_J, KEY_K, KEY_Q, KEY_T, KEY_F, KEY_1, KEY_SPACE, KEY_TAB][r.randi() % 10])
+		else: Acoes.mapear(a, "mouse", 1 + r.randi() % 3)
+	var usados := {}; var ruim := []
+	for a: String in Acoes.MAPA:
+		var en := Acoes.entradas(a)
+		if en.pad.is_empty() and en.eixo.is_empty() and not a.begins_with("camera"): ruim.append(a + " sem controle")
+		if en.tecla.is_empty() and en.mouse.is_empty(): ruim.append(a + " sem teclado")
+		for g: String in en:
+			for x: Variant in en[g]:
+				if usados.has([g, x]): ruim.append("%s repetido em %s e %s" % [x, a, usados[[g, x]]])
+				usados[[g, x]] = a
+	ok(ruim.is_empty(), "300 trocas ao acaso: ninguém órfão nem repetido", ruim)
+	Acoes.aplicar_mapa({})
+	ok(Acoes.nome_em("atacar", "controle") == "X", "restaurar os botões")
+	# Automático: aparelho que só aguenta o degrau 3.
+	var m := Medidor.new()
+	var d := 0; var trocas := 0; var caminho := []
+	for i in 60 * 60 * 10:
+		var n := m.passo(1.0 / 44.0 if d < 3 else 1.0 / 60.0, 60.0, d, true)
+		if n != d: trocas += 1; caminho.append(n)
+		d = n
+	ok(d in [2, 3] and trocas <= 16, "dez minutos de Automático sem ficar trocando", [d, trocas, caminho])
+	ok(caminho.slice(0, 3) == [1, 2, 3], "desce um degrau por vez", caminho)
+	m.free()
+	m = Medidor.new(); d = 0
+	for i in 60 * 60: d = m.passo(0.02 if i % 40 == 0 else 1.0 / 60.0, 60.0, d, true)
+	ok(d == 0, "um engasgo solto não baixa a qualidade")
+	for i in 60 * 30: d = m.passo(1.0 / 30.0, 30.0, d, true)
+	ok(d == 0, "com alvo de 30, 30 quadros bastam")
+	m.free()
+	# Editor de toque: largar em cima troca os lugares.
+	Jogo.opcoes = Ajustes.PADRAO.duplicate(true)
+	var base := Control.new(); add_child(base); base.size = Vector2(1600, 720)
+	var ed := EditorToque.new(); base.add_child(ed); ed.size = base.size
+	var onde := func(n: String) -> Vector2: return ed.pecas().filter(func(q: Array) -> bool: return q[0] == n)[0][1]
+	var p1: Vector2 = onde.call("pular"); var p2: Vector2 = onde.call("desviar")
+	var bot := func(pos: Vector2, ap: bool) -> void:
+		var ev := InputEventMouseButton.new(); ev.button_index = MOUSE_BUTTON_LEFT; ev.pressed = ap; ev.position = pos; ed._gui_input(ev)
+	var mexe := func(pos: Vector2) -> void:
+		var ev := InputEventMouseMotion.new(); ev.position = pos; ed._gui_input(ev)
+	bot.call(p1, true); mexe.call(p2 + Vector2(5, 3)); bot.call(p2, false)
+	ok(onde.call("pular").distance_to(p2) < 1.0 and onde.call("desviar").distance_to(p1) < 1.0, "largar em cima troca os dois", [p1, p2, onde.call("pular"), onde.call("desviar")])
+	bot.call(p2, true); mexe.call(Vector2(-300, 2000)); bot.call(Vector2.ZERO, false)
+	ok(Rect2(Vector2.ZERO, base.size).has_point(onde.call("pular")), "botão nunca sai da tela", onde.call("pular"))
+	base.free()
+	ok(Acoes.dispositivo == "teclado", "o editor devolve o aparelho")
+	Jogo.opcoes = guarda
+	Jogo.aplicar_opcoes()
 
 ## Bater sempre na mesma quina curva; nas duas, não. E cada forma tem nome.
 func t_feitio() -> void:

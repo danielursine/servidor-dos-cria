@@ -6,12 +6,19 @@ var hud: Hud
 var toque: ControlesToque
 var roda: RodaDeItens
 var telas: Control
+var tela: EfeitosTela           ## o que mexe na imagem do mundo, sempre por baixo do HUD
+var medidor: Medidor
+var _fps: Label
 var _girar: Control
 
 func _ready() -> void:
 	Jogo.ui = self
 	layer = 10
 	process_mode = PROCESS_MODE_ALWAYS
+	tela = EfeitosTela.new()
+	add_child(tela)
+	medidor = Medidor.new()
+	add_child(medidor)
 	hud = Hud.new()
 	add_child(hud)
 	toque = ControlesToque.new()
@@ -23,6 +30,15 @@ func _ready() -> void:
 	telas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(telas)
 	telas.child_exiting_tree.connect(func(_n: Node) -> void: _conferir.call_deferred())
+	_fps = Tema.rotulo("", 17, Tema.CLARO, Tema.negrito())
+	_fps.add_theme_color_override("font_outline_color", Color(0.06, 0.04, 0.03, 0.9))
+	_fps.add_theme_constant_override("outline_size", 5)
+	_fps.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_fps.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_fps.offset_top = 4
+	_fps.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_fps)
+	aplicar_opcoes()
 	_girar = ColorRect.new()
 	_girar.color = Color("#1a120c")
 	_girar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -38,6 +54,12 @@ func abrir(t: Control) -> Control:
 	telas.add_child(t)
 	_conferir()
 	return t
+
+func aplicar_opcoes() -> void:
+	if _fps: _fps.visible = Jogo.opcoes.ver_fps
+	if toque and toque.is_node_ready(): toque._arrumar()
+	if hud: hud.arrumar()
+	if tela: tela.conferir()
 
 func tem_tela() -> bool:
 	return telas.get_child_count() > 0
@@ -59,6 +81,9 @@ func _process(_d: float) -> void:
 		_girar.visible = em_pe
 		_conferir()
 	_mouse()
+	if _fps.visible:
+		var q := int(Jogo.opcoes.qualidade)
+		_fps.text = "%d FPS   %s" % [roundi(medidor.fps), Ajustes.NOMES[q] + ("" if q != Ajustes.AUTOMATICO else " %d/%d" % [Ajustes.DEGRAUS.size() - int(Jogo.opcoes.degrau), Ajustes.DEGRAUS.size()])]
 
 func _unhandled_input(e: InputEvent) -> void:
 	if tem_tela() or not is_instance_valid(Jogo.jogador) or Jogo.jogador.congelado or Jogo.jogador.morto: return
@@ -76,7 +101,9 @@ func _physics_process(_d: float) -> void:
 func abrir_inventario() -> void:
 	if not tem_tela(): abrir(TelaInventario.new())
 
-func piscar_dano() -> void: hud.piscar()
+func piscar_dano() -> void:
+	hud.piscar()
+	tela.pulso(0.8)
 
 func abrir_dialogo(n: Npc, fala: String) -> void:
 	var t := TelaDialogo.new()

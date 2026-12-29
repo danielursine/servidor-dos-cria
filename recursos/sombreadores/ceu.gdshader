@@ -20,7 +20,7 @@ void fragment() {
 	vec3 c = mix(g_ceu_baixo, g_ceu_alto, 1.0 - pot(1.0 - y, 2.6));
 	float s = clamp(dot(d, g_sol_dir), 0.0, 1.0);
 	// Calor em volta do sol, que desce até o horizonte.
-	c = mix(c, cor_astro, (pot(s, 6.0) * 0.30 + pot(s, 40.0) * 0.45) * mix(0.35, 1.0, max(g_dia, crepusculo)));
+	c = mix(c, cor_astro, (pot(s, 6.0) * 0.30 + pot(s, 40.0) * 0.45 * g_brilho) * mix(0.35, 1.0, max(g_dia, crepusculo)));
 	vec2 p = d.xz / (y + 0.16);
 	float a = texture(ruido, p * 0.075 + vec2(TIME * 0.0007, 0.0)).r;
 	float b = texture(ruido, p * 0.21 + vec2(TIME * 0.0012, 0.3)).g;

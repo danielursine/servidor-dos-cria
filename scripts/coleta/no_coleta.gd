@@ -50,24 +50,20 @@ func montar(tipo: String, semente: int) -> void:
 		_malha.mesh = Malha.guardada(chave, func() -> Mesh: return Natureza.arvore(v, prata, tx[0], tx[1]))
 		_malha.material_override = Malha.guardado("vento_copa", func() -> Material: return Malha.material_novo(0.0, {"vento": 0.016}))
 		# De perto a árvore inteira; no meio a simples; longe, uma imagem (ver Bosque).
-		_malha.visibility_range_end = PERTO
 		_longe = MeshInstance3D.new()
 		_longe.mesh = Malha.guardada(chave + "l", func() -> Mesh: return Natureza.arvore(v, prata, tx[0], tx[1], true))
 		_longe.material_override = _malha.material_override
-		_longe.visibility_range_begin = PERTO
 		_longe.visibility_range_end = Bosque.LONGE
 		_malha.add_child(_longe)
 		raio = 0.42 * tam
 	elif solido:
 		var par: Array = Malha.guardado(chave + "p", func() -> Array: return Natureza.rocha(v, def.forma, def.cores.map(func(x: String) -> Color: return Color(x)), prata))
 		_malha.mesh = par[0]
-		_malha.visibility_range_end = 85.0
 		raio = 0.9 * tam
 		_cantos = par[1]
 	else:
 		_malha.mesh = Malha.guardada(chave, func() -> Mesh: return Natureza.planta(v, def.forma, def.cores))
 		_malha.material_override = Malha.guardado("vento_planta", func() -> Material: return Malha.material_novo(0.0, {"vento": 0.12}))
-		_malha.visibility_range_end = 45.0
 		_malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		raio = 0.3
 	if solido:
@@ -99,6 +95,15 @@ func montar(tipo: String, semente: int) -> void:
 		add_child(_corpo)
 	inter = Interagivel.criar(self, Vector3.ZERO, _rotulo, _usar, raio + 1.5)
 	add_to_group("coleta")
+	alcance(int(Jogo.grafico.grama))
+
+## Até onde o detalhe aparece, pela qualidade: árvore inteira de perto, pedra e planta miúda.
+func alcance(q: int) -> void:
+	if is_instance_valid(_longe):
+		var p: float = PERTO * [0.55, 0.8, 1.0][q]
+		_malha.visibility_range_end = p
+		_longe.visibility_range_begin = p
+	else: _malha.visibility_range_end = ([55.0, 70.0, 85.0] if def.ferramenta != "" else [26.0, 36.0, 45.0])[q]
 
 func _rotulo() -> String:
 	if vida <= 0.0: return ""

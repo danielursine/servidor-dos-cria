@@ -1,0 +1,61 @@
+class_name Ajustes
+extends RefCounted
+## O que o jogador pode regular. Jogo.opcoes guarda a escolha; Jogo.grafico guarda o que vale agora,
+## porque Baixo, Médio, Alto e Automático mandam nos ajustes finos sem apagar os do jogador.
+
+enum { BAIXO, MEDIO, ALTO, AUTOMATICO, PERSONALIZADO }
+const NOMES := ["Baixo", "Médio", "Alto", "Automático", "Do meu jeito"]
+
+const PADRAO := {
+	"volume": 0.8, "atraso_ritmo": 0.0, "forja_leve": false, "dicas": true,
+	"sensibilidade": 1.0, "inverter_y": false, "inverter_x": false, "vibracao": 1.0, "mapa": {},
+	"tamanho_toque": 1.0, "opacidade_toque": 1.0, "toque_pos": {},
+	"qualidade": AUTOMATICO, "degrau": 0, "fps": 60, "ver_fps": false,
+	"escala_3d": 1.0, "sombras": 2, "efeitos": 2, "grama": 2, "particulas": 2, "texturas": 2,
+	"efeitos_tela": true, "vinheta": 1.0, "brilho": 1.0, "aberracao": 0.5, "tremida": 1.0, "hitstop": 1.0, "flash": 1.0, "nevoa": 1.0, "sonho": 1.0}
+
+## Que chaves cada página devolve ao padrão.
+const DE_CONTROLES := ["sensibilidade", "inverter_y", "inverter_x", "vibracao", "mapa"]
+const DE_TOQUE := ["tamanho_toque", "opacidade_toque", "toque_pos"]
+const DE_GRAFICO := ["qualidade", "degrau", "fps", "ver_fps", "escala_3d", "sombras", "efeitos", "grama", "particulas", "texturas"]
+const DE_TELA := ["efeitos_tela", "vinheta", "brilho", "aberracao", "tremida", "hitstop", "flash", "nevoa", "sonho"]
+const FINOS := ["escala_3d", "sombras", "efeitos", "grama", "particulas", "texturas"]
+
+const NIVEIS := [
+	{"escala_3d": 0.65, "sombras": 0, "efeitos": 0, "grama": 0, "particulas": 0, "texturas": 0},
+	{"escala_3d": 0.80, "sombras": 1, "efeitos": 1, "grama": 1, "particulas": 1, "texturas": 1},
+	{"escala_3d": 1.0, "sombras": 2, "efeitos": 2, "grama": 2, "particulas": 2, "texturas": 2}]
+
+## Os degraus do Automático, do mais bonito ao mais leve. Primeiro cede o que menos se nota.
+const DEGRAUS := [
+	{"escala_3d": 1.0, "sombras": 2, "efeitos": 2, "grama": 2, "particulas": 2, "texturas": 2},
+	{"escala_3d": 0.85, "sombras": 2, "efeitos": 2, "grama": 2, "particulas": 2, "texturas": 2},
+	{"escala_3d": 0.85, "sombras": 1, "efeitos": 2, "grama": 1, "particulas": 2, "texturas": 2},
+	{"escala_3d": 0.75, "sombras": 1, "efeitos": 1, "grama": 1, "particulas": 1, "texturas": 1},
+	{"escala_3d": 0.65, "sombras": 1, "efeitos": 1, "grama": 0, "particulas": 1, "texturas": 1},
+	{"escala_3d": 0.60, "sombras": 0, "efeitos": 0, "grama": 0, "particulas": 0, "texturas": 0}]
+
+static func resolver(o: Dictionary) -> Dictionary:
+	match int(o.qualidade):
+		AUTOMATICO: return DEGRAUS[clampi(int(o.degrau), 0, DEGRAUS.size() - 1)].duplicate()
+		PERSONALIZADO:
+			var r := {}
+			for k: String in FINOS: r[k] = o[k]
+			return r
+	return NIVEIS[clampi(int(o.qualidade), 0, 2)].duplicate()
+
+## Mexer num ajuste fino parte do que está na tela agora e passa a ser "do meu jeito".
+static func fino(o: Dictionary, chave: String, v: Variant) -> void:
+	if int(o.qualidade) != PERSONALIZADO:
+		var r := resolver(o)
+		for k: String in FINOS: o[k] = r[k]
+		o.qualidade = PERSONALIZADO
+	o[chave] = v
+
+static func restaurar(o: Dictionary, chaves: Array) -> void:
+	for k: String in chaves:
+		var v: Variant = PADRAO[k]
+		o[k] = v.duplicate(true) if v is Dictionary else v
+
+## Quanto de um efeito de tela vale: o interruptor geral vezes a intensidade.
+static func tela(chave: String) -> float: return float(Jogo.opcoes[chave]) if Jogo.opcoes.efeitos_tela else 0.0

@@ -217,5 +217,7 @@ func tremer(f: float) -> void:
 
 ## Micro pausa quando o golpe acerta: dá peso sem custar nada.
 func congelar_impacto(t: float) -> void:
+	t *= Ajustes.tela("hitstop")
+	if t < 0.008: return
 	_imp = maxf(_imp, t)
 	Engine.time_scale = 0.06

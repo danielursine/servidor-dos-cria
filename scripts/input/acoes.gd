@@ -49,11 +49,55 @@ const MENU := {
 	"ui_right": {"pad": [JOY_BUTTON_DPAD_RIGHT], "eixo": [[JOY_AXIS_LEFT_X, 1.0]]},
 }
 
-func _init() -> void:
+## O que o jogador trocou: {ação: {"pad": [], "eixo": [], "tecla": [], "mouse": []}}. Só o que mudou.
+var trocas := {}
+
+const NOME_PAD := {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y", JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB",
+	JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3", JOY_BUTTON_BACK: "Select", JOY_BUTTON_START: "Start", JOY_BUTTON_GUIDE: "Home",
+	JOY_BUTTON_DPAD_UP: "↑", JOY_BUTTON_DPAD_DOWN: "↓", JOY_BUTTON_DPAD_LEFT: "←", JOY_BUTTON_DPAD_RIGHT: "→"}
+const NOME_TECLA := {KEY_SPACE: "Espaço", KEY_ESCAPE: "Esc", KEY_ENTER: "Enter", KEY_SHIFT: "Shift", KEY_CTRL: "Ctrl", KEY_ALT: "Alt", KEY_TAB: "Tab", KEY_UP: "↑", KEY_DOWN: "↓", KEY_LEFT: "←", KEY_RIGHT: "→", KEY_BACKSPACE: "Apagar"}
+const NOME_MOUSE := {MOUSE_BUTTON_LEFT: "Clique", MOUSE_BUTTON_RIGHT: "Clique dir.", MOUSE_BUTTON_MIDDLE: "Clique meio", MOUSE_BUTTON_WHEEL_UP: "Roda ↑", MOUSE_BUTTON_WHEEL_DOWN: "Roda ↓"}
+const NOME_ANDAR := {"mover_frente": "Andar para a frente", "mover_tras": "Andar para trás", "mover_esquerda": "Andar para a esquerda", "mover_direita": "Andar para a direita"}
+
+func _init() -> void: aplicar_mapa({})
+
+## Refaz as ações do jogo com as trocas do jogador por cima do padrão.
+func aplicar_mapa(t: Dictionary) -> void:
+	trocas = t
 	for acao: String in MAPA:
-		_registrar(acao, MAPA[acao])
+		if InputMap.has_action(acao): InputMap.action_erase_events(acao)
+		_registrar(acao, entradas(acao))
 	for acao: String in MENU:
 		_registrar(acao, MENU[acao])
+
+## Tudo que aperta esta ação agora, com as quatro listas sempre presentes.
+func entradas(acao: String) -> Dictionary:
+	var r := {}
+	for k: String in ["pad", "eixo", "tecla", "mouse"]:
+		r[k] = (trocas[acao][k] if trocas.has(acao) and trocas[acao].has(k) else MAPA[acao].get(k, [])).duplicate(true)
+	return r
+
+## Põe um botão novo numa ação. Se outra ação já usava esse botão, ela fica com o antigo desta:
+## nada fica repetido nem sem botão. Devolve a ação que trocou, "" se ninguém usava, ou "!ação" se não deu.
+func mapear(acao: String, tipo: String, valor: Variant) -> String:
+	var eu := entradas(acao)
+	if valor in eu[tipo] and eu[tipo].size() == 1: return ""
+	var grupo: Array = ["pad", "eixo"] if tipo in ["pad", "eixo"] else [tipo]
+	var par: Array = ["pad", "eixo"] if tipo in ["pad", "eixo"] else ["tecla", "mouse"]
+	var outro := ""
+	for a: String in MAPA:
+		if a == acao or not valor in entradas(a)[tipo]: continue
+		outro = a
+		var e := entradas(a)
+		e[tipo].erase(valor)
+		if e[par[0]].is_empty() and e[par[1]].is_empty():
+			for g: String in grupo: e[g] = eu[g].filter(func(x: Variant) -> bool: return not (g == tipo and x == valor))
+			if e[par[0]].is_empty() and e[par[1]].is_empty(): return "!" + a
+		trocas[a] = e
+	for g: String in grupo: eu[g] = [valor] if g == tipo else []
+	trocas[acao] = eu
+	aplicar_mapa(trocas)
+	return outro
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
@@ -125,13 +169,30 @@ func camera(delta: float) -> Vector2:
 
 ## Nome do botão no dispositivo que está na mão do jogador agora.
 func icone(acao: String) -> String:
-	var n: Array = MAPA[acao].get("nome", [acao, acao, acao])
-	return n[{"controle": 0, "teclado": 1, "toque": 2}[dispositivo]]
+	return nome_em(acao, dispositivo)
+
+func nome_em(acao: String, disp: String) -> String:
+	var n: Array = MAPA[acao].get("nome", [NOME_ANDAR.get(acao, acao), "", NOME_ANDAR.get(acao, acao)])
+	if disp == "toque": return n[2]
+	if not trocas.has(acao) and n[1] != "": return n[0 if disp == "controle" else 1]
+	var l := nomes_de(acao, disp)
+	return l[0] if not l.is_empty() else "?"
+
+## Todos os botões da ação naquele aparelho, por extenso.
+func nomes_de(acao: String, disp: String) -> PackedStringArray:
+	var e := entradas(acao); var l := PackedStringArray()
+	if disp == "controle":
+		for b: int in e.pad: l.append(NOME_PAD.get(b, "Botão %d" % b))
+		for x: Array in e.eixo: l.append({JOY_AXIS_TRIGGER_RIGHT: "RT", JOY_AXIS_TRIGGER_LEFT: "LT"}.get(int(x[0]), "Analógico"))
+	else:
+		for b: int in e.mouse: l.append(NOME_MOUSE.get(b, "Mouse %d" % b))
+		for t: int in e.tecla: l.append(NOME_TECLA.get(t, OS.get_keycode_string(t)))
+	return l
 
 func vibrar(forca: float, tempo: float) -> void:
-	if not Jogo.opcoes.vibrar:
-		return
+	forca *= float(Jogo.opcoes.vibracao)
+	if forca <= 0.01: return
 	if dispositivo == "controle":
 		Input.start_joy_vibration(0, forca * 0.6, forca, tempo)
 	elif dispositivo == "toque":
-		Input.vibrate_handheld(int(tempo * 1000.0 * clampf(forca, 0.2, 1.0)))
+		Input.vibrate_handheld(int(tempo * 1000.0 * clampf(forca, 0.15, 1.0)))

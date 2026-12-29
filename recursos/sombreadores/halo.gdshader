@@ -16,7 +16,7 @@ void vertex() {
 	float k = solto ? 1.0 : mix(INSTANCE_CUSTOM.r, INSTANCE_CUSTOM.g, noite);
 	k *= 1.0 - (solto ? 0.0 : INSTANCE_CUSTOM.b) * (0.18 + 0.12 * sin(TIME * 9.0 + INSTANCE_CUSTOM.a * 40.0) + 0.10 * sin(TIME * 23.0 + INSTANCE_CUSTOM.a * 9.0));
 	k *= smoothstep(0.8, 3.0, longe);
-	cor = (solto ? tinta.rgb : COLOR.rgb) * k * forca;
+	cor = (solto ? tinta.rgb : COLOR.rgb) * k * forca * g_brilho;
 	vec3 w = o + f / longe * min(0.35, longe * 0.3) + (INV_VIEW_MATRIX[0].xyz * VERTEX.x + INV_VIEW_MATRIX[1].xyz * VERTEX.y) * t * step(0.01, k);
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(w, 1.0);
 }

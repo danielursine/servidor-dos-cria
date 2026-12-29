@@ -45,7 +45,7 @@ func montar(mid: String) -> void:
 	_margens()
 	_espalhar()
 	chao.pronto()
-	chao.detalhe(int(Jogo.opcoes.efeitos))
+	chao.detalhe(int(Jogo.grafico.grama))
 	bosque = Bosque.new()
 	add_child(bosque)
 	bosque.juntar(self)
@@ -322,7 +322,8 @@ func _atravessar(p: Dictionary) -> void:
 
 func aplicar_opcoes() -> void:
 	ambiente.qualidade()
-	if chao: chao.detalhe(int(Jogo.opcoes.efeitos))
+	if chao: chao.detalhe(int(Jogo.grafico.grama))
+	get_tree().call_group("coleta", "alcance", int(Jogo.grafico.grama))
 
 func _process(delta: float) -> void:
 	Jogo.avancar_tempo(delta)

@@ -32,12 +32,12 @@ void fragment() {
 	vec4 r1 = texture(ruido, p / 23.0);
 	vec4 r2 = texture(ruido, p / 6.1 + 0.37);
 	float perto = 1.0 - smoothstep(16.0, 50.0, longe);
-	vec3 tb = texture(base, p / 5.0).rgb;
-	vec3 te = texture(estrada, p / (prata ? 4.2 : 3.6)).rgb;
+	vec3 tb = texture(base, p / 5.0, g_miudo).rgb;
+	vec3 te = texture(estrada, p / (prata ? 4.2 : 3.6), g_miudo).rgb;
 	float lb = lum(tb) / lum(media_base);
 	float le = lum(te) / lum(media_estrada);
-	vec3 rb = texture(relevo, vec3(p / 5.0, prata ? 2.0 : 0.0)).rgb;
-	vec3 re = texture(relevo, vec3(p / (prata ? 4.2 : 3.6), prata ? 4.0 : 1.0)).rgb;
+	vec3 rb = texture(relevo, vec3(p / 5.0, prata ? 2.0 : 0.0), g_miudo).rgb;
+	vec3 re = texture(relevo, vec3(p / (prata ? 4.2 : 3.6), prata ? 4.0 : 1.0), g_miudo).rgb;
 
 	// Base: a pintura dá o miúdo, a tinta de ruído dá a cor. De longe sobra só a mancha.
 	vec3 tinta = tinta_do_chao(p, m.a * (prata ? 0.35 : 0.8));
@@ -53,7 +53,7 @@ void fragment() {
 
 	if (prata) {
 		// Laje prateada à flor da terra.
-		vec3 tv = texture(variacao, p / 5.6).rgb;
+		vec3 tv = texture(variacao, p / 5.6, g_miudo).rgb;
 		float laje = smoothstep(0.62, 0.74, r1.g * 0.75 + r2.r * 0.35) * smoothstep(0.32, 0.48, lum(tv) - (tv.r - tv.b) * 0.35);
 		c = mix(c, mix(vec3(lum(tv)), tv, 0.35) * 1.05, laje);
 		rug = mix(rug, 0.55, laje);

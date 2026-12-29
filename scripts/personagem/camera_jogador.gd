@@ -94,12 +94,13 @@ func frente() -> Vector3:
 	return Vector3.FORWARD.rotated(Vector3.UP, rumo())
 
 func tremer(f: float) -> void:
-	_tremor = maxf(_tremor, f)
+	_tremor = maxf(_tremor, f * sqrt(Ajustes.tela("tremida")))     # o balanço cresce com o quadrado: a raiz deixa a barra justa
 
 func _process(delta: float) -> void:
 	if not dono.congelado:
 		var g := Acoes.camera(delta)
 		if is_instance_valid(dono.alvo_travado): dono.empurrar_mira(g.x, delta)
+		if Jogo.opcoes.inverter_x: g.x = -g.x
 		guinada -= g.x
 		inclina = clampf(inclina - g.y * (-1.0 if Jogo.opcoes.inverter_y else 1.0), -1.25, 0.45)
 	if is_instance_valid(dono.alvo_travado):

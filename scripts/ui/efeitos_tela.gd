@@ -1,0 +1,38 @@
+class_name EfeitosTela
+extends CanvasLayer
+## Pulso de aberração nas pancadas e o sonho do cogumelo. Fica entre o mundo e o HUD.
+
+var _folha: ColorRect
+var _pulso := 0.0
+var _sonho := 0.0
+var _resta := 0.0              ## segundos de cogumelo
+var _t := 0.0
+
+func _ready() -> void:
+	layer = 5
+	process_mode = PROCESS_MODE_PAUSABLE
+	_folha = ColorRect.new()
+	_folha.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_folha.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_folha.material = Ambiente._mat("tela")
+	_folha.visible = false
+	add_child(_folha)
+
+func pulso(f: float) -> void: _pulso = maxf(_pulso, clampf(f, 0.0, 1.0))
+func sonhar(segundos: float) -> void: _resta = maxf(_resta, segundos)
+func acordar() -> void: _resta = minf(_resta, 0.8)
+func sonhando() -> float: return _sonho
+func conferir() -> void: if Ajustes.tela("aberracao") <= 0.0: _pulso = 0.0
+
+func _process(d: float) -> void:
+	_t += d
+	_pulso = maxf(0.0, _pulso - d * 3.6)
+	_resta = maxf(0.0, _resta - d)
+	_sonho = move_toward(_sonho, 1.0 if _resta > 1.2 else 0.0, d * 0.7)
+	var a := _pulso * _pulso * Ajustes.tela("aberracao")
+	var s := smoothstep(0.0, 1.0, _sonho) * Ajustes.tela("sonho")
+	_folha.visible = a > 0.01 or s > 0.01
+	if not _folha.visible: return
+	_folha.material.set_shader_parameter("aberra", a)
+	_folha.material.set_shader_parameter("sonho", s)
+	_folha.material.set_shader_parameter("t", _t)

@@ -53,6 +53,7 @@ func _ready() -> void:
 	arrumar()
 
 func arrumar() -> void:
+	if not is_node_ready() or _moldura == null: return
 	_borda = Arte.seguro(self)
 	_mapa.position = Vector2(26 + _borda.x, 12 + _borda.y)
 	_avisos.position = Vector2(34 + _borda.x, 218 + _borda.y)
@@ -81,7 +82,7 @@ func avisar(t: String, cor := Tema.CLARO) -> void:
 	tw.tween_property(l, "modulate:a", 0.0, 0.5)
 	tw.tween_callback(l.queue_free)
 
-func piscar() -> void: _dano = 1.0
+func piscar() -> void: _dano = Ajustes.tela("flash")
 
 ## Onde fica o canto dos corações: acima do analógico no toque, junto da borda nos outros.
 func base_vida() -> Vector2:
@@ -113,7 +114,7 @@ func _process(delta: float) -> void:
 	_mirar(j)
 	_alvo.conferir([Vector2i(mira_em) if mira_em != Vector2.INF else Vector2i.ZERO, _rotulo(j), Acoes.dispositivo, j.progresso_no(), placa_em.position])
 	var fraco: bool = Jogo.d.vida < Evolucao.vida_max() * 0.25 and not j.morto
-	_moldura.conferir(maxf(_dano * 0.5, (0.16 + 0.10 * snappedf(sin(Time.get_ticks_msec() * 0.005), 0.1)) if fraco else 0.0))
+	_moldura.conferir(maxf(_dano * 0.5, (0.16 + 0.10 * Ajustes.tela("flash") * snappedf(sin(Time.get_ticks_msec() * 0.005), 0.1)) if fraco else 0.0))
 
 # ---------------------------------------------------------------- hora, dia, estação e clima
 func _pintar_hora(f: FolhaSolta) -> void:
@@ -167,8 +168,12 @@ func _pintar_vida(f: FolhaSolta) -> void:
 		Arte.escrever(f, Acoes.icone("usar_pocao"), p + Vector2(0, -44), 18, Arte.LATAO)
 		if e != "": Arte.escrever(f, Acoes.icone("trocar_magia"), centro_especial() + Vector2(0, -28), 16, Arte.LATAO)
 
-func centro_frasco() -> Vector2: return base_vida() + (Vector2(209, 53) if Acoes.dispositivo == "toque" else Vector2(38, 84))
+func centro_frasco() -> Vector2: return _movido("usar_pocao", base_vida() + (Vector2(209, 53) if Acoes.dispositivo == "toque" else Vector2(38, 84)))
 func centro_especial() -> Vector2: return centro_frasco() + Vector2(73, -4)
+
+func _movido(nome: String, p: Vector2) -> Vector2:
+	var d: Variant = Jogo.opcoes.toque_pos.get(nome, null) if Acoes.dispositivo == "toque" else null
+	return (p + d).clamp(Vector2(60, 60), (size - Vector2(140, 60)).max(Vector2(60, 60))) if d is Vector2 else p
 
 func _pintar_barras(f: FolhaSolta) -> void:
 	var j: Jogador = Jogo.jogador if is_instance_valid(Jogo.jogador) else null

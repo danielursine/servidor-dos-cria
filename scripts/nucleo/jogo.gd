@@ -19,7 +19,8 @@ var ui: CanvasLayer
 var principal: Node
 var rng := RandomNumberGenerator.new()
 
-var opcoes := {"volume": 0.8, "sensibilidade": 1.0, "inverter_y": false, "sombras": 2, "efeitos": 2, "vibrar": true, "escala_3d": 1.0, "tamanho_toque": 1.0, "atraso_ritmo": 0.0, "forja_leve": false}
+var opcoes: Dictionary = Ajustes.PADRAO.duplicate(true)
+var grafico: Dictionary = Ajustes.resolver(opcoes)     ## a qualidade que vale agora (ver Ajustes)
 
 func _ready() -> void:
 	rng.randomize()
@@ -210,7 +211,15 @@ func _ler_opcoes() -> void:
 		for k: String in opcoes:
 			var v: Variant = c.get_value("opcoes", k, opcoes[k])
 			# Arquivo antigo guardava sombras como sim ou não.
-			opcoes[k] = (2 if v else 0) if v is bool and opcoes[k] is int else v
+			if v is bool and opcoes[k] is int: v = 2 if v else 0
+			# Tipo trocado (arquivo mexido ou estragado) fica no padrão.
+			if typeof(v) == typeof(opcoes[k]) or (v is int and opcoes[k] is float) or (v is float and opcoes[k] is int): opcoes[k] = v
+		if not c.has_section_key("opcoes", "qualidade"):
+			# Versão antiga: quem mexeu na qualidade à mão continua com o que escolheu.
+			opcoes.grama = int(opcoes.efeitos); opcoes.particulas = int(opcoes.efeitos)
+			if int(opcoes.efeitos) != 2 or int(opcoes.sombras) != 2 or float(opcoes.escala_3d) < 0.99: opcoes.qualidade = Ajustes.PERSONALIZADO
+			if not c.get_value("opcoes", "vibrar", true): opcoes.vibracao = 0.0
+	Acoes.aplicar_mapa(opcoes.mapa)
 	aplicar_opcoes()
 
 func gravar_opcoes() -> void:
@@ -222,7 +231,13 @@ func gravar_opcoes() -> void:
 
 func aplicar_opcoes() -> void:
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(float(opcoes.volume), 0.0001)))
-	get_viewport().scaling_3d_scale = clampf(float(opcoes.escala_3d), 0.5, 1.0)
+	grafico = Ajustes.resolver(opcoes)
+	var esc := clampf(float(grafico.escala_3d), 0.5, 1.0)
+	if not is_equal_approx(get_viewport().scaling_3d_scale, esc): get_viewport().scaling_3d_scale = esc
+	Engine.max_fps = int(opcoes.fps)
+	RenderingServer.global_shader_parameter_set("g_miudo", [2.2, 0.9, 0.0][int(grafico.texturas)])
+	RenderingServer.global_shader_parameter_set("g_brilho", Ajustes.tela("brilho"))
+	if is_instance_valid(ui) and ui.has_method("aplicar_opcoes"): ui.aplicar_opcoes()
 	if is_instance_valid(mundo) and mundo.has_method("aplicar_opcoes"):
 		mundo.aplicar_opcoes()
 

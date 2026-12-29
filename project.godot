@@ -95,3 +95,11 @@ g_relevo={
 "type": "float",
 "value": 1.0
 }
+g_miudo={
+"type": "float",
+"value": 0.0
+}
+g_brilho={
+"type": "float",
+"value": 1.0
+}

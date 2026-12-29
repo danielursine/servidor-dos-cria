@@ -1,6 +1,6 @@
 # Etapa 1: player, mão, arma e animação
 
-Situação: player oficial é o aprendiz de regata e bermuda (escolha "2" do Daniel). Rig, mão e movimentos prontos, com vídeo, **aguardando o sim do Daniel**. O estado atual está na última seção; o resto é histórico.
+Situação: player oficial é o aprendiz de regata e bermuda (escolha "2" do Daniel). Rig, mão e movimentos prontos, com vídeo, **aprovado pelo Daniel "por enquanto"; "Não troca player." (docs/PROMPT_13_ETAPA_2.md)**. O estado atual está na última seção; o resto é histórico.
 
 ## Por que trocar a base
 O modelo Tripo é uma peça só: mão sem dedos separados, cabo atravessando o punho, manga soldada na camisa.

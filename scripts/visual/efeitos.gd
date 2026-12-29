@@ -33,7 +33,7 @@ static func estouro(pos: Vector3, cor: Color, n := 10, vel := 4.0, tam := 0.09, 
 	if quietos: return
 	var onde: Node = pai if pai else Jogo.mundo
 	if not is_instance_valid(onde): return
-	n = maxi(1, int(n * [0.5, 0.75, 1.0][int(Jogo.opcoes.efeitos)]))
+	n = maxi(1, int(n * [0.5, 0.75, 1.0][int(Jogo.grafico.particulas)]))
 	_folga = _folga.filter(func(x: Variant) -> bool: return is_instance_valid(x))
 	var meus: Array = _folga.filter(func(x: CPUParticles3D) -> bool: return x.get_parent() == onde)
 	var p: CPUParticles3D = null

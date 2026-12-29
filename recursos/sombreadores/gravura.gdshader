@@ -25,14 +25,14 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 t = texture(camadas_pintadas, vec3(UV, min(camada, 30.0))).rgb;
+	vec3 t = texture(camadas_pintadas, vec3(UV, min(camada, 30.0)), g_miudo).rgb;
 	vec3 c = COLOR.rgb * tom.rgb * mix(vec3(1.0), t * 2.0, step(camada, 99.0));
 	float com = step(camada, 99.0);
 	vec3 n = NORMAL;
 	float rug = mix(1.0, 0.92, com);
 	vec3 brilha = vec3(0.0);
 	if (com > 0.5 && g_relevo > 0.0) {
-		vec3 r = texture(relevo_camadas, vec3(UV, camada)).rgb;
+		vec3 r = texture(relevo_camadas, vec3(UV, camada), g_miudo).rgb;
 		rug = r.b;
 		// A malha não traz tangente: a direção do U e do V sai da própria tela.
 		vec3 dx = dFdx(VERTEX); vec3 dy = dFdy(VERTEX);

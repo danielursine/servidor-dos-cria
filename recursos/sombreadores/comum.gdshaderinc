@@ -10,6 +10,8 @@ global uniform float g_dia;
 global uniform vec4 g_vento;                    // x, z = direção; z = força
 global uniform vec4 g_matiz;                    // rgb = tinta do bioma, a = saturação
 global uniform float g_relevo;                  // 0 desliga relevo e reflexo (qualidade leve)
+global uniform float g_miudo;                   // quanto a pintura perde miúdo (textura leve)
+global uniform float g_brilho;                  // força das auréolas, o "bloom" pintado
 varying float longe;                            // metros até a câmera
 
 // Nada aqui pode virar número inválido: na GPU do celular potência de zero, smoothstep com os limites

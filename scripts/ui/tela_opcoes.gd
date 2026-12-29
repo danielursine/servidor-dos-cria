@@ -1,52 +1,210 @@
 class_name TelaOpcoes
 extends Painel
+## Configurações em cinco páginas. LB e RB trocam de página; tudo vale na hora e fica gravado.
+
+const ABAS := ["Controles", "Toque", "Imagem", "Tela", "Som e forja"]
+const ICONES := ["mirar", "usar", "opcoes", "poder", "forjar"]
+const EXPLICA := [
+	"Celular quente ou travando: menos nitidez, sem sombra, pouca grama.",
+	"O equilíbrio: sombra leve e metade da grama.",
+	"Tudo ligado, na nitidez cheia da tela.",
+	"O jogo mede cada quadro. Se ficar lento duas medidas seguidas, desce um degrau; só tenta subir depois de muito tempo folgado.",
+	"Você escolheu cada ajuste."]
+var aba := 0
+var disp := "controle"          ## qual aparelho se está remapeando
+var _abas: HBoxContainer
+var _recado := ""
 
 func _init() -> void:
-	titulo = "Opções"
-	largura = 860
+	titulo = "Configurações"
+	largura = 1120
+
+func _ready() -> void:
+	disp = "teclado" if Acoes.dispositivo == "teclado" else "controle"
+	super()
+	_abas = HBoxContainer.new()
+	var v: Control = topo.get_parent()
+	v.add_child(_abas)
+	v.move_child(_abas, 2)
+	for i in ABAS.size():
+		var b := Button.new()
+		b.text = ABAS[i]
+		b.focus_mode = FOCUS_NONE
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		b.custom_minimum_size.y = 50
+		b.add_theme_font_size_override("font_size", 21)
+		b.pressed.connect(_mudar.bind(i))
+		_abas.add_child(b)
+	_acender()
+
+func _acender() -> void:
+	for i in _abas.get_child_count(): _abas.get_child(i).add_theme_stylebox_override("normal", Arte.caixa("placa_sel" if i == aba else "placa", 13, 5))
+
+func _mudar(i: int) -> void:
+	aba = i
+	_foco = 0
+	_recado = ""
+	Som.tocar("menu")
+	_acender()
+	rolagem.scroll_vertical = 0
+	refazer()
+
+func _unhandled_input(e: InputEvent) -> void:
+	if is_visible_in_tree() and get_parent().get_child(-1) == self and (e.is_action_pressed("aparar") or e.is_action_pressed("correr")):
+		_mudar(posmod(aba + (1 if e.is_action_pressed("correr") else -1), ABAS.size()))
+		get_viewport().set_input_as_handled()
+	else: super(e)
 
 func atualizar() -> void:
-	_barra("Volume", "volume", 0.0, 1.0)
-	_barra("Giro da câmera", "sensibilidade", 0.3, 2.5)
-	_barra("Nitidez 3D (menos = mais leve)", "escala_3d", 0.5, 1.0)
-	_barra("Tamanho dos botões de toque", "tamanho_toque", 0.7, 1.4)
-	_barra("Atraso do ritmo na forja (%d ms)" % int(Jogo.opcoes.atraso_ritmo), "atraso_ritmo", -100.0, 200.0, 10.0)
-	_liga("Inverter câmera vertical", "inverter_y")
-	_escolha("Sombras", "sombras", ["desligadas", "leves", "bonitas"])
-	_escolha("Efeitos e grama", "efeitos", ["leve", "média", "alta"])
-	_liga("Vibração", "vibrar")
-	_liga("Forja em modo leve", "forja_leve")
-	botao(esq, "Relatório de falhas", func() -> void:
-		var q := TelaQueda.new()
-		get_parent().add_child(q), true, Callable(), "diario")
-	cabeca(dir, "Controles")
-	var l := PackedStringArray()
-	for a: String in Acoes.MAPA:
-		var n: Array = Acoes.MAPA[a].get("nome", [])
-		if n.size() == 3: l.append("%s: %s  /  %s" % [n[2], n[0], n[1]])
-	texto(dir, "\n".join(l), 20)
+	match aba:
+		0: _controles()
+		1: _toque()
+		2: _imagem()
+		3: _tela()
+		4: _som()
 
-func _barra(t: String, chave: String, a: float, b: float, passo := 0.05) -> void:
-	var nome := texto(esq, t, 22)
+# ---------------------------------------------------------------- páginas
+func _controles() -> void:
+	botao(esq, "Mudando os botões do %s" % ("controle" if disp == "controle" else "teclado e mouse"), func() -> void:
+		disp = "teclado" if disp == "controle" else "controle"
+		_recado = ""
+		refazer(), true, Callable(), "opcoes")
+	for a: String in Acoes.MAPA:
+		if a.begins_with("camera_") or (a.begins_with("mover_") and disp == "controle"): continue
+		var b := botao(esq, Acoes.nome_em(a, "toque"), _capturar.bind(a))
+		var l := Tema.rotulo(" ou ".join(Acoes.nomes_de(a, disp)), 24, Color("#ffd98a"), Tema.negrito())
+		l.set_anchors_and_offsets_preset(PRESET_RIGHT_WIDE)
+		l.grow_horizontal = GROW_DIRECTION_BEGIN
+		l.offset_right = -18
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		b.add_child(l)
+	cabeca(dir, "Câmera e vibração")
+	_barra("Sensibilidade da câmera", "sensibilidade", 0.3, 2.5, 0.05, _vezes)
+	_liga("Inverter para cima e para baixo", "inverter_y")
+	_liga("Inverter para os lados", "inverter_x")
+	_barra("Vibração", "vibracao", 0.0, 1.0, 0.1, _porcento, func() -> void: Acoes.vibrar(0.8, 0.12))
+	texto(dir, _recado if _recado != "" else "Toque numa ação e aperte o botão novo. Se ele já for de outra, as duas trocam.", 21, Color(Tema.TINTA, 0.8))
+	_padrao(Ajustes.DE_CONTROLES, func() -> void: Acoes.aplicar_mapa(Jogo.opcoes.mapa))
+
+func _capturar(a: String) -> void:
+	var c := CapturaBotao.new()
+	c.acao = a
+	c.disp = disp
+	c.veio.connect(func(tipo: String, valor: Variant) -> void:
+		var outro := Acoes.mapear(a, tipo, valor)
+		var eu := Acoes.nome_em(a, "toque")
+		if outro.begins_with("!"): _recado = "%s ficaria sem botão. Troque essa primeiro." % Acoes.nome_em(outro.substr(1), "toque")
+		else:
+			_recado = "%s: %s." % [eu, " ou ".join(Acoes.nomes_de(a, disp))]
+			if outro != "": _recado += " %s ficou com %s." % [Acoes.nome_em(outro, "toque"), " ou ".join(Acoes.nomes_de(outro, disp))]
+		Jogo.opcoes.mapa = Acoes.trocas
+		Jogo.gravar_opcoes()
+		Som.tocar("nao" if outro.begins_with("!") else "ok")
+		refazer())
+	get_parent().add_child(c)
+
+func _toque() -> void:
+	_barra("Tamanho dos botões", "tamanho_toque", 0.7, 1.4, 0.05, _porcento, Callable(), esq)
+	_barra("Opacidade", "opacidade_toque", 0.2, 1.0, 0.05, _porcento, Callable(), esq)
+	botao(esq, "Mudar os botões de lugar", func() -> void:
+		var e := EditorToque.new()
+		e.saiu.connect(func() -> void: refazer.call_deferred())
+		get_parent().add_child(e), true, Callable(), "usar")
+	_padrao(Ajustes.DE_TOQUE, Callable(), esq)
+	cabeca(dir, "Dedos na tela")
+	texto(dir, "Analógico: arraste para andar; puxe além da borda para correr.\nSegurar Ataque carrega o golpe forte.\nSegurar Itens ou a arma abre a roda.\nArrastar no espaço livre gira a câmera.", 21)
+	texto(dir, "%s" % ("Nenhum botão fora do lugar de fábrica." if Jogo.opcoes.toque_pos.is_empty() else "%d botões no lugar que você escolheu." % Jogo.opcoes.toque_pos.size()), 20, Color(Tema.TINTA, 0.7))
+
+func _imagem() -> void:
+	var q := int(Jogo.opcoes.qualidade)
+	_escolha("Qualidade", "qualidade", Ajustes.NOMES if q == Ajustes.PERSONALIZADO else Ajustes.NOMES.slice(0, 4), esq)
+	botao(esq, "Quadros por segundo: %d" % int(Jogo.opcoes.fps), func() -> void:
+		Jogo.opcoes.fps = 30 if int(Jogo.opcoes.fps) == 60 else 60
+		Jogo.gravar_opcoes()
+		refazer())
+	_liga("Mostrar FPS", "ver_fps", esq)
+	texto(esq, EXPLICA[q], 21, Color(Tema.TINTA, 0.8))
+	if q == Ajustes.AUTOMATICO: texto(esq, "Degrau agora: %d de %d." % [Ajustes.DEGRAUS.size() - int(Jogo.opcoes.degrau), Ajustes.DEGRAUS.size()], 21)
+	_padrao(Ajustes.DE_GRAFICO, Callable(), esq)
+	cabeca(dir, "Ajuste fino")
+	_barra("Nitidez do mundo", "escala_3d", 0.5, 1.0, 0.05, _porcento)
+	for l: Array in [["Sombras", "sombras", ["desligadas", "leves", "bonitas"]], ["Grama e distância", "grama", ["pouca, perto", "média", "cheia, longe"]], ["Partículas", "particulas", ["poucas", "médias", "todas"]],
+		["Textura", "texturas", ["lisa", "média", "detalhada"]], ["Luzes, relevo e ar", "efeitos", ["poucas", "médias", "todas"]]]: _escolha(l[0], l[1], l[2])
+
+func _tela() -> void:
+	_liga("Efeitos de tela", "efeitos_tela", esq)
+	for l: Array in [["Tremida", "tremida"], ["Micro pausa na pancada", "hitstop"], ["Clarão de dano", "flash"], ["Aberração na pancada", "aberracao"]]: _barra(l[0], l[1], 0.0, 1.0, 0.1, _porcento, _provar.bind(l[1]), esq)
+	_barra("Vinheta", "vinheta", 0.0, 1.0, 0.1, _porcento)
+	_barra("Brilho em volta das luzes", "brilho", 0.0, 1.5, 0.1, _porcento)
+	_barra("Névoa e cor do bioma", "nevoa", 0.0, 1.0, 0.1, _porcento)
+	_barra("Visão do cogumelo", "sonho", 0.0, 1.0, 0.1, _porcento)
+	texto(dir, "Nada disto mexe no HUD nem entorta o meio da tela. Enjoou? Baixe a tremida e a visão do cogumelo.", 20, Color(Tema.TINTA, 0.8))
+	_padrao(Ajustes.DE_TELA, Callable(), esq)
+
+func _som() -> void:
+	_barra("Volume", "volume", 0.0, 1.0, 0.05, _porcento, func() -> void: Som.tocar("metal", 1.0, 0.6), esq)
+	_barra("Atraso do ritmo na forja", "atraso_ritmo", -100.0, 200.0, 10.0, func(v: float) -> String: return "%d ms" % int(v), Callable(), esq)
+	_liga("Dicas durante a forja", "dicas", esq)
+	_liga("Forja em modo leve", "forja_leve", esq)
+	cabeca(dir, "Se algo falhar")
+	texto(dir, "Se a pancada soa antes ou depois do desenho, mexa no atraso do ritmo.", 21)
+	botao(dir, "Relatório de falhas", func() -> void: get_parent().add_child(TelaQueda.new()), true, Callable(), "diario")
+
+# ---------------------------------------------------------------- peças
+static func _porcento(v: float) -> String: return "desligado" if v < 0.005 else "%d%%" % roundi(v * 100.0)
+static func _vezes(v: float) -> String: return "%.2f×" % v
+
+## Mostra na hora o que a barra faz, quando há mundo atrás.
+func _provar(chave: String) -> void:
+	if not is_instance_valid(Jogo.ui) or not is_instance_valid(Jogo.jogador): return
+	if chave == "flash": Jogo.ui.hud.piscar()
+	elif chave == "tremida": Acoes.vibrar(0.3, 0.05)
+
+func _barra(t: String, chave: String, a: float, b: float, passo: float, dizer: Callable, depois := Callable(), pai: Container = null) -> void:
+	var p: Container = pai if pai else dir
+	var fino := chave in Ajustes.FINOS
+	var h := HBoxContainer.new()
+	p.add_child(h)
+	var nome := Tema.rotulo(t, 22)
+	nome.size_flags_horizontal = SIZE_EXPAND_FILL
+	nome.clip_text = true
+	h.add_child(nome)
+	var valor := Tema.rotulo("", 22, Color("#6a3c0c"), Tema.negrito())
+	h.add_child(valor)
 	var s := HSlider.new()
 	s.min_value = a; s.max_value = b; s.step = passo
-	s.value = Jogo.opcoes[chave]
-	s.custom_minimum_size.y = 44
+	s.value = float(Jogo.grafico[chave] if fino else Jogo.opcoes[chave])
+	s.custom_minimum_size.y = 40
+	valor.text = dizer.call(s.value)
 	s.value_changed.connect(func(v: float) -> void:
-		Jogo.opcoes[chave] = v
-		if chave == "atraso_ritmo": nome.text = "Atraso do ritmo na forja (%d ms)" % int(v)
+		if fino: Ajustes.fino(Jogo.opcoes, chave, v)
+		else: Jogo.opcoes[chave] = v
+		valor.text = dizer.call(v)
 		Jogo.gravar_opcoes()
-		if is_instance_valid(Jogo.ui): Jogo.ui.toque._arrumar())
-	esq.add_child(s)
+		if depois.is_valid(): depois.call())
+	p.add_child(s)
 
-func _liga(t: String, chave: String) -> void:
-	botao(esq, "%s: %s" % [t, "sim" if Jogo.opcoes[chave] else "não"], func() -> void:
+func _liga(t: String, chave: String, pai: Container = null) -> void:
+	botao(pai if pai else dir, "%s: %s" % [t, "sim" if Jogo.opcoes[chave] else "não"], func() -> void:
 		Jogo.opcoes[chave] = not Jogo.opcoes[chave]
 		Jogo.gravar_opcoes()
 		refazer())
 
-func _escolha(t: String, chave: String, nomes: Array) -> void:
-	botao(esq, "%s: %s" % [t, nomes[int(Jogo.opcoes[chave])]], func() -> void:
-		Jogo.opcoes[chave] = (int(Jogo.opcoes[chave]) + 1) % nomes.size()
+func _escolha(t: String, chave: String, nomes: Array, pai: Container = null) -> void:
+	var fino := chave in Ajustes.FINOS
+	var v := int(Jogo.grafico[chave] if fino else Jogo.opcoes[chave])
+	botao(pai if pai else dir, "%s: %s" % [t, nomes[v]], func() -> void:
+		var n := (v + 1) % nomes.size()
+		if fino: Ajustes.fino(Jogo.opcoes, chave, n)
+		else: Jogo.opcoes[chave] = n
+		if chave == "qualidade": Jogo.opcoes.degrau = 0
 		Jogo.gravar_opcoes()
 		refazer())
+
+func _padrao(chaves: Array, depois := Callable(), pai: Container = null) -> void:
+	botao(pai if pai else dir, "Restaurar padrão desta página", func() -> void:
+		Ajustes.restaurar(Jogo.opcoes, chaves)
+		if depois.is_valid(): depois.call()
+		Jogo.gravar_opcoes()
+		_recado = "Tudo como veio de fábrica."
+		refazer(), true, Callable(), "sair")

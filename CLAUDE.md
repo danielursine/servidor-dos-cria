@@ -1,7 +1,8 @@
 # Aprendiz de Hefesto
 
 Antes de cada etapa e de cada entrega, leia `docs/MANUAL_PERMANENTE.md` e `docs/REFERENCIAS.md`.
-O plano que vale é `docs/PROMPT_11_PLANO_DEFINITIVO.md` (papéis, regra de ouro, etapas e critérios); a regra de trabalho veio de `docs/PROMPT_9_METODO.md`; a etapa atual está em `docs/ETAPA_1_PLAYER.md`.
+O pedido em andamento é `docs/PROMPT_13_ETAPA_2.md` (configurações, explosão aérea, chão, ferreiros, morcego, dicas): vale acima dos anteriores. O andamento fica em `docs/ETAPA_2.md`.
+O plano geral que vale é `docs/PROMPT_11_PLANO_DEFINITIVO.md` (papéis, regra de ouro, etapas e critérios); a regra de trabalho veio de `docs/PROMPT_9_METODO.md`; a etapa 1 (aprovada, "não troca player") está em `docs/ETAPA_1_PLAYER.md`.
 Pedidos anteriores do Daniel: `docs/PROMPT_*.md`. Vale o mais novo quando discordarem.
 Motor: Godot 4.5.2, GL Compatibility, celular Galaxy S21+. Não apague skills.
 Antes de modelar, riggar, vestir ou animar qualquer personagem, use a skill `personagem-3d` (`.claude/skills/personagem-3d/SKILL.md`).

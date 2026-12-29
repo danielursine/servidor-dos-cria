@@ -32,7 +32,8 @@ func _arrumar() -> void:
 	var b := Arte.seguro(self)
 	var c := size - Vector2(b.z, b.w)
 	var p := func(x: float, y: float) -> Vector2: return c + Vector2(x, y) * _k
-	_repouso = Vector2(131 + b.x, size.y - b.w - 122)
+	_repouso = lugar("analogico", Vector2(131 + b.x, size.y - b.w - 122), RAIO_ANALOG)
+	_folha.modulate.a = float(Jogo.opcoes.opacidade_toque) if no_toque else 1.0
 	_botoes = [
 		["atacar", p.call(-126, -111), 84 * _k, "ataque", "Ataque"], ["aparar", p.call(-89, -271), 51 * _k, "aparar", "Aparar"],
 		["pular", p.call(-277, -177), 44 * _k, "pular", "Pulo"], ["desviar", p.call(-287, -66), 44 * _k, "rolar", "Rolar"],
@@ -43,8 +44,14 @@ func _arrumar() -> void:
 		var x := size.x - 32 - b.z; var y := 146.0 + b.y
 		_botoes += [["pausar", Vector2(x - 26, y), 26.0, "pausa", ""], ["inventario", Vector2(x - 88, y), 26.0, "diario", ""], ["ver_vida", Vector2(x - 150, y), 26.0, "relogio", ""]]
 		var h: Hud = Jogo.ui.hud if Jogo.ui else null
+		for bt: Array in _botoes: bt[1] = lugar(bt[0], bt[1], bt[2])
 		if h and h.is_inside_tree(): _botoes += [["usar_pocao", h.centro_frasco(), 46.0, "", ""], ["trocar_magia", h.centro_especial(), 30.0, "", ""]]
 	_folha.queue_redraw()
+
+## Onde o jogador pôs este botão, sem nunca sair da tela.
+func lugar(nome: String, padrao: Vector2, r: float) -> Vector2:
+	var d: Variant = Jogo.opcoes.toque_pos.get(nome, null) if Acoes.dispositivo == "toque" else null
+	return (padrao + d).clamp(Vector2.ONE * r, (size - Vector2.ONE * r).max(Vector2.ONE * r)) if d is Vector2 else padrao
 
 func _visivel(acao: String) -> bool:
 	var j: Jogador = Jogo.jogador if is_instance_valid(Jogo.jogador) else null
@@ -95,7 +102,9 @@ func _input(e: InputEvent) -> void:
 					_dedos[e.index] = b[0]
 					Input.action_press(b[0])
 				return
-			if e.position.x < size.x * 0.42 and _dedo_andar < 0:
+			# O analógico mora do lado em que o jogador o deixou (canhoto pode inverter).
+			var x: float = e.position.x if _repouso.x < size.x * 0.5 else size.x - e.position.x
+			if x < size.x * 0.42 and _dedo_andar < 0:
 				_dedo_andar = e.index
 				_origem = _repouso if e.position.distance_to(_repouso) < RAIO_ANALOG * 1.2 else e.position
 				_ponta = e.position
