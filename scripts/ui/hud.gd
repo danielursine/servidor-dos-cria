@@ -218,11 +218,11 @@ func _pintar_barras(f: FolhaSolta) -> void:
 	if not is_instance_valid(Jogo.jogador): return
 	var larg := 320.0; var x0 := size.x * 0.5 - larg * 0.5 - 6.0; var y0 := size.y - _borda.w - 66.0
 	var em := func(u: float, v: float) -> Vector2: return Vector2(x0 + u * larg, y0 + 25.0 * (1.0 - pow(2.0 * u - 1.0, 2.0)) + v)
+	var t := Tracado.new()           # o arco inteiro sai numa chamada; as peças pintadas vêm por cima, noutra
 	var faixa := func(a: float, b: float, v0: float, v1: float, alto: Color, baixo: Color) -> void:
-		var n := maxi(1, ceili((b - a) * 40.0)); var p := PackedVector2Array(); var c := PackedColorArray()
-		for i in n + 1: p.append(em.call(lerpf(a, b, float(i) / n), v0)); c.append(alto)
-		for i in range(n, -1, -1): p.append(em.call(lerpf(a, b, float(i) / n), v1)); c.append(baixo)
-		f.draw_polygon(p, c)
+		var n := maxi(1, ceili((b - a) * 40.0)); var p := PackedVector2Array(); var c := PackedVector2Array()
+		for i in n + 1: p.append(em.call(lerpf(a, b, float(i) / n), v0)); c.append(em.call(lerpf(a, b, float(i) / n), v1))
+		t.fita(p, c, alto, baixo)
 	var pulso := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.011)
 	var cor := cor_folego(_fol)
 	var alerta := maxf(_vazio_t, pulso * 0.8 if _fol < 0.25 else 0.0)
@@ -241,15 +241,19 @@ func _pintar_barras(f: FolhaSolta) -> void:
 			var claro := cor.lightened(0.42).lerp(Color.WHITE, 0.35 * _cheio_t)
 			faixa.call(a, fim, 0.5, 4.6, claro, cor); faixa.call(a, fim, 4.6, 9.5, cor, cor.darkened(0.32))
 	if _sobe and _fol < 0.99:            # a ponta que volta vem acesa
-		var p: Vector2 = em.call(_fol, 5.0)
-		Arte.em(f, "brilho", p, 34, Color(cor.lightened(0.4), 0.8))
-		f.draw_line(em.call(_fol, 0.0), em.call(_fol, 10.0), Color(1, 1, 0.9, 0.95), 2.0)
+		t.fio(PackedVector2Array([em.call(_fol, 0.0), em.call(_fol, 10.0)]), 2.0, Color(1, 1, 0.9, 0.95))
 	# Canaleta: fio em cima e embaixo, travessas entre os gomos, pingente no meio.
 	for v: float in [-2.2, 12.2]:
 		var l := PackedVector2Array()
 		for i in 33: l.append(em.call(i / 32.0, v))
-		f.draw_polyline(l, Color(0.10, 0.06, 0.04, 0.9), 3.6, true); f.draw_polyline(l, latao, 1.7, true)
-	for i in range(1, 10): f.draw_line(em.call(i / 10.0, -1.0), em.call(i / 10.0, 11.0), Color(latao.darkened(0.25), 0.9), 1.4)
+		t.fio(l, 3.6, Color(0.10, 0.06, 0.04, 0.9)); t.fio(l, 1.7, latao)
+	for i in range(1, 10): t.fio(PackedVector2Array([em.call(i / 10.0, -1.0), em.call(i / 10.0, 11.0)]), 1.4, Color(latao.darkened(0.25), 0.9))
+	if _mana_a > 0.01:
+		faixa.call(0.12, 0.88, 19.0, 24.5, Color(0.04, 0.05, 0.10, 0.8 * _mana_a), Color(0.04, 0.05, 0.10, 0.8 * _mana_a))
+		var m := clampf(float(Jogo.d.mana) / Evolucao.mana_max(), 0.0, 1.0)
+		if m > 0.01: faixa.call(0.125, lerpf(0.125, 0.875, m), 20.0, 23.5, Color(0.65, 0.76, 1.0, _mana_a), Color(0.36, 0.46, 0.92, _mana_a))
+	t.soltar(f)
+	if _sobe and _fol < 0.99: Arte.em(f, "brilho", em.call(_fol, 5.0), 34, Color(cor.lightened(0.4), 0.8))
 	Arte.em(f, "losango_p", em.call(0.5, 15.0), 13, latao.lightened(0.2))
 	# Vento à esquerda, gema à direita.
 	var j: Jogador = Jogo.jogador
@@ -259,10 +263,6 @@ func _pintar_barras(f: FolhaSolta) -> void:
 	Arte.em(f, "r_disco_p", w, 32); Arte.em(f, "r_correr", w, 21, Color.WHITE.lerp(cor.lightened(0.35), 0.55 if corre else 0.0))
 	var g: Vector2 = em.call(1.0, 3.0) + Vector2(17, -4)
 	Arte.em(f, "r_gema" if _fol > 0.5 else "r_gema_a" if _fol > 0.25 else "r_gema_r", g, 47 + 8 * _cheio_t + (4.0 * pulso if _fol < 0.25 else 0.0), Color.WHITE if _fol > 0.01 else Color(0.45, 0.40, 0.42))
-	if _mana_a > 0.01:
-		faixa.call(0.12, 0.88, 19.0, 24.5, Color(0.04, 0.05, 0.10, 0.8 * _mana_a), Color(0.04, 0.05, 0.10, 0.8 * _mana_a))
-		var m := clampf(float(Jogo.d.mana) / Evolucao.mana_max(), 0.0, 1.0)
-		if m > 0.01: faixa.call(0.125, lerpf(0.125, 0.875, m), 20.0, 23.5, Color(0.65, 0.76, 1.0, _mana_a), Color(0.36, 0.46, 0.92, _mana_a))
 
 # ---------------------------------------------------------------- mira e placa
 func _rotulo(j: Jogador) -> String:

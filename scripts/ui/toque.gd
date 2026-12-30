@@ -182,7 +182,7 @@ func _pintar(f: FolhaSolta) -> void:
 		else:
 			if acao == "atacar" and j.carga_visivel() > 0.0: _carga(f, c, r * 0.86, j.carga_visivel())
 			var mira_: bool = acao == "aparar" and j.de_longe()
-			if mira_ and _mira_presa: f.draw_arc(c, r * 0.90, 0, TAU, 40, Color("#ffe27a"), 3.0, true)
+			if mira_ and _mira_presa: _anel(f, c, r * 0.90, 0, TAU, 40, Color("#ffe27a"), 3.0)
 			Arte.em(f, "r_" + ("mirar" if mira_ else str(b[3])), c, r * tamanho(acao) * (1.10 if ap else 1.0), tinta)
 		if not no_toque:
 			var tecla: String = Acoes.icone({"ferramenta": "trocar_arma", "itens": "inventario"}.get(acao, acao))
@@ -199,13 +199,16 @@ static func tamanho(acao: String) -> float: return {"atacar": 1.56, "aparar": 1.
 static func medalha(f: FolhaSolta, a: Dictionary, c: Vector2, r: float) -> void:
 	if a.is_empty(): Arte.em(f, "r_usar", c, r * 1.1, Color(1, 1, 1, 0.35)); return
 	var fi := Arte.ficha(a)
-	f.draw_arc(c, r * 0.86, 0, TAU, 48, Color(fi.cor, 0.55), 1.6, true)
+	_anel(f, c, r * 0.86, 0, TAU, 48, Color(fi.cor, 0.55), 1.6)
 	Arte.retrato(f, fi, c + Vector2(0, -r * 0.10), r * 1.42)
 	for i in 5: Arte.em(f, "r_estrela" if float(fi.estrelas) >= i + 0.75 else "r_estrela_vazia", c + Vector2((i - 2) * r * 0.25, r * (0.70 - 0.045 * (i - 2) * (i - 2))), r * 0.29)
 
+static func _anel(f: FolhaSolta, c: Vector2, r: float, de: float, ate: float, n: int, cor: Color, larg: float) -> void:
+	var t := Tracado.new(); t.arco(c, r, de, ate, n, cor, larg); t.soltar(f)
+
 ## Rama de latão por trás dos discos: um arco para fora entre cada dois vizinhos, com uma folha no meio.
 static func rama(f: FolhaSolta, botoes: Array, k: float) -> void:
-	var p := []; var meio := Vector2.ZERO
+	var p := []; var meio := Vector2.ZERO; var t := Tracado.new(); var folhas := []
 	for n: String in RAMA: for b: Array in botoes: if b[0] == n: p.append(b); meio += b[1] / RAMA.size()
 	for i in p.size():
 		var a: Vector2 = p[i][1]; var b: Vector2 = p[(i + 1) % p.size()][1]
@@ -214,15 +217,17 @@ static func rama(f: FolhaSolta, botoes: Array, k: float) -> void:
 		for lado: float in [1.0, 0.72]:
 			var l := PackedVector2Array()
 			for q in 17: l.append(a.lerp(b, q / 16.0) + fora * sin(q / 16.0 * PI) * dobra * lado)
-			f.draw_polyline(l, Color(0.05, 0.04, 0.05, 0.55 * lado), 4.2 * maxf(k, 0.7), true)
-			f.draw_polyline(l, Color(Arte.LATAO, 0.95 if lado == 1.0 else 0.5), 1.7 if lado == 1.0 else 1.1, true)
-		var g := (b - a).angle(); var m := (a + b) * 0.5 + fora * dobra
-		f.draw_set_transform(m, g - 0.45)
+			t.fio(l, 4.2 * maxf(k, 0.7), Color(0.05, 0.04, 0.05, 0.55 * lado))
+			t.fio(l, 1.7 if lado == 1.0 else 1.1, Color(Arte.LATAO, 0.95 if lado == 1.0 else 0.5))
+		folhas.append([(a + b) * 0.5 + fora * dobra, (b - a).angle() - 0.45])
+	t.soltar(f)
+	for q: Array in folhas:
+		f.draw_set_transform(q[0], q[1])
 		Arte.em(f, "r_folha", Vector2(9, -3) * k, 27 * k)
-		f.draw_set_transform(Vector2.ZERO)
+	f.draw_set_transform(Vector2.ZERO)
 
 ## O golpe forte acende o aro do botão conforme o dedo segura.
 func _carga(f: FolhaSolta, c: Vector2, r: float, q: float) -> void:
 	var cor := Color("#ffcf6a") if q < 1.0 else Color("#fff3c4")
-	f.draw_arc(c, r, -PI / 2, -PI / 2 + TAU * q, 48, Color(cor, 0.35), 11.0 * _k, true)
-	f.draw_arc(c, r, -PI / 2, -PI / 2 + TAU * q, 48, cor, 4.5 * _k, true)
+	_anel(f, c, r, -PI / 2, -PI / 2 + TAU * q, 48, Color(cor, 0.35), 11.0 * _k)
+	_anel(f, c, r, -PI / 2, -PI / 2 + TAU * q, 48, cor, 4.5 * _k)

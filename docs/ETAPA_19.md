@@ -24,6 +24,8 @@ Mercúrio no Alto ficou igual: os bichos andam e a conta varia de uma volta para
 ## HUD
 Pintada em `ferramentas/pintar_hud_redonda.py` pela imagem do Daniel: mapa redondo, relógio com ponteiro do dia, meia-lua de seis itens, discos com rama de latão, fôlego em arco de dez gomos. Aparar é faísca com lâminas. Sem coração, sem barra de vida do jogador.
 
+A primeira versão dela custava 140 chamadas de desenho por quadro (a HUD da 0.9.1, 45). `scripts/ui/tracado.gd` junta fio, faixa e arco numa malha só: agora são 17. Cenário `c_tela19`.
+
 ## Colisão
 Mesa de arquearia: só o tampo tinha colisão. Cada cavalete, painel e tábua ganhou a sua caixa. Cenários: `c_colisao19` (procura o que se vê e não barra) e `c_empurra19` (231 empurrões nos três tamanhos da forja, 0 ruins).
 

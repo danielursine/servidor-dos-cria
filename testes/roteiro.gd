@@ -4340,3 +4340,17 @@ func c_luz19() -> void:
 		RenderingServer.render_loop_enabled = false
 		await levar(-12, 18, 2.2); await seg(1.0)
 		RenderingServer.render_loop_enabled = true; await foto("luz19_" + str(q[1])); RenderingServer.render_loop_enabled = false
+
+## Chamadas de desenho da tela: tudo, sem interface e peça por peça.
+func c_tela19() -> void:
+	await comecar("gaia", 11.0); Acoes.trocar("toque"); _limpar_bichos()
+	await levar(0, 14, 0.0); await seg(0.5)
+	var h: Control = Jogo.ui.hud
+	Jogo.ui.visible = false; var sem: Array = await _medir_quadro(); Jogo.ui.visible = true
+	var tudo: Array = await _medir_quadro()
+	print("TELA mundo %d, com interface %d, interface %d" % [sem[1], tudo[1], tudo[1] - sem[1]])
+	for pai: Node in [Jogo.ui, h, Jogo.ui.toque]:
+		for n: Node in pai.get_children():
+			if not n is CanvasItem or not n.visible: continue
+			n.visible = false; var q: Array = await _medir_quadro(); n.visible = true
+			if tudo[1] - q[1] > 1: print("TELA   %s/%s %s: %d" % [pai.name, n.name, n.get_script().get_global_name() if n.get_script() else n.get_class(), tudo[1] - q[1]])
