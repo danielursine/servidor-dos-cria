@@ -3828,7 +3828,7 @@ func c_d2() -> void:
 	_dizer("Guardar uma parte da pilha"); t._mostrar(Bau.fichas(-1, "mat")[0], false); await seg(1.2); t._mandar(5); await seg(1.4)
 	_dizer("Guardar todos os materiais de uma vez"); t._tudo_que_e_material(); await seg(1.8)
 	_dizer("Retirar do baú"); t._mostrar(Bau.fichas(0, "mat")[0], true); await seg(1.0); t._mandar(3); await seg(1.4)
-	_dizer("Segundo baú, guardar arma"); t._trocar(1); await seg(0.9); t._mostrar(Bau.fichas(-1, "arma")[-1], false); await seg(0.8); t._mandar(1); await seg(1.4)
+	_dizer("Segundo baú: o martelo de Hefesto se recusa a entrar"); t._trocar(1); await seg(0.9); t._mostrar(Bau.fichas(-1, "arma")[-1], false); await seg(0.8); t._mandar(1); await seg(1.4)
 	var antes := JSON.stringify(Jogo.d.baus); t.fechar(); await seg(0.8)
 	print("OK baús guardados ", antes.length())
 

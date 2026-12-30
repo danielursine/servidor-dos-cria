@@ -1194,18 +1194,22 @@ func t_bau() -> void:
 ## A pedra: malha inteira nas três formas, a de longe bem mais leve, dois nacos que caem e fenda que só cresce.
 func t_rocha() -> void:
 	for id: String in ["veio_ferro", "pedregulho", "quartzo", "veio_mercurio", "rocha_laranja"]:
-		var n := NoColeta.new(); add_child(n); n.montar(id, 5)
-		var r: Dictionary = n._rocha
+		var d: Dictionary = Dados.coleta[id]
+		var r: Dictionary = Rocha.erguer(1, d.forma, d.cores.map(func(x: String) -> Color: return Color(x)), id == "veio_mercurio" or id == "rocha_laranja")
 		var tri := func(m: Mesh) -> int: return m.surface_get_array_len(0) / 3
 		ok(r.malhas.size() == 3 and r.nacos.size() == 2, id + ": três malhas e dois nacos")
 		ok(tri.call(r.malhas[0]) < 1700, id + ": até 1700 triângulos")
 		ok(tri.call(r.longe) * 2 < tri.call(r.malhas[0]), id + ": de longe, menos da metade")
-		ok(tri.call(r.malhas[2]) < tri.call(r.malhas[0]), id + ": a pedra perde pedaço")
+		var vol := func(m: Mesh) -> float:
+			var q: PackedVector3Array = m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]; var s := 0.0
+			for i in range(0, q.size() - 2, 3): s += q[i].dot(q[i + 1].cross(q[i + 2])) / 6.0
+			return absf(s)
+		var vs: Array = r.malhas.map(vol)
+		ok(vs[1] < vs[0] * 0.995 and vs[2] < vs[1] * 0.995, id + ": a pedra perde pedaço a cada naco", str(vs))
 		var pts: PackedVector3Array = r.malhas[0].surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 		var bom := true
 		for p in pts: bom = bom and p.is_finite() and p.length() < 4.0
 		ok(bom, id + ": nenhum vértice solto")
-		n.free()
 
 func t_casa() -> void:
 	ok(ForjaCasa.nivel() == 0 and ForjaCasa.n_baus() == 1, "começa barraco, um baú")
