@@ -424,7 +424,7 @@ func _atravessar(p: Dictionary) -> void:
 func aplicar_opcoes() -> void:
 	ambiente.qualidade()
 	if chao: chao.detalhe(int(Jogo.grafico.grama)); enfeites.detalhe(int(Jogo.grafico.grama))
-	get_tree().call_group("coleta", "alcance", int(Jogo.grafico.grama))
+	get_tree().call_group("coleta", "alcance", int(Jogo.grafico.visao))
 
 ## Durante a forja ninguém vê o mundo: gente, bicho e física param; só o ambiente segue, que é ele quem
 ## escurece a oficina. O relógio continua em Principal.

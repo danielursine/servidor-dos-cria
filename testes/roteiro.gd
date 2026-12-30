@@ -3931,3 +3931,66 @@ func c_forja_vinte() -> void:
 	var chao := Jogo.jogador.global_position.y
 	await seg(1.0)
 	print("não caiu no chão ", absf(Jogo.jogador.global_position.y - chao) < 0.1, " perto de ", Jogo.jogador.get("alvo_interacao"))
+
+## Quem pesa no pior ângulo: esconde um grupo por vez. so=mercurio, so=venus
+func _medir_quadro() -> Array:
+	RenderingServer.render_loop_enabled = true
+	for i in 2: await RenderingServer.frame_post_draw
+	var r := [int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)), int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))]
+	RenderingServer.render_loop_enabled = false
+	return r
+func c_peso_p19() -> void:
+	var m := "gaia"
+	for k: String in ["mercurio", "venus"]: if so.has(k): m = k
+	await comecar(m, 11.0); Jogo.ui.visible = false
+	for u: String in Dados.upgrades: Jogo.d.upgrades.append(u)
+	Jogo.upgrades_mudaram.emit()
+	await levar(0 if m == "gaia" else 20, 14 if m == "gaia" else 10)
+	var pior := [0, 0]; var g := 0.0
+	for k in 8:
+		Jogo.jogador.camera.guinada = k * TAU / 8.0; await seg(0.4)
+		var q: Array = await _medir_quadro()
+		if q[0] > pior[0]: pior = q; g = k * TAU / 8.0
+	Jogo.jogador.camera.guinada = g; await seg(0.5)
+	for q in (3 if so.has("niveis") else 0):
+		Jogo.opcoes.qualidade = q; Jogo.aplicar_opcoes(); await seg(0.3); print("PESO nível %s: %s" % [Ajustes.NOMES[q], await _medir_quadro()])
+	Jogo.opcoes.qualidade = 2; Jogo.aplicar_opcoes(); await seg(0.3)
+	pior = await _medir_quadro()
+	print("PESO %s total %s" % [m, pior])
+	Jogo.mundo.ambiente.sol.shadow_enabled = false; print("PESO sem sombra ", await _medir_quadro()); Jogo.mundo.ambiente.sol.shadow_enabled = true
+	if so.has("niveis"): return
+	var gr := {}
+	for n: Node in Jogo.mundo.find_children("*", "GeometryInstance3D", true, false):
+		var d: Node = n
+		while d.get_script() == null and d.get_parent() != Jogo.mundo: d = d.get_parent()
+		var sc: Script = d.get_script()
+		var nome := (str(sc.get_global_name()) if sc else d.get_class())
+		if n.visible: gr.get_or_add(nome, []).append(n)
+	var r := []
+	for k: String in gr:
+		for n: Node3D in gr[k]: n.layers = 0
+		var q: Array = await _medir_quadro()
+		for n: Node3D in gr[k]: n.layers = 1
+		r.append([pior[0] - q[0], pior[1] - q[1], k, gr[k].size()])
+	r.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	for q: Array in r.slice(0, 14): print("PESO   %-26s x%d  %d tri  %d chamadas" % [q[2], q[3], q[0], q[1]])
+
+## Malhas mais pesadas do mundo, com sombra e distância.
+func c_malhas_p19() -> void:
+	for m: String in ["gaia", "venus"]:
+		await comecar(m, 11.0)
+		if m == "gaia":
+			for u: String in Dados.upgrades: Jogo.d.upgrades.append(u)
+			Jogo.upgrades_mudaram.emit()
+		await seg(0.5)
+		var l := []
+		for n: Node in Jogo.mundo.find_children("*", "MeshInstance3D", true, false):
+			if n.mesh == null: continue
+			var t := 0
+			for q in n.mesh.get_surface_count():
+				var a: Array = n.mesh.surface_get_arrays(q)
+				t += (a[Mesh.ARRAY_INDEX].size() if a[Mesh.ARRAY_INDEX] else a[Mesh.ARRAY_VERTEX].size()) / 3
+			var mt: Material = n.material_override if n.material_override else n.mesh.surface_get_material(0)
+			l.append([t, str(Jogo.mundo.get_path_to(n)).left(70), n.cast_shadow, n.visibility_range_begin, n.visibility_range_end, mt != null and mt.next_pass != null])
+		l.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+		for q: Array in l.slice(0, 26): print("MALHA %s %s" % [m, q])

@@ -111,7 +111,7 @@ func montar(tipo: String, semente: int) -> void:
 	_acender()
 	inter = Interagivel.criar(self, Vector3.ZERO, _rotulo, _usar, raio + 1.5)
 	add_to_group("coleta")
-	alcance(int(Jogo.grafico.grama))
+	alcance(int(Jogo.grafico.visao))
 
 ## Planta que brilha: auréola fraca, luz curta e esporo subindo. Apaga ao ser colhida.
 func _acender() -> void:

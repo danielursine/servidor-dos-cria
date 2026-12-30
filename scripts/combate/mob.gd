@@ -16,6 +16,7 @@ var estados := Estados.new()
 var modelo: ModeloBicho
 var casa := Vector3.ZERO
 var estado := E.PASSEAR
+var _sono := Sono.new()
 var _t := 0.0
 var _dir := Vector3.FORWARD
 var _vel := 0.0
@@ -75,8 +76,11 @@ func _physics_process(delta: float) -> void:
 	var foco: Node3D = j
 	if is_instance_valid(_foco) and _foco.vivo() and _foco.amigo > 0.0: foco = _foco
 	# Longe do jogador o bicho dorme: economia de bateria.
-	visible = dist < 75.0
-	if dist > 75.0 and estado != E.MORTO: return
+	visible = dist < Ajustes.vista(75.0)
+	if not visible and estado != E.MORTO: return
+	# Em briga, ferido, no ar ou amigo: quadro cheio. No resto, descansa conforme a distância.
+	delta = _sono.acorda(self, dist, delta, estado != E.PASSEAR or _bravo > 0.0 or amigo > 0.0 or _lampejo > 0.0 or _alto > 0.0 or _valto > 0.0 or _empurra != Vector3.ZERO)
+	if delta <= 0.0: return
 	if _lampejo > 0.0:
 		_lampejo -= delta * 6.0
 		modelo.material.set_shader_parameter("lampejo", maxf(_lampejo, 0.0))

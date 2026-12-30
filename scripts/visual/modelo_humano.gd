@@ -32,7 +32,7 @@ const PAIS := {"quadril": "", "tronco": "quadril", "peito": "tronco", "cabeca": 
 	"braco_e": "peito", "ante_e": "braco_e", "mao_e": "ante_e", "dedos_e": "mao_e", "braco_d": "peito", "ante_d": "braco_d", "mao_d": "ante_d", "dedos_d": "mao_d",
 	"coxa_e": "quadril", "canela_e": "coxa_e", "pe_e": "canela_e", "coxa_d": "quadril", "canela_d": "coxa_d", "pe_d": "canela_d"}
 
-const PERTO := 11.0           ## além disso, a pessoa troca para a versão simples
+const PERTO := 9.0           ## além disso, a pessoa troca para a versão simples
 var _obras: Array = []        ## [tarefa, Corpo, malhas que vão receber o resultado]
 
 ## aos_poucos: esculpe em segundo plano e aparece quando fica pronta (alguns quadros).

@@ -129,7 +129,8 @@ func _imagem() -> void:
 	_padrao(Ajustes.DE_GRAFICO, Callable(), esq)
 	cabeca(dir, "Ajuste fino")
 	_barra("Nitidez do mundo", "escala_3d", 0.5, 1.0, 0.05, _porcento)
-	for l: Array in [["Sombras", "sombras", ["desligadas", "leves", "bonitas"]], ["Grama e distância", "grama", ["pouca, perto", "média", "cheia, longe"]], ["Partículas", "particulas", ["poucas", "médias", "todas"]],
+	for l: Array in [["Sombras", "sombras", ["desligadas", "leves", "bonitas"]], ["Grama", "grama", ["pouca", "média", "cheia"]], ["Distância de visão", "visao", ["curta", "média", "longa"]],
+		["Faíscas e estouros", "particulas", ["poucos", "médios", "todos"]], ["Fumaça e poeira", "fumaca", ["nenhuma", "leve", "cheia"]],
 		["Textura", "texturas", ["lisa", "média", "detalhada"]], ["Luzes, relevo e ar", "efeitos", ["poucas", "médias", "todas"]]]: _escolha(l[0], l[1], l[2])
 
 func _tela() -> void:

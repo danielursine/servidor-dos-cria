@@ -46,7 +46,7 @@ func montar(def: Dictionary) -> void:
 
 ## Perto: a malha toda. De longe e na sombra: a mesma malha com um quarto dos triângulos.
 const PERTO := 13.0
-const PERTO_GRANDE := 22.0        ## javali, goblin e ovelha têm cara e lã que se leem de mais longe
+const PERTO_GRANDE := 18.0        ## javali, goblin e ovelha têm cara e lã que se leem de mais longe
 func _por_longe(mi: MeshInstance3D) -> void:
 	var n := "%s_%d_longe.res" % [tipo, variacao if tipo == "goblin" else 0]
 	if not Modelos.tem(n): return
@@ -91,6 +91,14 @@ func _montar_slime(def: Dictionary) -> void:
 	mi.material_override = material
 	mi.scale = Vector3.ONE * 0.95
 	_mole.add_child(mi)
+	if not Modelos.tem("slime_0_longe.res"): return
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_end = PERTO
+	for so_sombra: bool in [true, false]:
+		var l := MeshInstance3D.new()
+		l.mesh = Modelos.pegar("slime_0_longe.res"); l.material_override = material; l.transform = mi.transform
+		if so_sombra: l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; l.visibility_range_end = PERTO
+		else: l.visibility_range_begin = PERTO
+		_mole.add_child(l)
 
 ## Põe um objeto na mão direita: `ponta` é para onde a lâmina aponta com o braço caído, no espaço do modelo.
 func empunhar(malha: Mesh, ponta := Vector3(0, 0.35, 1.0), tam := 1.0) -> void:

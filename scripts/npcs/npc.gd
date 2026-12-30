@@ -58,6 +58,7 @@ func _vestir() -> void:
 func contratado() -> bool: return def.has("contrato") and Jogo.d.contratados.has(def.contrato) and Encomendas.eh_ferreiro(def.contrato)
 
 var _indo_embora := 0.0
+var _sono := Sono.new()
 func _mudou_de_vida() -> void:
 	if Contratos.onde(id) != Jogo.mundo.id: _indo_embora = 14.0
 	elif _ferreiro != contratado(): _vestir()
@@ -135,13 +136,15 @@ func _process(delta: float) -> void:
 	var j: Node3D = Jogo.jogador
 	if not is_instance_valid(j): return
 	var dj := global_position.distance_to(j.global_position)
-	visible = dj < 70.0
+	visible = dj < Ajustes.vista(70.0)
 	if _indo_embora > 0.0:
 		_indo_embora -= delta
 		if _indo_embora <= 0.0: queue_free(); return
 	var tn := _turno() if contratado() else {}
 	if not tn.is_empty() and tn.faz == "dorme": visible = false
 	if not visible: return
+	delta = _sono.acorda(self, dj, delta, reacao.ativa() or Par.segue(id) or _ouvindo > 0.0)
+	if delta <= 0.0: return
 	if reacao.ativa(): reacao.passo(delta); return
 	reacao.t += delta; reacao._medo -= delta; reacao._fala -= delta
 	if reacao.arisco(dj):

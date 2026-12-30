@@ -10,7 +10,7 @@ var so := PackedStringArray()
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): if a.begins_with("so="): so = a.substr(3).split(",")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SAIDA))
-	for f: String in ["goblin", "javali", "slime", "espadas", "nautilia", "bestas", "gregos", "bichos", "macaco"]:
+	for f: String in ["goblin", "javali", "slime", "espadas", "nautilia", "bestas", "gregos", "bichos", "macaco", "slime_longe"]:
 		if so.is_empty() or f in so: call(f)
 	print("FIM preparar")
 	get_tree().quit()
@@ -176,6 +176,10 @@ func javali() -> void:
 	gravar(imagem("T_Boar_Diffuse_Blue.png", 512), "javali_tinta.res")
 	m.name = "Corpo"; m.mesh = null; m.material_override = null
 	empacotar(n, "javali.scn")
+
+## O slime de longe e da sombra: sai do próprio slime pronto.
+func slime_longe() -> void:
+	gravar(tosca((load("res://recursos/modelos/slime_0.res") as Mesh).surface_get_arrays(0), 1300), "slime_0_longe.res")
 
 func slime() -> void:
 	var n := abrir("Astral_Slime.fbx"); var partes := []

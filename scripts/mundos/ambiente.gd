@@ -276,7 +276,7 @@ func qualidade() -> void:
 	_q = int(Jogo.grafico.efeitos)
 	var s := int(Jogo.grafico.sombras)
 	sol.shadow_enabled = s > 0
-	sol.directional_shadow_max_distance = 34.0 if s == 1 else 44.0
+	sol.directional_shadow_max_distance = 26.0 if s == 1 else 36.0
 	if s != _sombra_antes:       # refazer o mapa de sombra engasga: só quando muda
 		_sombra_antes = s
 		RenderingServer.directional_shadow_atlas_set_size(1024 if s < 2 else 2048, true)
@@ -294,6 +294,10 @@ func qualidade() -> void:
 	_bruma_chao.visible = _q > 0 and k > 0.0
 	_bruma_chao.multimesh.visible_instance_count = -1 if _q == 2 else _bruma_chao.multimesh.instance_count / 2
 	(_bruma_chao.material_override as ShaderMaterial).set_shader_parameter("forca", k * 0.62)
+	# Fumaça de chaminé e poeira: sem, uma nuvem sim outra não, todas.
+	var fu := int(Jogo.grafico.fumaca)
+	_fumo.visible = fu > 0
+	_fumo.material_override.set_shader_parameter("fartura", 1.0 if fu == 2 else 0.5)
 	_veu.visible = Ajustes.tela("vinheta") > 0.0
 	pintar()
 
@@ -318,7 +322,7 @@ func pintar() -> void:
 	topo = cinza.call(topo); hor = cinza.call(hor); nev = cinza.call(nev)
 	_ceu.set_shader_parameter("cobre", lerpf(float(a.cobre), 0.95, _nublado))
 	amb.fog_depth_begin = lerpf(lerpf(float(a.nevoa[1]) * 0.6, a.nevoa[1], _dia), 7.0, _bruma)
-	amb.fog_depth_end = lerpf(lerpf(float(a.nevoa[2]) * 0.82, a.nevoa[2], _dia), 62.0, _bruma)
+	amb.fog_depth_end = lerpf(lerpf(float(a.nevoa[2]) * 0.82, a.nevoa[2], _dia), 62.0, _bruma) * [0.62, 0.82, 1.0][int(Jogo.grafico.visao)]
 	_global("g_vento", Vector4(a.vento[0], a.vento[1], float(a.vento[2]) * (1.0 + 0.9 * _sopro), 0))
 	amb.background_color = hor
 	amb.fog_light_color = nev

@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["dados", "sombreadores", "relogio", "vigia", "serrilhado", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "save", "prontos", "lendas", "criativo"]:
+	for f: String in ["dados", "sombreadores", "relogio", "vigia", "serrilhado", "sono", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "save", "prontos", "lendas", "criativo"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -1303,6 +1303,21 @@ func t_serrilhado() -> void:
 	ok(v.msaa_3d == Viewport.MSAA_2X, "escala inteira volta a ter serrilhado")
 	v.free()
 	ok(OS.get_name() != "Linux" or Vigia.memoria_do_processo() > 20.0, "memória do processo lida", Vigia.memoria_do_processo())
+
+## Quem dorme de longe não pode perder tempo de vida: a soma do que usou é a soma do que passou.
+func t_sono() -> void:
+	var n := Node3D.new(); add_child(n)
+	for dist: float in [3.0, 20.0, 40.0, 70.0]:
+		var s := Sono.new(); var soma := 0.0; var vezes := 0
+		for i in 600:
+			var d := s.acorda(n, dist, 1.0 / 60.0)
+			if d > 0.0: soma += d; vezes += 1
+		ok(absf(soma - 10.0) < 0.15, "a %.0f m o tempo não se perde" % dist, soma)
+		ok(vezes == 600 if dist < 14.0 else vezes < 320, "a %.0f m gasta menos quadros" % dist, vezes)
+	var b := Sono.new(); var q := 0
+	for i in 60: q += int(b.acorda(n, 60.0, 0.016, true) > 0.0)
+	ok(q >= 59, "em briga nunca pula", q)
+	n.queue_free()
 
 func t_sons() -> void:
 	for nome: String in Som.RECEITAS:

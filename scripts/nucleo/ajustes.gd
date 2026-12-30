@@ -11,29 +11,29 @@ const PADRAO := {
 	"sensibilidade": 1.0, "inverter_y": false, "inverter_x": false, "vibracao": 1.0, "mapa": {},
 	"tamanho_toque": 1.0, "opacidade_toque": 1.0, "toque_pos": {},
 	"qualidade": AUTOMATICO, "degrau": 0, "fps": 60, "ver_fps": false,
-	"escala_3d": 1.0, "sombras": 2, "efeitos": 2, "grama": 2, "particulas": 2, "texturas": 2,
+	"escala_3d": 1.0, "sombras": 2, "efeitos": 2, "grama": 2, "particulas": 2, "texturas": 2, "visao": 2, "fumaca": 2,
 	"efeitos_tela": true, "vinheta": 1.0, "brilho": 1.0, "aberracao": 0.5, "tremida": 1.0, "hitstop": 1.0, "flash": 1.0, "nevoa": 1.0, "sonho": 1.0}
 
 ## Que chaves cada página devolve ao padrão.
 const DE_CONTROLES := ["sensibilidade", "inverter_y", "inverter_x", "vibracao", "mapa"]
 const DE_TOQUE := ["tamanho_toque", "opacidade_toque", "toque_pos"]
-const DE_GRAFICO := ["qualidade", "degrau", "fps", "ver_fps", "escala_3d", "sombras", "efeitos", "grama", "particulas", "texturas"]
+const DE_GRAFICO := ["qualidade", "degrau", "fps", "ver_fps", "escala_3d", "sombras", "efeitos", "grama", "particulas", "texturas", "visao", "fumaca"]
 const DE_TELA := ["efeitos_tela", "vinheta", "brilho", "aberracao", "tremida", "hitstop", "flash", "nevoa", "sonho"]
-const FINOS := ["escala_3d", "sombras", "efeitos", "grama", "particulas", "texturas"]
+const FINOS := ["escala_3d", "sombras", "efeitos", "grama", "particulas", "texturas", "visao", "fumaca"]
 
 const NIVEIS := [
-	{"escala_3d": 0.65, "sombras": 0, "efeitos": 0, "grama": 0, "particulas": 0, "texturas": 0},
-	{"escala_3d": 0.80, "sombras": 1, "efeitos": 1, "grama": 1, "particulas": 1, "texturas": 1},
-	{"escala_3d": 1.0, "sombras": 2, "efeitos": 2, "grama": 2, "particulas": 2, "texturas": 2}]
+	{"escala_3d": 0.65, "sombras": 0, "efeitos": 0, "grama": 0, "particulas": 0, "texturas": 0, "visao": 0, "fumaca": 0},
+	{"escala_3d": 0.80, "sombras": 1, "efeitos": 1, "grama": 1, "particulas": 1, "texturas": 1, "visao": 1, "fumaca": 1},
+	{"escala_3d": 1.0, "sombras": 2, "efeitos": 2, "grama": 2, "particulas": 2, "texturas": 2, "visao": 2, "fumaca": 2}]
 
 ## Os degraus do Automático, do mais bonito ao mais leve. Primeiro cede o que menos se nota.
 const DEGRAUS := [
-	{"escala_3d": 1.0, "sombras": 2, "efeitos": 2, "grama": 2, "particulas": 2, "texturas": 2},
-	{"escala_3d": 0.85, "sombras": 2, "efeitos": 2, "grama": 2, "particulas": 2, "texturas": 2},
-	{"escala_3d": 0.85, "sombras": 1, "efeitos": 2, "grama": 1, "particulas": 2, "texturas": 2},
-	{"escala_3d": 0.75, "sombras": 1, "efeitos": 1, "grama": 1, "particulas": 1, "texturas": 1},
-	{"escala_3d": 0.65, "sombras": 1, "efeitos": 1, "grama": 0, "particulas": 1, "texturas": 1},
-	{"escala_3d": 0.60, "sombras": 0, "efeitos": 0, "grama": 0, "particulas": 0, "texturas": 0}]
+	{"escala_3d": 1.0, "sombras": 2, "efeitos": 2, "grama": 2, "particulas": 2, "texturas": 2, "visao": 2, "fumaca": 2},
+	{"escala_3d": 0.85, "sombras": 2, "efeitos": 2, "grama": 2, "particulas": 2, "texturas": 2, "visao": 2, "fumaca": 2},
+	{"escala_3d": 0.85, "sombras": 1, "efeitos": 2, "grama": 1, "particulas": 2, "texturas": 2, "visao": 2, "fumaca": 1},
+	{"escala_3d": 0.75, "sombras": 1, "efeitos": 1, "grama": 1, "particulas": 1, "texturas": 1, "visao": 1, "fumaca": 1},
+	{"escala_3d": 0.65, "sombras": 1, "efeitos": 1, "grama": 0, "particulas": 1, "texturas": 1, "visao": 0, "fumaca": 1},
+	{"escala_3d": 0.60, "sombras": 0, "efeitos": 0, "grama": 0, "particulas": 0, "texturas": 0, "visao": 0, "fumaca": 0}]
 
 static func resolver(o: Dictionary) -> Dictionary:
 	match int(o.qualidade):
@@ -56,6 +56,10 @@ static func restaurar(o: Dictionary, chaves: Array) -> void:
 	for k: String in chaves:
 		var v: Variant = PADRAO[k]
 		o[k] = v.duplicate(true) if v is Dictionary else v
+
+## Distância de visão: até onde gente, bicho e enfeite aparecem. A névoa fecha antes, então nada some à vista.
+const VISTA := [0.55, 0.78, 1.0]
+static func vista(cheia: float) -> float: return cheia * VISTA[int(Jogo.grafico.get("visao", 2))]
 
 ## Escala do 3D e serrilhado andam juntos, nunca soltos. Com serrilhado ligado e escala menor que 1 o
 ## motor 4.5.2 cria um buffer de vídeo novo A CADA QUADRO no Android e nunca solta (na Mali, 3 a 6 MB por

@@ -3,6 +3,7 @@ shader_type spatial;
 // Nada nasce nem morre: cada baforada repete a própria vida no relógio do sombreador.
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 #include "res://recursos/sombreadores/comum.gdshaderinc"
+uniform float fartura = 1.0;   // 0.5 = uma baforada sim, outra não
 uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
 varying vec4 cor;
 varying float giro;
@@ -17,7 +18,7 @@ void vertex() {
 	float s = mix(mix(0.30, 1.25, sqrt(t)), mix(0.5, 2.2, t), poeira) * INSTANCE_CUSTOM.b;
 	longe = distance(CAMERA_POSITION_WORLD, o);
 	giro = INSTANCE_CUSTOM.r * 9.0 + t * 0.8;
-	float vis = (1.0 - smoothstep(60.0, 80.0, longe)) * smoothstep(1.5, 5.0, longe);
+	float vis = (1.0 - smoothstep(60.0, 80.0, longe)) * smoothstep(1.5, 5.0, longe) * step(fract(INSTANCE_CUSTOM.r * 3.5), fartura);
 	cor = vec4(COLOR.rgb * mix(0.22, 1.0, g_dia), smoothstep(0.0, 0.12, t) * (1.0 - t) * mix(0.72, 0.20, poeira) * vis);
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(o + (INV_VIEW_MATRIX[0].xyz * VERTEX.x + INV_VIEW_MATRIX[1].xyz * VERTEX.y) * s * step(0.01, vis), 1.0);
 }
