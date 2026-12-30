@@ -134,6 +134,8 @@ func alcance(q: int) -> void:
 
 ## Quem o Canteiro desenha em grupo enquanto ninguém mexe: a malha simples da árvore, ou o nó todo.
 func em_grupo() -> MeshInstance3D: return _longe if is_instance_valid(_longe) else _malha
+## Malha de longe da pedra, com a mesma silhueta; nula em planta e árvore.
+func simples() -> Mesh: return _rocha.get("longe")
 func sossegada() -> bool: return _renasce <= 0.0 and vida >= float(def.vida) and not (_tw and _tw.is_running())
 
 func _rotulo() -> String:

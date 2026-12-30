@@ -2,6 +2,7 @@ class_name Rocha
 ## Pedra e minério quebrado de verdade: massa irregular, pedras menores encostadas, veio que segue a casca e
 ## lascas do material saindo da fenda. Dois nacos se soltam durante a mineração e deixam o miolo à vista.
 
+static var _leve := false     ## pedra de longe: mesma silhueta, um quarto dos triângulos
 const TEX := "comum_pedra_molhada"
 
 static var _ico := {}
@@ -45,7 +46,7 @@ static func massa(m: Malha, pos: Vector3, tam: Vector3, cor: Color, s: int, nive
 		p.append(q)
 	var guarda := m.t
 	m.em(pos, giro + Vector3(0, s * 57 % 360, 0), tam)
-	for f: Array in g[1]:
+	for f: Array in (ico(nivel - 1)[1] if _leve else g[1]):
 		var a: Vector3 = p[f[0]]; var b: Vector3 = p[f[1]]; var c: Vector3 = p[f[2]]
 		if maxf(a.y, maxf(b.y, c.y)) < fundo + 0.02: continue
 		var n := (b - a).cross(c - a).normalized()
@@ -128,7 +129,8 @@ static func erguer(v: int, forma: String, c: Array, prata: bool) -> Dictionary:
 	for i in 2:
 		var a := 0.9 + i * 2.7 + v
 		lugares.append(Vector3(cos(a) * tam.x * 0.66, pos.y + tam.y * [0.42, 0.28][i], sin(a) * tam.z * 0.66))
-	var montar := func(sem: int) -> Array:
+	var montar := func(sem: int, leve := false) -> Array:
+		_leve = leve
 		var m := Malha.new(); m.varia = 0.03; m.sombras = [[-0.1, 0.5, 0.45]]
 		m.tex(TEX, 0.88)
 		var cantos := massa(m, pos, tam, cor, s, 2, musgo)
@@ -157,11 +159,12 @@ static func erguer(v: int, forma: String, c: Array, prata: bool) -> Dictionary:
 		match forma:
 			"minerio":
 				var rumos := [[Vector3(-1, 0.05, 0.55), Vector3(1, 0.55, 0.35)], [Vector3(0.9, -0.05, -0.6), Vector3(-0.6, 0.9, -0.3)], [Vector3(-0.2, 0.0, -1), Vector3(-0.5, 0.8, 0.5)]]
-				for i in 3:
+				for i in (2 if leve else 3):
 					var g := Basis(Vector3.UP, v * 1.1)
 					var l := caminho(tm, pos, g * rumos[i][0], g * rumos[i][1], [13, 10, 8][i], 0.22, 0.75, r)
 					if l.size() < 3: continue
 					_pele(m, prata); fita(m, l, pos, [0.105, 0.08, 0.06][i], 0.045, min_.darkened(0.40 if prata else 0.18), min_.darkened(0.22 if prata else 0.0), r)
+					if leve: continue
 					m.brasa(); fita(m, l, pos, 0.022, 0.06, _aceso(min_), _aceso(min_).lightened(0.2), r)
 					for k in range(1, l.size() - 1, 2 + i):
 						var n: Vector3 = l[k][1]
@@ -169,7 +172,7 @@ static func erguer(v: int, forma: String, c: Array, prata: bool) -> Dictionary:
 			"cristal":
 				var topo := bate(tm, pos + Vector3(0.05, 4, 0), pos)
 				var o: Vector3 = topo.position if not topo.is_empty() else pos + Vector3.UP * 0.4
-				for i in 11:
+				for i in (6 if leve else 11):
 					var a := i * 2.399 + v; var d := 0.115 * sqrt(i) * 1.15; var inc := 0.17 * sqrt(i)
 					var h := bate(tm, Vector3(o.x + cos(a) * d, 4, o.z + sin(a) * d), Vector3(o.x + cos(a) * d, 0, o.z + sin(a) * d))
 					var p: Vector3 = h.position if not h.is_empty() else o
@@ -178,10 +181,11 @@ static func erguer(v: int, forma: String, c: Array, prata: bool) -> Dictionary:
 				m.brasa().em(o + Vector3(0, 0.015, 0), Vector3.ZERO, Vector3(1, 0.25, 1)).bola(0.27, 8, 3, _aceso(min_), 0.2, v)
 		# Cascalho no pé.
 		m.tex(TEX, 0.9); m.sombras = []
-		for i in 5:
+		for i in (0 if leve else 5):
 			var a := i * 1.26 + v
 			m.em(Vector3(cos(a) * tam.x * 1.25, 0.03, sin(a) * tam.z * 1.28), Vector3(0, i * 70, 0), Vector3(1.2, 0.8, 1)).bola(0.09 + 0.03 * (i % 3), 5, 2, cor.darkened(0.05 * i), 0.3, i)
 		m.em(Vector3.ZERO)
+		_leve = false
 		return [m.pronta(), cantos, so_pedra]
 	var a: Array = montar.call(0)
 	for i in 2:
@@ -190,7 +194,7 @@ static func erguer(v: int, forma: String, c: Array, prata: bool) -> Dictionary:
 		if forma != "rocha": for k in 3: _semente(m, Vector3(cos(k * 2.1), 0.3 * k - 0.3, sin(k * 2.1)) * 0.27, Vector3(cos(k * 2.1), 0.3, sin(k * 2.1)), min_, forma, prata, r, 0.9)
 		nacos.append([m.pronta(), lugares[i]])
 	var b: Array = montar.call(1); var d: Array = montar.call(2)
-	return {"malhas": [a[0], b[0], d[0]], "nacos": nacos, "cantos": a[1], "centro": pos, "pedras": [a[2], b[2], d[2]]}
+	return {"malhas": [a[0], b[0], d[0]], "nacos": nacos, "cantos": a[1], "centro": pos, "pedras": [a[2], b[2], d[2]], "longe": montar.call(0, true)[0]}
 
 static func _aceso(c: Color) -> Color: return Color.from_hsv(c.h, minf(c.s * 1.05, 0.85), 1.0)
 

@@ -21,6 +21,7 @@ var _expostos: Node3D
 var _secando: Node3D
 var _t_cliente := 4.0
 var _luz_t := 0.0
+var _sombra: Malha
 var _brasa: StandardMaterial3D
 var _tampas: Array[Node3D] = []
 
@@ -77,6 +78,7 @@ func _inaugurar() -> void:
 		if absf(p.x) < hx + 2.5 and p.z < 4.5 and p.z > fundo - 1.5: Jogo.jogador.global_position = to_global(Vector3(0.9, Y + 0.05, 1.4))
 
 func _predio() -> void:
+	_sombra = Malha.new()
 	var o := Obra.new()
 	var m := o.m; var d := o.d
 	var i := Malha.new(); i.varia = 0.02          # móveis: malha à parte, com sombra, que some de longe
@@ -211,9 +213,11 @@ func _predio() -> void:
 		var e := c + (Vector3(1.4, 0, -0.4) if _nivel < 2 else Vector3(0.4, 0, -1.25))
 		Moveis.por(i, "estante", e, 0.0, Vector3(0.95, 1, 1), clara)
 		for k in 9: Casas._pote(d, e + Vector3(-0.36 + (k % 3) * 0.34, [0.47, 0.90, 1.32][k / 3] + 0.0, 0.03), 0.085, [Obra.cor("#d84a4a"), Obra.cor("#5a7ae0"), Obra.cor("#8a4fc0"), Obra.cor("#e8b83c"), Obra.cor("#4aa860"), Obra.cor("#e07ab0")][k % 6])
-	o.erguer(self)
-	var mi := i.no(self); mi.visibility_range_end = 48.0
 	_por_baus()
+	o.erguer(self)
+	var mi := i.no(self); mi.visibility_range_end = 34.0; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Quem faz a sombra dos móveis são caixas invisíveis um pouco menores do que eles: custa quase nada.
+	var so := _sombra.no(self); so.visibility_range_end = 34.0; so.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	_por_fogo()
 	# Colisão: parede, estações e móveis.
 	Estruturas.parede(self, Vector3(0, 1.5, fundo - 0.1), Vector3(hx * 2 + 0.6, 3, 0.3))
@@ -262,7 +266,9 @@ func _bigorna(o: Obra, ferro: Color) -> void:
 ## Tudo que se arrasta: cama, mesa, barril, estante, tapete. Só o que tem corpo barra o passo.
 func _moveis(o: Obra, i: Malha, mad: Color, clara: Color, ferro: Color) -> void:
 	var d := o.d; var b := bigorna(); var bc := bancada(); var ma := Color("#8f5f3a"); var esc := Color("#6e4630")
-	var barra := func(p: Vector3, t: Vector3) -> void: Estruturas.parede(self, p + Vector3(0, t.y * 0.5, 0), t)
+	var barra := func(p: Vector3, t: Vector3) -> void:
+		Estruturas.parede(self, p + Vector3(0, t.y * 0.5, 0), t)
+		_faz_sombra(p, t)
 	# Têmpera ao lado da bigorna.
 	var tp: Vector3 = b + Vector3(1.75, 0, -0.55)
 	Moveis.por(i, "barril_agua", tp, 20.0, Vector3(1, 0.9, 1), ma); barra.call(tp, Vector3(0.85, 0.9, 0.85))
@@ -323,6 +329,8 @@ func _moveis(o: Obra, i: Malha, mad: Color, clara: Color, ferro: Color) -> void:
 				Moveis.por(i, "braseiro", Vector3(x, 0.0, FRENTE + 1.35), 0.0, Vector3.ONE); o.luzes.append([Vector3(x, 1.3, FRENTE + 1.35), Color("#ff9a40"), 0.0, 1.2, 6.0, 1.0, 1.4])
 				barra.call(Vector3(x, 0, FRENTE + 1.35), Vector3(0.6, 1.2, 0.6))
 
+func _faz_sombra(p: Vector3, t: Vector3) -> void: _sombra.em(p + Vector3(0, t.y * 0.45, 0)).caixa(Vector3(t.x - 0.14, t.y * 0.8, t.z - 0.14), Color.BLACK)
+
 func _louca(d: Malha, p: Vector3) -> void:
 	Moveis.por(d, "pao", p + Vector3(-0.12, 0, 0.08), 30.0); Moveis.por(d, "queijo", p + Vector3(0.2, 0, -0.12), 80.0, Vector3.ONE * 0.8); Moveis.por(d, "caneca", p + Vector3(0.05, 0, 0.27), 140.0); Moveis.por(d, "caneca", p + Vector3(-0.3, 0, -0.14), 20.0)
 
@@ -335,11 +343,11 @@ const BAU := 1.35
 func _por_baus() -> void:
 	var m := Malha.new(); var lst := baus()
 	for q: Array in lst:
-		Moveis.por(m, "bau", q[0], q[1], Vector3.ONE * BAU, Color("#96643c")); Estruturas.parede(self, (q[0] as Vector3) + Vector3(0, 0.35, 0), Vector3(0.72, 0.7, 1.15))
-	m.no(self)
+		Moveis.por(m, "bau", q[0], q[1], Vector3.ONE * BAU, Color("#96643c")); Estruturas.parede(self, (q[0] as Vector3) + Vector3(0, 0.35, 0), Vector3(0.72, 0.7, 1.15)); _faz_sombra(q[0], Vector3(0.72, 0.7, 1.15))
+	m.no(self).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for q: Array in lst:
 		var g := MeshInstance3D.new(); g.mesh = Moveis.solto("bau_tampa", Vector3.ONE * BAU, Color("#96643c"))
-		var bs := Basis(Vector3.UP, deg_to_rad(q[1])); g.transform = Transform3D(bs, (q[0] as Vector3) + bs * (Vector3(0, 0.335, -0.235) * BAU)); add_child(g); _tampas.append(g)
+		var bs := Basis(Vector3.UP, deg_to_rad(q[1])); g.transform = Transform3D(bs, (q[0] as Vector3) + bs * (Vector3(0, 0.335, -0.235) * BAU)); g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(g); _tampas.append(g)
 
 func mexer_tampa(i: int, aberta: bool) -> void:
 	if i >= _tampas.size() or not is_instance_valid(_tampas[i]): return

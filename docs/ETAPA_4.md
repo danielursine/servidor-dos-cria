@@ -6,7 +6,7 @@ Pedido: `PROMPT_16_MUNDO_ABERTO.md`. Cada parte termina com vídeo e APK.
 |---|---|---|
 | A | equipamento preso no corpo, arco, besta, mira, adaga e bumerangue | animação, adaga que volta e bumerangue aprovados na 0.7 |
 | A2 | armadura de ferro nova, pose do arco, faca | aprovada na 0.8 |
-| B | móveis, baú que guarda, forja que cresce, minério | a fazer |
+| B | móveis, baú que guarda, forja que cresce, minério | entregue na 0.9, espera aprovação |
 | C | mundo aberto conectado, streaming, gráfico | a fazer |
 | D | missões por vila, goblin e cogumelo à noite em todo bioma | a fazer |
 | E | Flow do Ferreiro e NPC com IA, desligado por padrão | a fazer |
@@ -52,3 +52,25 @@ Gaia, mesmo ângulo, renderizador de teste: sem equipamento 138 chamadas e 191.6
 - A franja aparece pouco debaixo do elmo; na referência ela cai na testa.
 - As abas de couro do quadril só aparecem de lado e de costas.
 - FPS e calor no S21+ não medidos.
+
+## B. Móveis, baú, forja e minério (0.9)
+- **Escudo:** placa fina com borda chanfrada e leve curva; o conjunto de ferro não mudou.
+- **Móveis:** 46 peças dos pacotes Avramania e Medieval Tavern (CC0), assadas em `recursos/moveis/` e postas por `scripts/visual/moveis.gd` (`Moveis.por`).
+- **Forja:** `scripts/mundos/forja_casa.gd` monta três tamanhos a partir de `PLANTA`. Quem manda são as melhorias `oficina` e `grande_forja` (`dados/upgrades.json`). Save antigo com 2 melhorias ganha a oficina, com 5 ganha a grande forja.
+- **Baú:** `scripts/nucleo/bau.gd` (regra, 24 casas por baú, dentro do save) e `scripts/ui/tela_bau.gd` (tela).
+- **Pedra e minério:** `scripts/visual/rocha.gd` gera a forma; `scripts/coleta/no_coleta.gd` faz a fenda crescer e soltar um naco em 1/3 e em 2/3. De longe (20 m) entra uma malha simples, em `scripts/mundos/canteiro.gd`.
+- **Noite:** névoa roxa em `ambiente.gd` e `bruma.gdshader`.
+- **Humor:** "Olhar" nos móveis da forja, falas em `forja_casa.gd`.
+
+Cenários de foto: `forn0` (so=0,1,2), `bau0`, `min0`, `mvl0`, `alto`, `angulo`. Filmes: `d1` a `d4`.
+
+### Pior ângulo, 0.8 contra 0.9 (oito direções por ponto, todas as melhorias compradas, renderizador de teste, não é o celular)
+| Lugar | 0.8 triângulos | 0.9 triângulos | 0.8 chamadas | 0.9 chamadas |
+|---|---|---|---|---|
+| Gaia, em frente à forja | 289.549 | 321.003 | 130 | 139 |
+| Gaia, (-14, 16) | 272.632 | 297.232 | 128 | 133 |
+| Gaia, ao lado da forja | 273.876 | 305.858 | 127 | 131 |
+| Gaia, caminho da vila | 248.143 | 260.375 | 131 | 132 |
+| Mercúrio, pior dos três | 285.604 | 260.534 | 195 | 200 |
+
+Memória de vídeo: Gaia 94,2 para 100,3 MB; Mercúrio 99,5 para 103,7 MB. FPS e calor no S21+ não foram medidos.

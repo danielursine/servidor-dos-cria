@@ -59,6 +59,6 @@ Os arquivos originais ficam fora do Git. O que está no repositório é a peça 
 | Pacote | Autor e página | Licença | Onde entra |
 |---|---|---|---|
 | KayKit Adventurers 1.0 (Knight, Barbarian, Rogue, Mage; escudos, cajado, arco, besta, flecha) | Kay Lousberg, github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 | CC0 1.0 | peitoral, ombreira, greva, elmo e capuz de couro, pele e pano; escudo, cajado, besta, aljava. O conjunto de ferro é próprio desde a 0.8 (`ferramentas/forjar_armadura.gd`) |
-| Medieval Free Collection | Avramania | CC0, pelo texto que veio no zip; pede para não republicar o pacote como veio | ainda não usado; móveis da etapa B |
-| Medieval Tavern Kit 1.0 | The Fool's Foundry | CC0, pelo texto que veio no zip | ainda não usado; móveis da etapa B |
+| Medieval Free Collection | Avramania | CC0, pelo texto que veio no zip; pede para não republicar o pacote como veio | móveis da forja e da oficina, recoloridos e simplificados em `recursos/moveis/` (o pacote original não está no repositório) |
+| Medieval Tavern Kit 1.0 | The Fool's Foundry | CC0, pelo texto que veio no zip | móveis da forja e da oficina, recoloridos e simplificados em `recursos/moveis/` (o pacote original não está no repositório) |
 | Food Kit | Kenney | CC0 1.0 | ainda não usado; comida da etapa B |

@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["dados", "sombreadores", "relogio", "vigia", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "casa", "save", "prontos", "lendas", "criativo"]:
+	for f: String in ["dados", "sombreadores", "relogio", "vigia", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "save", "prontos", "lendas", "criativo"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -1190,6 +1190,22 @@ func t_bau() -> void:
 	Jogo.d = Jogo.estado_novo()
 	ok(Jogo.carregar(2) and var_to_str(Jogo.d.baus) == antes and Jogo.d.baus.size() == 2, "o baú volta igual do save")
 	SaveSistema.apagar(2); Jogo.slot = -1
+
+## A pedra: malha inteira nas três formas, a de longe bem mais leve, dois nacos que caem e fenda que só cresce.
+func t_rocha() -> void:
+	for id: String in ["veio_ferro", "pedregulho", "quartzo", "veio_mercurio", "rocha_laranja"]:
+		var n := NoColeta.new(); add_child(n); n.montar(id, 5)
+		var r: Dictionary = n._rocha
+		var tri := func(m: Mesh) -> int: return m.surface_get_array_len(0) / 3
+		ok(r.malhas.size() == 3 and r.nacos.size() == 2, id + ": três malhas e dois nacos")
+		ok(tri.call(r.malhas[0]) < 1700, id + ": até 1700 triângulos")
+		ok(tri.call(r.longe) * 2 < tri.call(r.malhas[0]), id + ": de longe, menos da metade")
+		ok(tri.call(r.malhas[2]) < tri.call(r.malhas[0]), id + ": a pedra perde pedaço")
+		var pts: PackedVector3Array = r.malhas[0].surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var bom := true
+		for p in pts: bom = bom and p.is_finite() and p.length() < 4.0
+		ok(bom, id + ": nenhum vértice solto")
+		n.free()
 
 func t_casa() -> void:
 	ok(ForjaCasa.nivel() == 0 and ForjaCasa.n_baus() == 1, "começa barraco, um baú")

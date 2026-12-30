@@ -3756,3 +3756,106 @@ func c_alto() -> void:
 	for q: Array in [["cima", Vector3(-6, 22, 17), Vector3(-2, 0, 0)], ["lado", Vector3(-17, 4, 12), Vector3(-6, 1, 1)], ["rua", Vector3(5, 2.2, 17), Vector3(-1, 2.2, 0)], ["campo", Vector3(16, 2.6, 26), Vector3(40, 1.5, 6)]]:
 		Jogo.jogador.global_position = Vector3(q[1].x, Jogo.mundo.altura(q[1].x, q[1].z), q[1].z); await seg(0.6)
 		cam.look_at_from_position(q[1], q[2]); await foto(q[0])
+
+## Pior ângulo: gira a câmera do jogador em volta de cada ponto e guarda o quadro mais pesado. so=mercurio,cheia
+func c_angulo() -> void:
+	var prata := so.has("mercurio")
+	await comecar("mercurio" if prata else "gaia", 11.0); Jogo.ui.visible = false
+	if so.has("cheia"):
+		for u: String in Dados.upgrades: Jogo.d.upgrades.append(u)
+		Jogo.upgrades_mudaram.emit()
+	var pontos := [Vector2(-14, 16), Vector2(20, 10), Vector2(0, 14)] if prata else [Vector2(0, 14), Vector2(-14, 16), Vector2(9, 2), Vector2(26, -4)]
+	for p: Vector2 in pontos:
+		await levar(p.x, p.y)
+		var pior := [0, 0, 0.0]
+		for k in 8:
+			Jogo.jogador.camera.guinada = k * TAU / 8.0; await seg(0.4)
+			RenderingServer.render_loop_enabled = true
+			for i in 2: await RenderingServer.frame_post_draw
+			var t := int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)); var c := int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+			RenderingServer.render_loop_enabled = false
+			if t > pior[0]: pior = [t, c, k * 45.0]
+		print("ANG %s tri %d chamadas %d giro %d video %.1f MB" % [p, pior[0], pior[1], pior[2], Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
+
+## Quanto pesa cada parte da forja grande e cada tipo de pedra no mapa.
+func c_pesos_b() -> void:
+	await comecar("gaia", 11.0)
+	for u: String in Dados.upgrades: Jogo.d.upgrades.append(u)
+	Jogo.upgrades_mudaram.emit(); await seg(0.5)
+	for f: Node in Jogo.mundo.find_children("*", "ForjaCasa", true, false):
+		for x: Node in f.find_children("*", "MeshInstance3D", true, false):
+			var t := 0
+			if x.mesh is ArrayMesh: t = x.mesh.surface_get_array_len(0) / 3
+			if t > 300: print("FORJA %s tri %d sombra %d" % [x.name, t, x.cast_shadow])
+	var soma := {}
+	for x: NoColeta in get_tree().get_nodes_in_group("coleta"):
+		if x.def.ferramenta != "picareta": continue
+		var s: Array = soma.get_or_add(x.id, [0, 0]); s[0] += 1; s[1] += x._malha.mesh.surface_get_array_len(0) / 3
+	print("PEDRAS ", soma)
+
+## Vídeo da etapa B. d1: a forja cresce ao vivo; d2: baú em uso; d3: minério; d4: noite roxa.
+func c_d1() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos(); Jogo.ui.visible = false
+	Jogo.d.upgrades.clear(); Jogo.d.upgrades.append_array(["fornalha", "bancada"]); Jogo.upgrades_mudaram.emit(); await seg(0.5)
+	var casa: ForjaCasa = Jogo.mundo.find_children("*", "ForjaCasa", true, false)[0]; var j: Jogador = Jogo.jogador
+	var cam := _camera(58.0); var fora := func() -> void: cam.look_at_from_position(casa.to_global(Vector3(8.5, 4.6, 13.5)), casa.to_global(Vector3(0.4, 1.8, -1)))
+	j.global_position = casa.to_global(Vector3(0.9, 0.2, 2.0)); await seg(0.5); fora.call(); _corta()
+	var nomes := ["Nível 1: o barraco, um baú", "Nível 2: a oficina, dois baús", "Nível 3: a grande forja, três baús"]
+	for n in 3:
+		_dizer(nomes[n])
+		if n == 1: Jogo.d.upgrades.append_array(["oficina", "vitrine"]); Jogo.upgrades_mudaram.emit()
+		if n == 2: Jogo.d.upgrades.append_array(["grande_forja", "laboratorio", "encantamento", "quartos"]); Jogo.upgrades_mudaram.emit()
+		await seg(2.4)
+		var hx: float = casa.hx; var zb: float = casa.fundo
+		for i in 330:
+			var a := lerpf(-0.55, 0.75, smoothstep(0.0, 1.0, i / 330.0))
+			var de := Vector3(-a * hx * 0.45, 2.1, 1.7); cam.look_at_from_position(casa.to_global(de), casa.to_global(Vector3(sin(a) * hx, 0.9, lerpf(zb, zb * 0.35, absf(a)))))
+			await get_tree().process_frame
+		fora.call(); await seg(0.4)
+
+func c_d2() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos(); Jogo.d.marcas["bau_inicial"] = true; Jogo.ui.visible = false
+	Jogo.d.upgrades.append_array(["fornalha", "bancada", "oficina"]); Jogo.upgrades_mudaram.emit(); await seg(0.5)
+	var casa: ForjaCasa = Jogo.mundo.find_children("*", "ForjaCasa", true, false)[0]
+	for q: Array in [["madeira_carvalho", 37], ["pedra", 22], ["minerio_ferro", 14], ["couro_javali", 6]]: Jogo.dar(q[0], q[1], true)
+	for q: Array in [["espada", "minerio_ferro"], ["machado", "minerio_ferro"], ["peitoral", "couro_javali"]]: item(q[0], q[1], 3)
+	Bau.guardar(0, {"mat": "pedra"}, 12)
+	var b := casa.to_global(casa.baus()[0][0]); Jogo.jogador.global_position = b + Vector3(-1.2, 0.1, 0); Jogo.jogador.rotation.y = -PI / 2; await seg(0.6)
+	var cam := _camera(50.0); cam.look_at_from_position(b + Vector3(-2.6, 2.0, 2.0), b + Vector3(-0.2, 0.6, 0)); _corta()
+	_dizer("A tampa abre na dobradiça"); await seg(0.8); casa.mexer_tampa(0, true); await seg(1.6); casa.mexer_tampa(0, false); await seg(0.6)
+	cam.queue_free(); Jogo.jogador.camera.guinada = -PI / 2; Jogo.ui.visible = true; casa._bau(0); await seg(1.4)
+	var t: TelaBau = Jogo.ui.find_children("*", "TelaBau", true, false)[0]
+	_dizer("Guardar uma parte da pilha"); t._mostrar(Bau.fichas(-1, "mat")[0], false); await seg(1.2); t._mandar(5); await seg(1.4)
+	_dizer("Guardar todos os materiais de uma vez"); t._tudo_que_e_material(); await seg(1.8)
+	_dizer("Retirar do baú"); t._mostrar(Bau.fichas(0, "mat")[0], true); await seg(1.0); t._mandar(3); await seg(1.4)
+	_dizer("Segundo baú, guardar arma"); t._trocar(1); await seg(0.9); t._mostrar(Bau.fichas(-1, "arma")[-1], false); await seg(0.8); t._mandar(1); await seg(1.4)
+	var antes := JSON.stringify(Jogo.d.baus); t.fechar(); await seg(0.8)
+	print("OK baús guardados ", antes.length())
+
+func c_d3() -> void:
+	await comecar("mercurio" if so.has("mercurio") else "gaia", 10.0); _limpar_bichos(); Jogo.ui.visible = false
+	var cam := _camera(44.0); var j: Jogador = Jogo.jogador; Jogo.equipar(item("picareta", "minerio_ferro", 3)); await levar(-14, 18, 0.0)
+	var primeira := true
+	for q: Array in [["veio_ferro", 4, "Veio de ferro: a rachadura cresce, o naco cai"], ["pedregulho", 6, "Pedregulho"], ["quartzo", 5, "Quartzo"]]:
+		var n := NoColeta.new(); Jogo.mundo.add_child(n); n.position = Jogo.mundo.no_chao(Vector2(-14, 16)); n.montar(q[0], q[1])
+		j.global_position = Jogo.mundo.no_chao(Vector2(-14, 17.75), 0.05); j.camera.guinada = 0.0; j.rotation.y = 0.0
+		cam.look_at_from_position(n.position + Vector3(3.6, 2.0, 2.9), n.position + Vector3(0, 0.75, 0.7)); await seg(0.4)
+		if primeira: _corta(); primeira = false
+		_dizer(q[2]); await seg(0.6)
+		for k in 9:
+			if not n.vivo(): break
+			Input.action_press("atacar"); await seg(0.1); Input.action_release("atacar"); await seg(0.85)
+		print("OK %s vivo %s" % [q[0], n.vivo()]); await seg(1.2); n.queue_free(); await get_tree().process_frame
+
+func c_d4() -> void:
+	await comecar("gaia", 22.0); _limpar_bichos(); Jogo.ui.visible = false
+	Jogo.d.upgrades.append_array(["fornalha", "bancada", "vitrine", "oficina", "grande_forja", "quartos"]); Jogo.upgrades_mudaram.emit()
+	_vestir_so(""); _conj("metal"); await levar(-6, 15, 0.0); await seg(0.8); var cam := _camera(52.0); _corta(); _dizer("Noite: névoa roxa rente ao chão")
+	for i in 270:
+		var u := smoothstep(0.0, 1.0, i / 270.0); cam.look_at_from_position(Vector3(lerpf(-17, 6, u), 3.6, lerpf(12, 19, u)), Vector3(lerpf(-4, 8, u), 1.4, 0)); await get_tree().process_frame
+	for i in 210:
+		var u := i / 210.0; cam.look_at_from_position(Vector3(16 + u * 4, 2.6, 24 - u * 2), Vector3(40, 1.6, 6)); await get_tree().process_frame
+	Jogo.d.hora = 10.0; await levar(-14, 16, 0.4); _dizer("Escudo refeito: placa fina e borda chanfrada")
+	var j: Jogador = Jogo.jogador; cam.fov = 34.0
+	for i in 300:
+		var a := i / 300.0 * TAU; var f := j.global_position + Vector3.UP * 1.0; cam.look_at_from_position(f + Vector3(sin(a), 0.12, -cos(a)) * 3.3, f); await get_tree().process_frame
