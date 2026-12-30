@@ -426,6 +426,9 @@ func _mao_da_arma(estado: String) -> void:
 var punho_vis: Node3D
 var bracos := BracosDeArma.new(self)
 
+## O pé como está desenhado agora, no espaço do corpo.
+func _pe_vis(l: String) -> Transform3D: return _no_corpo_vis(_nos[_ix["pe" + l]])
+
 func _no_corpo_vis(n: Node3D) -> Transform3D:
 	var t := n.transform
 	var p := n.get_parent()

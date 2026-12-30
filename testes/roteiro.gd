@@ -3597,3 +3597,29 @@ func c_fer0() -> void:
 	for v: Array in [["a", 0.35, 0.0, 3.6], ["b", 1.57, 0.0, 3.6], ["c", 3.14, 0.0, 3.6], ["d", -1.2, 0.0, 3.6], ["e", 0.35, 0.62, 1.25], ["f", 0.35, 0.25, 1.7], ["g", 0.35, -0.60, 1.9], ["h", 2.2, 0.35, 1.9]]:
 		var f := j.global_position + Vector3.UP * (0.95 + float(v[2])); var d := j.global_basis * Vector3(sin(v[1]), 0.10, -cos(v[1]))
 		c.look_at_from_position(f + d * float(v[3]), f); await get_tree().process_frame; await foto(v[0])
+
+## Pose do arco: mirando, puxado e solto, frente, lado do arco, costas e lado da mão. so=metal veste a armadura.
+func c_arc0() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos(); await levar(-14, 16, 0.6); Jogo.ui.visible = false
+	_vestir_so(""); if so.has("metal"): _conj("metal")
+	Jogo.equipar(item("arco", "madeira_carvalho", 3)); item("flecha", "minerio_ferro", 3); Jogo.d.itens[-1].municao = 40; Jogo.d.equipado.municao = int(Jogo.d.itens[-1].uid); Jogo.equipamento_mudou.emit(); await seg(0.5)
+	var L := [0.0, 90.0, 180.0, -90.0]; var c := Vector3(0, 0.98, 0)
+	Input.action_press("aparar"); await seg(1.0); await _tres("1mira", c, 2.7, L)
+	Input.action_press("atacar"); await seg(1.4); print("alcance do braço do arco ", Jogo.jogador.bracos.alcance); await _tres("2puxa", c, 2.7, L); await _tres("3perto", Vector3(0, 1.45, 0), 1.35, [25.0, 90.0, -60.0, -90.0])
+	Jogo.jogador.camera.inclina = 0.45; await seg(0.5); await _tres("4cima", c, 2.7, L)
+	Input.action_release("atacar"); Input.action_release("aparar"); await seg(0.5); Jogo.jogador.camera.inclina = 0.0
+	Jogo.equipar(item("besta", "madeira_carvalho", 3)); await seg(0.8); Input.action_press("aparar"); await seg(1.0); await _tres("5besta", c, 2.7, L)
+
+## A faca de perto: na mão e solta, dos dois lados, de fio e de pomo.
+func c_fac0() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos(); await levar(-14, 16, 0.6); Jogo.ui.visible = false; _vestir_so("")
+	var l := []
+	for q: Array in [["minerio_ferro", 1], ["minerio_ferro", 4], ["garra_dodo", 3], ["minerio_mercurio", 5]]: l.append(item("adaga", q[0], q[1]))
+	Jogo.equipar(l[0]); await seg(0.6); await _tres("mao", Vector3(0.12, 0.92, -0.1), 1.0, [20.0, -60.0, -90.0])
+	var pe := Jogo.jogador.global_position + Vector3(0, 1.3, 0); var x := 0.0
+	for it: Dictionary in l:
+		for g: float in [0.0, 60.0]:
+			var mi := MeshInstance3D.new(); mi.mesh = ModeloArma.malha(it); add_child(mi); mi.material_override = Jogo.jogador.arma_no.material_override if Jogo.jogador.get("arma_no") else null
+			mi.global_position = pe + Vector3(-0.42 + x, 0, 1.6); mi.rotation_degrees = Vector3(0, g, 0); x += 0.12
+			print("faca tri ", mi.mesh.surface_get_array_len(0) / 3)
+	await _tres("solta", Vector3(0, 1.45, 1.6), 1.25, [180.0])

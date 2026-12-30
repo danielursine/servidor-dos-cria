@@ -26,16 +26,19 @@ var _a: AnimadorClipes
 var _w := 0.0              ## besta nas mãos
 var _we := 0.0             ## escudo no braço
 var _bloq := 0.0
+var alcance := 0.0        ## o quanto o braço do arco está esticado, de 0 a 1
+var _no_chao := 1.0
 var _segura := 0.0         ## quanto tempo a arma ainda fica erguida depois do tiro
 
 func _init(a: AnimadorClipes) -> void: _a = a
 
 ## Onde a flecha encaixa, atrás do punho do arco.
-static func nock(z: float, k: float) -> float: return z + 0.50 * k
+static func nock(z: float, k: float) -> float: return z + 0.53 * k
 
 func passar(estado: String, delta: float) -> void:
 	var pode := estado in LIVRES
 	_segura = 0.45 if quer_mirar else maxf(0.0, _segura - delta)
+	_no_chao = move_toward(_no_chao, 0.0 if estado in ["ar", "pular", "dano"] else 1.0, delta * 8.0)
 	mira = move_toward(mira, 1.0 if tipo != "" and pode and _segura > 0.0 else 0.0, delta * (7.0 if quer_mirar else 3.5))
 	_w = move_toward(_w, 1.0 if tipo == "besta" and pode else 0.0, delta * 6.0)
 	_we = move_toward(_we, 1.0 if escudo and pode and tipo == "" else 0.0, delta * 6.0)
@@ -53,7 +56,8 @@ func _arco() -> void:
 		var mao: Node3D = _a.vis.mao_e
 		mao.quaternion = mao.quaternion.slerp(Quaternion.from_euler(Vector3(deg_to_rad(-16.0), deg_to_rad(10.0), deg_to_rad(-7.0))), 1.0 - m)
 	if m <= 0.0: return
-	_torcer(lerpf(-34.0, -58.0, smoothstep(0.0, 0.5, tensao)) * m, angulo * 0.45 * m)
+	var k := smoothstep(0.0, 0.5, tensao)
+	_postura(lerpf(-30.0, -40.0, k), lerpf(-44.0, -58.0, k), m)
 	var a := Vector3(0, sin(angulo), -cos(angulo)); var cima := Vector3(0, cos(angulo), sin(angulo))
 	cima = cima.rotated(a, deg_to_rad(9.0))                      # leve queda para a direita, como quem mira de olho aberto
 	var w := Basis(cima.cross(-a).normalized(), cima, -a)
@@ -62,18 +66,19 @@ func _arco() -> void:
 	var pega := ancora + a * nock(corda_z, 1.0)
 	var mao_e := w * ARCO.inverse()
 	_ik("e", pega - mao_e * (_a.vis.punho_e as Node3D).position, Vector3(-0.55, -0.75, 0.1), mao_e, m)
+	alcance = (pega - mao_e * (_a.vis.punho_e as Node3D).position).distance_to(_a._no_corpo_vis(_a.vis.braco_e).origin) / ((_a.vis.ante_e as Node3D).position.length() + (_a.vis.mao_e as Node3D).position.length())
 	# O arco de verdade está onde a mão alcançou; a direita procura a corda dele.
 	var t := _a._no_corpo_vis(_a.vis.punho_e)
 	var we := (t.basis.orthonormalized() * AnimadorClipes.PEGADA.inverse()) * ARCO
 	var atras := we.z
 	var n := t.origin + atras * (nock(corda_z, tensao) + 0.045 + 0.10 * solta)
 	var mao_d := Basis(we.y.cross(atras).normalized(), atras, -we.y)
-	_ik("d", n - mao_d * (_a.vis.punho_d as Node3D).position, Vector3(0.8, -0.30, 0.6), mao_d, m)
+	_ik("d", n - mao_d * (_a.vis.punho_d as Node3D).position, Vector3(0.50, 0.05, 1.0), mao_d, m)
 
 # ------------------------------------------------------------ besta
 func _besta() -> void:
 	var w := smoothstep(0.0, 1.0, _w); var m := smoothstep(0.0, 1.0, mira) * (1.0 - 0.75 * smoothstep(0.0, 0.25, recarga) * (1.0 - smoothstep(0.85, 1.0, recarga)))
-	_torcer(-26.0 * m * w, angulo * 0.4 * m)
+	_postura(-20.0, -30.0, m * w)
 	var alvo := Vector3(0, sin(angulo), -cos(angulo))
 	var b := Vector3(-0.42, -0.42, -0.80).normalized().slerp(alvo, m)
 	var lado := b.cross(Vector3.UP).normalized(); var cima := lado.cross(b).normalized()
@@ -107,14 +112,38 @@ func _escudo() -> void:
 	_ik("e", alvo, Vector3(-0.45, -0.6, 0.65).lerp(Vector3(-0.9, -0.55, 0.0), k), Basis.IDENTITY, w, fora)
 
 # ------------------------------------------------------------ ossos
-## Gira o tronco (graus, para a direita é negativo) e devolve a cabeça para a frente.
-func _torcer(graus: float, sobe: float) -> void:
-	var g := deg_to_rad(graus)
-	for x: Array in [["tronco", 0.42], ["peito", 0.58], ["pescoco", -0.45], ["cabeca", -0.45]]:
+## Base de atirador: pés firmes na linha do alvo, quadril meio de lado, coluna reta que torce só o resto e
+## cabeça no alvo. Andando, as pernas ficam com o clipe e só o tronco assume. Giro em graus, direita é negativo.
+func _postura(quadril: float, ombros: float, w: float) -> void:
+	var firme := w * _no_chao * (1.0 - smoothstep(0.25, 1.2, _a._vel))
+	if firme > 0.0:
+		var q: Node3D = _a.vis.quadril
+		var pes := {"_e": [Vector3(-0.13, 0, -0.18), -18.0], "_d": [Vector3(0.13, 0, 0.16), -68.0]}
+		var antes := {}
+		for l: String in pes: antes[l] = [q.quaternion * _a._nos[_a._ix["coxa" + l]].quaternion, _a._pe_vis(l)]
+		q.quaternion = q.quaternion.slerp(Quaternion(Vector3.UP, deg_to_rad(quadril)), firme)
+		var alto: float = float(_a.med.altura); var perna := float(_a.med.coxa) + float(_a.med.canela)
+		q.position = q.position.lerp(Vector3(0.0, minf(q.position.y, alto + perna * 0.965), 0.01), firme)
+		for l: String in pes:
+			var i := 0 if l == "_d" else 1
+			var gira := Quaternion(Vector3.UP, deg_to_rad(pes[l][1]))
+			var nc: Node3D = _a._nos[_a._ix["coxa" + l]]; var nn: Node3D = _a._nos[_a._ix["canela" + l]]; var np: Node3D = _a._nos[_a._ix["pe" + l]]
+			var pe: Transform3D = antes[l][1]
+			var alvo: Vector3 = pe.origin.lerp(pes[l][0] + Vector3.UP * (alto + _a._ladeira[i]), firme)
+			var chao := pe.basis.get_rotation_quaternion().slerp(gira, firme)
+			# A coxa parte apontada para o lado do pé, um pouco à frente: é o joelho que decide para onde dobra.
+			var coxa := (antes[l][0] as Quaternion).slerp(gira * Quaternion(Vector3.RIGHT, 0.30), firme)
+			nc.quaternion = (q.quaternion.inverse() * coxa).normalized()
+			nn.quaternion = nn.quaternion.slerp(Quaternion(Vector3.RIGHT, -0.35), firme)
+			_a._perna_ik(l, q.quaternion, q.position, alvo)
+			np.quaternion = ((q.quaternion * nc.quaternion * nn.quaternion).inverse() * chao).normalized()
+			var dedo: Node3D = _a._nos[_a._ix["ponta" + l]]; dedo.quaternion = dedo.quaternion.slerp(Quaternion.IDENTITY, firme)
+	var base := quadril * firme / maxf(w, 0.001)
+	for x: Array in [["tronco", lerpf(base, ombros, 0.5), 0.22], ["peito", ombros, 0.45], ["pescoco", ombros * 0.45, 0.45], ["cabeca", ombros * 0.06, 0.70]]:
 		var n: Node3D = _a.vis[x[0]]
 		var pai := _a._no_corpo_vis(n.get_parent()).basis.orthonormalized().get_rotation_quaternion()
-		var volta := Quaternion(Vector3.UP, g * float(x[1])) * (Quaternion(Vector3.RIGHT, sobe * 0.5) if float(x[1]) > 0.0 else Quaternion.IDENTITY)
-		n.quaternion = (pai.inverse() * volta * pai * n.quaternion).normalized()
+		var quer := Quaternion(Vector3.RIGHT, angulo * float(x[2])) * Quaternion(Vector3.UP, deg_to_rad(x[1]))
+		n.quaternion = n.quaternion.slerp((pai.inverse() * quer).normalized(), w * 0.94)
 
 ## Leva o punho ao alvo com o cotovelo para o lado do polo; a mão fica na base pedida até onde o punho dobra.
 ## Com "fora", quem manda é o antebraço: o lado de fora dele aponta para lá e a mão só acompanha.

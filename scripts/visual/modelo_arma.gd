@@ -32,8 +32,9 @@ static func malha(it: Dictionary, corda := true) -> ArrayMesh:
 		"lamina":
 			var y := 0.06
 			var kl := k * (1.35 if it.tipo == "adaga" else 1.0)
-			_empunhadura(m, it, p, y)
-			if p.has("lamina"): _lamina(m, it, p.lamina, kl, y + 0.012)
+			if it.tipo == "adaga": _faca(m, it, p, kl, y)
+			else: _empunhadura(m, it, p, y)
+			if p.has("lamina") and it.tipo != "adaga": _lamina(m, it, p.lamina, kl, y + 0.012)
 			if p.has("lamina") and str(p.lamina.props.get("principal", "")) == "garra_dodo": _farpas(m, p.lamina, k * (1.35 if it.tipo == "adaga" else 1.0), y)
 		"haste":
 			_peca(m, p, "haste", k, Vector3(0, -0.75, 0), false)
@@ -136,6 +137,73 @@ static func _lamina(m: Malha, it: Dictionary, x: Dictionary, k: float, y: float)
 			var i := a + int((b - a) * (0.3 + q * 0.2))
 			var cx := (float(cs[i]) - c0) * k; var w := float(ws[i]) * k
 			for s: float in [-1.0, 1.0]: m.risco([[cx - w * 0.9, i * alt], [cx - w * 0.2, i * alt + 0.016], [cx + w * 0.1, i * alt - 0.006], [cx + w * 0.7, i * alt + 0.020]], 0.005, (esp + 0.002) * s, 0.003, Color("#17100e"))
+	m.varia = velho
+
+## Faca de verdade: ponta aguda, nervura no meio, chanfro largo e fio claro; guarda curta e cabo redondo.
+## O comprimento, a largura e o torto continuam vindo do que foi forjado, alisados.
+static func _faca(m: Malha, it: Dictionary, p: Dictionary, k: float, y: float) -> void:
+	var velho := m.varia; m.varia = 0.012; m.tex()
+	var metal := Color(p.guarda.props.cor).lerp(Color("#b08a4a"), 0.25) if p.has("guarda") else Color("#8d8f98")
+	var de_metal := func(x: Dictionary) -> bool: return Dados.material(str(x.props.get("principal", ""))).get("tipo", "") in ["minerio", "metal"]
+	if p.has("guarda") and de_metal.call(p.guarda): metal = Color(p.guarda.props.cor).lerp(Color("#8a94a4"), 0.55)
+	var pano := Color(p.cabo.props.cor) if p.has("cabo") and not de_metal.call(p.cabo) else Color("#6b4329")
+	var baixo := y - 0.150
+	# Cabo: barril de seção oval, com voltas de couro que só marcam a superfície.
+	var oval := Vector3(1.0, 1.0, 0.80); var perfil := [0.0155, 0.0178, 0.0190, 0.0186, 0.0172, 0.0158]
+	for i in 5:
+		var h0 := lerpf(baixo, y - 0.010, i / 5.0); var h1 := lerpf(baixo, y - 0.010, (i + 1) / 5.0)
+		m.em(Vector3(0, (h0 + h1) * 0.5, 0), Vector3.ZERO, oval).cilindro(perfil[i], perfil[i + 1], h1 - h0, 10, pano if i % 2 else pano.darkened(0.14))
+	for i in 4: m.em(Vector3(0, lerpf(baixo, y - 0.010, (i + 1) / 5.0), 0), Vector3(0, 0, 9), oval).cilindro(perfil[i + 1] + 0.0016, perfil[i + 1] + 0.0016, 0.0045, 10, pano.darkened(0.38))
+	m.em(Vector3(0, baixo - 0.003, 0), Vector3.ZERO, oval).cilindro(0.0185, 0.0170, 0.009, 10, metal.darkened(0.10))
+	m.em(Vector3(0, baixo - 0.022, 0), Vector3.ZERO, Vector3(1, 1.0, 0.85)).bola(0.021, 10, 6, metal)
+	# Guarda pequena: colarinho e dois braços curtos que afinam e sobem um pouco para a lâmina.
+	m.em(Vector3(0, y - 0.003, 0), Vector3.ZERO, Vector3(1.0, 1.0, 0.72)).cilindro(0.0205, 0.0225, 0.016, 10, metal.lightened(0.06))
+	for s: float in [-1.0, 1.0]:
+		m.em(Vector3(0.014 * s, y - 0.002, 0), Vector3(0, 0, -78 * s)).prisma([[0.0, 0.0085, 0.0100, 0.0040], [0.018, 0.0070, 0.0085, 0.0034], [0.034, 0.0050, 0.0062, 0.0026]], metal)
+		m.em(Vector3(0.048 * s, y + 0.0055, 0)).bola(0.0078, 8, 5, metal.lightened(0.12))
+	if int(it.get("qualidade", 0)) >= 4: m.em(Vector3(0, y - 0.003, 0), Vector3.ZERO, Vector3(1, 1, 1.9)).bola(0.0095, 8, 5, Color(it.get("cor", "#8fd0ff")).lightened(0.2))
+	m.em(Vector3.ZERO)
+	if not p.has("lamina"): m.varia = velho; return
+	var x: Dictionary = p.lamina
+	var ws: Array = []; var cs: Array = []
+	for i in x.molde.w.size(): if float(x.molde.w[i]) > 0.0: ws.append(float(x.molde.w[i])); cs.append(float(x.molde.c[i]))
+	if ws.size() < 3: m.varia = velho; return
+	var larga := 0.0
+	for w: float in ws: larga += w / ws.size()
+	var comp := float(x.molde.comp) * k * ws.size() / float(x.molde.w.size()); larga = clampf(larga * k * 0.85, 0.017, 0.025)
+	var liso := func(l: Array, t: float) -> float:
+		var s := 0.0; var n := 0.0; var c := t * (l.size() - 1); var r := l.size() * 0.12 + 1.0
+		for i in l.size(): var g := maxf(0.0, 1.0 - absf(i - c) / r); s += l[i] * g; n += g
+		return s / maxf(n, 0.001)
+	var cor := Color(x.props.cor)
+	if de_metal.call(x): cor = cor.lerp(Color("#a9b8cc"), 0.60)
+	var fio := cor.lightened(0.60); var esp := clampf(float(x.props.espessura) * k * 0.40, 0.0060, 0.0095)
+	var y0 := y + 0.005; var c0: float = liso.call(cs, 0.0); var n := 14; var media := larga / k
+	var ant: Array = []; var ha := 0.0
+	for j in n + 1:
+		var t := j / float(n); t = 1.0 - (1.0 - t) * (1.0 - t * 0.25)      # mais anéis perto da ponta
+		# Folha: entra estreita no colarinho, abre a um terço e fecha em ponta.
+		var forma := lerpf(0.80, 1.0, smoothstep(0.0, 0.30, t)) * (1.0 if t < 0.45 else sqrt(maxf(0.0, 1.0 - pow((t - 0.45) / 0.55, 1.75))) * lerpf(1.0, 0.88, (t - 0.45) / 0.55))
+		var w := maxf(larga * forma * clampf(liso.call(ws, t) / media, 0.90, 1.10), 0.0006)
+		var c: float = clampf((float(liso.call(cs, t)) - c0) * k, -0.05, 0.05); var h := y0 + comp * t
+		var e := esp * lerpf(1.0, 0.45, t) * (0.12 if j == n else 1.0)
+		var pts := [Vector2(c - w, 0.0), Vector2(c - w * 0.86, e * 0.20), Vector2(c - w * 0.36, e * 0.80), Vector2(c, e), Vector2(c + w * 0.36, e * 0.80), Vector2(c + w * 0.86, e * 0.20), Vector2(c + w, 0.0)]
+		if j > 0:
+			var o := Vector3(c, (ha + h) * 0.5, 0)
+			for s: float in [-1.0, 1.0]:
+				for q in 6:
+					var cc: Color = fio if q in [0, 5] else ([cor.lightened(0.22), cor.darkened(0.10)][0 if (q == 1) == (s > 0) else 1] if q in [1, 4] else cor.darkened(0.24 if (q == 2) == (s > 0) else 0.34))
+					m.quad(Vector3(ant[q].x, ha, ant[q].y * s), Vector3(ant[q + 1].x, ha, ant[q + 1].y * s), Vector3(pts[q + 1].x, h, pts[q + 1].y * s), Vector3(pts[q].x, h, pts[q].y * s), cc, o)
+		ant = pts; ha = h
+	var dom := Materiais.dominante(x.props.natureza, 0.22)
+	if RAIOS.has(dom):
+		m.brasa()
+		for s: float in [-1.0, 1.0]: m.risco([[0.0, y0 + comp * 0.08], [(float(liso.call(cs, 0.3)) - c0) * k, y0 + comp * 0.3], [(float(liso.call(cs, 0.62)) - c0) * k, y0 + comp * 0.62]], 0.0045, (esp + 0.0008) * s, 0.002, Color(RAIOS[dom]))
+		m.tex()
+	if "trincada" in x.defeitos:
+		for q in 2:
+			var h := y0 + comp * (0.32 + q * 0.24)
+			for s: float in [-1.0, 1.0]: m.risco([[-larga * 0.8, h], [-larga * 0.2, h + 0.012], [larga * 0.15, h - 0.005], [larga * 0.6, h + 0.014]], 0.004, (esp + 0.0012) * s, 0.002, Color("#17100e"))
 	m.varia = velho
 
 ## Guarda, cabo enrolado e pomo. O que não foi forjado vira remendo de pano e uma chapa simples.
