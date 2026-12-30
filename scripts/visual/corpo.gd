@@ -409,9 +409,14 @@ func _pernas() -> void:
 		var x: float = jp["coxa_" + l].x / esc
 		var q := "quadril"; var c := "coxa_" + l; var k := "canela_" + l; var p := "pe_" + l
 		var e := g * fina
-		tubo([[Vector3(x * 0.92, 0.87, 0), 0.084 * e, 0.106 * e, cima, [[q, 0.7], [c, 0.3]]], [Vector3(x, 0.79, 0), 0.099 * e, 0.116 * e, cima, [[q, 0.25], [c, 0.75]]], [Vector3(x, 0.68, 0), 0.097 * e, 0.110 * e, calca, [[c, 1.0]]],
+		var perna := [[Vector3(x * 0.92, 0.87, 0), 0.084 * e, 0.106 * e, cima, [[q, 0.7], [c, 0.3]]], [Vector3(x, 0.79, 0), 0.099 * e, 0.116 * e, cima, [[q, 0.25], [c, 0.75]]], [Vector3(x, 0.68, 0), 0.097 * e, 0.110 * e, calca, [[c, 1.0]]],
 			[Vector3(x, 0.57, 0), 0.087 * e, 0.095 * e, calca, [[c, 0.92], [k, 0.08]]], [Vector3(x, 0.492, -0.006), 0.079 * e, 0.086 * e, calca, [[c, 0.5], [k, 0.5]]], [Vector3(x, 0.42, 0.004), 0.081 * e, 0.090 * e, calca, [[c, 0.08], [k, 0.92]]],
-			[Vector3(x, 0.365, 0.010), 0.088 * e, 0.098 * e, calca.darkened(0.05), [[k, 1.0]]], [Vector3(x, 0.335, 0.010), 0.080 * e, 0.088 * e, calca.darkened(0.2), [[k, 1.0]]], [Vector3(x, 0.325, 0.008), 0.045, 0.05, calca.darkened(0.4), [[k, 1.0]]]], 10)
+			[Vector3(x, 0.365, 0.010), 0.088 * e, 0.098 * e, calca.darkened(0.05), [[k, 1.0]]], [Vector3(x, 0.335, 0.010), 0.080 * e, 0.088 * e, calca.darkened(0.2), [[k, 1.0]]], [Vector3(x, 0.325, 0.008), 0.045, 0.05, calca.darkened(0.4), [[k, 1.0]]]]
+		# Saia comprida esconde a coxa: ela não é feita, senão fura o pano a cada passo.
+		if ap.get("traje", "camisa") in ["vestido", "manto"]:
+			perna = perna.slice(5)
+			for an: Array in perna: an[1] *= 0.82; an[2] *= 0.82
+		tubo(perna, 10)
 		if not longe:
 			_do_aprendiz("bota_" + l, "pe_" + l, Vector3(0.94 * fina, 1.0, 0.88 * fina if fem or cri else 0.94), bota.lightened(0.12), bota)
 			continue

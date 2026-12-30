@@ -193,7 +193,7 @@ func beber_de(n: Npc) -> void:
 	dono.rotation.y = atan2(-d.x, -d.z)
 	n.rotation.y = dono.rotation.y + PI
 	dono.velocity = Vector3.ZERO
-	dono.global_position = n.global_position - d.normalized() * 0.62 + Vector3.UP * 0.02
+	dono.global_position = n.global_position - d.normalized() * 0.50 + Vector3.UP * 0.02
 	dono._ir("beber", 1.7)
 	n.reacao.mudar("mordido", 1.75)
 	n.dizer("...!", "medo", Color("#ff9aa8"))

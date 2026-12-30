@@ -34,12 +34,14 @@ func _ready() -> void:
 func seg(t: float) -> void: await get_tree().create_timer(t, true, false, true).timeout
 
 var _grava := false
+var _pausa := false       ## troca de cenário entre dois trechos do filme
 func _corta() -> void: _quadro = 0; _grava = true
 func _filmar() -> void:
 	# Os pedaços c_v1 a c_v6 só gravam depois do _corta(): a montagem do palco não entra.
 	while cenario.length() == 2 and not _grava: await get_tree().process_frame
 	while true:
 		for i in 2: await get_tree().process_frame
+		while _pausa: await get_tree().process_frame
 		RenderingServer.render_loop_enabled = true
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_jpg("%s/%05d.jpg" % [saida, _quadro], 0.9)
@@ -2984,20 +2986,22 @@ func c_x2() -> void:
 
 ## Lâminas elementais na mão e no golpe forte.
 func c_x3() -> void:
-	await comecar("gaia", 18.3)
+	await comecar("gaia", 16.6)
 	Jogo.ui.visible = false; _limpar_bichos()
 	await levar(-10, 40)
 	var j: Jogador = Jogo.jogador
 	var cam := _camera(44)
 	var primeira := true; var lugar := 0
 	for id: String in ["lava", "gelo", "meteoro", "aurora", "vazio", "nautilia"]:
+		_pausa = not primeira
 		_limpar_bichos()
-		await levar([24.0, 14.0, 4.0][lugar % 3], [-4.0, 14.0][lugar / 3], 0.3); lugar += 1
+		await levar(24.0, -4.0, 0.3); lugar += 1; await seg(4.4 if lugar == 2 else 0.1)
 		var it := Lendas.criar(id); Jogo.d.itens.append(it); Jogo.d.equipado["arma"] = it.uid; Jogo.equipamento_mudou.emit()
 		var m: Mob = Jogo.mundo.nascer("javali", j.global_position - j.global_basis.z * 2.8); m.vida = 900.0; m.process_mode = Node.PROCESS_MODE_DISABLED
 		cam.look_at_from_position(j.global_position + j.global_basis.x * 4.2 + Vector3.UP * 1.9 + j.global_basis.z * 1.6, j.global_position - j.global_basis.z * 1.4 + Vector3.UP * 0.9)
 		await seg(0.3)
 		if primeira: _corta(); primeira = false
+		_pausa = false
 		_dizer(str(it.nome)); await seg(0.35)
 		m.process_mode = Node.PROCESS_MODE_INHERIT
 		if id in ["gelo", "aurora"]: await _ataca(3)
@@ -3055,11 +3059,11 @@ func c_x5() -> void:
 	await levar(-20, 40, 0.0)
 	var f: Mob = Jogo.mundo.nascer("fofuo", j.global_position + Vector3(0, 0, -1.7)); f.vida = 10.0
 	Jogo.equipar(item("espada_curta", "minerio_ferro", 3)); await seg(0.3)
-	_dizer("Fofúo ri do ferro: apanhar cura"); acao("atacar", 0.05); await _cena(cam, j, Vector3(3.4, 0.7, 0.4), 2.2, 0.8, f)
+	_dizer("Fofúo ri do ferro: apanhar cura"); acao("atacar", 0.05); await _cena(cam, j, Vector3(2.6, 0.8, 2.3), 2.2, 0.8, f)
 	var faca := FabricaItem.novo_item("espada_curta", {"lamina": FabricaItem.parte_crua("espada_curta", "lamina", "chipre")})
 	Jogo.d.itens.append(faca); Jogo.equipar(faca)
 	f.global_position = j.global_position - j.global_basis.z * 1.6
-	_dizer("Com cobre de Chipre, vira amigo"); acao("atacar", 0.05); await _cena(cam, j, Vector3(3.4, 0.7, 0.4), 2.2, 0.8, f)
+	_dizer("Com cobre de Chipre, vira amigo"); acao("atacar", 0.05); await _cena(cam, j, Vector3(2.6, 0.8, 2.3), 2.2, 0.8, f)
 	var jv: Mob = Jogo.mundo.nascer("javali", j.global_position + Vector3(-3.0, 0, -4.0)); jv.vida = 60.0; jv._acordar_bravo(9.0)
 	_dizer("E briga do seu lado"); await _cena(cam, j, Vector3(4.6, 1.8, 2.4), 3.4, 0.8, jv)
 	_limpar_bichos()
@@ -3169,8 +3173,8 @@ func c_x9() -> void:
 	await _cena(cam, j, -j.global_basis.z * 2.0 + j.global_basis.x * 0.9 + Vector3.UP * 0.2, 0.8, 1.2)
 	_veste("amuleto", {"base": "dente_morcego", "pedra": "sangue_morcego", "cordao": "corrente"}, 4)
 	await _cena(cam, j, -j.global_basis.z * 2.0 + j.global_basis.x * 0.9 + Vector3.UP * 0.2, 2.2, 1.2)
-	var jv: Mob = Jogo.mundo.nascer("javali", j.global_position - j.global_basis.z * 2.2); jv.vida = 400.0
-	_dizer("De noite: mais forte, golpe de garra"); _ataca(4, 0.26); await _cena(cam, j, Vector3(3.2, 1.0, 1.6), 2.4, 0.9)
+	var jv: Mob = Jogo.mundo.nascer("javali", j.global_position - j.global_basis.z * 2.2); jv.vida = 900.0; jv.process_mode = Node.PROCESS_MODE_DISABLED
+	_dizer("De noite: mais forte, golpe de garra"); _ataca(4, 0.26); await _cena(cam, j, j.global_basis.x * 3.4 + Vector3.UP * 0.9 + j.global_basis.z * 0.6, 2.4, 0.9)
 	_limpar_bichos(); j.camera.cam.make_current(); Jogo.ui.visible = true
 	_dizer("Vira morcego e voa"); await acao("habilidade", 0.05)
 	Input.action_press("pular"); Input.action_press("mover_frente"); await seg(1.0); Input.action_release("pular"); await seg(1.4); Input.action_release("mover_frente")
