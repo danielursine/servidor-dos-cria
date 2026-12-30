@@ -141,6 +141,13 @@ func _escolher(estado: String, delta: float, prog: float, anim: String) -> bool:
 			if a > 0.0: _andar(delta, a)
 			passo = -1.0
 			return true
+		"golpe" when bracos.tipo != "" and anim in ["disparo", "besta"]:
+			# Quem atira é o tronco e os braços (BracosDeArma); as pernas seguem andando ou paradas em guarda.
+			_toca("Idle_Loop", tempo); _mistura("Sword_Idle", tempo, 0.35)
+			var a := smoothstep(0.15, 0.9, _vel)
+			if a > 0.0: _andar(delta, a)
+			passo = -1.0
+			return true
 		"golpe":
 			if not GOLPES.has(anim) or not luta and anim != "corte_d" and anim != "corte_e": return false
 			var g: Array = GOLPES["pesado" if forte and anim == "vertical" else anim]
@@ -168,7 +175,7 @@ func _escolher(estado: String, delta: float, prog: float, anim: String) -> bool:
 		"pouso": _toca("Jump_Land", lerpf(0.08, 0.62 + 0.25 * peso_pouso, prog)); passo = -1.0; return true
 		"aparar":
 			var t := minf(_te * 1.5, 0.30) + 0.10 * (0.5 - 0.5 * cos(maxf(_te - 0.2, 0.0) * 2.6))
-			_toca("Sword_Block", t); passo = -1.0; return luta
+			_toca("Sword_Block", t); passo = -1.0; return luta or bracos.tipo != "" or bracos.escudo
 		"correr_medo":
 			_mistura("Idle_Loop", tempo, 1.0); _toca("Idle_Loop", tempo); _andar(delta, 1.0); passo = -1.0
 			# Mãos para cima, correndo sem olhar para trás.
@@ -268,12 +275,15 @@ func _escrever(estado: String, delta: float) -> void:
 	var ce := _nos[_ix.coxa_e].quaternion * Vector3.DOWN
 	vis.relogio.quaternion = vis.relogio.quaternion.slerp(Quaternion(Vector3.RIGHT, maxf(0.0, asin(clampf(-ce.z, -1.0, 1.0))) * 0.72), m)
 	_dedos_e_arma(estado, delta)
+	bracos.passar(estado, delta)
 
 func _dedos_e_arma(estado: String, delta: float) -> void:
 	var armado := empunha in ["martelo", "lamina", "haste", "arco"]
 	pega[0] = lerpf(pega[0], 1.0 if armado else (0.55 if _vel > 2.0 or estado in ["golpe", "rolar"] else 0.0), 1.0 - exp(-20.0 * delta)) if not armado else 1.0
 	pega[1] = lerpf(pega[1], 0.75 if _vel > 2.0 or estado in ["golpe", "aparar"] or alerta > 0.0 and luta_pronta() else 0.12, 1.0 - exp(-14.0 * delta))
-	if armado: _mao_da_arma(estado)
+	if bracos.escudo or bracos.tipo != "": pega[1] = 1.0
+	if bracos.tipo == "arco": pega[0] = lerpf(0.25, 0.80, bracos.mira) * (1.0 - 0.6 * bracos.solta)
+	elif armado: _mao_da_arma(estado)
 
 ## O martelo da cintura acompanha a coxa que sobe e abre para fora até o cabo passar por ela.
 const CABO := Vector3(0.091, -0.461, 0.086)   ## do gancho no cinto à ponta do cabo
@@ -394,14 +404,7 @@ func _mao_da_arma(estado: String) -> void:
 		var gh := _no_corpo_vis(m).basis.orthonormalized()
 		var reta := Quaternion((gh * PEGADA.y).normalized(), Vector3(0.13, 1.0, -0.05).normalized())
 		m.quaternion = (m.quaternion * (gh.inverse() * Basis(reta) * gh).get_rotation_quaternion()).normalized()
-	if estado == "golpe" and _anim_arma == "besta":
-		# A besta aponta para onde o corpo aponta: trilho para cima, cano na horizontal; abaixa para armar.
-		var arma := smoothstep(0.34, 0.55, _p_ant) * (1.0 - smoothstep(0.84, 1.0, _p_ant))
-		var y := Vector3(-0.10 * arma, lerpf(0.03, -0.42, arma), -1.0).normalized()
-		var x := Vector3.UP.cross(y).normalized()
-		var alvo := Basis(x, y, x.cross(y)) * PEGADA.inverse()
-		m.quaternion = (_no_corpo_vis(m.get_parent()).basis.orthonormalized().inverse() * alvo).get_rotation_quaternion()
-		return
+	if bracos.tipo == "besta": return
 	if estado in ["parado", "andar"] and empunha != "arco":
 		# Correndo, a arma vai baixa e para trás; em guarda, fica como o clipe pede.
 		var corre := smoothstep(1.2, 3.4, _vel)
@@ -421,6 +424,7 @@ func _mao_da_arma(estado: String) -> void:
 	m.quaternion = (m.quaternion * (gb.inverse() * Basis(giro) * gb).get_rotation_quaternion()).normalized()
 
 var punho_vis: Node3D
+var bracos := BracosDeArma.new(self)
 
 func _no_corpo_vis(n: Node3D) -> Transform3D:
 	var t := n.transform

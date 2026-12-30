@@ -3259,7 +3259,7 @@ const EQUIPO := {"peito_ferro": ["peitoral", "minerio_ferro"], "peito_couro": ["
 	"cajado": ["cajado", "madeira_carvalho"], "arco": ["arco", "madeira_carvalho"], "besta": ["besta", "madeira_carvalho"], "bota": ["sandalias", "couro_javali"]}
 func _vestir_so(chave: String) -> void:
 	for e: String in Jogo.d.equipado: Jogo.d.equipado[e] = -1
-	for q: String in chave.split("+"):
+	for q: String in chave.split("+", false):
 		var it := {}
 		if EQUIPO.has(q): it = _um(EQUIPO[q][0], EQUIPO[q][1])
 		else: it = _um(q, "minerio_ferro")
@@ -3284,6 +3284,96 @@ func _tres(nome: String, centro := Vector3(0, 0.95, 0), dist := 2.5, lados := [0
 
 func c_eq0() -> void:
 	await comecar("gaia", 10.0); _limpar_bichos(); await levar(-14, 16, 0.6); Jogo.ui.visible = false
+	item("flecha", "minerio_ferro", 3); Jogo.d.itens[-1].municao = 40
 	for k: String in ["peito_ferro+elmo+escudo+espada", "peito_couro+capuz+cajado", "arco", "besta", "machado+escudo_mad", "bota+adaga"]:
 		if not so.is_empty() and not so.has(k.split("+")[0]): continue
-		_vestir_so(k); await seg(0.8); await _tres(k.replace("+", "_"))
+		_vestir_so(k); Jogo.d.equipado.municao = _da_municao(); Jogo.equipamento_mudou.emit(); await seg(0.8); await _tres(k.replace("+", "_"))
+		if k in ["arco", "besta"]:
+			Input.action_press("aparar"); await seg(0.8); await _tres(k + "_mira")
+			Input.action_press("atacar"); await seg(1.3); await _tres(k + "_puxa"); await _tres(k + "_puxa_perto", Vector3(0, 1.4, -0.2), 1.2, [40.0, 90.0, -70.0])
+			Input.action_release("atacar"); await seg(0.12 if k == "arco" else 0.75); await _tres(k + "_solta"); Input.action_release("aparar"); await seg(0.6)
+		if "escudo" in k:
+			Input.action_press("aparar"); await seg(0.5); await _tres(k.split("+")[0] + "_apara", Vector3(0, 0.95, 0), 2.5, [0.0, 90.0, -45.0]); Input.action_release("aparar"); await seg(0.4)
+
+func _da_municao() -> int:
+	for q: Dictionary in Jogo.d.itens: if q.tipo == "flecha": return int(q.uid)
+	return -1
+
+## Cajados por material da cabeça, e as peças na bolsa.
+func c_caj0() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos(); await levar(-14, 16, 0.6); Jogo.ui.visible = false
+	for k: String in ["cogumelo", "flor_roxa", "gema_sol", "minerio_ferro"]:
+		if not so.is_empty() and not so.has(k): continue
+		_vestir_so("")
+		var ps := {}
+		for q: Array in [["nucleo", k], ["haste", "madeira_carvalho"], ["foco", "cobre"]]:
+			ps[q[0]] = FabricaItem.parte_crua("cajado", q[0], q[1]); ps[q[0]].qualidade = 3; ps[q[0]].molde = FabricaItem.molde_ideal("cajado", q[0])
+		var it := FabricaItem.novo_item("cajado", ps); Jogo.d.itens.append(it); Jogo.equipar(it)
+		await seg(0.6); await _tres(k)
+
+## Voo: flecha em árvore, pedra e chão, adaga reta e bumerangues em curva, com a câmera do lado.
+func c_voo0() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos(); await levar(-14, 16, 0.6); Jogo.ui.visible = false
+	var j := Jogo.jogador
+	var arv: NoColeta; var ped: NoColeta
+	for n: NoColeta in Jogo.mundo.get_tree().get_nodes_in_group("coleta"):
+		if n.def.ferramenta == "machado" and (arv == null or n.global_position.distance_to(j.global_position) < arv.global_position.distance_to(j.global_position)): arv = n
+		if n.def.ferramenta == "picareta" and (ped == null or n.global_position.distance_to(j.global_position) < ped.global_position.distance_to(j.global_position)): ped = n
+	item("flecha", "minerio_ferro", 3); Jogo.d.itens[-1].municao = 40
+	for caso: Array in [["arv", arv], ["pedra", ped]]:
+		if not so.is_empty() and not so.has(caso[0]): continue
+		_vestir_so("arco"); Jogo.d.equipado.municao = _da_municao(); Jogo.equipamento_mudou.emit()
+		var alvo: NoColeta = caso[1]; var d := (j.global_position - alvo.global_position) * Vector3(1, 0, 1)
+		j.global_position = alvo.global_position + d.normalized() * 6.5; j.global_position.y = Jogo.mundo.altura(j.global_position.x, j.global_position.z) + 0.1
+		j.rotation.y = atan2(d.x, d.z); j.camera.guinada = j.rotation.y; j.camera.inclina = -0.05; await seg(0.5)
+		Input.action_press("aparar"); await seg(0.8); foto("voo_%s_mira" % caso[0]); await seg(0.1)
+		var antes := FlechaCravada._todas.size(); var mun := int(Jogo.equipado("municao").municao)
+		for i in 3:
+			Input.action_press("atacar"); await seg(0.8); Input.action_release("atacar"); await seg(0.7)
+		foto("voo_%s_cravou" % caso[0]); await seg(0.1)
+		var fincadas := FlechaCravada._todas.filter(func(x: Variant) -> bool: return is_instance_valid(x))
+		print("  %s: cravadas %d munição %d->%d" % [caso[0], fincadas.size() - antes, mun, int(Jogo.equipado("municao").municao)])
+		for f: FlechaCravada in fincadas: print("    a %.2f m do alvo, altura %.2f" % [Vector2(f.global_position.x - alvo.global_position.x, f.global_position.z - alvo.global_position.z).length(), f.global_position.y - alvo.global_position.y])
+		Input.action_release("aparar"); await seg(0.6)
+	await levar(-14, 16, 0.4)
+	for t: String in ["adaga", "bume"]:
+		if not so.is_empty() and not so.has(t): continue
+		_vestir_so("")
+		if t == "adaga": Jogo.equipar(item("adaga", "minerio_mercurio", 4))
+		else:
+			for m: String in ["minerio_ferro", "madeira_carvalho", "presa_javali", "bananarangue", "cobre", "minerio_mercurio"]: item("bumerangue", m, 3)
+			Jogo.equipar(Jogo.d.itens[-1])
+		await seg(0.5)
+		var cv := _camera(50.0); cv.global_position = j.global_position + j.global_basis * Vector3(6.5, 3.2, 2.5); cv.look_at(j.global_position + j.global_basis * Vector3(0, 0.8, -4.5))
+		if t == "adaga": j._habilidade()
+		else: j._pesado = true; j._lancar_bumerangue(Jogo.equipado("arma"), 1.0); print("  no ar ", j._bumes.size(), " na mão ", j.bumes_na_mao().size())
+		var linha := ""; var maior := 0.0
+		for i in 16:
+			var ps := Jogo.mundo.get_children().filter(func(x: Node) -> bool: return x is Projetil)
+			if ps.is_empty(): linha += " fim"; break
+			var v: Vector3 = j.global_basis.inverse() * ((ps[0] as Node3D).global_position - j.global_position); maior = maxf(maior, -v.z)
+			linha += " (%.1f, %.1f, %.1f)" % [v.x, v.y, -v.z]
+			if i < 15: foto("voo_%s_%d" % [t, i])
+			await seg(0.12)
+		print("  ", t, linha, " longe %.1f mão %s" % [maior, j._arma_malha.visible])
+
+## Conjuntos em movimento: nada pode soltar, atravessar ou esticar.
+const CONJ := {"metal": [["peitoral", "minerio_ferro"], ["elmo", "minerio_ferro"], ["sandalias", "minerio_ferro"], ["escudo", "minerio_ferro"], ["espada", "minerio_ferro"]],
+	"pele": [["peitoral", "pele_javali"], ["elmo", "pele_javali"], ["sandalias", "pele_javali"], ["escudo", "presa_javali"], ["machado", "minerio_ferro"]],
+	"manto": [["manto", "la_cordeiro"], ["elmo", "fibra"], ["sandalias", "couro_javali"], ["cajado", "madeira_carvalho"]],
+	"couro": [["peitoral", "couro_javali"], ["elmo", "couro_javali"], ["sandalias", "couro_javali"], ["adaga", "minerio_ferro"]]}
+func _conj(k: String) -> void:
+	_vestir_so("")
+	for q: Array in CONJ[k]: var it := item(q[0], q[1], 3); Jogo.d.equipado[Dados.tipos[it.tipo].espaco] = int(it.uid)
+	Jogo.equipamento_mudou.emit()
+
+func c_mov0() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos(); await levar(-14, 16, 0.6); Jogo.ui.visible = false
+	for k: String in CONJ:
+		if not so.is_empty() and not so.has(k): continue
+		_conj(k); await seg(0.8); await _tres(k + "_1parado")
+		Input.action_press("mover_frente"); Input.action_press("correr"); await seg(0.9); await _tres(k + "_2corre")
+		Input.action_press("pular"); await seg(0.06); Input.action_release("pular"); await seg(0.28); await _tres(k + "_3pula"); await seg(0.6)
+		Input.action_press("desviar"); await seg(0.05); Input.action_release("desviar"); await seg(0.24); await _tres(k + "_4rola")
+		Input.action_release("mover_frente"); Input.action_release("correr"); await seg(0.8)
+		Input.action_press("atacar"); await seg(0.05); Input.action_release("atacar"); await seg(0.12); await _tres(k + "_5bate"); await seg(0.8)

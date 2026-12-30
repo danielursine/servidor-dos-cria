@@ -90,8 +90,11 @@ static func corpo_vestido(de: Mesh, nome: String, partes: Array) -> Mesh:
 		for p: String in partes:
 			for i: int in l.get(p, []):
 				if p == "elmo": v[i] = c + (v[i] - c).limit_length(0.082)
-				elif p == "pes": v[i] -= n[i] * 0.006
-				else: v[i] -= n[i] * 0.010 + Vector3(v[i].x, 0, v[i].z - 0.015) * 0.06
+				elif p == "pes": v[i] -= n[i] * 0.009
+				else:
+					# A regata entra; na nuca ela também desce, senão a gola branca aparece por cima da peça.
+					var nuca := smoothstep(1.36, 1.43, v[i].y) * smoothstep(0.0, 0.05, v[i].z)
+					v[i] -= n[i] * (0.016 + 0.010 * nuca) + Vector3(v[i].x, 0, v[i].z - 0.015) * 0.08 + Vector3(0, 0.055 * nuca, 0.0)
 		a[Mesh.ARRAY_VERTEX] = v
 		var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); m.surface_set_material(0, de.surface_get_material(0))
 		return m)

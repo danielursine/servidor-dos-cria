@@ -208,6 +208,10 @@ func _deixar() -> void:
 	if not Jogo.d.marcas.has("bananarangue"):
 		Jogo.d.marcas["bananarangue"] = true
 		Jogo.avisar("Projeto liberado na mesa de madeira: Bumerangue", Color("#ffe27a"))
+		if not Jogo.d.marcas.has("bau_bumerangue"):      # quem já tinha o do baú antigo não ganha outro
+			Jogo.d.marcas["bau_bumerangue"] = true
+			Jogo.dar_consumivel("bumerangue", 1); Jogo.d.especial = "bumerangue:1"
+			Jogo.avisar("Você pegou: Bumerangue de Banana", Color("#ffd98a"))
 		Som.tocar("conquista")
 	morreu.emit()
 

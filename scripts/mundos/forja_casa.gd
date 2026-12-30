@@ -328,12 +328,6 @@ func _estacoes() -> void:
 		Interagivel.criar(self, Vector3(6.6, 0, -2.7), "Mexer no caldeirão", func() -> void: Jogo.ui.abrir_alquimia(), 1.9)
 
 func _bau() -> void:
-	if not Jogo.d.marcas.has("bau_bumerangue"):
-		Jogo.d.marcas["bau_bumerangue"] = true
-		Jogo.dar_consumivel("bumerangue", 1)
-		Jogo.d.especial = "bumerangue:1"
-		Jogo.avisar("Você pegou: Bumerangue de Banana", Color("#ffd98a"))
-		if Jogo.d.marcas.has("bau_inicial"): Som.tocar("conquista", 1.4, 0.7); Jogo.salvar(); return
 	if Jogo.d.marcas.has("bau_inicial"):
 		Jogo.avisar("Só poeira e uma teia no fundo.")
 		return

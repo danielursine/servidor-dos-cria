@@ -52,6 +52,8 @@ var _no_coleta: NoColeta
 var _voando := false
 var _adagas_fora := 0
 var _arma_no: Node3D
+var bracos: BracosDeArma: ## quem põe as mãos no arco, na besta e no escudo
+	get: return (modelo.animador as AnimadorClipes).bracos
 var _arma_malha: MeshInstance3D
 var _luz_arma: StandardMaterial3D
 var _comprimento := 0.6    ## do punho até a ponta do que está na mão
@@ -71,7 +73,6 @@ var _carga := 0.0
 var corda: CordaDoArco      ## corda viva do arco e da besta
 var mirando := 0.0          ## 0 a 1: câmera no ombro e mira na tela, enquanto a corda está puxada
 var _segura_carga := ""    ## ação que segura o golpe forte
-var _bumerangue_fora := false
 var espera_amizade := 0.0   ## até poder amigar outro bicho de Vênus
 var bicho_amigo: Mob
 var _t_coracao := 0.0
@@ -135,9 +136,11 @@ static func trajar(modelo: ModeloHumano, e: Dictionary, p: Dictionary, pes: Dict
 			if f.has_meta("veste"): f.queue_free()
 	if modelo._esq: 
 		for f in modelo._esq.get_children(): if f.has_meta("veste"): f.queue_free()
+	if modelo.animador is AnimadorClipes: (modelo.animador as AnimadorClipes).bracos.escudo = not e.is_empty()
 	if not e.is_empty():
 		var mi := MeshInstance3D.new()
 		mi.mesh = ModeloArma.malha(e)
+		mi.transform = ModeloArma.no_braco(); mi.material_override = Equipo._material()
 		mi.set_meta("veste", true)
 		modelo.j.ante_e.add_child(mi)
 	if not p.is_empty():
@@ -256,9 +259,9 @@ func _mira_livre() -> Vector3:
 		if not a.vivo(): continue
 		var v := a.global_position + Vector3.UP * minf(float(a.altura) * 0.5, 0.9) - de
 		if v.length() < 60.0 and v.normalized().dot(d) > melhor: melhor = v.normalized().dot(d); alvo = a
-	var boca := global_position + Vector3.UP * 1.35
+	var boca := _arma_no.global_position if de_longe() else global_position + Vector3.UP * 1.35
 	if alvo: return (alvo.global_position + Vector3.UP * minf(float(alvo.altura) * 0.5, 0.9) - boca).normalized()
-	var q := PhysicsRayQueryParameters3D.create(de + d * 3.0, de + d * 60.0); q.exclude = [get_rid()]
+	var q := PhysicsRayQueryParameters3D.create(de + d * 3.0, de + d * 60.0, 1); q.exclude = [get_rid()]
 	var b := get_world_3d().direct_space_state.intersect_ray(q)
 	return ((b.position if not b.is_empty() else de + d * 45.0) - boca).normalized()
 
@@ -268,17 +271,25 @@ func de_longe() -> bool: return Jogo.equipado("arma").get("tipo", "") in ["arco"
 func _esticar_corda(delta: float) -> void:
 	var a := Jogo.equipado("arma")
 	var puxa: bool = estado == "carregar" and de_longe()
-	mirando = move_toward(mirando, 1.0 if puxa or estado == "golpe" and mirando > 0.3 and _t < 0.35 else 0.0, delta * (5.0 if puxa else 3.0))
+	var atira: bool = estado == "golpe" and de_longe()
+	mirando = move_toward(mirando, 1.0 if puxa or estado == "mirar" or atira and mirando > 0.3 and _t < 0.35 else 0.0, delta * (5.0 if puxa or estado == "mirar" else 3.0))
+	var b := bracos
+	b.quer_mirar = puxa or atira or estado == "mirar"
+	if b.quer_mirar: b.angulo = lerp_angle(b.angulo, clampf(asin(clampf(mira().y, -1.0, 1.0)), -0.9, 1.0), 1.0 - exp(-16.0 * delta))
+	b.recarga = 0.0
 	if corda == null or not corda.visible: return
 	if a.get("tipo", "") == "arco":
-		if puxa: corda.tensao = lerpf(corda.tensao, 0.35 + 0.65 * clampf(_carga / CARGA_CHEIA, 0.0, 1.0), 1.0 - exp(-14.0 * delta))
-		elif estado == "golpe" and _golpe.get("projetil", false) and _ja.is_empty() and not _saiu: corda.tensao = lerpf(corda.tensao, 0.75, 1.0 - exp(-16.0 * delta))
+		if puxa: corda.tensao = lerpf(corda.tensao, 0.30 + 0.70 * clampf(_carga / CARGA_CHEIA, 0.0, 1.0), 1.0 - exp(-14.0 * delta))
+		elif atira and not _saiu: corda.tensao = lerpf(corda.tensao, 0.85, 1.0 - exp(-16.0 * delta))
 		elif corda.tensao > 0.0: corda.tensao = 0.0
-	elif estado == "golpe" and _saiu:
+		corda.armada = b.quer_mirar and b.mira > 0.35 and b.solta < 0.25
+	elif atira and _saiu:
 		var p := clampf(_t * _vel_ataque() / float(_golpe.dur), 0.0, 1.0)
 		corda.tensao = smoothstep(0.52, 0.80, p)
+		b.recarga = clampf((p - 0.30) / 0.68, 0.0, 1.0)
 		if p > 0.86 and not corda.armada and not _flecha().is_empty(): corda.armada = true; Som.tocar("metal", 1.7, 0.4)
 	elif estado != "golpe": corda.tensao = 1.0; corda.armada = not _flecha().is_empty()
+	b.tensao = corda.tensao; b.corda_y = corda.nock_y
 
 # ---------------------------------------------------------------- laço principal
 func _ir(e: String, dur := 0.0) -> void:
@@ -409,7 +420,7 @@ func _physics_process(delta: float) -> void:
 					_ir("livre"); _agir()
 			if tt >= float(g.dur) and estado == "golpe":
 				_t_combo = 0.55
-				_ir("livre")
+				_ir("mirar" if de_longe() and Input.is_action_pressed("aparar") else "livre")
 		"carregar":
 			# Prepara o golpe pesado: anda devagar, a arma sobe, o som também.
 			anim = "golpe"
@@ -427,6 +438,14 @@ func _physics_process(delta: float) -> void:
 				Efeitos.clarao(ponta_arma(), RastroLamina.cores_de(Jogo.equipado("arma"), untado)[0], 1.3, 0.25)
 			if _buffer in ["desviar", "aparar", "pular"] and _t_buffer > 0.0: _soltar_carga(); _ir("livre"); _agir()
 			elif not Input.is_action_pressed(_segura_carga) and _carga >= CARGA_MINIMA: _descarregar()
+		"mirar":
+			# Arma erguida sem gastar fôlego: câmera no ombro, anda devagar em volta e atira quando quiser.
+			anim = "andar" if Vector2(velocity.x, velocity.z).length() > 0.4 else "parado"
+			vel_alvo = dir * 1.9 * agil
+			_virar(mira(), delta, 12.0)
+			if _t_buffer > 0.0 and _buffer in ["atacar", "atacar_forte"]: _buffer = ""; _carregar("atacar")
+			elif _t_buffer > 0.0 and _buffer in ["desviar", "pular"]: _ir("livre"); _agir()
+			elif not Input.is_action_pressed("aparar") or not de_longe(): _ir("livre")
 		"rolar":
 			anim = "rolar"
 			vel_alvo = _dir_rolar * clampf(modelo.animador.passo / delta, 0.0, 14.0) * 1.15 * agil * Evolucao.dist_rolar()
@@ -557,7 +576,8 @@ func _physics_process(delta: float) -> void:
 	corta = corta or estado == "aereo" and _t > float(_golpe.ativo[0]) * 0.8
 	corta = corta or estado == "coletar" and prog > 0.36 and prog < 0.58 and _no_coleta and _no_coleta.def.ferramenta != ""
 	rastro.passar(delta, corta, ponta_arma(), ponta_arma(0.42))
-	_arma_malha.visible = _adagas_fora < 2
+	_t_pega = maxf(0.0, _t_pega - delta)
+	_arma_malha.visible = _adagas_fora < 1 and not _arma_no_ar
 	_ambiente(delta)
 
 static func v2_de(v: Vector3) -> float: return Vector2(v.x, v.z).length()
@@ -616,7 +636,7 @@ func _agir() -> void:
 		"atacar_forte": _buffer = ""; _carregar("atacar_forte")
 		"aparar":
 			_buffer = ""
-			_ir("aparar")
+			_ir("mirar" if de_longe() else "aparar")
 		"interagir":
 			if interagivel and chao: _buffer = ""; interagivel.usar()
 		"habilidade": _buffer = ""; _habilidade()
@@ -656,7 +676,7 @@ func _de_perto() -> bool: return not Combate.golpes_da_arma(Jogo.equipado("arma"
 
 # ---- golpes de situação: no ar, saindo do desvio, depois do aparo
 func _abrir_golpe(g: Dictionary, forte: bool, custo: float) -> bool:
-	if folego < custo * 0.5 or _adagas_fora >= 2:
+	if folego < custo * 0.5 or _adagas_fora >= 1:
 		Som.tocar("nao", 0.7, 0.5)
 		return false
 	_golpe = g.duplicate()
@@ -744,7 +764,7 @@ func ponta_arma(k := 1.0) -> Vector3: return _arma_no.global_transform * Vector3
 
 func _carregar(acao: String) -> void:
 	var a := Jogo.equipado("arma")
-	if folego < 10.0 or _adagas_fora >= 2 and FabricaItem.efeito(a, "arremesso") > 0: _atacar(false); return
+	if folego < 10.0 or _adagas_fora >= 1: _atacar(false); return
 	_segura_carga = acao
 	_carga = 0.0
 	_golpe = Combate.golpes_da_arma(a).pesado
@@ -791,7 +811,7 @@ func _atacar(forte: bool, no_ponto := false) -> void:
 		Som.tocar("nao", 0.7, 0.5)
 		return
 	var a := Jogo.equipado("arma")
-	if _adagas_fora >= 2 and FabricaItem.efeito(a, "arremesso") > 0: return
+	if _adagas_fora >= 1: return
 	var mov := Combate.golpes_da_arma(a)
 	if forte:
 		_golpe = mov.perfeito if no_ponto and mov.has("perfeito") else mov.pesado
@@ -805,7 +825,7 @@ func _atacar(forte: bool, no_ponto := false) -> void:
 	_pesado = forte
 	_onda_saiu = false
 	if a.get("tipo", "") == "bumerangue":
-		if _arma_no_ar: return
+		if bumes_na_mao().is_empty(): return
 	elif _golpe.get("projetil", false) and _flecha().is_empty():
 		Jogo.avisar("A corda está vazia. Falta o que atirar.")
 		Som.tocar("nao")
@@ -931,8 +951,21 @@ func _atirar(a: Dictionary, mult: float) -> void:
 	var estavel := 0.02 if not pena.is_empty() else 0.09
 	d = d.rotated(Vector3.UP, randfn(0.0, estavel) + float(a.atributos.desvio) * 0.35)
 	if corda: corda.soltar(); corda.por_flecha(_flecha())
-	var p := Projetil.criar(CordaDoArco.malha_flecha(Color(fl.cor)), global_position + Vector3.UP * 1.25 + d * 0.6, d * (30.0 if _pesado else 24.0) * (1.0 + 0.4 * minf(float(g.naturezas.get("vento", 0.0)), 1.0)))
-	p.gravidade = 3.0
+	bracos.solta = 1.0
+	# A flecha sobe o tanto que vai cair: chega onde a mira apontou. O virote da besta sai mais rápido e mais reto.
+	var besta: bool = a.tipo == "besta"
+	var rapidez := (46.0 if besta else 38.0 if _pesado else 29.0) * (1.0 + 0.4 * minf(float(g.naturezas.get("vento", 0.0)), 1.0))
+	var leve: bool = str(pena.get("props", {}).get("principal", "")) == "pena_mensageira"
+	var grav := 1.5 if besta else 3.0 if leve else 6.0
+	var ate := 22.0
+	if mirando > 0.25:
+		var q := PhysicsRayQueryParameters3D.create(_arma_no.global_position, _arma_no.global_position + d * 60.0, 1); q.exclude = [get_rid()]
+		var b := get_world_3d().direct_space_state.intersect_ray(q)
+		ate = clampf(global_position.distance_to(b.position), 3.0, 45.0) if not b.is_empty() else 30.0
+	var p := Projetil.criar(CordaDoArco.malha_flecha(Color(fl.cor)), _arma_no.global_position + d * 0.25, d * rapidez + Vector3.UP * grav * ate / rapidez * 0.5)
+	p.modo = "flecha"; p.item_voo = fl
+	p.gravidade = grav
+	g.volta_leve = leve
 	p.golpe = g
 	Flechas.vestir(p, fl, g)
 	Som.tocar("corda", 0.8 if a.tipo == "besta" else 1.0)
@@ -940,27 +973,85 @@ func _atirar(a: Dictionary, mult: float) -> void:
 	Evolucao.praticar("lutador", 1.0)
 	_gastar_arma(a, 0.7)
 
-## Vai girando, corta quem estiver no caminho, faz a curva e volta para a mão. Até voltar, a mão está vazia.
-func _lancar_bumerangue(a: Dictionary, mult: float) -> void:
-	var d := mira()
-	var p := Projetil.criar(ModeloArma.malha(a), global_position + Vector3.UP * 1.25 + d * 0.6, d * (22.0 if _pesado else 17.0))
-	p.gira = 24.0
-	p.vida = 0.95 if _pesado else 0.72
-	p.raio = 0.75 if _pesado else 0.6
-	p.volta = self
-	p.atravessa = true
-	p.golpe = montar_golpe(a, mult, _pesado)
-	p.ao_acertar = func(_pos: Vector3, alvo: Node) -> void:
-		if alvo: _acertou(a, p.golpe, 1)
-	_arma_no_ar = true
-	_arma_malha.visible = false
+const MAX_BUMES := 5
+var _bumes: Array = []      ## [uid, Projetil] de cada bumerangue no ar
+
+## Bumerangues do dono que ainda estão com ele, o equipado primeiro; o de banana conta como um.
+func bumes_na_mao() -> Array:
+	_bumes = _bumes.filter(func(x: Array) -> bool: return is_instance_valid(x[1]))
+	var fora := _bumes.map(func(x: Array) -> int: return x[0])
+	var r: Array = []
+	if _bumes.size() >= MAX_BUMES: return r
+	var na := Jogo.equipado("arma")
+	if na.get("tipo", "") == "bumerangue": r.append(na)
+	for it: Dictionary in Jogo.d.itens:
+		if it.tipo == "bumerangue" and not r.has(it) and not FabricaItem.quebrado(it): r.append(it)
+	return r.filter(func(it: Dictionary) -> bool: return not fora.has(int(it.uid))).slice(0, MAX_BUMES - _bumes.size())
+
+func _bume(malha: Mesh, uid: int, golpe: Dictionary, d: Vector3, i: int, n: int, ao: Callable) -> void:
+	var a: Node3D = alvo_travado if is_instance_valid(alvo_travado) else Combate.mais_perto(global_position, d, 16.0, 14.0)
+	var longe := clampf(global_position.distance_to(a.global_position), 4.0, 15.0) if a else 11.0
+	var leque := (i - (n - 1) * 0.5) * 0.20
+	var no := ArrayMesh.new() if malha == null else malha
+	var p := Projetil.criar(no, mao_que_pega(), d)
+	var mi := p.get_child(0) as MeshInstance3D
+	mi.scale = Vector3.ONE * 1.3; mi.position = -no.get_aabb().get_center() * 1.3       # gira pelo meio, não pelo cabo
+	p.curvar(d.rotated(Vector3.UP, leque), longe * (1.0 + 0.10 * (i % 3)), 1.0 if (_bumes.size() % 2) == 0 else -1.0, 1.0 + 0.18 * i)
+	p.raio = 0.7; p.volta = self; p.atravessa = true; p.golpe = golpe
+	p.ao_acertar = ao
+	p.add_child(_risco_giro(golpe.get("cor", Color.WHITE)))
+	_bumes.append([uid, p])
 	p.tree_exited.connect(func() -> void:
-		_arma_no_ar = false
-		if is_instance_valid(_arma_malha): _arma_malha.visible = true
-		Som.tocar("menu", 1.4, 0.6))
+		if is_inside_tree(): _pegou())
+
+## Halo do giro: disco fino e quase transparente que faz a pá parecer rápida.
+func _risco_giro(c: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = Malha.guardada("halo_bume", func() -> Mesh:
+		var v := PackedVector3Array(); var cs := PackedColorArray()
+		for k in 24:
+			var a := k / 24.0 * TAU; var b := (k + 1) / 24.0 * TAU
+			var f := 0.5 + 0.5 * sin(a * 2.0)
+			for q: Array in [[a, 0.26, 0.0], [b, 0.46, f], [a, 0.46, f], [a, 0.26, 0.0], [b, 0.26, 0.0], [b, 0.46, f]]: v.append(Vector3(cos(q[0]), sin(q[0]), 0) * float(q[1])); cs.append(Color(1, 1, 1, float(q[2]) * 0.55))
+		var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_COLOR] = cs
+		var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr); return m)
+	var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mt.cull_mode = BaseMaterial3D.CULL_DISABLED; mt.vertex_color_use_as_albedo = true; mt.albedo_color = c.lightened(0.3)
+	mi.material_override = mt; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+## Um toque lança o próximo; o golpe carregado lança todos os que estiverem na mão, em leque.
+func _lancar_bumerangue(_a: Dictionary, mult: float) -> void:
+	var lista := bumes_na_mao()
+	if lista.is_empty(): return
+	if not _pesado: lista = lista.slice(0, 1)
+	var d := mira()
+	for i in lista.size():
+		var it: Dictionary = lista[i]
+		var g := montar_golpe(it, mult if lista.size() == 1 else mult * 0.6, _pesado)
+		_bume(ModeloArma.malha(it), int(it.uid), g, d, i, lista.size(), func(_pos: Vector3, alvo: Node) -> void:
+			if alvo: _acertou(it, g, 1))
+		_gastar_arma(it, 0.5)
 	Som.tocar("vento_forte" if _pesado else "vento", 1.3)
 	Evolucao.praticar("lutador", 1.0)
-	_gastar_arma(a, 0.5)
+	_mostrar_bume()
+
+## Na mão aparece o próximo que dá para lançar; sem nenhum, a mão fica vazia.
+func _mostrar_bume() -> void:
+	if Jogo.equipado("arma").get("tipo", "") != "bumerangue": return
+	var l := bumes_na_mao()
+	_arma_no_ar = l.is_empty()
+	if not l.is_empty(): _arma_malha.mesh = ModeloArma.malha(l[0])
+
+## Onde a mão direita está agora: é para lá que adaga e bumerangue voltam.
+func mao_que_pega() -> Vector3: return modelo.mao_d.global_position
+
+func _pegou() -> void:
+	_mostrar_bume()
+	Som.tocar("metal_mole", 1.6, 0.6); Acoes.vibrar(0.2, 0.05)
+	Efeitos.clarao(mao_que_pega(), Color("#fff0c8"), 0.5, 0.12)
+	_t_pega = 0.22
+var _t_pega := 0.0
 var _arma_no_ar := false
 
 # ---------------------------------------------------------------- poderes (LT)
@@ -969,7 +1060,7 @@ func habilidades() -> Array:
 	var r: Array = []
 	if Vampiro.ativo(): r.append({"id": "morcego", "nome": "Virar morcego"})
 	if a.is_empty(): return r
-	if FabricaItem.efeito(a, "arremesso") > 0: r.append({"id": "arremesso", "nome": "Arremessar"})
+	if a.tipo == "adaga" or FabricaItem.efeito(a, "arremesso") > 0: r.append({"id": "arremesso", "nome": "Arremessar"})
 	if FabricaItem.efeito(a, "caduceu") > 0:
 		r.append({"id": "tregua", "nome": "Trégua"})
 		r.append({"id": "sono", "nome": "Sono"})
@@ -993,20 +1084,26 @@ func _habilidade() -> void:
 		"morcego":
 			if vampiro.virar_morcego(): _ir("morcego")
 		"arremesso":
-			if _adagas_fora >= 2 or folego < 6.0: return
+			if _adagas_fora >= 1 or folego < 6.0: return
 			_gastar(10.0)
 			_adagas_fora += 1
 			var d := mira()
-			var p := Projetil.criar(ModeloArma.malha(a), global_position + Vector3.UP * 1.25 + d * 0.5, d * 22.0)
-			p.get_child(0).rotation_degrees.x = -90
-			p.gira = 26.0
-			p.vida = 0.95
+			# Vai de ponta para a frente, sem girar; bate, e volta reto para a mão com o cabo na frente.
+			var p := Projetil.criar(ModeloArma.malha(a), mao_que_pega() + d * 0.3, d * 27.0)
+			var mi := p.get_child(0) as MeshInstance3D
+			mi.basis = Basis(Vector3.RIGHT, -PI / 2); mi.position = Vector3(0, 0, _comprimento * 0.4)
+			p.modo = "adaga"
+			p.raio = 0.4
+			p.vida = 0.62
 			p.volta = self
 			p.golpe = montar_golpe(a, 1.25, false)
 			p.golpe.naturezas.erase("vento")
+			p.add_child(_fita_adaga(p.golpe.cor))
 			p.ao_acertar = func(_pos: Vector3, alvo: Node) -> void:
-				if alvo: _acertou(a, p.golpe, 1)
-			p.tree_exited.connect(func() -> void: _adagas_fora = maxi(0, _adagas_fora - 1))
+				if alvo: Som.em("acerto", p.global_position, 1.4); _acertou(a, p.golpe, 1)
+			p.tree_exited.connect(func() -> void:
+				_adagas_fora = maxi(0, _adagas_fora - 1)
+				if is_inside_tree(): _pegou())
 			_ir("lancar", 0.22)
 			Som.tocar("vento", 1.3)
 		"magia":
@@ -1232,8 +1329,20 @@ func _ferramenta(tipo: String) -> Dictionary:
 func _por_na_mao(it: Dictionary) -> void:
 	_arma_malha.mesh = ModeloArma.malha(it, not it.get("tipo", "") in ["arco", "besta"]) if not it.is_empty() else null
 	_arma_malha.transform = ModeloArma.assento(it)
+	# Arco na esquerda, besta com a direita no punho e o resto na direita, cada um no seu quadro da mão.
+	var tp: String = it.get("tipo", "") if it.get("tipo", "") in ["arco", "besta"] else ""
+	var mao: Node3D = modelo.mao_e if tp == "arco" else modelo.mao_d
+	if _arma_no.get_parent() != mao: _arma_no.reparent(mao, false)
+	var qb: Basis = AnimadorClipes.PEGADA.inverse() * (BracosDeArma.ARCO if tp == "arco" else BracosDeArma.BESTA)
+	_arma_no.transform = Transform3D.IDENTITY if tp == "" else Transform3D(qb, -(qb * BracosDeArma.PUNHO_BESTA) if tp == "besta" else Vector3.ZERO)
+	bracos.tipo = tp
+	for velho: Node in _arma_no.get_children(): if velho.has_meta("faisca"): velho.queue_free()
+	if it.get("tipo", "") == "cajado" and not it.has("lenda"):
+		var f := Efeitos.rastro_continuo((RastroLamina.cores_de(it, {})[0] as Color).lightened(0.2), 9, 0.9, 0.35, 0.030, -0.5)
+		f.set_meta("faisca", true); f.position = Vector3(0, 0.86, 0); _arma_no.add_child(f)
+	if tp == "arco": bracos.corda_z = ModeloArma.ponta_corda(ModeloArma.comprimento(it), ModeloArma.recurvo(it)).z
 	if corda == null: corda = CordaDoArco.new(); _arma_no.add_child(corda)
-	corda.montar(it, _arma_malha, modelo.j.mao_e)
+	corda.montar(it, _arma_malha)
 	corda.por_flecha(_flecha())
 	modelo.animador.assento = _arma_malha.basis
 	_comprimento = _arma_malha.mesh.get_aabb().end.y if _arma_malha.mesh else 0.25
@@ -1369,26 +1478,27 @@ func comer(id: String) -> void:
 		Jogo.avisar("O chão respira. Alguma coisa na sua mão lembra como se faz magia.", Color("#d0a8ff"))
 	Caderno.anotar("alquimia", id, "Cogumelo-do-Sonho: comido cru, entorta as cores, o som e o passo por vinte segundos. Às vezes devolve magia, às vezes envenena. No frasco, com outros, vira elixir e não faz mal. Numa lâmina, dá sono em quem ela corta.")
 
+## Rastro reto da adaga: uma fita fina atrás do cabo.
+func _fita_adaga(c: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = Malha.guardada("fita_adaga", func() -> Mesh:
+		var v := PackedVector3Array(); var cs := PackedColorArray()
+		for l: Vector3 in [Vector3(0.022, 0, 0), Vector3(0, 0.022, 0)]:
+			for q: Array in [[l, 0.6], [-l, 0.6], [Vector3(0, 0, 1.7), 0.0]]: v.append(q[0] as Vector3); cs.append(Color(1, 1, 1, float(q[1])))
+		var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_COLOR] = cs
+		var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr); return m)
+	var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mt.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mt.cull_mode = BaseMaterial3D.CULL_DISABLED; mt.vertex_color_use_as_albedo = true; mt.albedo_color = c.lightened(0.25)
+	mi.material_override = mt; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
 func _jogar_bumerangue() -> void:
-	if _bumerangue_fora:
+	bumes_na_mao()
+	if _bumes.any(func(x: Array) -> bool: return x[0] == -7) or _bumes.size() >= MAX_BUMES:
 		Jogo.avisar("Ele ainda não voltou.")
 		return
 	_ir("lancar", 0.3)
-	_bumerangue_fora = true
-	var d := mira()
-	var p := Projetil.criar(Malha.guardada("bumerangue", func() -> Mesh:
-		var m := Malha.new()
-		for i in 7:
-			var a := lerpf(-1.15, 1.15, i / 6.0)
-			var g := 0.085 * (1.0 - 0.55 * absf(i - 3.0) / 3.0)
-			m.em(Vector3(sin(a) * 0.34, cos(a) * 0.34 - 0.22, 0), Vector3(0, 0, -rad_to_deg(a) + 90)).cilindro(g, g, 0.13, 6, Color("#6a4a20") if i in [0, 6] else Color("#ffd23c"))
-		return m.pronta()), global_position + Vector3.UP * 1.25 + d * 0.6, d * 15.0)
-	p.vida = 0.62
-	p.raio = 0.6
-	p.volta = self
-	p.gira = 22.0
-	p.golpe = {"dano": 9.0, "naturezas": {}, "origem": global_position, "autor": self, "empurra": 5.0, "cor": Color("#ffe27a")}
-	p.tree_exited.connect(func() -> void: _bumerangue_fora = false)
+	_bume(Bananarangue.banana(), -7, {"dano": 9.0, "naturezas": {}, "origem": global_position, "autor": self, "empurra": 5.0, "cor": Color("#ffe27a")}, mira(), 0, 1, Callable())
 	Som.tocar("vento", 1.3)
 
 func _jogar_frasco(pot: float) -> void:

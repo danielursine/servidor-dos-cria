@@ -308,10 +308,10 @@ func bota(arq: String, malha: String, nome: String) -> Array:
 	var tri := pele(["pe_e", "ponta_e", "canela_e"]); var metal := nome.ends_with("metal")
 	for t in range(0, tri.size(), 3):
 		var m := (cv[tri[t]] + cv[tri[t + 1]] + cv[tri[t + 2]]) / 3.0
-		if m.y > 0.16 or metal and m.y < 0.022: continue
+		if m.y > 0.16 or metal and m.y < 0.010: continue
 		for k in 3:
 			var i := tri[t + k]
-			v.append(cv[i] + cn[i] * (0.007 if m.y > 0.03 else 0.004)); n.append(cn[i]); c.append(Color((COURO if m.y < 0.03 or m.z > 0.02 and m.y < 0.07 else (PANO if nome.ends_with("couro") else METAL)) / 16.0 + 0.01, 0.62, 0.5, 1))
+			v.append(cv[i] + cn[i] * (0.007 if m.y > 0.03 else 0.004)); n.append(cn[i]); c.append(Color((BORDA if metal and m.y < 0.03 else METAL if metal else COURO if m.y < 0.03 or m.z > 0.02 and m.y < 0.07 else (PANO if nome.ends_with("couro") else METAL)) / 16.0 + 0.01, 0.62, 0.5, 1))
 			b.append_array(cb.slice(i * por, i * por + 4)); w.append_array(cw.slice(i * por, i * por + 4))
 	print("  bota ", v.size() / 3)
 	var o := origem(abrir(arq + ".glb"), malha, Callable(), [[Vector3.UP, 0.155], [Vector3.DOWN, -0.42]])

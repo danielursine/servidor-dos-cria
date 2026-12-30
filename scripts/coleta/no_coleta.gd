@@ -172,6 +172,14 @@ func realcar(sim: bool) -> void:
 	_traco.visible = true
 
 ## ferr: "machado", "picareta" ou "" (mão/arma). Devolve true se terminou.
+## Flecha no tronco ou na pedra: cai folha ou farelo; não trabalha pelo machado.
+func flechada(onde: Vector3, de: Vector3) -> void:
+	if def.ferramenta == "machado":
+		Som.em("folhas", onde)
+		Efeitos.naco(_lasca(Color("#e6c48a")), onde, (de + Vector3.UP) * 1.6, 0.6, 0.8)
+		Efeitos.estouro(global_position + Vector3.UP * 3.3 * tamanho, Color(def.cores[1]), 6, 1.6, 0.13, 2.4)
+	else: Efeitos.naco(_lasca(Color(def.cores[0])), onde, (de + Vector3.UP) * 1.8, 0.7, 0.9)
+
 func bater(ferr: String, forca: float) -> bool:
 	if vida <= 0.0: return false
 	var certa: bool = def.ferramenta == "" or def.ferramenta == ferr

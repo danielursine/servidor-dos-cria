@@ -14,7 +14,7 @@ var _fios: Array[MeshInstance3D] = []
 var _flecha: MeshInstance3D
 var _treme := 0.0
 var _antes := 0.0
-var _mao: Node3D
+var nock_y := 0.3
 
 static func malha_flecha(cor: Color) -> Mesh:
 	return Malha.guardada("flecha_" + cor.to_html(), func() -> Mesh:
@@ -25,8 +25,8 @@ static func malha_flecha(cor: Color) -> Mesh:
 		for i in 3: m.em(Vector3(0, 0, 0.33), Vector3(0, 0, i * 120)).caixa(Vector3(0.006, 0.075, 0.13), Color("#d8472e") if i == 0 else Color("#efe6d0"))
 		return m.pronta())
 
-func montar(it: Dictionary, malha: MeshInstance3D, mao: Node3D) -> void:
-	_malha = malha; _base = malha.transform; _mao = mao
+func montar(it: Dictionary, malha: MeshInstance3D) -> void:
+	_malha = malha; _base = malha.transform
 	visible = it.get("tipo", "") in ["arco", "besta"] and not it.has("lenda")
 	set_process(visible)
 	if not visible: return
@@ -63,19 +63,15 @@ func _process(delta: float) -> void:
 		var q := ModeloArma.ponta_corda(_c, _rec)
 		var y := 0.385 - q.z * (1.0 + 0.5 * k)
 		p0 = Vector3(-_c * 0.5 * (1.0 - 0.05 * k), y, -0.045); p1 = Vector3(_c * 0.5 * (1.0 - 0.05 * k), y, -0.045)
-		nock = Vector3(0, lerpf(y, 0.10, k) + treme, -0.045)
+		nock = Vector3(0, lerpf(y, 0.10, k) + treme, -0.045); nock_y = nock.y
 		_flecha.visible = armada and _flecha.mesh != null
 		_flecha.transform = _base * Transform3D(Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, -1, 0)).scaled(Vector3.ONE * 0.52), Vector3(0, 0.32, -0.055))
 	else:
 		_malha.transform = _base * Transform3D(Basis.from_scale(Vector3(1, 1.0 - 0.05 * k, 1.0 + 0.55 * k)), Vector3.ZERO)
 		var q := ModeloArma.ponta_corda(_c, _rec)
 		p0 = Vector3(0, -q.y * (1.0 - 0.05 * k), q.z * (1.0 + 0.55 * k)); p1 = Vector3(0, -p0.y, p0.z)
-		nock = Vector3(treme, 0, q.z + 0.50 * k)
-		if k > 0.05 and is_instance_valid(_mao):
-			# A corda está nos dedos: segue a mão esquerda, sem fugir do plano do arco.
-			var m := (global_transform * _base).affine_inverse() * _mao.global_position
-			nock = nock.lerp(Vector3(clampf(m.x, -0.10, 0.10), clampf(m.y, -0.12, 0.16), clampf(m.z, q.z, q.z + 0.62)), smoothstep(0.05, 0.35, k))
-		_flecha.visible = k > 0.08 and _flecha.mesh != null
+		nock = Vector3(treme, 0, BracosDeArma.nock(q.z, k))      # a mão direita vem buscar este ponto
+		_flecha.visible = (armada or k > 0.08) and _flecha.mesh != null
 		var mira := (Vector3(0.0, 0.035, -0.02) - nock).normalized()
 		if mira.length() > 0.5: _flecha.transform = _base * Transform3D(Basis.looking_at(mira, Vector3.UP), nock + mira * 0.40)
 	_esticar(_fios[0], p0, nock); _esticar(_fios[1], nock, p1)

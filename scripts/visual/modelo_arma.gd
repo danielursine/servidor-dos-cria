@@ -4,20 +4,17 @@ class_name ModeloArma
 
 ## Como a peça assenta na mão fechada. No arco, a madeira fica dentro do punho e a corda do lado do arqueiro.
 static func assento(it: Dictionary) -> Transform3D:
-	if it.get("tipo", "") != "arco": return Transform3D.IDENTITY
-	return Transform3D(Basis(Vector3.UP, -PI / 2), Vector3.ZERO)
+	return Transform3D.IDENTITY
 
-## A peça como se mostra na bolsa: roupa e calçado aparecem do jeito que se veste.
+## A peça como se mostra na bolsa: a mesma do corpo, com ombreiras no peitoral e o par das botas.
 static func vitrine(it: Dictionary) -> ArrayMesh:
-	match str(Dados.tipos[it.tipo].espaco):
-		"peito":
-			var m := Malha.new(); m.varia = 0.03
-			peitoral(m, it); return m.pronta()
-		"cabeca":
-			var me := Malha.new(); me.varia = 0.03
-			elmo(me, it); return me.pronta()
-		"pes": return Jogador.sandalia(1.0, Color(it.cor), FabricaItem.efeito(it, "voar") > 0).pronta()
-	return malha(it)
+	var esp := str(Dados.tipos[it.tipo].espaco)
+	if not esp in ["peito", "cabeca", "pes"]: return malha(it)
+	var fam := Equipo.familia(it); var cor := Equipo.cores(it, fam)
+	var m := Malha.new(); m.varia = 0.03
+	for nome: String in {"peito": ["peito_" + fam, "ombro_" + fam], "cabeca": ["elmo_" + (fam if fam != "manto" else "pano")], "pes": ["greva_" + fam]}[esp]:
+		if Equipo.tem(nome): Equipo.por_em(m, nome, cor)
+	return m.pronta() if m._v.size() > 0 else malha(it)
 
 static func malha(it: Dictionary, corda := true) -> ArrayMesh:
 	if it.has("lenda"):
@@ -62,14 +59,7 @@ static func malha(it: Dictionary, corda := true) -> ArrayMesh:
 			else: _besta(m, p, c, cor, corda)
 		"magica":
 			var hasteid := "haste" if p.has("haste") else "suporte"
-			if it.tipo == "cajado":
-				_peca(m, p, hasteid, k, Vector3(0, -0.7, 0), false)
-				if not p.has("haste"): m.em(Vector3(0, -0.6, 0)).cilindro(0.02, 0.02, 1.4, 5, Color("#7a5a3a"))
-				if FabricaItem.efeito(it, "caduceu") > 0: _caduceu(m)
-				else:
-					_transversal(m, p, "foco", k * 1.3, 0.93)
-					_transversal(m, p, "asa", k * 1.6, 1.05)
-				m.em(Vector3(0, 1.08, 0), Vector3.ZERO, Vector3(0.8, 1.25, 0.8)).bola(0.085, 5, 3, Color(it.cor).lightened(0.15))
+			if it.tipo == "cajado": _cajado(m, it, p, p.get("haste", p.get("suporte", {})))
 			else:
 				m.em(Vector3(0, 0.12, 0)).bola(0.13, 7, 5, Color(it.cor).lightened(0.15))
 				_transversal(m, p, "aro", k * 1.2, 0.1)
@@ -388,7 +378,8 @@ static func _besta(m: Malha, p: Dictionary, c: float, cor: Color, corda: bool) -
 	m.em(Vector3(0, -0.262, 0)).prisma([[-0.014, 0.028, 0.062, 0.012], [0.006, 0.030, 0.064, 0.012]], ferro.darkened(0.25))
 	m.em(Vector3(0, 0.22, -0.036)).caixa(Vector3(0.022, 0.36, 0.010), ferro)
 	m.em(Vector3(0, 0.09, -0.044)).cilindro(0.016, 0.016, 0.022, 8, Color("#c89a48"))
-	m.em(Vector3(0, -0.02, 0.050), Vector3(-24, 0, 0)).caixa(Vector3(0.010, 0.075, 0.012), ferro)          # gatilho
+	m.em(Vector3(0, 0.030, 0.050), Vector3(-24, 0, 0)).caixa(Vector3(0.010, 0.060, 0.012), ferro)          # gatilho
+	m.em(Vector3(0, -0.055, 0.080), Vector3(129.7, 0, 0)).prisma([[-0.060, 0.022, 0.024, 0.008], [0.055, 0.019, 0.021, 0.008], [0.068, 0.024, 0.026, 0.008]], mad.darkened(0.18))      # punho
 	m.em(Vector3(0, 0.392, 0)).prisma([[-0.030, 0.040, 0.042, 0.012], [0.018, 0.040, 0.042, 0.012]], ferro.darkened(0.1))
 	for s: float in [-1.0, 1.0]: m.em(Vector3(0.030 * s, 0.44, 0), Vector3(0, 0, -8 * s)).caixa(Vector3(0.012, 0.08, 0.018), ferro)     # estribo
 	m.em(Vector3(0, 0.478, 0)).caixa(Vector3(0.082, 0.012, 0.018), ferro)
@@ -402,29 +393,83 @@ static func _besta(m: Malha, p: Dictionary, c: float, cor: Color, corda: bool) -
 		m.em(Vector3(0, 0.385 - q.z, -0.045)).caixa(Vector3(c, 0.006, 0.006), Color("#efe6d0"))
 	m.em(Vector3.ZERO)
 
-## Escudo de cavaleiro: placa abaulada no feitio do molde, aro de metal, cruz de reforço e bossa.
-static func _escudo(m: Malha, it: Dictionary, x: Dictionary, k: float) -> void:
-	var cor := _cor(x); var alt := float(x.molde.comp) * k; var n := 10; var aro := Color("#c89a48") if int(it.get("qualidade", 0)) >= 3 else Color("#8d8f98")
-	var mad: bool = Dados.material(str(x.props.get("principal", ""))).get("tipo", "") == "madeira"
-	var pt := func(u: float, v: float) -> Vector3:       # u altura 0..1, v de -1 a 1
-		var w := maxf(_larg(x, u, k), 0.012)
-		return Vector3(w * v, u * alt, -0.075 * (1.0 - v * v) * minf(1.0, w / 0.2) - 0.02 * sin(PI * u))
-	m.tex("gaia_madeira_casa" if mad else "", 0.8)
-	for i in n:
-		for q in 6:
-			var a := i / float(n); var b := (i + 1) / float(n); var v0 := q / 3.0 - 1.0; var v1 := (q + 1) / 3.0 - 1.0
-			var c := cor.lightened(0.06) if (q + (0 if mad else i)) % 2 else cor.darkened(0.06)
-			m.quad(pt.call(a, v0), pt.call(a, v1), pt.call(b, v1), pt.call(b, v0), c, Vector3(0, alt * 0.5, 0.4))
-			m.quad(pt.call(a, v0) + Vector3(0, 0, 0.012), pt.call(a, v1) + Vector3(0, 0, 0.012), pt.call(b, v1) + Vector3(0, 0, 0.012), pt.call(b, v0) + Vector3(0, 0, 0.012), Color("#4a3222"), Vector3(0, alt * 0.5, -0.4))
-	m.tex()
-	for s: float in [-1.0, 1.0]:
-		for i in n: Obra.viga_de(m, pt.call(i / float(n), s), pt.call((i + 1) / float(n), s), 0.017, aro)
-	for u: float in [0.0, 1.0]: Obra.viga_de(m, pt.call(u, -1.0), pt.call(u, 1.0), 0.017, aro)
-	for i in 5: Obra.viga_de(m, pt.call(0.06 + i * 0.176, 0.0) + Vector3(0, 0, -0.006), pt.call(0.06 + (i + 1) * 0.176, 0.0) + Vector3(0, 0, -0.006), 0.014, aro.darkened(0.12))
-	for i in 6: Obra.viga_de(m, pt.call(0.60, i / 3.0 - 1.0) + Vector3(0, 0, -0.006), pt.call(0.60, (i + 1) / 3.0 - 1.0) + Vector3(0, 0, -0.006), 0.014, aro.darkened(0.12))
-	m.em(pt.call(0.60, 0.0), Vector3(-90, 0, 0)).cilindro(0.075, 0.062, 0.018, 12, aro)
-	m.em(pt.call(0.60, 0.0) + Vector3(0, 0, -0.012), Vector3.ZERO, Vector3(1, 1, 0.75)).bola(0.052, 10, 6, cor.lightened(0.22))
+## Cajado comprido (KayKit) com a cabeça do que foi posto nela: chapéu de cogumelo, flor aberta, gema ou orbe.
+static func _cajado(m: Malha, it: Dictionary, p: Dictionary, haste: Dictionary) -> void:
+	var nuc := str(p.nucleo.props.get("principal", "")) if p.has("nucleo") else ""
+	var tipo := str(Dados.material(nuc).get("tipo", "")); var cor := _cor(p.nucleo) if p.has("nucleo") else Color(it.cor)
+	var pau := (_cor(haste) if not haste.is_empty() else Color("#7a5a3a")).lightened(0.22); var foco := (Color(p.foco.props.cor) if p.has("foco") else Color("#c89a48")).lerp(Color("#9a6428"), 0.6).darkened(0.12)
+	var de_pau: bool = haste.is_empty() or str(Dados.material(str(haste.props.get("principal", ""))).get("tipo", "")) == "madeira"
+	var planta := "cogumelo" if "cogumelo" in nuc else "flor" if nuc in ["flor_roxa", "rosa_carmim", "lirio_perola", "cacto_acafrao"] else ""
+	var gema: bool = planta == "" and tipo in ["gema", "cristal", "runa", "pedra"]
+	var e := clampf(float(haste.molde.comp) / 140.0, 0.75, 1.12) * 0.84 if not haste.is_empty() else 0.84
+	var tex := "gaia_madeira_casa" if de_pau else ""
+	var c := {Equipo.MADEIRA: [pau, tex], Equipo.METAL: [foco, ""], Equipo.BORDA: [foco.lightened(0.2), ""], Equipo.COURO: [pau.lightened(0.10), tex], Equipo.LATAO: [foco, ""], Equipo.CLARO: [pau.lightened(0.2), tex]}
+	m.t = Transform3D(Basis.from_scale(Vector3.ONE * e), Vector3.ZERO)
+	Equipo.por_em(m, "cajado_orbe", c)
+	# O cabo do pacote é grosso demais para a mão: afina a haste e deixa a cabeça em proporção.
+	for i in m._v.size():
+		var q := m._v[i]; var f := lerpf(0.46, 0.78, smoothstep(0.42, 0.72, q.y / e)); m._v[i] = Vector3(q.x * minf(f, 0.36 if q.y / e > 0.45 else 0.46), q.y, q.z * f)
+	m.tex(); m.t = Transform3D.IDENTITY
+	var topo := Vector3(0, 0.93 * e, 0)
+	if FabricaItem.efeito(it, "caduceu") > 0: _caduceu(m)
+	elif planta == "cogumelo":
+		m.em(topo).cilindro(0.040, 0.030, 0.16, 7, Color("#efe2c6"))
+		m.em(topo + Vector3(0, 0.12, 0), Vector3(0, 0, 8), Vector3(1.0, 0.62, 1.0)).bola(0.165, 10, 5, cor)
+		m.em(topo + Vector3(0, 0.095, 0), Vector3(0, 0, 8)).cilindro(0.150, 0.120, 0.035, 10, Color("#d8c8a8"))
+		for i in 6: m.em(topo + Vector3(cos(i * 1.05) * 0.112, 0.175 + 0.02 * (i % 2), sin(i * 1.05) * 0.112)).bola(0.024 + 0.008 * (i % 2), 5, 3, Color("#fff6de"))
+		m.em(topo + Vector3(0.085, 0.0, 0.03), Vector3(0, 0, -28)).cilindro(0.014, 0.011, 0.07, 5, Color("#efe2c6"))
+		m.em(topo + Vector3(0.108, 0.045, 0.03), Vector3(0, 0, -28), Vector3(1, 0.65, 1)).bola(0.048, 7, 4, cor.lightened(0.12))
+	elif planta == "flor":
+		m.em(topo + Vector3(0, 0.03, 0)).cilindro(0.045, 0.030, 0.10, 6, Color("#4a7a3a"))
+		for anel in 2:
+			for i in 6:
+				var a := i / 6.0 * TAU + anel * 0.52; var d := Vector3(cos(a), 0, sin(a))
+				m.em(topo + Vector3(0, 0.11 + anel * 0.03, 0) + d * (0.098 - anel * 0.035), Vector3(0, -rad_to_deg(a), 24.0 + anel * 28.0), Vector3(1.0, 0.24, 0.62)).bola(0.088 - anel * 0.018, 6, 4, cor.lightened(0.10 + anel * 0.12))
+		m.em(topo + Vector3(0, 0.155, 0)).bola(0.040, 7, 5, Color("#ffd56a"))
+	elif gema:
+		m.em(Vector3(0, 0.93 * e, 0), Vector3(0, 20, 0), Vector3(1.0, 1.9, 1.0)).bola(0.075, 6, 2, cor.lightened(0.15))
+		for i in 3: m.em(Vector3(cos(i * 2.1) * 0.05, 0.83 * e, sin(i * 2.1) * 0.05), Vector3(24.0 * sin(i * 2.1), 0, -24.0 * cos(i * 2.1)), Vector3(1.0, 2.0, 1.0)).bola(0.030, 5, 2, cor.lightened(0.3))
+	else:
+		# Orbe do material, preso no gancho.
+		m.em(Vector3(0, 0.92 * e, 0)).bola(0.092, 10, 7, cor.lightened(0.10))
+		m.em(Vector3(-0.030, 0.92 * e + 0.035, -0.060)).bola(0.026, 6, 4, cor.lightened(0.6))
 	m.em(Vector3.ZERO)
+
+## Escudo pronto (KayKit, Avramania) no tamanho que a mesa cortou, com braçadeira e alça por dentro.
+## Sai com a frente em +Z e o alto em +Y; quem prende no braço é "no_braco".
+static func _escudo(m: Malha, it: Dictionary, x: Dictionary, k: float) -> void:
+	var mat := str(Dados.material(str(x.props.get("principal", ""))).get("tipo", ""))
+	var nome: String = {"madeira": "escudo_madeira", "osso": "escudo_espinho", "pele": "escudo_metal", "couro": "escudo_metal"}.get(mat, "escudo_cruz")
+	var cx := (load(Equipo.PASTA + nome + ".res") as ArrayMesh).get_aabb()
+	var alt := clampf(float(x.molde.comp) * k * 0.92, 0.46, 0.86); var larg := clampf(_larg(x, 0.6, k) * 2.0, alt * 0.62, alt * 1.02)
+	var e := Vector3(larg / cx.size.x, alt / cx.size.y, minf(alt / cx.size.y, 0.75))
+	var cor := _cor(x); var aro := Color("#cfa04c") if int(it.get("qualidade", 0)) >= 3 else (cor.lightened(0.25) if mat != "madeira" else Color("#8d8f98"))
+	var couro := Color(it.partes.correia.props.cor) if it.partes.has("correia") else Color("#6b4329")
+	var c := {Equipo.METAL: [cor, ""], Equipo.BORDA: [aro, ""], Equipo.COURO: [couro, ""], Equipo.MADEIRA: [cor, "gaia_madeira_casa"], Equipo.PANO: [cor.darkened(0.42), ""], Equipo.GEMA: [_cor(it.partes.nucleo) if it.partes.has("nucleo") else aro, ""], Equipo.CLARO: [aro.lightened(0.2), ""], Equipo.LATAO: [aro, ""]}
+	if mat != "madeira": aro = Color("#cfa04c"); c[Equipo.METAL] = [cor.darkened(0.10), ""]; c[Equipo.BORDA] = [cor.lightened(0.22), ""]; c[Equipo.PANO] = [couro.lerp(Color("#27405f"), 0.75), ""]
+	if mat == "madeira": c[Equipo.PANO] = [cor, "gaia_madeira_casa"]; c[Equipo.COURO] = [cor.darkened(0.25), "gaia_madeira_casa"]; c[Equipo.METAL] = [aro, ""]
+	m.t = Transform3D(Basis.from_scale(e), -cx.get_center() * e - Vector3(0, 0, cx.position.z * e.z - cx.get_center().z * e.z))
+	Equipo.por_em(m, nome, c)
+	m.em(Vector3.ZERO)
+	# O martelo da forja, em relevo no meio.
+	if nome in ["escudo_cruz", "escudo_metal"]:
+		var z := cx.size.z * e.z; var u := alt * 0.5
+		m.em(Vector3(0, -u * 0.10, z * 0.80), Vector3(0, 0, 0)).caixa(Vector3(u * 0.11, u * 0.78, 0.035), aro.darkened(0.12))
+		m.em(Vector3(0, u * 0.30, z * 0.82)).caixa(Vector3(u * 0.62, u * 0.26, 0.050), aro)
+		for s2: float in [-1.0, 1.0]: m.em(Vector3(u * 0.33 * s2, u * 0.30, z * 0.82)).caixa(Vector3(u * 0.09, u * 0.33, 0.058), aro.lightened(0.15))
+	# Atrás: a braçadeira abraça o antebraço e a alça passa dentro da mão.
+	for q in 7:
+		var a := lerpf(0.0, PI, q / 6.0); var b := lerpf(0.0, PI, (q + 1) / 6.0)
+		if q < 6: Obra.viga_de(m, Vector3(ALCA.x + 0.0, cos(a) * 0.062, -0.012 - sin(a) * 0.115), Vector3(ALCA.x, cos(b) * 0.062, -0.012 - sin(b) * 0.115), 0.026, couro)
+	Obra.viga_de(m, Vector3(ALCA.y, 0.075, -0.066), Vector3(ALCA.y, -0.075, -0.066), 0.022, couro.darkened(0.2))
+	for s: float in [-1.0, 1.0]: Obra.viga_de(m, Vector3(ALCA.y, 0.075 * s, -0.066), Vector3(ALCA.y, 0.080 * s, 0.01), 0.020, aro.darkened(0.2))
+	m.em(Vector3.ZERO)
+
+const ALCA := Vector2(0.085, -0.170)       ## braçadeira e alça, ao longo do antebraço (x do escudo)
+
+## Do escudo para o antebraço esquerdo: frente para fora do braço, alto para cima com o braço dobrado.
+static func no_braco() -> Transform3D:
+	return Transform3D(Basis(Vector3(0, 1, 0), Vector3(0, 0, -1), Vector3(-1, 0, 0)), Vector3(-0.066, -0.215, 0.0))
 
 ## Peitoral no feitio do corpo: placa do peito com a linha do meio, faixas de barriga, gola, ombreiras em camadas e fivelas.
 static func peitoral(m: Malha, it: Dictionary) -> void:
