@@ -3252,3 +3252,38 @@ func c_longe() -> void:
 	for d: float in [11.0, 25.0]:
 		var c := _camera(rad_to_deg(2.0 * atan(3.4 / d))); var f := j.global_position + Vector3(0, 0.7, -1.5)
 		c.look_at_from_position(f + Vector3(0, 1.2, d), f); await seg(0.3); await foto("d%d" % int(d))
+
+# ------------------------------------------------------------- etapa 4 (pedido 16)
+## Uma peça por vez no corpo, de frente, lado e costas, lado a lado na mesma foto: três câmeras, uma luz.
+const EQUIPO := {"peito_ferro": ["peitoral", "minerio_ferro"], "peito_couro": ["peitoral", "couro_javali"], "elmo": ["elmo", "minerio_ferro"], "capuz": ["elmo", "couro_javali"], "escudo": ["escudo", "minerio_ferro"], "escudo_mad": ["escudo", "madeira_carvalho"],
+	"cajado": ["cajado", "madeira_carvalho"], "arco": ["arco", "madeira_carvalho"], "besta": ["besta", "madeira_carvalho"], "bota": ["sandalias", "couro_javali"]}
+func _vestir_so(chave: String) -> void:
+	for e: String in Jogo.d.equipado: Jogo.d.equipado[e] = -1
+	for q: String in chave.split("+"):
+		var it := {}
+		if EQUIPO.has(q): it = _um(EQUIPO[q][0], EQUIPO[q][1])
+		else: it = _um(q, "minerio_ferro")
+		Jogo.d.equipado[Dados.tipos[it.tipo].espaco] = int(it.uid)
+	Jogo.equipamento_mudou.emit()
+
+func _um(tipo: String, mat: String) -> Dictionary: return item(tipo, mat, 3)
+
+## Três vistas do mesmo instante, coladas numa foto só.
+func _tres(nome: String, centro := Vector3(0, 0.95, 0), dist := 2.5, lados := [0.0, 90.0, 180.0]) -> void:
+	var j: Jogador = Jogo.jogador; var c := _camera(42.0); var fotos: Array[Image] = []
+	for g: float in lados:
+		var f := j.global_position + centro
+		c.look_at_from_position(f + (Basis(Vector3.UP, j.rotation.y + deg_to_rad(g)) * Vector3(0.0, 0.18, -1.0)).normalized() * dist, f)
+		await get_tree().process_frame; RenderingServer.force_draw(true)
+		var im := get_viewport().get_texture().get_image(); im.convert(Image.FORMAT_RGB8)
+		fotos.append(im.get_region(Rect2i(427, 0, 427, 720)))
+	var o := Image.create(427 * fotos.size(), 720, false, Image.FORMAT_RGB8)
+	for i in fotos.size(): o.blit_rect(fotos[i], Rect2i(0, 0, 427, 720), Vector2i(427 * i, 0))
+	o.save_jpg("%s/%s_%s.jpg" % [saida, cenario, nome], 0.9)
+	c.queue_free(); Jogo.jogador.camera.cam.make_current()
+
+func c_eq0() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos(); await levar(-14, 16, 0.6); Jogo.ui.visible = false
+	for k: String in ["peito_ferro+elmo+escudo+espada", "peito_couro+capuz+cajado", "arco", "besta", "machado+escudo_mad", "bota+adaga"]:
+		if not so.is_empty() and not so.has(k.split("+")[0]): continue
+		_vestir_so(k); await seg(0.8); await _tres(k.replace("+", "_"))

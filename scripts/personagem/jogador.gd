@@ -133,28 +133,33 @@ static func trajar(modelo: ModeloHumano, e: Dictionary, p: Dictionary, pes: Dict
 	for nome: String in ["ante_e", "peito", "pe_e", "pe_d", "cabeca"]:
 		for f in modelo.j[nome].get_children():
 			if f.has_meta("veste"): f.queue_free()
+	if modelo._esq: 
+		for f in modelo._esq.get_children(): if f.has_meta("veste"): f.queue_free()
 	if not e.is_empty():
 		var mi := MeshInstance3D.new()
 		mi.mesh = ModeloArma.malha(e)
-		mi.position = Vector3(-0.09, 0.08, 0)
-		mi.rotation_degrees = Vector3(180, 90, 0)
 		mi.set_meta("veste", true)
 		modelo.j.ante_e.add_child(mi)
 	if not p.is_empty():
-		var m := Malha.new()
-		m.varia = 0.03
-		ModeloArma.peitoral(m, p)
-		_veste(modelo, m, "peito")
+		var fam := Equipo.familia(p); var cor := Equipo.cores(p, fam)
+		Equipo.vestir(modelo, "peito_" + fam, cor)
+		if fam != "manto": Equipo.vestir(modelo, "ombro_" + fam, cor)
 	if not pes.is_empty():
-		var alado := FabricaItem.efeito(pes, "voar") > 0
-		for l: String in ["e", "d"]:
-			var s := -1.0 if l == "e" else 1.0
-			_veste(modelo, sandalia(s, Color(pes.cor), alado), "pe_" + l)
+		var fam := Equipo.familia(pes)
+		Equipo.vestir(modelo, "greva_" + fam, Equipo.cores(pes, fam))
+		if FabricaItem.efeito(pes, "voar") > 0:
+			for l: String in ["e", "d"]: _veste(modelo, asa_do_pe(-1.0 if l == "e" else 1.0), "pe_" + l)
+	var tapa := []
+	if not elmo.is_empty(): tapa.append("elmo")
+	if not p.is_empty(): tapa.append("manto" if Equipo.familia(p) == "manto" else "peito")
+	if not pes.is_empty(): tapa.append("pes")
+	modelo.vestido(tapa)
 	if not elmo.is_empty():
-		var me := Malha.new()
-		me.varia = 0.03
-		ModeloArma.elmo(me, elmo)
-		_veste(modelo, me, "cabeca")
+		var fam := Equipo.familia(elmo)
+		var me := MeshInstance3D.new()
+		me.mesh = Equipo.malha("elmo_" + fam, Equipo.cores(elmo, fam)); me.material_override = Equipo._material()
+		me.set_meta("veste", true)
+		modelo.j.cabeca.add_child(me)
 	if colar.get("tipo", "") == "amuleto":
 		var mc := Malha.new()
 		mc.varia = 0.02
@@ -174,11 +179,19 @@ static func sandalia(s: float, cor: Color, alado: bool) -> Malha:
 	m.em(Vector3(0, -0.062, -0.085), Vector3(-14, 0, 0)).prisma([[-0.07, 0.092, 0.024, 0.010], [0.045, 0.078, 0.024, 0.016]], tira)
 	m.em(Vector3(0, 0.075, 0.0)).prisma([[-0.024, 0.082, 0.092, 0.030], [0.024, 0.084, 0.094, 0.030]], tira)
 	m.em(Vector3(0, -0.02, 0.078), Vector3(6, 0, 0)).prisma([[-0.10, 0.030, 0.014, 0.006], [0.08, 0.026, 0.014, 0.006]], tira)
-	if alado:
-		m.em(Vector3(0.084 * s, 0.075, 0.0), Vector3(0, 0, -90 * s)).cilindro(0.032, 0.026, 0.016, 8, Color("#d8a83a"))
-		for i in 4:   # penas em leque, da maior para a menor
-			m.em(Vector3(0.100 * s, 0.085 - i * 0.012, 0.012 + i * 0.012), Vector3(20 + i * 17, 0, -13 * s)).prisma([[0.0, 0.007, 0.018, 0.005], [0.12 - i * 0.012, 0.008, 0.036, 0.006], [0.24 - i * 0.034, 0.004, 0.006, 0.002]], Color("#fff6e4").darkened(0.05 * i))
+	if alado: _penas(m, s)
 	return m
+
+## Só as asas, por cima da bota.
+static func asa_do_pe(s: float) -> Malha:
+	var m := Malha.new(); m.varia = 0.02
+	_penas(m, s)
+	return m
+
+static func _penas(m: Malha, s: float) -> void:
+	m.em(Vector3(0.100 * s, 0.075, 0.0), Vector3(0, 0, -90 * s)).cilindro(0.032, 0.026, 0.016, 8, Color("#d8a83a"))
+	for i in 4:   # penas em leque, da maior para a menor
+		m.em(Vector3(0.116 * s, 0.085 - i * 0.012, 0.012 + i * 0.012), Vector3(20 + i * 17, 0, -13 * s)).prisma([[0.0, 0.007, 0.018, 0.005], [0.12 - i * 0.012, 0.008, 0.036, 0.006], [0.24 - i * 0.034, 0.004, 0.006, 0.002]], Color("#fff6e4").darkened(0.05 * i))
 
 static func _empunhadura(a: Dictionary) -> String:
 	if a.is_empty(): return ""

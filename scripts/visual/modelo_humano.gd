@@ -19,6 +19,7 @@ var _qual := PackedInt32Array()
 var _dedos: Array = []
 var _mao_ant := Vector3.INF
 var _velho := {}
+var pele_do_corpo: Skin       ## a pele do aprendiz: armadura e botas usam a mesma
 var falando := false         ## mexe a boca
 var _palpebra := -1
 var _boca := -1
@@ -210,6 +211,7 @@ func _aprendiz(ap: Dictionary) -> void:
 	var estilo: int = int(ap.get("cabelo", 0))
 	for mi: MeshInstance3D in cena.find_children("*", "MeshInstance3D", true, false):
 		mi.material_override = material
+		if mi.name == "corpo_curto": pele_do_corpo = mi.skin
 		if mi.name == "martelo_cinto": martelo_cinto = mi
 		else: mi.visible = (mi.name == "corpo") == (estilo == 0)
 		mi.extra_cull_margin = 1.0
@@ -222,6 +224,14 @@ func _aprendiz(ap: Dictionary) -> void:
 	_ligar_ossos(info)
 
 static func _v(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
+
+## O corpo recolhe embaixo das peças ("elmo", "peito", "manto", "pes"); sem elas, volta inteiro.
+func vestido(partes: Array) -> void:
+	if _esq == null: return
+	for mi: Node in _esq.get_children():
+		if not (mi is MeshInstance3D and str(mi.name).begins_with("corpo")): continue
+		if not mi.has_meta("solta"): mi.set_meta("solta", mi.mesh)
+		mi.mesh = Equipo.corpo_vestido(mi.get_meta("solta"), mi.name, partes) if not partes.is_empty() else mi.get_meta("solta")
 
 func _posar_ossos() -> void:
 	if _esq == null: return
