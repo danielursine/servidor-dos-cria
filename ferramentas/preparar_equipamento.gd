@@ -16,16 +16,16 @@ var junta := {}                        ## nome -> posição em descanso
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SAIDA))
 	corpo(); cabelo()
-	tronco("Knight", "peito_metal", 0.60, 1.30, 0.985, 1.435, 0.012, 0.26)
+	# As peças de ferro não saem mais do pacote: rode forjar_armadura.tscn DEPOIS deste, ele completa o corpo.json.
 	tronco("Rogue_Hooded", "peito_couro", 0.60, 1.26, 0.985, 1.425, 0.010, 0.24)
 	tronco("Barbarian", "peito_pele", 0.56, 1.35, 0.985, 1.440, 0.010, 0.24)
 	tronco("Rogue_Hooded", "peito_manto", 0.60, 1.26, 0.800, 1.430, 0.013, 0.22)     # o do mago tem bolso e botão soltos: feio no corpo dele
-	for m: Array in [["Knight", "metal"], ["Barbarian", "pele"], ["Rogue_Hooded", "couro"]]:
+	for m: Array in [["Barbarian", "pele"], ["Rogue_Hooded", "couro"]]:
 		var pre := str(m[0]).split("_")[0]
 		par_de(membro.bind(m[0], pre + "_ArmLeft", "ombro_" + m[1], "braco_e", Vector2(0.10, 0.44), Vector2(-0.085, 0.125), 0.016, 0.30), "ombro_" + m[1])
 		par_de(membro.bind(m[0], pre + "_ArmLeft", "manopla_" + m[1], "ante_e", Vector2(0.47, 0.72), Vector2(0.020, 0.205), 0.008, 0.26), "manopla_" + m[1])
 		par_de(bota.bind(m[0], pre + "_LegLeft", "greva_" + m[1]), "greva_" + m[1])
-	for q: Array in [["Knight", "Knight_Helmet", "elmo_metal"], ["Rogue_Hooded", "Rogue_Head_Hooded", "elmo_couro"], ["Barbarian", "Barbarian_Hat", "elmo_pele"], ["Mage", "Mage_Hat", "elmo_pano"]]: cabeca(q[0], q[1], q[2])
+	for q: Array in [["Rogue_Hooded", "Rogue_Head_Hooded", "elmo_couro"], ["Barbarian", "Barbarian_Hat", "elmo_pele"], ["Mage", "Mage_Hat", "elmo_pano"]]: cabeca(q[0], q[1], q[2])
 	solta("shield_round_barbarian.gltf", "escudo_metal"); solta("mdvl_weapons_shield_round_01.glb", "escudo_madeira")
 	solta("Knight.glb", "escudo_cruz", "Badge_Shield"); solta("Knight.glb", "escudo_espinho", "Spike_Shield")
 	solta("staff.gltf", "cajado_orbe"); solta("mdvl_weapons_staff_01.glb", "cajado_gema"); solta("mdvl_weapons_spear_01.glb", "lanca")

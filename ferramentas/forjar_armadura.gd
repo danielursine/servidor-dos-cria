@@ -161,6 +161,15 @@ static func tab(t: Array, x: float) -> float:
 static func tabs(t: Array, x: float, r: float) -> float: return (tab(t, x - r) + tab(t, x - r * 0.5) + tab(t, x) + tab(t, x + r * 0.5) + tab(t, x + r)) / 5.0
 
 ## Pele do corpo coberta de pano: os triângulos dele, um fio para fora, cortados pelos planos.
+## A barra da manga desce mais por dentro, para o pano cobrir a axila com o braço erguido.
+func barra_da_manga(l: String, comp: float) -> Array:
+	var d: Vector3 = (B["ante_" + l] - B["braco_" + l]).normalized(); var n := (d + Vector3(-0.28 if l == "e" else 0.28, 0, 0)).normalized()
+	return [n, (B["braco_" + l] as Vector3).dot(n) + comp]
+
+## Só o alto e o lado de fora do ombro somem debaixo da ombreira; a axila fica coberta de pano.
+func sob_ombreira(p: Vector3) -> float:
+	var o: Vector3 = B.braco_e if p.x < 0.0 else B.braco_d
+	return smoothstep(0.105, 0.080, p.distance_to(o)) * smoothstep(o.y - 0.035, o.y - 0.005, p.y) * smoothstep(absf(o.x) - 0.045, absf(o.x) - 0.015, absf(p.x))
 func pano_na_pele(tri: PackedInt32Array, aceita: Callable, mangas: Array, planos: Array, fora: float, z: int, ossos: Array) -> void:
 	var nn := {}
 	for i in tri: var c := (cv[i] * 2000.0).round(); nn[c] = nn.get(c, Vector3.ZERO) + cn[i]
@@ -172,7 +181,7 @@ func pano_na_pele(tri: PackedInt32Array, aceita: Callable, mangas: Array, planos
 		for k in 3: var i := tri[t + k]; pol.append([cv[i], (nn[(cv[i] * 2000.0).round()] as Vector3).normalized()])
 		for pl: Array in planos: pol = cortar(pol, pl[0], pl[1])
 		if no_braco(tri[t]): var mg: Array = mangas[0 if m.x < 0.0 else 1]; pol = cortar(pol, -mg[0], -mg[1])
-		var l := pol.map(func(x: Array) -> Array: return [sob_chapa(x[0] + x[1] * lerpf(-0.008, fora, smoothstep(0.050, 0.075, minf((x[0] as Vector3).distance_to(B.braco_e), (x[0] as Vector3).distance_to(B.braco_d))))), x[1], gasto(x[0], 0.7) - 0.05])
+		var l := pol.map(func(x: Array) -> Array: return [sob_chapa(x[0] + x[1] * lerpf(fora, -0.012, sob_ombreira(x[0]))), x[1], gasto(x[0], 0.7) - 0.05])
 		for f in range(1, l.size() - 1): face(l[0], l[f], l[f + 1], z, 0.55, pes)
 
 # ------------------------------------------------------------ peitoral
@@ -204,8 +213,8 @@ func so_peito() -> void:
 	var pes := por_altura(pele(OSSOS_T), OSSOS_T)
 	# Gibão: o tronco e a manga curta dele, em pano escuro.
 	var pl := []
-	for l: String in ["e", "d"]: var d: Vector3 = (B["ante_" + l] - B["braco_" + l]).normalized(); pl.append([d, (B["braco_" + l] as Vector3).dot(d) + 0.125])
-	pano_na_pele(tt, func(m: Vector3) -> bool: return m.y > 1.03 and not dentro_da_chapa(m, 0.012), pl, [[Vector3.DOWN, -1.468]], 0.004, PANO, ["quadril", "tronco", "peito", "pescoco", "ombro_e", "ombro_d", "braco_e", "braco_d"])
+	for l: String in ["e", "d"]: pl.append(barra_da_manga(l, 0.137))
+	pano_na_pele(tt, func(m: Vector3) -> bool: return m.y > 1.03 and not dentro_da_chapa(m, 0.012), pl, [[Vector3(0, -1, 0.4), -1.442]], 0.0055, PANO, ["quadril", "tronco", "peito", "pescoco", "ombro_e", "ombro_d", "braco_e", "braco_d"])
 	print("  gibão ", _v.size() / 3)
 	# Chapa: frente e costas numa casca só, com cava, gola aberta e V embaixo.
 	var ni := 40; var js := [0.0, 0.014, 0.030]; for q in 8: js.append(-1.0 - q)
@@ -300,7 +309,7 @@ func dentro_da_chapa(p: Vector3, m := 0.0) -> bool:
 	return p.y > tab(BAIXO, g) + 0.016 + m and p.y < tabs(TOPO, g, 6.0) - 0.016 - m and absf(p.x) < 0.19
 
 func gola() -> void:
-	var tri := pele(["pescoco", "cabeca", "peito"]); var pes := da_pele(tri, ["peito", "pescoco"]); var ni := 20
+	var tri := pele(["pescoco", "cabeca", "peito"]); var pes := da_pele(tri, ["peito", "pescoco"]); var ni := 16
 	# Gola em pé, aberta na frente.
 	var P := func(i: int, j: int) -> Vector3:
 		var g := lerpf(-162.0, 162.0, float(i) / ni); var a := deg_to_rad(180.0 + g); var u: float = [0.0, 0.5, 0.82, 0.90, 1.0][j]; var frente := smoothstep(70.0, 162.0, absf(g))
@@ -364,10 +373,10 @@ func anel(o: Vector3, b: Basis, mp: Array, h: float, folga: float, larg: float, 
 
 func bracadeira() -> void:
 	var o: Vector3 = B.ante_e; var b := descida(o, B.mao_e, Vector3(-1, 0, 0.0)); var alto := o.distance_to(B.mao_e)
-	var mp := mapa(pele(["ante_e"]), Transform3D(b, o), 0.0, alto - 0.01, 32, 14, 0.9); var pes := fixo({"ante_e": 1.0}); var ni := 12; var nj := 11
+	var mp := mapa(pele(["ante_e"]), Transform3D(b, o), 0.0, alto - 0.01, 32, 14, 0.9); var pes := fixo({"ante_e": 1.0}); var ni := 10; var nj := 9
 	var P := func(i: int, j: int) -> Vector3:
 		var u := float(i) / ni * 2.0 - 1.0; u = -0.93 if i == 1 else (0.93 if i == ni - 1 else u)
-		var v: float = [0.0, 0.035, 0.075, 0.17, 0.28, 0.40, 0.52, 0.64, 0.76, 0.88, 0.955, 1.0][j]; var a := deg_to_rad(78.0 * u)
+		var v: float = [0.0, 0.035, 0.075, 0.20, 0.36, 0.52, 0.70, 0.88, 0.955, 1.0][j]; var a := deg_to_rad(78.0 * u)
 		var h0 := -0.018 + 0.040 * pow(absf(u), 1.5); var h := lerpf(h0, alto - 0.018 - 0.010 * u * u, v)
 		var r := raio(mp, clampf(h, 0.02, alto - 0.02), a) * 0.72 + lerpf(0.060, 0.050, smoothstep(0.0, 0.8, v)) * 0.28 + 0.012
 		r += 0.003 * smoothstep(0.25, 0.0, v) + 0.006 * smoothstep(0.85, 1.0, v) + 0.006 * exp(-pow(u / 0.09, 2.0)) + (0.003 if j == 1 or j == nj - 1 or i == 1 or i == ni - 1 else 0.0)
@@ -389,11 +398,11 @@ func so_perna() -> Array:
 		var r := tabs([[0.0, 0.050], [0.05, 0.051], [0.10, 0.055], [0.16, 0.053], [0.22, 0.046], [0.28, 0.042], [0.34, 0.046]], h, 0.02) + f; var z := tabs([[0.0, 0.004], [0.05, 0.008], [0.10, 0.013], [0.16, 0.012], [0.22, 0.007], [0.28, 0.002], [0.34, 0.0]], h, 0.02)
 		return j0 + b * Vector3(sin(a) * r, h, cos(a) * r - z)
 	var mj := mapa(tri, Transform3D(b, j0), -0.02, 0.08, 24, 8, 0.9)
-	casca(12, 8, func(i: int, j: int) -> Vector3:
-		var h: float = 0.004 if j == 0 else lerpf(0.030, alto + 0.012, (j - 1) / 7.0); var a := TAU * i / 12.0; var r := raio(mj, h, a) + 0.004
+	casca(10, 8, func(i: int, j: int) -> Vector3:
+		var h: float = 0.004 if j == 0 else lerpf(0.030, alto + 0.012, (j - 1) / 7.0); var a := TAU * i / 10.0; var r := raio(mj, h, a) + 0.004
 		return (j0 + b * Vector3(sin(a) * r, h, cos(a) * r)).lerp(perna.call(h, a, 0.0), smoothstep(0.02, 0.075, h)), func(p: Vector3) -> Vector3: return j0 + b.y * (p - j0).dot(b.y), func(_i: int, _j: int) -> int: return PANO, func(_i: int, _j: int, p: Vector3) -> float: return gasto(p, 0.6) - 0.05, pp, 0.0, true)
 	# Greva: chapa fina na frente e dos lados, crista no meio, aberta atrás, com a boca virada sobre a bota.
-	var ni := 14; var vs := [0.0, 0.035, 0.07, 0.25, 0.45, 0.65, 0.82, 0.91, 0.96, 1.0]; var nj := vs.size() - 1
+	var ni := 12; var vs := [0.0, 0.035, 0.07, 0.25, 0.45, 0.65, 0.82, 0.91, 0.96, 1.0]; var nj := vs.size() - 1
 	var G := func(i: int, j: int) -> Vector3:
 		var u := float(i) / ni * 2.0 - 1.0; u = -0.94 if i == 1 else (0.94 if i == ni - 1 else u)
 		var v: float = vs[j]; var a := deg_to_rad(112.0 * u); var h := lerpf(0.052 + 0.016 * u * u, alto - 0.004 + 0.020 * (1.0 - absf(u)) - 0.012 * absf(u), v)
@@ -406,7 +415,7 @@ func so_perna() -> Array:
 		for i in 9: var a := deg_to_rad(lerpf(88.0, 272.0, i / 8.0)); pts.append([perna.call(h, a, 0.0095 if i in [0, 1, 7, 8] else 0.005), b * Vector3(sin(a), 0, cos(a))])
 		fita(pts, 0.018, 0.0045, COURO, pp); fivela(pts[7][0], pts[7][1], pts[8][0] - pts[6][0], 0.018, pp)
 	# Joelheira: calota com ponta em cima, asa embaixo e correia atrás do joelho.
-	var mk := mapa(tri, Transform3D(b, j0), -0.05, 0.05, 28, 8, 0.6); var nk := 12; var K := func(i: int, j: int) -> Vector3:
+	var mk := mapa(tri, Transform3D(b, j0), -0.05, 0.05, 28, 8, 0.6); var nk := 10; var K := func(i: int, j: int) -> Vector3:
 		var u := float(i) / nk * 2.0 - 1.0; var v: float = [0.0, 0.05, 0.10, 0.25, 0.42, 0.58, 0.74, 0.90, 0.95, 1.0][j]; u = -0.93 if i == 1 else (0.93 if i == nk - 1 else u)
 		var h := lerpf(-0.056 + 0.030 * pow(absf(u), 1.6), 0.070 - 0.034 * absf(u), v); var a := deg_to_rad(76.0 * u); var x := (h - 0.004) / 0.066
 		var r := 0.058 + 0.015 * sqrt(maxf(0.0, 1.0 - x * x)) * (1.0 - 0.35 * u * u) + 0.007 * exp(-pow(u / 0.10, 2.0)) + (0.003 if j == 1 or j == 8 or i == 1 or i == nk - 1 else 0.0) + 0.006 * smoothstep(0.8, 1.0, v)
@@ -415,8 +424,8 @@ func so_perna() -> Array:
 	anel(j0, b, mk, 0.012, 0.005, 0.020, pj, 96.0, 68.0, 292.0)
 	# Cano da bota: fecha a boca dela em volta da canela, com fivela.
 	var mb := mapa(pele(["pe_e", "canela_e"]), Transform3D(b, j0), alto - 0.01, alto + 0.05, 24, 5, 1.0)
-	casca(16, 5, func(i: int, j: int) -> Vector3:
-		var v: float = [0.0, 0.10, 0.22, 0.5, 0.8, 1.0][j]; var a := TAU * i / 16.0; var h := lerpf(alto - 0.010, alto + 0.036, v)
+	casca(12, 5, func(i: int, j: int) -> Vector3:
+		var v: float = [0.0, 0.10, 0.22, 0.5, 0.8, 1.0][j]; var a := TAU * i / 12.0; var h := lerpf(alto - 0.010, alto + 0.036, v)
 		return (perna.call(h, a, 0.010) as Vector3).lerp(j0 + b * Vector3(sin(a) * minf(raio(mb, h, a) + 0.006, 0.088), h, cos(a) * minf(raio(mb, h, a) + 0.006, 0.088)), smoothstep(0.0, 0.8, v)) + b * Vector3(sin(a), 0, cos(a)) * (0.004 if j == 1 or j == 2 else 0.0),
 		func(p: Vector3) -> Vector3: return j0 + b.y * (p - j0).dot(b.y), func(_i: int, j: int) -> int: return MADEIRA if j < 2 else COURO, func(_i: int, j: int, p: Vector3) -> float: return gasto(p) - 0.12 * j, fixo({"pe_e": 0.8, "canela_e": 0.2}), 0.006, true)
 	return pronto()
@@ -477,7 +486,7 @@ func altura_crista(u: float) -> float: return 0.011 * smoothstep(-0.10, 0.25, u)
 func esconder() -> void:
 	var r: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SAIDA + "corpo.json"))
 	var pl := []
-	for l: String in ["e", "d"]: var d: Vector3 = (B["ante_" + l] - B["braco_" + l]).normalized(); pl.append([d, (B["braco_" + l] as Vector3).dot(d) + 0.118])
+	for l: String in ["e", "d"]: pl.append(barra_da_manga(l, 0.130))
 	for mi: MeshInstance3D in get_child(0).find_children("*", "MeshInstance3D", true, false):
 		if not str(mi.name).begins_with("corpo"): continue
 		var a := mi.mesh.surface_get_arrays(0); cv = a[Mesh.ARRAY_VERTEX]; ci = a[Mesh.ARRAY_INDEX]; cb = a[Mesh.ARRAY_BONES]; cw = a[Mesh.ARRAY_WEIGHTS]; cn = a[Mesh.ARRAY_NORMAL]; por = cb.size() / cv.size()
@@ -489,7 +498,7 @@ func esconder() -> void:
 			var p := true; var q := true
 			for k in 3:
 				var i := ci[t + k]; var y := cv[i].y
-				if tr[i] < 0.6 or br[i] > 0.3 or y < 1.045 or y > 1.458 or (no_braco(i) and cv[i].dot(pl[0 if cv[i].x < 0.0 else 1][0]) > pl[0 if cv[i].x < 0.0 else 1][1]): p = false
+				if tr[i] < 0.6 or br[i] > 0.3 or y < 1.045 or y - 0.4 * cv[i].z > 1.437 or (no_braco(i) and cv[i].dot(pl[0 if cv[i].x < 0.0 else 1][0]) > pl[0 if cv[i].x < 0.0 else 1][1]): p = false
 				if pr[i] < 0.5 or y < 0.140 or y > 0.482: q = false
 			var base := minf(cv[ci[t]].y, minf(cv[ci[t + 1]].y, cv[ci[t + 2]].y))
 			if base > 0.140 and base < 0.462 and pr[ci[t]] + pr[ci[t + 1]] + pr[ci[t + 2]] > 1.2: q = true

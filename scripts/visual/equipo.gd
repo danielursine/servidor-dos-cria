@@ -103,7 +103,7 @@ static func corpo_vestido(de: Mesh, nome: String, partes: Array) -> Mesh:
 			for i: int in l.get("elmo" if p == "elmo_metal" else p, []):
 				if p == "elmo": v[i] = c + (v[i] - c).limit_length(0.082)
 				elif p == "pes": v[i] -= n[i] * 0.009
-				elif p == "peito_metal": v[i] -= n[i] * 0.012
+				elif p == "peito_metal": v[i] -= n[i] * 0.015
 				elif p == "elmo_metal": v[i] = _sob_elmo(v[i])
 				else:
 					# A regata entra; na nuca ela também desce, senão a gola branca aparece por cima da peça.

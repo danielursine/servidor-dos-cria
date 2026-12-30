@@ -4,14 +4,15 @@ Pedido: `PROMPT_16_MUNDO_ABERTO.md`. Cada parte termina com vídeo e APK.
 
 | Parte | O que é | Situação |
 |---|---|---|
-| A | equipamento preso no corpo, arco, besta, mira, adaga e bumerangue | em entrega na 0.7 |
+| A | equipamento preso no corpo, arco, besta, mira, adaga e bumerangue | animação, adaga que volta e bumerangue aprovados na 0.7 |
+| A2 | armadura de ferro nova, pose do arco, faca | na 0.8, esperando aprovação do Daniel |
 | B | móveis, baú que guarda, forja que cresce, minério | a fazer |
 | C | mundo aberto conectado, streaming, gráfico | a fazer |
 | D | missões por vila, goblin e cogumelo à noite em todo bioma | a fazer |
 | E | Flow do Ferreiro e NPC com IA, desligado por padrão | a fazer |
 
 ## A. Como funciona
-- **Peças de vestir:** `ferramentas/preparar_equipamento.gd` corta as peças do KayKit, molda em volta do corpo do aprendiz e grava em `recursos/equipamento/`. `scripts/visual/equipo.gd` escolhe a família (metal, couro, pele, pano) pelo material e pinta. O corpo e o rosto não mudam; os pontos do corpo debaixo da peça só recuam (`corpo.json`).
+- **Peças de vestir:** `ferramentas/preparar_equipamento.gd` corta as peças do KayKit (couro, pele e pano; as de ferro não vêm mais daí), molda em volta do corpo do aprendiz e grava em `recursos/equipamento/`. `scripts/visual/equipo.gd` escolhe a família (metal, couro, pele, pano) pelo material e pinta. O corpo e o rosto não mudam; os pontos do corpo debaixo da peça só recuam (`corpo.json`).
 - **Braços:** `scripts/visual/bracos_de_arma.gd` corrige os braços por cima da animação para arco, besta e escudo.
 - **Mira:** segurar Aparar com arco ou besta. No toque, um toque curto deixa a mira presa e outro solta; arrastar o dedo em cima de Ataque ou Mirar gira a câmera.
 - **Voo:** `scripts/combate/projetil.gd` tem três modos: flecha, adaga (ponta para a frente, vai e volta reto) e bumerangue (gira e faz curva; até 5 no ar).
@@ -33,4 +34,21 @@ Cenários de foto: `eq0`, `caj0`, `voo0`, `mov0`. Filmes: `a1` a `a4`.
 - Manopla de cada material existe em arquivo, mas não é vestida: o jogo não tem casa de luva, e a braçadeira de couro do aprendiz continua.
 - Túnica usa o corte do capuz: o manto do mago do pacote tinha bolso e botão soltos e foi reprovado.
 - Com arco ou besta o escudo vai para as costas.
+- FPS e calor no S21+ não medidos.
+
+## A2. Armadura de ferro, arco e faca (0.8)
+Pedido: `PROMPT_17_A2_ARMADURA.md`. Só o conjunto de ferro mudou; couro, pele, túnica e Chipre esperam a aprovação.
+
+- **Armadura de ferro:** `ferramentas/forjar_armadura.gd` gera as quatro peças a partir da superfície do corpo do aprendiz. O pano do gibão são os próprios triângulos dele, com os pesos dele; peitoral, ombreira, braçadeira, joelheira, greva e elmo são cascas medidas pelo raio do corpo em cada altura. Rode depois de `preparar_equipamento.tscn`: ele também grava em `corpo.json` os triângulos do corpo que somem debaixo da peça.
+- **Peso:** corpo que sobra (5.418) mais armadura (8.571) dá 13.989 triângulos, dentro dos 14 mil. Cabelo, arma e escudo fora da conta.
+- **Arco e besta:** `BracosDeArma._postura` põe os pés na linha do alvo, vira o quadril até 40 graus, os ombros até 58, a coluna reta e a cabeça no alvo. Andando, as pernas seguem a animação aprovada.
+- **Faca:** `ModeloArma._faca`: ponta, fio claro, chanfro, nervura, guarda curta e cabo oval. Comprimento, largura e torto ainda vêm da forja. O voo da adaga não foi tocado.
+
+Cenários de foto: `fer0` (`so=semesc` tira o escudo), `arc0`, `fac0`. Filmes: `a8`, `b2`, `b3`.
+
+Gaia, mesmo ângulo, renderizador de teste: sem equipamento 138 chamadas e 191.601 triângulos; ferro 163 e 215.907 (na 0.7 eram 163 e 209.011).
+
+### O que ainda falta na A2
+- A franja aparece pouco debaixo do elmo; na referência ela cai na testa.
+- As abas de couro do quadril só aparecem de lado e de costas.
 - FPS e calor no S21+ não medidos.

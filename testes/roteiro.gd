@@ -3623,3 +3623,29 @@ func c_fac0() -> void:
 			mi.global_position = pe + Vector3(-0.42 + x, 0, 1.6); mi.rotation_degrees = Vector3(0, g, 0); x += 0.12
 			print("faca tri ", mi.mesh.surface_get_array_len(0) / 3)
 	await _tres("solta", Vector3(0, 1.45, 1.6), 1.25, [180.0])
+
+## Filme da pose do arco: ergue, puxa e solta, de frente, do lado, de costas e do lado da mão.
+func c_b2() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos(); await levar(-14, 16, 0.6); Jogo.ui.visible = false
+	_vestir_so(""); Jogo.equipar(item("arco", "madeira_carvalho", 3)); item("flecha", "minerio_ferro", 3); Jogo.d.itens[-1].municao = 40; Jogo.d.equipado.municao = int(Jogo.d.itens[-1].uid); Jogo.equipamento_mudou.emit(); await seg(0.6)
+	var c := _camera(38.0); _corta()
+	for v: Array in [["Arco, de frente", 0.30], ["Arco, de lado", PI / 2], ["Arco, de costas", PI - 0.25], ["Arco, lado da mão que puxa", -PI / 2]]:
+		_dizer(v[0]); var d: Vector3 = Basis(Vector3.UP, Jogo.jogador.rotation.y + float(v[1])) * Vector3(0, 0.12, -3.1)
+		Input.action_press("aparar"); await _cena(c, Jogo.jogador, d, 0.8); Input.action_press("atacar"); await _cena(c, Jogo.jogador, d, 1.5); Input.action_release("atacar"); await _cena(c, Jogo.jogador, d, 0.7); Input.action_release("aparar"); await _cena(c, Jogo.jogador, d, 0.5)
+	_vestir_so(""); _conj("metal"); Jogo.equipar(Jogo.d.itens.filter(func(x: Dictionary) -> bool: return x.tipo == "arco")[0]); Jogo.equipamento_mudou.emit(); await seg(0.3); _dizer("Arco com a armadura de ferro, andando na mira")
+	var d2: Vector3 = Basis(Vector3.UP, Jogo.jogador.rotation.y + 0.6) * Vector3(0, 0.2, -3.4)
+	Input.action_press("aparar"); await _cena(c, Jogo.jogador, d2, 0.5); Input.action_press("atacar"); Input.action_press("mover_frente"); await _cena(c, Jogo.jogador, d2, 1.8); Input.action_release("mover_frente"); await _cena(c, Jogo.jogador, d2, 0.6); Input.action_release("atacar"); await _cena(c, Jogo.jogador, d2, 0.8); Input.action_release("aparar")
+
+## Faca nova: na mão batendo, e a voadora indo e voltando como antes.
+func c_b3() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos(); await levar(-14, 16, 0.6); Jogo.ui.visible = false
+	_vestir_so(""); Jogo.equipar(item("adaga", "minerio_ferro", 3)); await seg(0.6)
+	var c := _camera(36.0); _corta(); _dizer("Faca nova, de perto")
+	var j: Jogador = Jogo.jogador
+	for i in 100:
+		var f := j.global_position + Vector3(0, 0.85, 0) + j.global_basis * Vector3(0.25, 0, -0.25); var a := lerpf(-1.9, -0.5, i / 100.0)
+		c.look_at_from_position(f + j.global_basis * Vector3(sin(a), 0.35, -cos(a)) * 1.15, f); await get_tree().process_frame
+	_dizer("Combo com a faca")
+	var d: Vector3 = Basis(Vector3.UP, j.rotation.y - 0.9) * Vector3(0, 0.3, -3.0)
+	for i in 4: Input.action_press("atacar"); await _cena(c, j, d, 0.06); Input.action_release("atacar"); await _cena(c, j, d, 0.36)
+	await _cena(c, j, d, 0.6)
