@@ -380,7 +380,7 @@ static func banca(n: Node3D, e: Dictionary, prata: bool) -> void:
 				d.em(pt + Vector3.UP * 0.08).cilindro(0.014, 0.01, 0.05, 4, Obra.cor("#5a3a1c") if i < 2 else Obra.cor("#a8d860"))
 	var p2 := Vector3(1.85, 0, 0.35)
 	if prata: _caixote(d, p2, 0.6, 14); _saco(d, p2 + Vector3(0.05, 0.6, 0), 0.2)
-	elif str(e.get("carga", "")) != "pocoes": _barril(d, p2, 0.32, 0.8); _saco(d, Vector3(-1.85, 0, 0.3), 0.3)
+	elif str(e.get("carga", "")) != "pocoes": Moveis.por(d, "barril", p2, 15.0, Vector3.ONE * 0.82, Color("#96643c")); Moveis.por(d, "saco", Vector3(-1.85, 0, 0.3), 40.0, Vector3.ONE * 1.1, Color("#c9a878"))
 	o.erguer(n)
 	Estruturas.parede(n, Vector3(0, 0.6, 0), Vector3(3, 1.2, 1.1))
 

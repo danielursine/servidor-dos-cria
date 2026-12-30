@@ -304,9 +304,10 @@ func pintar() -> void:
 	var s := Jogo.forca_do_sol()
 	_dia = smoothstep(-0.12, 0.3, s)
 	var crep := clampf(1.0 - absf(s - 0.05) * 3.6, 0.0, 1.0)
-	var topo := Color("#101638").lerp(Color(def.ceu[0]), _dia).lerp(Color("#5a4a90"), crep * 0.4)
-	var hor := Color("#2c3362").lerp(Color(def.ceu[1]), _dia).lerp(Color("#ff9050"), crep * 0.6)
-	var nev := Color("#28305c").lerp(Color(a.nevoa[0]), _dia).lerp(Color("#e88858"), crep * 0.45)
+	var topo := Color("#150f3c").lerp(Color(def.ceu[0]), _dia).lerp(Color("#5a4a90"), crep * 0.4)
+	var hor := Color("#43306f").lerp(Color(def.ceu[1]), _dia).lerp(Color("#ff9050"), crep * 0.6)
+	# A noite daqui é roxa: névoa que chega mais perto e fica rente ao chão (ver bruma.gdshader).
+	var nev := Color("#4a2f78").lerp(Color(a.nevoa[0]), _dia).lerp(Color("#e88858"), crep * 0.45)
 	# O clima chega devagar: nuvem apaga a cor, bruma encurta a vista, vento dobra a grama.
 	var cl: String = Jogo.clima()[0]
 	var passo := 1.0 if _nublado < 0.0 else 0.03
@@ -316,12 +317,12 @@ func pintar() -> void:
 	var cinza := func(c: Color) -> Color: return c.lerp(Color.from_hsv(c.h, c.s * 0.35, c.v * 0.86), _nublado * 0.75)
 	topo = cinza.call(topo); hor = cinza.call(hor); nev = cinza.call(nev)
 	_ceu.set_shader_parameter("cobre", lerpf(float(a.cobre), 0.95, _nublado))
-	amb.fog_depth_begin = lerpf(a.nevoa[1], 7.0, _bruma)
-	amb.fog_depth_end = lerpf(a.nevoa[2], 62.0, _bruma)
+	amb.fog_depth_begin = lerpf(lerpf(float(a.nevoa[1]) * 0.6, a.nevoa[1], _dia), 7.0, _bruma)
+	amb.fog_depth_end = lerpf(lerpf(float(a.nevoa[2]) * 0.82, a.nevoa[2], _dia), 62.0, _bruma)
 	_global("g_vento", Vector4(a.vento[0], a.vento[1], float(a.vento[2]) * (1.0 + 0.9 * _sopro), 0))
 	amb.background_color = hor
 	amb.fog_light_color = nev
-	amb.ambient_light_color = Color("#5a68a8").lerp(Color(a.sombra), _dia)
+	amb.ambient_light_color = Color("#6a60b0").lerp(Color(a.sombra), _dia)
 	amb.ambient_light_energy = lerpf(0.17, 0.20, _dia) + crep * 0.05
 	# De dia o Sol, à noite a Lua: a mesma luz troca de papel no horizonte.
 	var ang := (h - 6.0) / 12.0 * PI if s >= 0.0 else fposmod(h - 18.0, 24.0) / 12.0 * PI

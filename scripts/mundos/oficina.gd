@@ -70,16 +70,14 @@ func _erguer() -> void:
 	for i in 14: m.em(Vector3(-0.44 + (i % 5) * 0.22, 0.75, -1.22 + (i / 5) * 0.26), Vector3(0, i * 47, 0)).bola(0.12, 5, 3, Obra.cor("#2a1c18"))
 	m.brasa()
 	for i in 9: m.em(Vector3(-0.34 + (i % 4) * 0.23, 0.82, -1.15 + (i / 4) * 0.2), Vector3(0, i * 31, 0)).bola(0.085, 5, 3, Obra.cor(["#ff6a1c", "#ff9a2c", "#ffc24a"][i % 3]))
-	m.tex(MAD, 0.7).em(Vector3(0.05, 0, 0.12)).cilindro(0.25, 0.29, 0.62, 10, clara.darkened(0.2), Obra.cor("#2f5a68"))
-	m.tex(FERRO, 0.6)
-	for y: float in [0.1, 0.46]: m.em(Vector3(0.05, y, 0.12)).tubo(0.275 + y * 0.045, 0.285 + y * 0.045, 0.06, 10, ferro)
+	Moveis.por(d, "barril_agua", Vector3(0.05, 0, 0.12), 20.0, Vector3(0.68, 0.66, 0.68), clara.darkened(0.12))
 	for i in _n: _bigorna(m, LUGAR[i], ferro)
 	if _n == 1:
 		# Lugar vago: cepo sem bigorna e lenha em cima.
 		m.tex(MAD, 0.5).em(LUGAR[1]).cilindro(0.34, 0.30, 0.5, 10, mad.lightened(0.1), clara)
 		for i in 3: m.em(LUGAR[1] + Vector3(-0.2 + i * 0.17, 0.58 + (0.13 if i == 1 else 0.0), 0.28), Vector3(-90, 0, 0)).cilindro(0.075, 0.075, 0.6, 7, mad.lightened(0.06 * i), clara)
 	# Cepo de sentar no almoço, um de cada lado.
-	for x: float in [-3.75, 3.75]: m.tex(MAD, 0.5).em(Vector3(x, -0.06, 0.95)).cilindro(0.27, 0.25, 0.46, 9, mad, clara)
+	for x: float in [-3.75, 3.75]: Moveis.por(d, "banqueta", Vector3(x, 0.0, 0.95), 25.0 * x, Vector3.ONE * 1.1, clara)
 	# Mesa das peças prontas.
 	m.tex(MAD, 0.75)
 	Obra.bloco(m, Vector3(0, 0.72, 1.3), Vector3(1.75, 0.09, 0.62), clara, 0.02)

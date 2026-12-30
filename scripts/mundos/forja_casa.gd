@@ -481,6 +481,31 @@ func _estacoes() -> void:
 		Interagivel.criar(self, encantamento() * Vector3(1, 0, 1) + Vector3(0, 0, 0.3), "Mesa de encantamento", func() -> void: Jogo.ui.abrir_encantamento(), 1.9)
 	if Jogo.tem_upgrade("laboratorio"):
 		Interagivel.criar(self, caldeirao() * Vector3(1, 0, 1) + Vector3(0, 0, 0.3), "Mexer no caldeirão", func() -> void: Jogo.ui.abrir_alquimia(), 1.9)
+	_curiosidades()
+
+## Coisas da casa que respondem quando cutucadas. Cada olhada conta outra bobagem.
+const FALAS := {
+	"cama": ["A palha está organizada por ordem de espeto.", "Alguém dormiu aqui de botas. Foi você."],
+	"lenha": ["A lenha te julga em silêncio.", "Contei dezessete toras. Uma delas piscou."],
+	"caixa": ["Caixa dentro de caixa dentro de caixa. No fundo, um bilhete: PAROU.", "Está escrito FRÁGIL. A letra é do goblin."],
+	"quadro": ["Um castelo ao pôr do sol. O pintor esqueceu a porta.", "Os olhos do quadro te seguem. É um quadro de castelo."],
+	"cabideiro": ["O casaco quer saber se você volta para o jantar.", "O chapéu serve no cabide melhor do que em você."],
+	"mesa": ["O queijo tem mais buracos do que o seu telhado antigo.", "O pão está duro. Serve de bigorna reserva."],
+	"planta": ["Ela se chama Marlene e já viu coisas.", "Você regou. Ela arrotou. Boa planta."],
+	"armeiro": ["Vazio, mas com muita postura.", "Uma placa pequena: NÃO ALIMENTE AS ESPADAS."],
+}
+var _vez := 0
+
+func _curiosidades() -> void:
+	var l: Array = [["caixa", Vector3(3.2, 0, -1.3)], ["lenha", Vector3(-3.4, 0, 0.5)]]
+	if _nivel == 1: l = [["mesa", Vector3(0.9, 0, 1.8)], ["quadro", Vector3(-0.35, 0, fundo + 1.1)], ["cabideiro", Vector3(3.75, 0, 1.15)], ["armeiro", Vector3(4.6, 0, fundo + 1.6)]]
+	elif _nivel == 2: l = [["mesa", Vector3(0.75, 0, 0.3)], ["planta", Vector3(-5.0, 0, 1.85)], ["quadro", Vector3(4.35, 0, fundo + 1.3)], ["armeiro", Vector3(6.2, 0, -3.9)], ["cama", Vector3(4.2, 0, 1.6)]]
+	for q: Array in l:
+		var i := Interagivel.criar(self, q[1], "Olhar " + {"cama": "a cama", "lenha": "a lenha", "caixa": "a caixa", "quadro": "o quadro", "cabideiro": "o cabideiro", "mesa": "a mesa", "planta": "a planta", "armeiro": "o armeiro"}[q[0]], func() -> void:
+			_vez += 1
+			Som.tocar("menu", 0.9)
+			Jogo.avisar(FALAS[q[0]][_vez % FALAS[q[0]].size()], Color("#e8d8ff")), 0.75)
+		i.prioridade = -1.0
 
 func _bau(i: int) -> void:
 	mexer_tampa(i, true)

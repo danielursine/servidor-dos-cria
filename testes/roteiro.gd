@@ -3746,3 +3746,13 @@ func c_bau0() -> void:
 	Jogo.jogador.global_position = casa.to_global(Vector3(-5.9, 0.2, -4.0)); await seg(0.3)
 	Jogo.d.upgrades.append("grande_forja"); Jogo.upgrades_mudaram.emit(); await seg(0.25); await foto("obra"); await seg(1.0); await foto("depois")
 	print("OK jogador em ", casa.to_local(Jogo.jogador.global_position), " tampas ", casa._tampas.size())
+
+## Vista de cima da forja grande com a oficina ao lado, e a noite roxa. so=noite
+func c_alto() -> void:
+	await comecar("gaia", 22.0 if so.has("noite") else 10.0); _limpar_bichos(); Jogo.ui.visible = false
+	for u: String in ["fornalha", "bancada", "laboratorio", "encantamento", "vitrine", "quartos", "oficina", "grande_forja"]: Jogo.d.upgrades.append(u)
+	Jogo.upgrades_mudaram.emit(); await seg(1.0)
+	var cam := _camera(55.0)
+	for q: Array in [["cima", Vector3(-6, 22, 17), Vector3(-2, 0, 0)], ["lado", Vector3(-17, 4, 12), Vector3(-6, 1, 1)], ["rua", Vector3(5, 2.2, 17), Vector3(-1, 2.2, 0)], ["campo", Vector3(16, 2.6, 26), Vector3(40, 1.5, 6)]]:
+		Jogo.jogador.global_position = Vector3(q[1].x, Jogo.mundo.altura(q[1].x, q[1].z), q[1].z); await seg(0.6)
+		cam.look_at_from_position(q[1], q[2]); await foto(q[0])

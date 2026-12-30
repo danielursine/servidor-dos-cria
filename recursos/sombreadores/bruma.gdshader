@@ -16,9 +16,9 @@ void vertex() {
 	vec3 lado = normalize(vec3(f.z, 0.0, -f.x) + vec3(0.0001));
 	float vis = smoothstep(4.0, 12.0, longe) * (1.0 - smoothstep(58.0, 84.0, longe));
 	float k = mix(1.0, INSTANCE_CUSTOM.a, g_dia) * vis * forca;
-	cor = vec4(COLOR.rgb * mix(0.55, 1.0, g_dia), k);
+	cor = vec4(mix(mix(COLOR.rgb * 0.55, vec3(0.36, 0.17, 0.62), 0.72), COLOR.rgb, g_dia), k);
 	anda = vec2(TIME * 0.012 + INSTANCE_CUSTOM.r * 7.0, INSTANCE_CUSTOM.r * 3.0);
-	vec3 w = o + (lado * VERTEX.x * INSTANCE_CUSTOM.g * 20.0 + vec3(0.0, VERTEX.y + 0.42, 0.0) * INSTANCE_CUSTOM.b * 6.0) * step(0.01, k);
+	vec3 w = o + (lado * VERTEX.x * INSTANCE_CUSTOM.g * 20.0 + vec3(0.0, VERTEX.y + 0.42, 0.0) * INSTANCE_CUSTOM.b * mix(8.4, 6.0, g_dia)) * step(0.01, k);
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(w, 1.0);
 }
 void fragment() {
