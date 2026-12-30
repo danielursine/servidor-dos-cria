@@ -27,6 +27,6 @@ void fragment() {
 	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
 	NORMAL = n;
 	ALBEDO = c; ROUGHNESS = 1.0;
-	EMISSION = c * luz_do_ceu((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz) + luar(c, n, VIEW, 0.5);
+	EMISSION = c * luz_do_ceu((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz) + luar(c, n, VIEW, (VIEW_MATRIX * vec4(g_sol_dir, 0.0)).xyz, 0.5);
 }
 #include "res://recursos/sombreadores/luz.gdshaderinc"

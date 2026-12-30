@@ -4241,3 +4241,102 @@ func c_placa19() -> void:
 		RenderingServer.render_loop_enabled = true
 		await foto("placa19_" + q[0])
 		RenderingServer.render_loop_enabled = false
+
+# ---------------------------------------------------------------- filmes da entrega 0.10
+func c_e1() -> void:
+	so = PackedStringArray(["video"]); _corta.call_deferred()
+	await c_hud19()
+
+## Tenta atravessar cada móvel, da mesa de arquearia para dentro.
+func c_e2() -> void:
+	await comecar("gaia", 11.0); _limpar_bichos()
+	for u: String in ["fornalha", "bancada", "bigorna", "oficina", "vitrine", "quartos", "laboratorio", "encantamento"]: if not Jogo.tem_upgrade(u): Jogo.d.upgrades.append(u)
+	Jogo.upgrades_mudaram.emit(); await seg(0.8)
+	Acoes.trocar("toque"); Jogo.ui.visible = false
+	var casa: ForjaCasa = Jogo.mundo.find_children("*", "ForjaCasa", true, false)[0]; var j: Jogador = Jogo.jogador
+	var e := casa.get_world_3d().direct_space_state
+	var cap := CapsuleShape3D.new(); cap.radius = 0.36; cap.height = 1.5
+	var q := PhysicsShapeQueryParameters3D.new(); q.shape = cap; q.collision_mask = 1
+	var caixas: Array = casa.find_children("*", "StaticBody3D", true, false).filter(func(b: Node) -> bool: return b.collision_layer == 1 and b.get_child(0).shape is BoxShape3D and b.get_child(0).shape.size.y > 0.3 and maxf(b.get_child(0).shape.size.x, b.get_child(0).shape.size.z) < 4.2)
+	# Os da arquearia primeiro: foi onde ele atravessou.
+	var arco := casa.to_global(casa.arcos()) if casa.has_method("arcos") else casa.to_global(Vector3(-6, 0, 1))
+	caixas.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(arco) < b.global_position.distance_to(arco))
+	_corta(); var feitos: Array[Vector3] = []; var n := 0
+	for b: Node3D in caixas:
+		if n >= 16: break
+		if feitos.any(func(p: Vector3) -> bool: return p.distance_to(b.global_position) < 0.9): continue
+		var t: Vector3 = b.get_child(0).shape.size
+		for lado: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.RIGHT, Vector2.LEFT]:
+			var fora: Vector3 = b.global_basis * Vector3(lado.x * (t.x * 0.5 + 0.9), 0, lado.y * (t.z * 0.5 + 0.9)); fora.y = 0
+			var ini: Vector3 = b.global_position + fora
+			q.transform = Transform3D(Basis(), Jogo.mundo.no_chao(Vector2(ini.x, ini.z), 1.05))
+			if not e.intersect_shape(q, 1).is_empty(): continue
+			var dir := -fora.normalized(); var g := atan2(-dir.x, -dir.z)
+			_pausa = true
+			j.global_position = Jogo.mundo.no_chao(Vector2(ini.x, ini.z), 0.2); j.velocity = Vector3.ZERO; j.rotation.y = g; j.camera.guinada = g; Acoes.direcao_toque = Vector2.ZERO
+			await seg(0.4); _pausa = false
+			n += 1; feitos.append(b.global_position)
+			_dizer("Móvel %d: empurrando de frente e de lado" % n)
+			for d: Vector2 in [Vector2(0, -1), Vector2(0.75, -0.66), Vector2(-0.75, -0.66)]: Acoes.direcao_toque = d; await seg(0.55)
+			break
+	Acoes.direcao_toque = Vector2.ZERO; await seg(0.3)
+
+## Pior ângulo com os números na tela, Baixo e Alto na mesma cena; entra na forja, forja, sai.
+func c_e3() -> void:
+	await comecar("gaia", 16.5)
+	for u: String in Dados.upgrades: Jogo.d.upgrades.append(u)
+	Jogo.upgrades_mudaram.emit(); Jogo.opcoes.ver_fps = false
+	var cl := CanvasLayer.new(); cl.layer = 90; add_child(cl)
+	var l := Label.new(); cl.add_child(l); l.position = Vector2(300, 8); l.add_theme_font_size_override("font_size", 22); l.add_theme_color_override("font_outline_color", Color.BLACK); l.add_theme_constant_override("outline_size", 8)
+	RenderingServer.frame_post_draw.connect(func() -> void: l.text = "%s   %d chamadas   %d mil triângulos   vídeo %d MB   processo %d MB" % [Ajustes.NOMES[int(Jogo.opcoes.qualidade)], int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0), int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0), int(Vigia.memoria_do_processo())])
+	var nivel := func(q: int) -> void: Jogo.opcoes.qualidade = q; Jogo.aplicar_opcoes()
+	await levar(0, 14, 0.0); nivel.call(Ajustes.ALTO); await seg(1.0); _corta()
+	_dizer("Alto, volta inteira no pior ponto de Gaia")
+	for i in 180: Jogo.jogador.camera.guinada = i / 180.0 * TAU; await get_tree().process_frame
+	for k in 2:
+		_dizer("Baixo, mesma cena"); nivel.call(Ajustes.BAIXO); await seg(1.8)
+		_dizer("Alto, mesma cena"); nivel.call(Ajustes.ALTO); await seg(1.8)
+	_dizer("Entrar na forja"); Jogo.dar("minerio_ferro", 40, true)
+	for v in 3:
+		p.abrir_forja(); await seg(0.8)
+		var f: TelaForja = p._forja
+		if v == 0: _dizer("Forjar uma peça inteira"); await forjar_tocando(f, ["minerio_ferro", "minerio_ferro", "minerio_ferro", "minerio_ferro"], 14, "agua", false)
+		_dizer("Sair, volta %d" % (v + 1)); f.sair(); await seg(1.1)
+	_dizer("Mundo de volta"); await seg(1.0)
+
+## Minério rachando até quebrar e briga com a placa de nível: comum, longe e veterano.
+func c_e4() -> void:
+	await comecar("gaia", 9.0); _limpar_bichos(); var j: Jogador = Jogo.jogador
+	await levar(-14, 18, 0.0); Acoes.trocar("toque")
+	item("picareta", "minerio_ferro", 3); j.empunhar(int(Jogo.d.itens.back().uid))
+	var n := NoColeta.new(); Jogo.mundo.add_child(n); n.position = Jogo.mundo.no_chao(Vector2(-14, 15.6)); n.montar("veio_ferro", 3)
+	await seg(0.6); _corta(); _dizer("A fenda nasce onde a picareta bate e se ramifica")
+	for i in 30:
+		if n.vida <= 0.0: break
+		j._buffer = "atacar"; Input.action_press("atacar"); await seg(0.1); Input.action_release("atacar"); await seg(0.55)
+	await seg(0.8)
+	var martelo: Dictionary = Jogo.d.itens.filter(func(i: Dictionary) -> bool: return i.tipo == "martelo")[0]
+	j.empunhar(int(martelo.uid))
+	for q: Array in [["javali", 1, false, "Nível 1 com o martelo inicial"], ["javali", 4, false, "Nível 4, mais longe da vila"], ["javali", 3, true, "Veterano: maior, nome dourado"]]:
+		_pausa = true; _limpar_bichos(); await levar(-10, 22, 0.0); Jogo.d.vida = 60.0; j.folego = 100.0
+		var m: Mob = load("res://cenas/mob.tscn").instantiate(); m.nivel = q[1]; m.veterano = q[2]; Jogo.mundo.add_child(m); m.montar(q[0], j.global_position + Vector3(0.6, 0, -4.0))
+		await seg(0.3); _pausa = false; _dizer(q[3]); var t := 0; var rolou := 0
+		while is_instance_valid(m) and m.vivo() and t < 900:
+			var d := (m.global_position - j.global_position) * Vector3(1, 0, 1); j.camera.guinada = lerp_angle(j.camera.guinada, atan2(-d.x, -d.z), 0.12)
+			Acoes.direcao_toque = Vector2(0, -1) if d.length() > 1.8 else Vector2.ZERO
+			if m.estado == Mob.E.AVISO and m._t < 0.22 and rolou <= 0: Acoes.direcao_toque = Vector2(1, 0.1); Input.action_press("desviar"); rolou = 50
+			elif rolou == 44: Input.action_release("desviar")
+			elif d.length() < 2.5 and t % 16 == 0 and rolou <= 0: j._buffer = "atacar"; Input.action_press("atacar")
+			elif t % 16 == 4: Input.action_release("atacar")
+			if rolou > 44: Acoes.direcao_toque = Vector2(1, 0.1)
+			rolou -= 1; t += 1; Jogo.d.vida = maxf(float(Jogo.d.vida), 15.0)
+			await get_tree().physics_frame
+		Input.action_release("atacar"); Input.action_release("desviar"); Acoes.direcao_toque = Vector2.ZERO; await seg(0.8)
+
+## Vagalume e contorno de sol: noite e fim de tarde no mesmo lugar.
+func c_luz19() -> void:
+	for q: Array in [[21.5, "noite"], [17.2, "tarde"]]:
+		await comecar("gaia", q[0]); _limpar_bichos()
+		RenderingServer.render_loop_enabled = false
+		await levar(-12, 18, 2.2); await seg(1.0)
+		RenderingServer.render_loop_enabled = true; await foto("luz19_" + str(q[1])); RenderingServer.render_loop_enabled = false

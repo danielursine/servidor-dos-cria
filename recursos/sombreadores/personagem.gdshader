@@ -24,7 +24,7 @@ void fragment() {
 	c *= mix(vec3(1.0), tinta, clamp(m.r + m.g + m.b + m.a, 0.0, 1.0));
 	ALBEDO = mix(c, vec3(1.0), lampejo);
 	ROUGHNESS = 1.0;
-	EMISSION = cor_brilho * brilho + c * lampejo + ALBEDO * luz_do_ceu((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz) + luar(ALBEDO, NORMAL, VIEW, 1.0);
+	EMISSION = cor_brilho * brilho + c * lampejo + ALBEDO * luz_do_ceu((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz) + luar(ALBEDO, NORMAL, VIEW, (VIEW_MATRIX * vec4(g_sol_dir, 0.0)).xyz, 1.0);
 }
 
 #define CLARO 0.62

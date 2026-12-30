@@ -1279,6 +1279,11 @@ func t_sombreadores() -> void:
 		if not (f.ends_with(".gdshader") or f.ends_with(".gdshaderinc")): continue
 		var t := FileAccess.get_file_as_string("res://recursos/sombreadores/" + f)
 		ok(t.count("pow(") == (1 if f == "comum.gdshaderinc" else 0), "pow só por pot(), que nunca recebe zero", f)
+		# Pedir a lista de parâmetros obriga o motor a compilar: sombreador quebrado devolve lista vazia e pinta tudo liso.
+		if f.ends_with(".gdshader"):
+			var declara := RegEx.create_from_string("(?m)^uniform ").search(t) != null
+			var sh: Shader = load("res://recursos/sombreadores/" + f)
+			ok(not declara or not sh.get_shader_uniform_list().is_empty(), "sombreador compila", f)
 		for m in troca.search_all(t): ok(float(m.get_string(1)) < float(m.get_string(2)), "smoothstep em ordem", [f, m.get_string()])
 	var luz := FileAccess.get_file_as_string("res://recursos/sombreadores/luz.gdshaderinc")
 	ok("liso > 0.01" in luz, "superfície fosca não calcula brilho")

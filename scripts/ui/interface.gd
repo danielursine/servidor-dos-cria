@@ -85,6 +85,8 @@ func _process(_d: float) -> void:
 	if _fps.visible:
 		var q := int(Jogo.opcoes.qualidade)
 		_fps.text = "%d FPS   %s" % [roundi(medidor.fps), Ajustes.NOMES[q] + ("" if q != Ajustes.AUTOMATICO else " %d/%d" % [Ajustes.DEGRAUS.size() - int(Jogo.opcoes.degrau), Ajustes.DEGRAUS.size()])]
+		# Quem mede no celular precisa do resto junto: tempo de quadro, chamadas, triângulos e memória de vídeo.
+		_fps.text += "   %.1f ms   %d chamadas   %d mil tri   %d MB" % [1000.0 / maxf(medidor.fps, 1.0), int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0), int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0)]
 
 func _unhandled_input(e: InputEvent) -> void:
 	if tem_tela() or not is_instance_valid(Jogo.jogador) or Jogo.jogador.congelado or Jogo.jogador.morto: return

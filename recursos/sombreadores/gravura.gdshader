@@ -53,7 +53,7 @@ void fragment() {
 	NORMAL = n;
 	ALBEDO = mix(c, vec3(1.0), lampejo);
 	ROUGHNESS = rug;
-	EMISSION = cor_brilho * brilho + c * lampejo + brilha + ALBEDO * luz_do_ceu(nm) + luar(ALBEDO, n, VIEW, aceso);
+	EMISSION = cor_brilho * brilho + c * lampejo + brilha + ALBEDO * luz_do_ceu(nm) + luar(ALBEDO, n, VIEW, (VIEW_MATRIX * vec4(g_sol_dir, 0.0)).xyz, aceso);
 	if (camada > 199.5 && camada < 200.5) { EMISSION = COLOR.rgb; ALBEDO = vec3(0.0); }
 }
 

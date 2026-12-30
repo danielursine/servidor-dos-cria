@@ -33,7 +33,7 @@ void fragment() {
 	ALBEDO = mix(c, vec3(1.0), lampejo);
 	ROUGHNESS = 1.0;
 	if (!FRONT_FACING) NORMAL = -NORMAL;
-	EMISSION = c * lampejo + texture(acesa, UV).rgb * acende + ALBEDO * luz_do_ceu((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz) + luar(ALBEDO, NORMAL, VIEW, 0.9);
+	EMISSION = c * lampejo + texture(acesa, UV).rgb * acende + ALBEDO * luz_do_ceu((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz) + luar(ALBEDO, NORMAL, VIEW, (VIEW_MATRIX * vec4(g_sol_dir, 0.0)).xyz, 0.9);
 }
 
 #include "res://recursos/sombreadores/luz.gdshaderinc"

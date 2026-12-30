@@ -62,3 +62,6 @@ Os arquivos originais ficam fora do Git. O que está no repositório é a peça 
 | Medieval Free Collection | Avramania | CC0, pelo texto que veio no zip; pede para não republicar o pacote como veio | móveis da forja e da oficina, recoloridos e simplificados em `recursos/moveis/` (o pacote original não está no repositório) |
 | Medieval Tavern Kit 1.0 | The Fool's Foundry | CC0, pelo texto que veio no zip | móveis da forja e da oficina, recoloridos e simplificados em `recursos/moveis/` (o pacote original não está no repositório) |
 | Food Kit | Kenney | CC0 1.0 | ainda não usado; comida da etapa B |
+
+## Ícone do aplicativo
+`recursos/icone/`: arte enviada pelo Daniel em 30/12/2026, só recortada e reduzida. Origem da arte: a confirmar com ele antes de publicar em loja.

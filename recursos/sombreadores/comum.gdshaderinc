@@ -19,9 +19,11 @@ varying float longe;                            // metros até a câmera
 float pot(float b, float e) { return pow(max(b, 0.0001), e); }
 
 // Gente, relógio e peça na mão nunca somem no escuro: um luar fraco e um fio de luz no contorno.
-vec3 luar(vec3 c, vec3 n, vec3 v, float quanto) {
+vec3 luar(vec3 c, vec3 n, vec3 v, vec3 sol, float quanto) {      // sol: direção dele na câmera
 	float beira = 1.0 - clamp(dot(n, v), 0.0, 1.0);
-	return (c * vec3(0.34, 0.37, 0.50) + vec3(0.10, 0.13, 0.24) * beira * beira * beira) * quanto * (1.0 - g_dia);
+	// De dia o contorno pega a cor do sol quando ele está do outro lado: separa o corpo do fundo sem luz nova.
+	float contra = clamp(0.35 - dot(v, sol), 0.0, 1.0);
+	return ((c * vec3(0.34, 0.37, 0.50) + vec3(0.10, 0.13, 0.24) * beira * beira * beira) * (1.0 - g_dia) + (c * 0.6 + 0.16) * g_sol * beira * beira * beira * contra * 0.75 * g_dia) * quanto;
 }
 
 float lum(vec3 c) { return dot(c, vec3(0.35, 0.5, 0.15)); }
