@@ -184,6 +184,21 @@ func _fim(alvo: Node) -> void:
 	else:
 		queue_free()
 
+## O colisor da árvore e da pedra é mais gordo que o desenho: acha onde a malha começa de verdade.
+func _na_casca(no: Node, p: Vector3) -> Vector3:
+	if not no is NoColeta: return p
+	var d := vel.normalized(); var melhor := p; var perto := 1.3
+	for mi: MeshInstance3D in no.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null or not mi.is_visible_in_tree(): continue
+		var tm := mi.mesh.generate_triangle_mesh()
+		if tm == null: continue
+		var inv := mi.global_transform.affine_inverse()
+		var r := tm.intersect_segment(inv * (p - d * 0.4), inv * (p + d * 1.2))
+		if r.is_empty(): continue
+		var q: Vector3 = mi.global_transform * (r.position as Vector3)
+		if q.distance_to(p - d * 0.4) < perto: perto = q.distance_to(p - d * 0.4); melhor = q
+	return melhor
+
 ## A flecha chegou em coisa dura: madeira e terra seguram; pedra quebra a haste, menos com ponta dura no tiro forte.
 func _fincar(b: Dictionary) -> void:
 	global_position = b.position
@@ -193,6 +208,7 @@ func _fincar(b: Dictionary) -> void:
 	var pedra: bool = no is NoColeta and (no as NoColeta).def.ferramenta == "picareta"
 	if ao_acertar.is_valid(): ao_acertar.call(global_position, null)
 	if no is NoColeta and (no as NoColeta).def.ferramenta != "": (no as NoColeta).flechada(b.position, -vel.normalized())
+	global_position = _na_casca(no, b.position)
 	if pedra and not (golpe.get("pesado", false) and randf() < 0.6):
 		Som.em("metal", b.position, 1.7); Som.em("racha", b.position, 1.6)
 		Efeitos.estouro(b.position, Color("#ffd98a"), 9, 5.0, 0.045, 8.0)

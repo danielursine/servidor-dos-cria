@@ -19,3 +19,18 @@ Pedido: `PROMPT_16_MUNDO_ABERTO.md`. Cada parte termina com vídeo e APK.
 - **Bumerangue:** saiu do baú inicial. O primeiro vem do chefe Bananarangue, com o projeto. Save que já tinha um continua com ele.
 
 Cenários de foto: `eq0`, `caj0`, `voo0`, `mov0`. Filmes: `a1` a `a4`.
+
+### Medidas (Gaia, mesmo ângulo, renderizador de teste, não é o celular)
+| Aprendiz | Chamadas | Triângulos |
+|---|---|---|
+| sem equipamento | 138 | 191.601 |
+| conjunto de metal completo | 163 | 209.011 |
+| conjunto de pele completo | 163 | 209.079 |
+| túnica, capuz, bota e arco | 161 | 204.951 |
+| o mesmo com 14 flechas cravadas | 176 | 206.127 |
+
+### O que ficou de fora ou fraco na parte A
+- Manopla de cada material existe em arquivo, mas não é vestida: o jogo não tem casa de luva, e a braçadeira de couro do aprendiz continua.
+- Túnica usa o corte do capuz: o manto do mago do pacote tinha bolso e botão soltos e foi reprovado.
+- Com arco ou besta o escudo vai para as costas.
+- FPS e calor no S21+ não medidos.

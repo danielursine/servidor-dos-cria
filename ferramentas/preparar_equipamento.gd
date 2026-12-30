@@ -308,7 +308,7 @@ func bota(arq: String, malha: String, nome: String) -> Array:
 	var tri := pele(["pe_e", "ponta_e", "canela_e"]); var metal := nome.ends_with("metal")
 	for t in range(0, tri.size(), 3):
 		var m := (cv[tri[t]] + cv[tri[t + 1]] + cv[tri[t + 2]]) / 3.0
-		if m.y > 0.16 or metal and m.y < 0.010: continue
+		if m.y > 0.225: continue
 		for k in 3:
 			var i := tri[t + k]
 			v.append(cv[i] + cn[i] * (0.007 if m.y > 0.03 else 0.004)); n.append(cn[i]); c.append(Color((BORDA if metal and m.y < 0.03 else METAL if metal else COURO if m.y < 0.03 or m.z > 0.02 and m.y < 0.07 else (PANO if nome.ends_with("couro") else METAL)) / 16.0 + 0.01, 0.62, 0.5, 1))
@@ -384,8 +384,9 @@ func cabelo() -> void:
 			for q in k:
 				if bo[i * k + q] in tr: pt += pe[i * k + q]
 				if bo[i * k + q] in pern: pp += pe[i * k + q]
-			if pt > 0.6 and y > 1.0 and y < 1.415: peito.append(i)
-			if pt > 0.6 and y > 0.80 and y < 1.415: manto.append(i)
+			var lim := 1.415 + 0.040 * smoothstep(0.01, 0.05, a[Mesh.ARRAY_VERTEX][i].z)      # na nuca a gola da regata sobe mais
+			if pt > 0.6 and y > 1.0 and y < lim: peito.append(i)
+			if pt > 0.6 and y > 0.80 and y < lim: manto.append(i)
 			if pp > 0.6 and y < 0.435: pes.append(i)
 		r[str(mi.name)] = {"elmo": l, "peito": peito, "manto": manto, "pes": pes}; print("cabelo ", mi.name, " ", l.size())
 	FileAccess.open(SAIDA + "corpo.json", FileAccess.WRITE).store_string(JSON.stringify(r))

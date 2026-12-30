@@ -3419,7 +3419,7 @@ func _tiros(arma: String, mat: String, pontas: Array) -> void:
 		var de_lado: bool = p[1].contains("de lado") and is_instance_valid(_alvo_filme)
 		if de_lado:
 			var v := (_alvo_filme.global_position - j.global_position) * Vector3(1, 0, 1); var pe := v.normalized().cross(Vector3.UP); var meio := j.global_position + v * 0.52; Jogo.ui.visible = false
-			var c := _camera(44.0); c.look_at_from_position(meio + pe * -6.6 + Vector3.UP * 1.5, meio + Vector3.UP * 0.8)
+			var c := _camera(44.0); c.look_at_from_position(meio + pe * (6.6 if _alvo_filme.def.ferramenta == "picareta" else -6.6) + Vector3.UP * 1.5, meio + Vector3.UP * 0.8)
 		Input.action_press("atacar"); await seg(0.85); Input.action_release("atacar"); await seg(1.0 if arma == "arco" else 1.35)
 		if de_lado:
 			var c2 := _camera(26.0); var q := _alvo_filme.global_position + Vector3.UP * 0.6; var v2 := (q - j.global_position) * Vector3(1, 0, 1)
@@ -3530,3 +3530,57 @@ func c_bot0() -> void:
 	Jogo.equipar(item("arco", "madeira_carvalho", 4)); Acoes.trocar("toque"); await seg(0.4)
 	await foto("a_toque")
 	Input.action_press("aparar"); await seg(0.8); await foto("b_mira"); Input.action_release("aparar")
+
+## De perto: a flecha na casca e na pedra, com arco e besta.
+func c_cas0() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos(); Jogo.ui.visible = false
+	var j: Jogador = Jogo.jogador
+	for arma: String in ["arco", "besta"]:
+		_vestir_so(""); Jogo.equipar(item(arma, "madeira_carvalho", 4))
+		var fl := item("flecha", "minerio_ferro", 3); fl.municao = 60; Jogo.d.equipado.municao = int(fl.uid); Jogo.equipamento_mudou.emit()
+		for f: String in ["machado", "picareta"]:
+			await levar(-14, 16, 0.4); await _frente_de(f, 7.0)
+			for i in 3: Input.action_press("atacar"); await seg(0.8); Input.action_release("atacar"); await seg(1.4)
+			var q := _alvo_filme.global_position + Vector3.UP * 0.5; var v := ((q - j.global_position) * Vector3(1, 0, 1)).normalized(); var l := v.cross(Vector3.UP)
+			var c := _camera(30.0); c.look_at_from_position(q - v * 1.8 - l * 2.4 + Vector3.UP * 0.8, q - v * 0.3); await seg(0.3); await foto("%s_%s" % [arma, f])
+			j.camera.cam.make_current(); Input.action_release("aparar"); await seg(0.3)
+
+## Só os tiros que cravam: árvore, pedra e virote.
+func c_a7() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos(); await levar(-14, 16, 0.4)
+	_vestir_so("arco"); await _frente_de("machado", 7.0); _corta()
+	await _tiros("arco", "madeira_carvalho", [["minerio_ferro", "Mira livre: a flecha crava na árvore"], ["minerio_ferro", "O mesmo tiro, visto de lado"]])
+	await _frente_de("picareta", 6.0); await _tiros("arco", "madeira_carvalho", [["minerio_ferro", "Na pedra: crava ou quebra, visto de lado"]])
+	await levar(-14, 16, 0.3); await _frente_de("machado", 7.0); await _tiros("besta", "madeira_carvalho", [["minerio_ferro", "Virote, visto de lado"]])
+
+## Quanto pesa o aprendiz equipado, no mesmo ângulo.
+func _mede(n: String) -> void:
+	RenderingServer.render_loop_enabled = true
+	for i in 3: await get_tree().process_frame
+	medir(n); RenderingServer.render_loop_enabled = false
+
+func c_peq0() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos(); await levar(-14, 16, 0.3)
+	_vestir_so(""); await seg(0.3); await _mede("sem equipamento")
+	for k: String in ["metal", "pele", "manto"]: _vestir_so(""); _conj(k); await seg(0.3); await _mede("conjunto " + k)
+	_da_municao(); Jogo.equipar(item("arco", "madeira_carvalho", 4)); await seg(0.3); await _mede("manto + arco")
+	for i in 14:
+		var p := Projetil.criar(CordaDoArco.malha_flecha(Color.GRAY), Jogo.jogador.global_position + Vector3(i * 0.3 - 2.0, 1.0, -4), Vector3.FORWARD); p.modo = "flecha"; FlechaCravada.criar(p, Jogo.mundo, false); p.queue_free()
+	await seg(0.1); await _mede("mais 14 flechas cravadas")
+
+## Bumerangue só depois do macaco, e o macaco só cai de longe.
+func c_mac0() -> void:
+	await comecar("venus", 10.0); await levar(44, -10, -PI / 2)
+	var tem := func() -> String: return "consumíveis %s, bumerangues na bolsa %d, projeto %s" % [Jogo.d.consumiveis, Jogo.d.itens.filter(func(x: Dictionary) -> bool: return x.tipo == "bumerangue").size(), Jogo.d.marcas.has("bananarangue")]
+	print("MAC começo: ", tem.call())
+	var mac: Bananarangue = Jogo.mundo.find_children("*", "Bananarangue", true, false)[0]
+	await seg(1.0); var v := mac.vida
+	mac.levar_golpe({"dano": 30.0, "origem": Jogo.jogador.global_position, "autor": Jogo.jogador, "empurra": 2.0}); print("MAC golpe de perto tirou ", v - mac.vida)
+	for i in 14:
+		if not mac.vivo(): break
+		mac.levar_golpe({"dano": 16.0, "naturezas": {}, "origem": Jogo.jogador.global_position, "autor": Jogo.jogador, "longe": true}); await seg(0.2)
+	await seg(2.4); print("MAC caiu ", not mac.vivo(), "; ", tem.call())
+
+func c_a8() -> void: await _filme_corpo(["metal"], ["Peitoral, elmo, bota e escudo de metal"])
+func c_a9() -> void: await _filme_corpo(["pele"], ["Conjunto de pele e escudo de presa"])
+func c_b1() -> void: await _filme_corpo(["couro"], ["Couro, capuz e adaga"])

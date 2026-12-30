@@ -149,7 +149,11 @@ static func trajar(modelo: ModeloHumano, e: Dictionary, p: Dictionary, pes: Dict
 		Equipo.vestir(modelo, "ombro_" + (fam if fam != "manto" else "couro"), cor)
 	if not pes.is_empty():
 		var fam := Equipo.familia(pes)
-		Equipo.vestir(modelo, "greva_" + fam, Equipo.cores(pes, fam))
+		var cp := Equipo.cores(pes, fam)
+		if fam == "metal":           # greva de metal inteira: as faixas viram lâmina mais escura, sem couro no meio
+			var lam: Color = cp[Equipo.METAL][0]
+			for z: int in [Equipo.COURO, Equipo.MADEIRA, Equipo.PANO]: cp[z] = [lam.darkened(0.22), ""]
+		Equipo.vestir(modelo, "greva_" + fam, cp)
 		if FabricaItem.efeito(pes, "voar") > 0:
 			for l: String in ["e", "d"]: _veste(modelo, asa_do_pe(-1.0 if l == "e" else 1.0), "pe_" + l)
 	var tapa := []
@@ -435,7 +439,7 @@ func _physics_process(delta: float) -> void:
 			if antes < CARGA_CHEIA and _carga >= CARGA_CHEIA:
 				Som.tocar("carga_cheia")
 				Acoes.vibrar(0.5, 0.06)
-				Efeitos.clarao(ponta_arma(), RastroLamina.cores_de(Jogo.equipado("arma"), untado)[0], 0.16 if de_longe() else 1.3, 0.14 if de_longe() else 0.25)
+				Efeitos.clarao(ponta_arma(), RastroLamina.cores_de(Jogo.equipado("arma"), untado)[0], 0.16 if de_longe() else 0.45 if Jogo.equipado("arma").get("tipo", "") == "bumerangue" else 1.3, 0.14 if de_longe() else 0.25)
 			if _buffer in ["desviar", "aparar", "pular"] and _t_buffer > 0.0: _soltar_carga(); _ir("livre"); _agir()
 			elif not Input.is_action_pressed(_segura_carga) and _carga >= CARGA_MINIMA: _descarregar()
 		"mirar":
