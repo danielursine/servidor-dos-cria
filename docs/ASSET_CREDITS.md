@@ -53,3 +53,12 @@ Como refazer a pasta: descompactar os zips do Daniel numa pasta e rodar `ELENCO=
 
 Feitos por código do projeto, sem terceiros: Fofúo, árvore-coração, flor de Vênus, relva rosa.
 
+## Etapa 4 (equipamento, pedido 16)
+Os arquivos originais ficam fora do Git. O que está no repositório é a peça já cortada, ajustada ao corpo do aprendiz e recolorida (`recursos/equipamento/*.res`), feita por `ferramentas/preparar_equipamento.tscn`.
+
+| Pacote | Autor e página | Licença | Onde entra |
+|---|---|---|---|
+| KayKit Adventurers 1.0 (Knight, Barbarian, Rogue, Mage; escudos, cajado, arco, besta, flecha) | Kay Lousberg, github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 | CC0 1.0 | peitoral, ombreira, greva, elmo, capuz, escudo, cajado, besta, aljava |
+| Medieval Free Collection | Avramania | CC0, pelo texto que veio no zip; pede para não republicar o pacote como veio | ainda não usado; móveis da etapa B |
+| Medieval Tavern Kit 1.0 | The Fool's Foundry | CC0, pelo texto que veio no zip | ainda não usado; móveis da etapa B |
+| Food Kit | Kenney | CC0 1.0 | ainda não usado; comida da etapa B |

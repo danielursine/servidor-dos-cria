@@ -3377,3 +3377,92 @@ func c_mov0() -> void:
 		Input.action_press("desviar"); await seg(0.05); Input.action_release("desviar"); await seg(0.24); await _tres(k + "_4rola")
 		Input.action_release("mover_frente"); Input.action_release("correr"); await seg(0.8)
 		Input.action_press("atacar"); await seg(0.05); Input.action_release("atacar"); await seg(0.12); await _tres(k + "_5bate"); await seg(0.8)
+
+# ---------------------------------------------------------------- filmes da etapa 4A (rodam juntos, só com "filme")
+func _filme_corpo(ks: Array, nomes: Array) -> void:
+	await comecar("gaia", 10.0); _limpar_bichos(); Jogo.ui.visible = false
+	var j: Jogador = Jogo.jogador
+	for i in ks.size():
+		await levar(-14, 16, 0.6); _conj(ks[i]); await seg(0.5)
+		if i == 0: _corta()
+		var c := _camera(44.0); _dizer(nomes[i])
+		for a in 150:
+			var g := a / 150.0 * TAU + 0.5; var f := j.global_position + Vector3.UP * 0.95
+			c.look_at_from_position(f + Vector3(sin(g), 0.22, cos(g)) * 2.7, f); await get_tree().process_frame
+		var de := j.global_basis * Vector3(2.2, 0.8, -2.6)
+		_dizer("Andar, correr e pular")
+		Input.action_press("mover_frente"); await _cena(c, j, de, 0.7); Input.action_press("correr"); await _cena(c, j, de, 1.0)
+		acao("pular", 0.1); await _cena(c, j, de, 0.9)
+		_dizer("Rolar"); acao("desviar", 0.05); await _cena(c, j, de, 0.7)
+		Input.action_release("correr"); Input.action_release("mover_frente"); await _cena(c, j, de, 0.5)
+		if not j.bracos.escudo: pass
+		else:
+			_dizer("Aparar: o escudo sobe na frente"); Input.action_press("aparar"); await _cena(c, j, de, 0.8); Input.action_release("aparar"); await _cena(c, j, de, 0.3)
+		_dizer("Golpear"); _ataca(3, 0.30); await _cena(c, j, de, 1.7)
+
+func c_a1() -> void: await _filme_corpo(["metal", "pele"], ["Peitoral, elmo, bota e escudo de metal", "Conjunto de pele e escudo de presa"])
+func c_a2() -> void: await _filme_corpo(["manto", "couro"], ["Manto, capuz e cajado", "Couro, capuz e adaga"])
+
+func _tiros(arma: String, mat: String, pontas: Array) -> void:
+	var j: Jogador = Jogo.jogador
+	_vestir_so(""); Jogo.equipar(item(arma, mat, 4)); Jogo.d.hora = 10.0
+	for p: Array in pontas:
+		var fl := FabricaItem.novo_item("flecha", {"ponta": FabricaItem.parte_crua("flecha", "ponta", p[0]), "haste": FabricaItem.parte_crua("flecha", "haste", "madeira_carvalho"), "pena": FabricaItem.parte_crua("flecha", "pena", "pena_dodo")})
+		for q: String in fl.partes: fl.partes[q].molde = FabricaItem.molde_ideal("flecha", q)
+		fl.municao = 20; Jogo.d.itens.append(fl); Jogo.d.equipado.municao = int(fl.uid); Jogo.equipamento_mudou.emit()
+		if p.size() > 2:
+			_limpar_bichos(); var m: Mob = Jogo.mundo.nascer(p[2], j.global_position - Vector3(sin(j.camera.guinada), 0, cos(j.camera.guinada)) * 8.0)
+			m.vida = 400.0
+			await seg(0.2); var v := m.global_position - j.global_position; j.camera.guinada = atan2(-v.x, -v.z) + 0.07; j.camera.inclina = -0.06
+		_dizer(p[1])
+		if not Input.is_action_pressed("aparar"): Input.action_press("aparar"); await seg(0.5)
+		Input.action_press("atacar"); await seg(0.85); Input.action_release("atacar"); await seg(1.0 if arma == "arco" else 1.35)
+	Input.action_release("aparar"); await seg(0.3)
+
+func _frente_de(ferr: String, dist: float) -> void:
+	var j: Jogador = Jogo.jogador; var alvo: NoColeta
+	for n: NoColeta in get_tree().get_nodes_in_group("coleta"):
+		if n.def.ferramenta == ferr and (alvo == null or n.global_position.distance_to(j.global_position) < alvo.global_position.distance_to(j.global_position)): alvo = n
+	var d := ((j.global_position - alvo.global_position) * Vector3(1, 0, 1)).normalized()
+	j.global_position = Jogo.mundo.no_chao(Vector2(alvo.global_position.x + d.x * dist, alvo.global_position.z + d.z * dist), 0.1)
+	await seg(0.3)
+	# mira com a câmera do ombro: aponta o meio da tela para o alvo
+	Input.action_press("aparar"); await seg(0.6)
+	for i in 40:
+		var v := alvo.ponto_mira() - j.camera.cam.global_position; var f := -j.camera.cam.global_basis.z
+		j.camera.guinada += angle_difference(atan2(-f.x, -f.z), atan2(-v.x, -v.z)) * 0.25; j.camera.inclina += (asin(v.normalized().y) - asin(f.y)) * 0.25
+		await get_tree().process_frame
+
+## Arco: pose de perto, árvore, pedra e bicho com pontas diferentes.
+func c_a3() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos(); await levar(-14, 16, 0.6)
+	var j: Jogador = Jogo.jogador
+	_vestir_so("arco"); Jogo.d.equipado.municao = int(item("flecha", "minerio_ferro", 3).uid); Jogo.d.itens[-1].municao = 20; Jogo.equipamento_mudou.emit()
+	Jogo.ui.visible = false; var c := _camera(40.0); var de := j.global_basis * Vector3(-2.1, 0.5, -1.5)
+	_corta(); _dizer("Arco na mão esquerda"); await _cena(c, j, de, 0.8, 1.2); Input.action_press("aparar"); await _cena(c, j, de, 0.7, 1.2)
+	_dizer("A direita puxa a corda até o rosto"); Input.action_press("atacar"); await _cena(c, j, de, 1.3, 1.2); Input.action_release("atacar"); await _cena(c, j, de, 0.7, 1.2)
+	Input.action_release("aparar"); j.camera.cam.make_current(); Jogo.ui.visible = true
+	await _frente_de("machado", 7.0); await _tiros("arco", "madeira_carvalho", [["minerio_ferro", "Mira livre: a flecha crava na árvore"], ["minerio_ferro", "Mira livre: a flecha crava na árvore"]])
+	await _frente_de("picareta", 7.0); await _tiros("arco", "madeira_carvalho", [["minerio_ferro", "Na pedra ela quebra"]])
+	await levar(-14, 16, 0.6); await _tiros("arco", "madeira_carvalho", [["runa_brasa", "Ponta de fogo", "javali"], ["cogumelo_sonho", "Ponta de cogumelo do sonho", "javali"], ["gosma", "Ponta de gosma: empurra", "slime"], ["minerio_mercurio", "Ponta de mercúrio", "javali"]])
+
+func c_a4() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos(); await levar(-14, 16, 0.6)
+	var j: Jogador = Jogo.jogador
+	_vestir_so("besta"); Jogo.d.equipado.municao = int(item("flecha", "minerio_ferro", 3).uid); Jogo.d.itens[-1].municao = 20; Jogo.equipamento_mudou.emit()
+	Jogo.ui.visible = false; var c := _camera(40.0); var de := j.global_basis * Vector3(-1.9, 0.6, -1.7)
+	_corta(); _dizer("Besta nas duas mãos"); await _cena(c, j, de, 0.9, 1.2); Input.action_press("aparar"); await _cena(c, j, de, 0.7, 1.2)
+	_dizer("Tiro, coice e recarga"); Input.action_press("atacar"); await _cena(c, j, de, 0.6, 1.2); Input.action_release("atacar"); await _cena(c, j, de, 1.7, 1.2)
+	Input.action_release("aparar"); j.camera.cam.make_current(); Jogo.ui.visible = true
+	await _frente_de("machado", 9.0); await _tiros("besta", "madeira_carvalho", [["minerio_ferro", "O virote sai rápido e reto"], ["minerio_ferro", "O virote sai rápido e reto"]])
+	Input.action_release("aparar"); await levar(-14, 16, 0.6); await seg(0.4)
+	_vestir_so(""); _limpar_bichos(); Jogo.equipar(item("adaga", "minerio_mercurio", 4)); Jogo.ui.visible = false; await seg(0.4)
+	c = _camera(46.0); c.look_at_from_position(j.global_position + j.global_basis * Vector3(4.6, 2.0, 1.0), j.global_position + j.global_basis * Vector3(0, 0.9, -3.6))
+	var m: Mob = Jogo.mundo.nascer("javali", j.global_position - j.global_basis.z * 8.0); m.vida = 400.0
+	_dizer("Adaga: vai de ponta, reto, e volta para a mão"); await seg(0.3)
+	j._habilidade(); await seg(1.4); j._habilidade(); await seg(1.4)
+	_limpar_bichos(); c.fov = 56.0
+	for mt: String in ["minerio_ferro", "madeira_carvalho", "presa_javali", "cobre", "bananarangue"]: item("bumerangue", mt, 3)
+	Jogo.equipar(Jogo.d.itens[-1]); for x: float in [-2.0, 2.5]: Jogo.mundo.nascer("slime", j.global_position - j.global_basis.z * 8.0 + j.global_basis.x * x).vida = 300.0
+	_dizer("Bumerangue: gira, faz a curva larga e volta"); await seg(0.4); acao("atacar", 0.05); await seg(2.2)
+	_dizer("Carregado: até cinco de uma vez"); Input.action_press("atacar"); await seg(1.1); Input.action_release("atacar"); await seg(3.0)

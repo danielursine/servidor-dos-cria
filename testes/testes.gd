@@ -1025,6 +1025,15 @@ func t_venus() -> void:
 	ok(Dados.mobs.fofuo.imune and Dados.mobs.javali.de == "ares", "Fofúo imune, javali é de Ares")
 	var pr: Dictionary = Marcenaria.projetos().bumerangue
 	ok(pr.pede == "bananarangue", "bumerangue só depois do macaco")
+	ok(not "dar_consumivel(\"bumerangue\"" in FileAccess.get_file_as_string("res://scripts/mundos/forja_casa.gd"), "o baú da forja não dá bumerangue")
+	ok(Jogador.MAX_BUMES == 5, "cinco bumerangues no ar, no máximo")
+	for nuc: String in ["cogumelo", "flor_roxa", "gema_sol", "minerio_ferro"]:
+		var caj := FabricaItem.novo_item("cajado", {"nucleo": FabricaItem.parte_crua("cajado", "nucleo", nuc), "haste": FabricaItem.parte_crua("cajado", "haste", "madeira_carvalho")})
+		ok(ModeloArma.malha(caj).get_aabb().size.y > 1.5, "cajado comprido de " + nuc, ModeloArma.malha(caj).get_aabb().size)
+	for q: Array in [["peitoral", "minerio_ferro"], ["peitoral", "couro_javali"], ["elmo", "minerio_ferro"], ["elmo", "pele_javali"], ["sandalias", "couro_javali"], ["escudo", "minerio_ferro"], ["escudo", "madeira_carvalho"], ["escudo", "presa_javali"]]:
+		var id := FabricaItem.id_principal(q[0])
+		var pc := FabricaItem.novo_item(q[0], {id: FabricaItem.parte_crua(q[0], id, q[1])})
+		ok(ModeloArma.vitrine(pc).get_faces().size() > 300, "peça pronta na bolsa: %s de %s" % q)
 	for m: String in ["madeira_rosada", "presa_javali", "minerio_ferro", "gosma", "chipre", "bananarangue", "garra_dodo"]:
 		var it := FabricaItem.novo_item("bumerangue", {"corpo": FabricaItem.parte_crua("bumerangue", "corpo", m)})
 		ok(ModeloArma.malha(it).get_surface_count() == 1 and float(it.atributos.dano) > 3.0, "bumerangue de " + m, it.nome)

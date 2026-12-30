@@ -41,7 +41,7 @@ func _arrumar() -> void:
 		["pular", p.call(-277, -177), 44 * _k, "pular", "Pulo"], ["desviar", p.call(-287, -66), 44 * _k, "rolar", "Rolar"],
 		["interagir", p.call(-396, -256), 38 * _k, "usar", "Usar"], ["itens", p.call(-396, -352), 38 * _k, "itens", "Itens"],
 		["ferramenta", p.call(-198, -246), 45 * _k, "", ""],
-		["habilidade", p.call(-292, -300), 38 * _k, "poder", "Poder"], ["travar_mira", p.call(-190, -350), 34 * _k, "travar", "Mirar"]]
+		["habilidade", p.call(-292, -300), 38 * _k, "poder", "Poder"], ["travar_mira", p.call(-190, -350), 34 * _k, "travar", "Travar"]]
 	if no_toque:
 		var x := size.x - 32 - b.z; var y := 146.0 + b.y
 		_botoes += [["pausar", Vector2(x - 24, y), 27.0, "pausa", ""], ["inventario", Vector2(x - 88, y), 27.0, "diario", ""], ["ver_vida", Vector2(x - 152, y), 27.0, "relogio", ""]]
@@ -65,7 +65,13 @@ func _visivel(acao: String) -> bool:
 		"travar_mira": return is_instance_valid(j.alvo_travado) or is_instance_valid(j.alvo_perto)
 	return true
 
+var _mira_presa := false     ## um toque curto em Mirar deixa a arma erguida até o próximo toque
+var _t_aparar := 0.0
+func _de_longe() -> bool: return is_instance_valid(Jogo.jogador) and Jogo.jogador.de_longe()
+
 func _process(delta: float) -> void:
+	_t_aparar += delta
+	if _mira_presa and not _de_longe(): _mira_presa = false; Input.action_release("aparar")
 	var ativo := _jogando()
 	if visible and not ativo: soltar_tudo()
 	visible = ativo
@@ -73,7 +79,7 @@ func _process(delta: float) -> void:
 	if _dedo_roda >= 0 and not Jogo.ui.roda.aberta:
 		_t_roda += delta
 		if _t_roda > SEGURAR: Jogo.ui.roda.abrir(_de_roda)
-	var est: Array = [_dedos.values(), _dedo_roda >= 0, Vector2i(_origem) if _dedo_andar >= 0 else Vector2i.ZERO, Vector2i(_ponta) if _dedo_andar >= 0 else Vector2i.ZERO, Jogo.d.equipado.get("arma"), Retrato.versao, Acoes.dispositivo, is_instance_valid(Jogo.jogador.interagivel), Jogo.jogador.carga_visivel()]
+	var est: Array = [_dedos.values(), _dedo_roda >= 0, Vector2i(_origem) if _dedo_andar >= 0 else Vector2i.ZERO, Vector2i(_ponta) if _dedo_andar >= 0 else Vector2i.ZERO, Jogo.d.equipado.get("arma"), Retrato.versao, Acoes.dispositivo, is_instance_valid(Jogo.jogador.interagivel), Jogo.jogador.carga_visivel(), _de_longe(), _mira_presa]
 	for a: String in ["habilidade", "travar_mira"]: est.append(_visivel(a))
 	if Acoes.dispositivo != "toque":
 		for b: Array in _botoes: est.append(InputMap.has_action(b[0]) and Input.is_action_pressed(b[0]))
@@ -84,6 +90,7 @@ func _jogando() -> bool:
 
 func soltar_tudo() -> void:
 	for a: String in _dedos.values(): Input.action_release(a)
+	if _mira_presa: _mira_presa = false; Input.action_release("aparar")
 	_dedos.clear()
 	_dedo_andar = -1
 	_dedo_cam = -1
@@ -102,6 +109,8 @@ func _input(e: InputEvent) -> void:
 				if b[0] in ["itens", "ferramenta"]:
 					if _dedo_roda < 0: _dedo_roda = e.index; _t_roda = 0.0; _de_roda = e.position; set_meta("roda_de", b[0])
 				else:
+					if b[0] == "aparar" and _mira_presa: _mira_presa = false; Input.action_release("aparar"); return
+					if b[0] == "aparar": _t_aparar = 0.0
 					_dedos[e.index] = b[0]
 					Input.action_press(b[0])
 				return
@@ -120,7 +129,8 @@ func _input(e: InputEvent) -> void:
 				elif get_meta("roda_de") == "itens": Jogo.ui.abrir_inventario.call_deferred()
 				else: Jogo.jogador.trocar_arma()
 			if _dedos.has(e.index):
-				Input.action_release(_dedos[e.index])
+				if _dedos[e.index] == "aparar" and _de_longe() and _t_aparar < 0.28: _mira_presa = true
+				else: Input.action_release(_dedos[e.index])
 				_dedos.erase(e.index)
 			if e.index == _dedo_andar:
 				_dedo_andar = -1
@@ -134,7 +144,7 @@ func _input(e: InputEvent) -> void:
 		elif e.index == _dedo_andar:
 			_ponta = e.position
 			_andar()
-		elif e.index == _dedo_cam: Acoes.arrasto_camera += e.relative * 0.0055
+		elif e.index == _dedo_cam or _de_longe() and _dedos.get(e.index, "") in ["atacar", "aparar"]: Acoes.arrasto_camera += e.relative * 0.0055
 
 func _andar() -> void:
 	var v := (_ponta - _origem) / RAIO_ANALOG
@@ -170,8 +180,10 @@ func _pintar(f: FolhaSolta) -> void:
 		if b[0] == "atacar" and j.carga_visivel() > 0.0:        # segurar enche o aro
 			_carga(f, c, r * 0.80, j.carga_visivel())
 		var tem_nome: bool = b[4] != ""
-		Arte.icone(f, b[3], c + Vector2(0, -r * 0.17 if tem_nome else 0.0), r * (1.12 if r > 60 else 1.0), tinta)
-		if tem_nome: Arte.escrever(f, b[4] if no_toque else Acoes.icone(b[0]), c + Vector2(0, r * (0.50 if b[0] == "aparar" else 0.56)), int(maxf(r * 0.38, 17.0)) if no_toque else 17, Arte.CREME, true, null, 4)
+		var mira_: bool = b[0] == "aparar" and j.de_longe()
+		if mira_ and _mira_presa: f.draw_arc(c, r * 0.92, 0, TAU, 40, Color("#ffe27a"), 4.0, true)
+		Arte.icone(f, "travar" if mira_ else b[3], c + Vector2(0, -r * 0.17 if tem_nome else 0.0), r * (1.12 if r > 60 else 1.0), tinta)
+		if tem_nome: Arte.escrever(f, ("Mirar" if mira_ else b[4]) if no_toque else Acoes.icone(b[0]), c + Vector2(0, r * (0.50 if b[0] == "aparar" else 0.56)), int(maxf(r * 0.38, 17.0)) if no_toque else 17, Arte.CREME, true, null, 4)
 
 ## O golpe forte enche os oito lados do botão, um pedaço de cada vez.
 func _carga(f: FolhaSolta, c: Vector2, r: float, q: float) -> void:
