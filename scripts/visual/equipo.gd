@@ -31,7 +31,7 @@ static func cores(it: Dictionary, fam: String) -> Dictionary:
 	match fam:
 		"couro": r[PANO] = [c, ""]; r[COURO] = [couro.darkened(0.25), ""]; r[MADEIRA] = [couro.darkened(0.1), ""]; r[METAL] = [Color("#9aa0ac"), ""]
 		"pele": r[METAL] = [c.darkened(0.12), ""]; r[PANO] = [c.darkened(0.45), ""]; r[BORDA] = [c.lightened(0.45), ""]
-		"manto": r[METAL] = [c, ""]; r[PANO] = [c.darkened(0.12), ""]; r[BORDA] = [Color("#cfa04c") if ouro else c.lightened(0.35), ""]
+		"manto": r[METAL] = [Color("#5a3a26"), ""]; r[COURO] = [Color("#6b4329"), ""]; r[PANO] = [c.lerp(Color("#8a7a5c"), 0.18), ""]; r[BORDA] = [Color("#cfa04c") if ouro else c.lightened(0.35), ""]
 	return r
 
 ## Malha pintada. Peça de corpo sai com ossos; peça solta, sem.

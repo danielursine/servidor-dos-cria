@@ -12,7 +12,7 @@ static func vitrine(it: Dictionary) -> ArrayMesh:
 	if not esp in ["peito", "cabeca", "pes"]: return malha(it)
 	var fam := Equipo.familia(it); var cor := Equipo.cores(it, fam)
 	var m := Malha.new(); m.varia = 0.03
-	for nome: String in {"peito": ["peito_" + fam, "ombro_" + fam], "cabeca": ["elmo_" + (fam if fam != "manto" else "pano")], "pes": ["greva_" + fam]}[esp]:
+	for nome: String in {"peito": ["peito_" + fam, "ombro_" + (fam if fam != "manto" else "couro")], "cabeca": ["elmo_" + (fam if fam != "manto" else "pano")], "pes": ["greva_" + fam]}[esp]:
 		if Equipo.tem(nome): Equipo.por_em(m, nome, cor)
 	return m.pronta() if m._v.size() > 0 else malha(it)
 
@@ -408,7 +408,8 @@ static func _cajado(m: Malha, it: Dictionary, p: Dictionary, haste: Dictionary) 
 	Equipo.por_em(m, "cajado_orbe", c)
 	# O cabo do pacote é grosso demais para a mão: afina a haste e deixa a cabeça em proporção.
 	for i in m._v.size():
-		var q := m._v[i]; var f := lerpf(0.46, 0.78, smoothstep(0.42, 0.72, q.y / e)); m._v[i] = Vector3(q.x * minf(f, 0.36 if q.y / e > 0.45 else 0.46), q.y, q.z * f)
+		var q := m._v[i]; var f := lerpf(0.46, 0.78, smoothstep(0.42, 0.72, q.y / e)); m._v[i] = Vector3(q.z * f, q.y, -q.x * minf(f, 0.36 if q.y / e > 0.45 else 0.46))
+		m._n[i] = Vector3(m._n[i].z, m._n[i].y, -m._n[i].x)            # o gancho aparece de frente e de costas, que é como a câmera vê
 	m.tex(); m.t = Transform3D.IDENTITY
 	var topo := Vector3(0, 0.93 * e, 0)
 	if FabricaItem.efeito(it, "caduceu") > 0: _caduceu(m)

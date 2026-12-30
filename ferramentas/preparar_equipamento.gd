@@ -19,7 +19,7 @@ func _ready() -> void:
 	tronco("Knight", "peito_metal", 0.60, 1.30, 0.985, 1.435, 0.012, 0.26)
 	tronco("Rogue_Hooded", "peito_couro", 0.60, 1.26, 0.985, 1.425, 0.010, 0.24)
 	tronco("Barbarian", "peito_pele", 0.56, 1.35, 0.985, 1.440, 0.010, 0.24)
-	tronco("Mage", "peito_manto", 0.36, 1.31, 0.800, 1.430, 0.012, 0.26)
+	tronco("Rogue_Hooded", "peito_manto", 0.60, 1.26, 0.800, 1.430, 0.013, 0.22)     # o do mago tem bolso e botão soltos: feio no corpo dele
 	for m: Array in [["Knight", "metal"], ["Barbarian", "pele"], ["Rogue_Hooded", "couro"]]:
 		var pre := str(m[0]).split("_")[0]
 		par_de(membro.bind(m[0], pre + "_ArmLeft", "ombro_" + m[1], "braco_e", Vector2(0.10, 0.44), Vector2(-0.085, 0.125), 0.016, 0.30), "ombro_" + m[1])

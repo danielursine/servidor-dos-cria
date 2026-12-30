@@ -45,7 +45,8 @@ func _ready() -> void:
 	_sv.add_child(_corpo)
 	_corpo.montar(Jogo.d.aparencia)
 	_arma = MeshInstance3D.new()
-	_corpo.mao_d.add_child(_arma)
+	_pega = Node3D.new(); _corpo.mao_d.add_child(_pega); _pega.add_child(_arma)
+	_corda = CordaDoArco.new(); _pega.add_child(_corda)
 	segurar({})
 
 ## Peça escolhida na mão; sem escolha, a que está em uso.
@@ -55,13 +56,18 @@ func segurar(it: Dictionary) -> void:
 	if not it.is_empty() and tr.has(Dados.tipos[it.tipo].espaco): tr[Dados.tipos[it.tipo].espaco] = it
 	Jogador.trajar(_corpo, tr.escudo, tr.peito, tr.pes, tr.cabeca, tr.anel)
 	if it.is_empty() or Dados.tipos[it.tipo].espaco != "arma": it = Jogo.equipado("arma")
-	_arma.mesh = ModeloArma.malha(it) if not it.is_empty() else null
+	_arma.mesh = ModeloArma.malha(it, not it.get("tipo", "") in ["arco", "besta"]) if not it.is_empty() else null
+	Jogador.encaixar(_corpo, _pega, it)
 	_arma.transform = ModeloArma.assento(it)
+	_corda.montar(it, _arma)
 	_corpo.animador.assento = _arma.basis
 	_corpo.animador.comp = _arma.mesh.get_aabb().end.y if _arma.mesh else 0.0
 	_corpo.animador.folga = clampf(_arma.mesh.get_aabb().size.x * 0.45, 0.02, 0.15) if _arma.mesh else 0.03
 	_corpo.animador.empunha = Jogador._empunhadura(it)
 	if _corpo.martelo_cinto: _corpo.martelo_cinto.visible = it.get("tipo", "") != "martelo"
+
+var _pega: Node3D
+var _corda: CordaDoArco
 
 func _process(d: float) -> void:
 	if not is_visible_in_tree(): return

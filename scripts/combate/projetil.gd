@@ -188,6 +188,7 @@ func _fim(alvo: Node) -> void:
 func _fincar(b: Dictionary) -> void:
 	global_position = b.position
 	var no: Node = b.collider
+	set_meta("bateu", str(no.name) if no else "chão")
 	while no and not no is NoColeta: no = no.get_parent()
 	var pedra: bool = no is NoColeta and (no as NoColeta).def.ferramenta == "picareta"
 	if ao_acertar.is_valid(): ao_acertar.call(global_position, null)

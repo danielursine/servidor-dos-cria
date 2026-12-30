@@ -133,20 +133,20 @@ func vestir() -> void:
 static func trajar(modelo: ModeloHumano, e: Dictionary, p: Dictionary, pes: Dictionary, elmo := {}, colar := {}) -> void:
 	for nome: String in ["ante_e", "peito", "pe_e", "pe_d", "cabeca"]:
 		for f in modelo.j[nome].get_children():
-			if f.has_meta("veste"): f.queue_free()
+			if f.has_meta("veste"): f.remove_meta("escudo"); f.queue_free()
 	if modelo._esq: 
 		for f in modelo._esq.get_children(): if f.has_meta("veste"): f.queue_free()
-	if modelo.animador is AnimadorClipes: (modelo.animador as AnimadorClipes).bracos.escudo = not e.is_empty()
 	if not e.is_empty():
 		var mi := MeshInstance3D.new()
 		mi.mesh = ModeloArma.malha(e)
-		mi.transform = ModeloArma.no_braco(); mi.material_override = Equipo._material()
-		mi.set_meta("veste", true)
+		mi.material_override = Equipo._material()
+		mi.set_meta("veste", true); mi.set_meta("escudo", true)
 		modelo.j.ante_e.add_child(mi)
+	guardar_escudo(modelo)
 	if not p.is_empty():
 		var fam := Equipo.familia(p); var cor := Equipo.cores(p, fam)
 		Equipo.vestir(modelo, "peito_" + fam, cor)
-		if fam != "manto": Equipo.vestir(modelo, "ombro_" + fam, cor)
+		Equipo.vestir(modelo, "ombro_" + (fam if fam != "manto" else "couro"), cor)
 	if not pes.is_empty():
 		var fam := Equipo.familia(pes)
 		Equipo.vestir(modelo, "greva_" + fam, Equipo.cores(pes, fam))
@@ -272,7 +272,7 @@ func _esticar_corda(delta: float) -> void:
 	var a := Jogo.equipado("arma")
 	var puxa: bool = estado == "carregar" and de_longe()
 	var atira: bool = estado == "golpe" and de_longe()
-	mirando = move_toward(mirando, 1.0 if puxa or estado == "mirar" or atira and mirando > 0.3 and _t < 0.35 else 0.0, delta * (5.0 if puxa or estado == "mirar" else 3.0))
+	mirando = move_toward(mirando, 1.0 if puxa or estado == "mirar" or atira and mirando > 0.3 and (_t < 0.35 or Input.is_action_pressed("aparar")) else 0.0, delta * (5.0 if puxa or estado == "mirar" else 3.0))
 	var b := bracos
 	b.quer_mirar = puxa or atira or estado == "mirar"
 	if b.quer_mirar: b.angulo = lerp_angle(b.angulo, clampf(asin(clampf(mira().y, -1.0, 1.0)), -0.9, 1.0), 1.0 - exp(-16.0 * delta))
@@ -435,7 +435,7 @@ func _physics_process(delta: float) -> void:
 			if antes < CARGA_CHEIA and _carga >= CARGA_CHEIA:
 				Som.tocar("carga_cheia")
 				Acoes.vibrar(0.5, 0.06)
-				Efeitos.clarao(ponta_arma(), RastroLamina.cores_de(Jogo.equipado("arma"), untado)[0], 1.3, 0.25)
+				Efeitos.clarao(ponta_arma(), RastroLamina.cores_de(Jogo.equipado("arma"), untado)[0], 0.16 if de_longe() else 1.3, 0.14 if de_longe() else 0.25)
 			if _buffer in ["desviar", "aparar", "pular"] and _t_buffer > 0.0: _soltar_carga(); _ir("livre"); _agir()
 			elif not Input.is_action_pressed(_segura_carga) and _carga >= CARGA_MINIMA: _descarregar()
 		"mirar":
@@ -783,9 +783,9 @@ func _descarregar() -> void:
 	_golpe.no_ponto = no_ponto
 	if no_ponto:
 		Som.tocar("carga_cheia", 1.35)
-		Efeitos.clarao(ponta_arma(), Color("#fff6da"), 1.9, 0.22)
+		Efeitos.clarao(ponta_arma(), Color("#fff6da"), 0.16 if de_longe() else 1.9, 0.14 if de_longe() else 0.22)
 		if Caderno.anotar("forja", "no_ponto", "Quando a arma brilha de repente, é a hora de soltar. O golpe sai outro."): Som.tocar("conquista", 1.3, 0.6)
-	_t = float(_golpe.ativo[0]) * 0.72 / _vel_ataque()     # a preparação já aconteceu enquanto segurava
+	_t = float(_golpe.ativo[0]) * (0.97 if de_longe() else 0.72) / _vel_ataque()     # a preparação já aconteceu enquanto segurava
 
 func _soltar_carga() -> void:
 	_carga = 0.0
@@ -995,11 +995,12 @@ func _bume(malha: Mesh, uid: int, golpe: Dictionary, d: Vector3, i: int, n: int,
 	var no := ArrayMesh.new() if malha == null else malha
 	var p := Projetil.criar(no, mao_que_pega(), d)
 	var mi := p.get_child(0) as MeshInstance3D
-	mi.scale = Vector3.ONE * 1.3; mi.position = -no.get_aabb().get_center() * 1.3       # gira pelo meio, não pelo cabo
+	mi.scale = Vector3.ONE * 1.75; mi.position = -no.get_aabb().get_center() * 1.75       # gira pelo meio, não pelo cabo
 	p.curvar(d.rotated(Vector3.UP, leque), longe * (1.0 + 0.10 * (i % 3)), 1.0 if (_bumes.size() % 2) == 0 else -1.0, 1.0 + 0.18 * i)
 	p.raio = 0.7; p.volta = self; p.atravessa = true; p.golpe = golpe
 	p.ao_acertar = ao
 	p.add_child(_risco_giro(golpe.get("cor", Color.WHITE)))
+	p.add_child(FitaDeVoo.nova(golpe.get("cor", Color.WHITE)))
 	_bumes.append([uid, p])
 	p.tree_exited.connect(func() -> void:
 		if is_inside_tree(): _pegou())
@@ -1012,7 +1013,7 @@ func _risco_giro(c: Color) -> MeshInstance3D:
 		for k in 24:
 			var a := k / 24.0 * TAU; var b := (k + 1) / 24.0 * TAU
 			var f := 0.5 + 0.5 * sin(a * 2.0)
-			for q: Array in [[a, 0.26, 0.0], [b, 0.46, f], [a, 0.46, f], [a, 0.26, 0.0], [b, 0.26, 0.0], [b, 0.46, f]]: v.append(Vector3(cos(q[0]), sin(q[0]), 0) * float(q[1])); cs.append(Color(1, 1, 1, float(q[2]) * 0.55))
+			for q: Array in [[a, 0.30, 0.0], [b, 0.62, f], [a, 0.62, f], [a, 0.30, 0.0], [b, 0.30, 0.0], [b, 0.62, f]]: v.append(Vector3(cos(q[0]), sin(q[0]), 0) * float(q[1])); cs.append(Color(1, 1, 1, float(q[2]) * 0.8))
 		var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_COLOR] = cs
 		var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr); return m)
 	var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -1326,16 +1327,34 @@ func _ferramenta(tipo: String) -> Dictionary:
 			if melhor.is_empty() or float(it.atributos.dano) > float(melhor.atributos.dano): melhor = it
 	return melhor
 
+## Põe o suporte da arma na mão certa, no quadro certo. Serve para o jogo e para o boneco da bolsa.
+static func encaixar(corpo: ModeloHumano, no: Node3D, it: Dictionary) -> String:
+	var tp: String = it.get("tipo", "") if it.get("tipo", "") in ["arco", "besta"] else ""
+	var mao: Node3D = corpo.mao_e if tp == "arco" else corpo.mao_d
+	if no.get_parent() != mao: no.reparent(mao, false)
+	var qb: Basis = AnimadorClipes.PEGADA.inverse() * (BracosDeArma.ARCO if tp == "arco" else BracosDeArma.BESTA)
+	no.transform = Transform3D.IDENTITY if tp == "" else Transform3D(qb, -(qb * BracosDeArma.PUNHO_BESTA) if tp == "besta" else Vector3.ZERO)
+	corpo.animador.bracos.tipo = tp
+	guardar_escudo(corpo)
+	return tp
+
+## Arco e besta pedem as duas mãos: o escudo vai para as costas e volta ao braço quando a arma muda.
+static func guardar_escudo(corpo: ModeloHumano) -> void:
+	if not corpo.animador is AnimadorClipes: return
+	var b: BracosDeArma = (corpo.animador as AnimadorClipes).bracos; b.escudo = false
+	for f: Node in corpo.j.ante_e.get_children() + corpo.j.peito.get_children():
+		if not f.has_meta("escudo"): continue
+		var costas := b.tipo != ""; var no: Node3D = corpo.j.peito if costas else corpo.j.ante_e
+		if f.get_parent() != no: f.reparent(no, false)
+		var osso: Vector3 = corpo._esq.get_bone_global_rest(corpo._esq.find_bone("peito")).origin
+		(f as Node3D).transform = Transform3D(Basis(Vector3.BACK, 0.16) * Basis.from_scale(Vector3.ONE * 0.92), Vector3(0, 1.20, 0.235) - osso) if costas else ModeloArma.no_braco()
+		b.escudo = not costas
+
 func _por_na_mao(it: Dictionary) -> void:
 	_arma_malha.mesh = ModeloArma.malha(it, not it.get("tipo", "") in ["arco", "besta"]) if not it.is_empty() else null
 	_arma_malha.transform = ModeloArma.assento(it)
 	# Arco na esquerda, besta com a direita no punho e o resto na direita, cada um no seu quadro da mão.
-	var tp: String = it.get("tipo", "") if it.get("tipo", "") in ["arco", "besta"] else ""
-	var mao: Node3D = modelo.mao_e if tp == "arco" else modelo.mao_d
-	if _arma_no.get_parent() != mao: _arma_no.reparent(mao, false)
-	var qb: Basis = AnimadorClipes.PEGADA.inverse() * (BracosDeArma.ARCO if tp == "arco" else BracosDeArma.BESTA)
-	_arma_no.transform = Transform3D.IDENTITY if tp == "" else Transform3D(qb, -(qb * BracosDeArma.PUNHO_BESTA) if tp == "besta" else Vector3.ZERO)
-	bracos.tipo = tp
+	var tp := encaixar(modelo, _arma_no, it)
 	for velho: Node in _arma_no.get_children(): if velho.has_meta("faisca"): velho.queue_free()
 	if it.get("tipo", "") == "cajado" and not it.has("lenda"):
 		var f := Efeitos.rastro_continuo((RastroLamina.cores_de(it, {})[0] as Color).lightened(0.2), 9, 0.9, 0.35, 0.030, -0.5)
