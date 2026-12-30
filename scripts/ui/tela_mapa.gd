@@ -148,6 +148,10 @@ func _pintar(f: FolhaSolta) -> void:
 		tem["atravessar"] = "Passagem"
 		Arte.icone(f, "atravessar", _onde(p), 36)
 		_nome(f, str(Dados.mundos[e.destino].planeta if Dados.mundos[e.destino].planeta != "" else Dados.mundos[e.destino].nome), _onde(p) + Vector2(0, 30))
+	for p: Vector2 in Minimapa.furtos(_m.id):
+		if not _mapa.get_rect().grow(-10).has_point(_onde(p)): continue
+		Minimapa.marca_de_furto(f, _onde(p), 40)
+		_nome(f, "Goblin com o saco", _onde(p) + Vector2(0, 30))
 	var c := _onde(eu())
 	if _mapa.get_rect().has_point(c):
 		Arte.em(f, "brilho", c, 78 + sin(_t * 4.0) * 12, Color(1, 0.86, 0.45, 0.7))

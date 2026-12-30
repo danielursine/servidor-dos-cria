@@ -93,6 +93,22 @@ static func copas(m: Mundo) -> PackedVector2Array:
 		if n is NoColeta and (str(n.id).begins_with("arvore") or str(n.id) in ["carvalho", "murta"]) and n.visible: r.append(Vector2(n.position.x, n.position.z))
 	return r
 
+## Onde estão os goblins que levaram coisa do jogador neste mundo.
+static func furtos(id: String) -> Array:
+	return Jogo.d.furtos.filter(func(x: Dictionary) -> bool: return x.mundo == id).map(func(x: Dictionary) -> Vector2: return Dados.v2(x.pos))
+
+## Carinha verde de orelhas compridas: o ladrão. Vale mesmo onde ninguém andou.
+static func marca_de_furto(f: CanvasItem, c: Vector2, t: float) -> void:
+	var u := t / 26.0
+	var tinta := Color("#16120f"); var pele := Color("#8fc24a")
+	for q: Array in [[2.5, tinta], [0.0, pele]]:
+		var g: float = q[0]
+		f.draw_colored_polygon(PackedVector2Array([c + Vector2(-17 - g * 1.4, -5 - g) * u, c + Vector2(-5, -7 - g) * u, c + Vector2(-5, 3 + g) * u]), q[1])
+		f.draw_colored_polygon(PackedVector2Array([c + Vector2(17 + g * 1.4, -5 - g) * u, c + Vector2(5, -7 - g) * u, c + Vector2(5, 3 + g) * u]), q[1])
+		f.draw_colored_polygon(PackedVector2Array([c + Vector2(-9 - g, -8 - g) * u, c + Vector2(9 + g, -8 - g) * u, c + Vector2(9 + g, 3) * u, c + Vector2(3 + g, 10 + g) * u, c + Vector2(-3 - g, 10 + g) * u, c + Vector2(-9 - g, 3) * u]), q[1])
+	for s: float in [-1.0, 1.0]: f.draw_rect(Rect2(c + Vector2(4.5 * s - 2.0, -3) * u, Vector2(4, 4) * u), Color("#ffe04a"))
+	f.draw_rect(Rect2(c + Vector2(-4, 5) * u, Vector2(8, 2) * u), tinta)
+
 func _onde(p: Vector2, eu: Vector2) -> Vector2: return FURO.get_center() + (p - eu) / ALCANCE * FURO.size.x
 
 func _pintar(f: FolhaSolta) -> void:
@@ -117,6 +133,7 @@ func _pintar(f: FolhaSolta) -> void:
 			var q := _onde(Dados.v2(e.pos), eu)
 			Arte.icone(f, "estrela", q.clamp(dentro.position, dentro.end), 20)
 			break
+		for p in furtos(_mundo.id): marca_de_furto(f, _onde(p, eu).clamp(dentro.position, dentro.end), 26)
 		f.draw_set_transform(FURO.get_center(), -j.rotation.y)
 		Arte.em(f, "seta", Vector2.ZERO, 25)
 		f.draw_set_transform(Vector2.ZERO)

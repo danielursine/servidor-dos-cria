@@ -16,6 +16,7 @@ var _mapa: Minimapa
 var _hora: FolhaSolta
 var _vida: FolhaSolta
 var _barras: FolhaSolta
+var _sangue: FolhaSolta
 var _alvo: FolhaSolta
 var _moldura: FolhaSolta
 var _placa: StyleBoxTexture
@@ -33,6 +34,7 @@ func _ready() -> void:
 	add_child(_mapa)
 	_hora = FolhaSolta.nova(self, _pintar_hora)
 	_vida = FolhaSolta.nova(self, _pintar_vida)
+	_sangue = FolhaSolta.nova(self, _pintar_sangue)
 	_barras = FolhaSolta.nova(self, _pintar_barras)
 	_alvo = FolhaSolta.nova(self, _pintar_alvo)
 	_avisos = VBoxContainer.new()
@@ -110,6 +112,7 @@ func _process(delta: float) -> void:
 	_hora.conferir([int(float(Jogo.d.hora) * 12.0), int(Jogo.d.dia), Jogo.clima()])
 	var na_mao := j.frasco()
 	_vida.conferir([ceili(float(Jogo.d.vida)), Evolucao.vida_max(), na_mao, int(Jogo.d.consumiveis.get(na_mao, 0)), j.especial(), int(Jogo.d.consumiveis.get(j.especial(), 0)), Acoes.dispositivo])
+	_sangue.conferir([Vampiro.ativo(), int(Vampiro.sede() * 40.0), j.vampiro.ao_sol > 0.0, int(j.vampiro.voando * 4.0), Vampiro.forte(), Acoes.dispositivo])
 	_barras.conferir([int(j.folego), _folego_a, int(Jogo.d.mana), _mana_a, Acoes.dispositivo])
 	_mirar(j)
 	_alvo.conferir([Vector2i(mira_em) if mira_em != Vector2.INF else Vector2i.ZERO, _rotulo(j), Acoes.dispositivo, j.progresso_no(), placa_em.position])
@@ -167,6 +170,27 @@ func _pintar_vida(f: FolhaSolta) -> void:
 	if Acoes.dispositivo != "toque":
 		Arte.escrever(f, Acoes.icone("usar_pocao"), p + Vector2(0, -44), 18, Arte.LATAO)
 		if e != "": Arte.escrever(f, Acoes.icone("trocar_magia"), centro_especial() + Vector2(0, -28), 16, Arte.LATAO)
+
+## Gota do colar vampírico, ao lado do frasco: esvazia com a sede, vira brasa no Sol, vira asa no voo.
+func _pintar_sangue(f: FolhaSolta) -> void:
+	if not Vampiro.ativo() or not is_instance_valid(Jogo.jogador): return
+	var j: Jogador = Jogo.jogador
+	var c := centro_frasco() + Vector2(0, -92)
+	Arte.em(f, "losango_p", c, 76)
+	var cheio := 1.0 - Vampiro.sede()
+	var gota := func(k: float, corta: float) -> PackedVector2Array:
+		var r := PackedVector2Array()
+		for i in 21:
+			var a := TAU * i / 20.0
+			var p := Vector2(sin(a) * 11.0 * (0.5 - 0.5 * cos(a)) * 1.25, -cos(a) * 15.0) * k
+			p.y = maxf(p.y, corta)
+			r.append(c + p)
+		return r
+	f.draw_colored_polygon(gota.call(1.22, -99.0), Color("#0e0a10"))
+	f.draw_colored_polygon(gota.call(1.0, -99.0), Color("#3a1420"))
+	if cheio > 0.04: f.draw_colored_polygon(gota.call(1.0, lerpf(14.0, -15.0, cheio)), Color("#ff8a2a") if j.vampiro.ao_sol > 0.0 else Color("#e8203c") if Vampiro.forte() else Color("#b01c34"))
+	f.draw_rect(Rect2(c + Vector2(-5, 2), Vector2(3, 5)), Color(1, 0.8, 0.8, 0.75))
+	if j.vampiro.voando > 0.0: f.draw_rect(Rect2(c + Vector2(-26, 32), Vector2(52 * j.vampiro.voando / Vampiro.VOO, 4)), Color("#ff6a7a"))
 
 func centro_frasco() -> Vector2: return _movido("usar_pocao", base_vida() + (Vector2(209, 53) if Acoes.dispositivo == "toque" else Vector2(38, 84)))
 func centro_especial() -> Vector2: return centro_frasco() + Vector2(73, -4)

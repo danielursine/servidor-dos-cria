@@ -504,6 +504,7 @@ func concluir(com: Dictionary = {}) -> Dictionary:
 	if not com.is_empty() and Jogo.rng.randf() < float(com.get("forja_chance", 0.0)):
 		q = mini(5, q + int(com.get("forja_estrelas", 1)))
 		sorte = true
+	if Sorte.tem() and q < 5 and Jogo.rng.randf() < 0.18: q += 1; sorte = true
 	# Formato que ninguém viu, bem batido e que se sustenta: às vezes nasce lenda.
 	var estranha: bool = livre and float(lido.estranha) > 0.5
 	if estranha and nota >= 0.78 and Jogo.rng.randf() < 0.4: q = 5

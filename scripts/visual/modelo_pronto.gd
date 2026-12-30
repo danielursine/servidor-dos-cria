@@ -35,6 +35,7 @@ func montar(def: Dictionary) -> void:
 	var mi: MeshInstance3D = _esq.get_node("Corpo")
 	mi.mesh = Modelos.pegar("%s_%d.res" % [tipo, variacao if tipo == "goblin" else 0])
 	material = Modelos.tinta({"tem_pintura": 0.0}, 0.0 if tipo == "macaco" else 0.012) if tipo != "javali" else Modelos.tinta(JAVALI[variacao].merged({"pintura": Modelos.pegar("javali_tinta.res")}))
+	if def.has("pelo"): for k: String in def.pelo: material.set_shader_parameter(k, Color(def.pelo[k]) if def.pelo[k] is String else def.pelo[k])
 	mi.material_override = material
 	for o: String in CABECAO.get(tipo, {}): _esq.set_bone_pose_scale(_esq.find_bone(o), Vector3.ONE * float(CABECAO[tipo][o]))
 	_tocar("idle", 0.0); _ap.advance(0.01)

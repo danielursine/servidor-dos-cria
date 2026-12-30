@@ -18,7 +18,9 @@
    {"dur":0.46,"ativo":[0.16, 0.28],"mult":1.5,"arco":360,"avanco":4.0,"anim":"giro"}],
   "ritmo":{"dur":0.46,"ativo":[0.17, 0.26],"mult":1.4,"arco":80,"avanco":3.0,"anim":"ascendente","ergue":4.5},
   "pesado":{"dur":0.62,"ativo":[0.26, 0.38],"mult":2.1,"arco":60,"avanco":8.0,"anim":"estocada"},
-  "perfeito":{"dur":0.74,"ativo":[0.26, 0.5],"mult":2.7,"arco":360,"avanco":6.0,"anim":"redemoinho"}}}},
+  "perfeito":{"dur":0.74,"ativo":[0.26, 0.5],"mult":2.7,"arco":360,"avanco":6.0,"anim":"redemoinho"}},
+   "goblin":{"leves":[{"dur":0.22,"ativo":[0.07,0.13],"mult":0.62,"arco":80,"avanco":3.4,"anim":"corte_d"},{"dur":0.2,"ativo":[0.06,0.12],"mult":0.62,"arco":80,"avanco":3.4,"anim":"corte_e"},{"dur":0.22,"ativo":[0.07,0.13],"mult":0.68,"arco":60,"avanco":5.0,"anim":"estocada"},{"dur":0.2,"ativo":[0.06,0.12],"mult":0.68,"arco":80,"avanco":3.4,"anim":"corte_d"},{"dur":0.34,"ativo":[0.11,0.21],"mult":1.35,"arco":360,"avanco":4.0,"anim":"giro"}],"ritmo":{"dur":0.36,"ativo":[0.12,0.2],"mult":1.3,"arco":80,"avanco":3.0,"anim":"ascendente","ergue":4.0},"pesado":{"dur":0.44,"ativo":[0.12,0.28],"mult":1.9,"arco":170,"avanco":16,"anim":"investida","atravessa":true},"perfeito":{"dur":0.5,"ativo":[0.12,0.32],"mult":2.5,"arco":360,"avanco":17,"anim":"investida","atravessa":true}}
+  }},
  "katana":{"modos":{"base":{"leves":[
    {"dur":0.38,"ativo":[0.15, 0.21],"mult":0.95,"arco":110,"avanco":3.4,"anim":"corte_d"},
    {"dur":0.34,"ativo":[0.12, 0.18],"mult":0.95,"arco":110,"avanco":3.4,"anim":"corte_e"},
@@ -73,5 +75,6 @@
   "pesado":{"dur":1.05,"ativo":[0.78,0.82],"mult":2.2,"arco":0,"avanco":0,"anim":"disparo","projetil":true}}}},
  "besta":{"modos":{"base":{"leves":[{"dur":0.95,"ativo":[0.22,0.26],"mult":1.0,"arco":0,"avanco":0,"anim":"besta","projetil":true}],
   "pesado":{"dur":1.25,"ativo":[0.50,0.54],"mult":1.7,"arco":0,"avanco":0,"anim":"besta","projetil":true}}}},
- "bumerangue":{"modos":{"base":{"leves":[{"dur":0.46,"ativo":[0.17,0.24],"mult":1.0,"arco":0,"avanco":0.6,"anim":"corte_d","projetil":true}],"pesado":{"dur":0.86,"ativo":[0.4,0.48],"mult":2.0,"arco":0,"avanco":1.2,"anim":"giro","projetil":true}}}}
+ "bumerangue":{"modos":{"base":{"leves":[{"dur":0.46,"ativo":[0.17,0.24],"mult":1.0,"arco":0,"avanco":0.6,"anim":"corte_d","projetil":true}],"pesado":{"dur":0.86,"ativo":[0.4,0.48],"mult":2.0,"arco":0,"avanco":1.2,"anim":"giro","projetil":true}}}},
+ "vampiro":{"modos":{"base":{"leves":[{"dur":0.34,"ativo":[0.1,0.19],"mult":1.0,"arco":75,"avanco":8.0,"anim":"estocada"},{"dur":0.32,"ativo":[0.1,0.19],"mult":0.95,"arco":130,"avanco":4.0,"anim":"corte_e"},{"dur":0.3,"ativo":[0.09,0.18],"mult":0.95,"arco":130,"avanco":4.0,"anim":"corte_d"},{"dur":0.44,"ativo":[0.14,0.27],"mult":1.35,"arco":360,"avanco":4.5,"anim":"giro"}],"ritmo":{"dur":0.46,"ativo":[0.17,0.26],"mult":1.5,"arco":90,"avanco":3.0,"anim":"ascendente","ergue":6.0},"pesado":{"dur":0.5,"ativo":[0.1,0.3],"mult":2.2,"arco":180,"avanco":18,"anim":"investida","atravessa":true},"perfeito":{"dur":0.78,"ativo":[0.24,0.52],"mult":2.9,"arco":360,"avanco":7.0,"anim":"redemoinho"}}}}
 }

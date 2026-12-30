@@ -241,6 +241,11 @@ static func _efeitos(it: Dictionary, t: Dictionary, porc: Dictionary, total: Dic
 		if arma: _por(r, "amizade", "", 1.0, "Bicho de Vênus tocado por ela vira amigo por um tempo. Nos de Ares, dói mais.")
 		else: _por(r, "coracao", "", 1.0, "Quando um bicho ataca, bate feito coração e cura um pouco.")
 	if dom == "sorte" and t.grupo == "acessorio": _por(r, "sorte", "", 1.0, "Sorte: +20% de desvio, +20% de acerto, mais quedas e mão melhor na forja.")
+	# Colar com presa e sangue de morcego juntos: a peça usa quem a usa.
+	if t.grupo == "acessorio" and dom == "vampiro":
+		var tem := {}
+		for c: String in porc: tem.merge(porc[c].props.get("materiais", {}))
+		if tem.has("dente_morcego") and tem.has("sangue_morcego"): _por(r, "vampirico", "", 1.0, "Transforma quem usa. De noite: mais veloz, mais forte, vira morcego. De dia: o Sol queima. Não sai mais do pescoço.")
 	if t.grupo == "municao" and str(pp.principal) == "gosma": _por(r, "gruda", "", 1.0, "Onde bate, gruda: quem pisa anda devagar.")
 	if it.maldito:
 		_por(r, "maldicao", "", 1.0, "Amaldiçoado: bate mais forte, mas cobra em sangue.")

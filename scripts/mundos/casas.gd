@@ -364,6 +364,7 @@ static func banca(n: Node3D, e: Dictionary, prata: bool) -> void:
 		for x: float in [-1.0, 0.0]:
 			_pote(d, Vector3(x, t, 0.05), 0.17, Obra.cor("#8d99ab")); _penas(d, Vector3(x, t + 0.25, 0.05))
 		_caixote(d, Vector3(0.95, t, -0.05), 0.42, 10); _saco(d, Vector3(0.52, t, 0.3), 0.13, Obra.cor("#d8b98a"))
+	elif str(e.get("carga", "")) == "pocoes": _bruxa(o, n, t)
 	elif prata:
 		for i in 5: _pote(d, Vector3(-1.15 + i * 0.42, t, 0.12 + 0.12 * (i % 2)), 0.13 + 0.02 * (i % 3), [Obra.cor(LARANJA), Obra.cor(METAL), Obra.cor("#d8a030"), Obra.cor("#7a92b4"), Obra.cor("#b84a20")][i])
 		_saco(d, Vector3(1.05, t, 0.0), 0.2)
@@ -379,9 +380,39 @@ static func banca(n: Node3D, e: Dictionary, prata: bool) -> void:
 				d.em(pt + Vector3.UP * 0.08).cilindro(0.014, 0.01, 0.05, 4, Obra.cor("#5a3a1c") if i < 2 else Obra.cor("#a8d860"))
 	var p2 := Vector3(1.85, 0, 0.35)
 	if prata: _caixote(d, p2, 0.6, 14); _saco(d, p2 + Vector3(0.05, 0.6, 0), 0.2)
-	else: _barril(d, p2, 0.32, 0.8); _saco(d, Vector3(-1.85, 0, 0.3), 0.3)
+	elif str(e.get("carga", "")) != "pocoes": _barril(d, p2, 0.32, 0.8); _saco(d, Vector3(-1.85, 0, 0.3), 0.3)
 	o.erguer(n)
 	Estruturas.parede(n, Vector3(0, 0.6, 0), Vector3(3, 1.2, 1.1))
+
+## Balcão da bruxa: frascos de cor, ervas penduradas e o caldeirão que ferve ao lado.
+static func _bruxa(o: Obra, n: Node3D, t: float) -> void:
+	var d := o.d
+	var vidro := ["#d84a4a", "#5fbf5a", "#8a4fc0", "#4f9ad8", "#e0a030", "#e878a8", "#5fbf5a", "#d84a4a"]
+	for i in 8:
+		var p := Vector3(-1.22 + i * 0.35, t, 0.22 if i % 2 else -0.10)
+		var c := Obra.cor(vidro[i]); var g := 0.10 + 0.022 * (i % 3)
+		d.em(p + Vector3(0, g * 0.9, 0)).bola(g, 8, 6, c)
+		d.em(p + Vector3(0, g * 2.0, 0)).cilindro(g * 0.34, g * 0.30, g * 0.9, 7, c.lightened(0.35))
+		d.em(p + Vector3(0, g * 2.6, 0)).cilindro(g * 0.40, g * 0.36, g * 0.35, 6, Obra.cor("#a87846"))
+	for i in 6:      # ervas de cabeça para baixo na viga da frente
+		var x := -1.15 + i * 0.46
+		d.em(Vector3(x, 2.05, 0.60)).cilindro(0.012, 0.012, 0.22, 4, Obra.cor("#c9a878"))
+		for k in 4: d.em(Vector3(x + 0.035 * (k % 2 * 2 - 1), 1.90 - k * 0.055, 0.60), Vector3(0, k * 50, 160)).cilindro(0.055, 0.004, 0.17, 4, Obra.cor(["#5f8f3a", "#8a4fc0", "#7aa84a"][i % 3]).lightened(0.05 * k))
+	var c0 := Vector3(2.15, 0, 0.55)
+	for i in 3: d.em(c0 + Vector3(cos(i * 2.1) * 0.36, 0.13, sin(i * 2.1) * 0.36), Vector3(0, -i * 120, 74)).cilindro(0.055, 0.05, 0.62, 6, Obra.cor("#6a452c"))
+	for i in 7: d.em(c0 + Vector3(cos(i * 0.9) * 0.56, 0.05, sin(i * 0.9) * 0.56), Vector3(0, i * 40, 0), Vector3(1.2, 0.8, 1)).bola(0.12, 6, 4, Obra.cor("#8a8690"))
+	d.em(c0 + Vector3(0, 0.52, 0), Vector3.ZERO, Vector3(1, 0.86, 1)).bola(0.42, 12, 8, Obra.cor("#34303a"))
+	d.em(c0 + Vector3(0, 0.80, 0)).cilindro(0.40, 0.42, 0.10, 14, Obra.cor("#443f4c"))
+	var sopa := MeshInstance3D.new()
+	var cil := CylinderMesh.new(); cil.top_radius = 0.35; cil.bottom_radius = 0.35; cil.height = 0.02; cil.radial_segments = 14; cil.rings = 1
+	sopa.mesh = cil; sopa.material_override = Malha.brilhante(Color("#8cf05a"))
+	sopa.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sopa.position = c0 + Vector3(0, 0.853, 0); sopa.visibility_range_end = 45.0
+	n.add_child(sopa)
+	if is_instance_valid(Jogo.mundo): (func() -> void:
+		if not n.is_inside_tree(): return
+		Jogo.mundo.ambiente.acender(n, c0 + Vector3(0, 1.0, 0), Color("#8cf05a"), 0.3, 1.1, 5.0)
+		Jogo.mundo.ambiente.fumegar(n, c0 + Vector3(0, 0.9, 0), Color("#b8f090"))).call_deferred()
 
 ## Varal de bandeirinhas entre dois pontos, com barriga no meio.
 static func bandeirolas(n: Node3D, vao: float, alt: float) -> void:

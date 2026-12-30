@@ -2392,16 +2392,6 @@ func _caixa(n: Node3D) -> AABB:
 		var b := m.global_transform * m.get_aabb(); c = b if pri else c.merge(b); pri = false
 	return c
 
-func _elenco_palco(hora := 10.0) -> Array:
-	await comecar("gaia", hora)
-	Jogo.jogador.set_physics_process(false); Jogo.ui.visible = false
-	for x: Node in get_tree().get_nodes_in_group("alvo"): x.queue_free()
-	await levar(0, 7); Jogo.jogador.visible = false
-	var c := Camera3D.new(); add_child(c); c.make_current(); c.fov = 30
-	return [Jogo.mundo.no_chao(Vector2(0, 7)), c]
-
-func _chaozinho(p: Vector3) -> Vector3: return Jogo.mundo.no_chao(Vector2(p.x, p.z))
-
 ## A interface nova inteira na mesma luz: HUD, roda, mapa, inventário e configurações, no toque e em tela larga de celular.
 func c_hud() -> void:
 	if not "estreita" in so: get_window().size = Vector2i(1600, 720)
@@ -2685,3 +2675,231 @@ func c_criativo() -> void:
 		Jogo.jogador.camera.guinada = PI * 0.0
 		await seg(0.6); await foto("nasce")
 	SaveSistema.apagar(12)
+
+# ---------------------------------------------------------------- sorte, goblin e vampiro
+func _diz(nome: String, certo: bool, v: Variant = "") -> void: print("  %s %s %s" % ["ok" if certo else "FALHOU:", nome, v])
+
+func _veste(tipo: String, mats: Dictionary, q := 3) -> Dictionary:
+	var it := Criativo.pegar(Criativo.monta(tipo, mats, q))
+	Jogo.equipar(it)
+	return it
+
+func _limpar_bichos() -> void:
+	for m: Node in get_tree().get_nodes_in_group("alvo"): if m is Mob: m.queue_free()
+
+## Desvio dos dois lados, pata de coelho e colar da sorte.
+func c_ag1() -> void:
+	await comecar("gaia", 10.0)
+	var j: Jogador = Jogo.jogador
+	_limpar_bichos()
+	await levar(-14, 16, 0.6)
+	var frente := -j.global_basis.z
+	var c: Mob = Jogo.mundo.nascer("coelho", j.global_position + frente * 2.2)
+	await seg(0.2)
+	await foto("coelho")
+	c.def = c.def.duplicate(); c.def.desvio = 0.5
+	var fugiu := 0; var levou := 0
+	for i in 60:
+		c._t_desvio = 0.0; c.vida = 8.0
+		var g := {"dano": 1.0, "naturezas": {}, "origem": j.global_position, "autor": j, "empurra": 0.0}
+		c.levar_golpe(g)
+		if g.get("errou", false): fugiu += 1
+		else: levou += 1
+	_diz("coelho desvia cerca de metade", fugiu > 18 and fugiu < 42, fugiu)
+	var g2 := {"dano": 1.0, "naturezas": {}, "origem": j.global_position, "autor": j, "empurra": 0.0}
+	c._t_desvio = 1.0; c.levar_golpe(g2)
+	_diz("não desvia duas vezes seguidas", not g2.has("errou"))
+	c.global_position = j.global_position + frente * 2.0
+	for i in 40:
+		var g := {"dano": 0.1, "naturezas": {}, "origem": j.global_position, "autor": j, "empurra": 0.0}
+		c._t_desvio = 0.0; c.vida = 8.0; c.levar_golpe(g)
+		if g.has("errou"): break
+	await seg(0.09)
+	await foto("coelho_desvia")
+	c.levar_golpe({"dano": 99.0, "naturezas": {}, "origem": j.global_position, "autor": j, "critico": true})
+	await seg(1.2)
+	await foto("pata")
+	await seg(1.5)
+	_diz("pegou a pata", Jogo.qtd("pe_coelho") >= 1 or not Jogo.mundo.find_children("*", "Queda", false, false).is_empty())
+	_veste("amuleto", {"base": "pe_coelho", "cordao": "corrente"}, 4)
+	Jogo.d.uso["desvio"] = 999999.0
+	var b: Mob = Jogo.mundo.nascer("javali", j.global_position + frente * 3.0)
+	var desv := 0; var cheio: float = Jogo.d.vida
+	for i in 60:
+		j._t_desvio = 0.0; j._iframes = 0.0; j._ir("livre"); Jogo.d.vida = cheio
+		if j.levar_golpe({"dano": 2.0, "origem": b.global_position, "autor": b, "empurra": 2.0}) == "esquivou": desv += 1
+	_diz("jogador com sorte desvia até 40%", desv > 12 and desv < 36, desv)
+	Jogo.d.vida = cheio
+	j._ir("livre"); j._iframes = 0.0
+	await levar(-14, 16, 0.6)
+	b.global_position = j.global_position + frente * 1.8
+	for i in 60:
+		j._t_desvio = 0.0; j._iframes = 0.0; j._empurra = Vector3.ZERO; j._ir("livre")
+		if j.levar_golpe({"dano": 0.1, "origem": b.global_position, "autor": b, "empurra": 0.0}) == "esquivou": break
+	await seg(0.10)
+	await foto("jogador_desvia")
+	b.queue_free()
+	await seg(0.6)
+
+func _ao_meio(h: Node3D) -> Node3D:
+	var p := Node3D.new(); p.add_child(h); h.position.y = -0.95; return p
+
+## Elmo, capuz e colares no corpo, de frente e de lado.
+func c_ag2() -> void:
+	await comecar("gaia", 9.0)
+	_limpar_bichos()
+	var sorte := Criativo.monta("amuleto", {"base": "pe_coelho", "cordao": "corrente"}, 4)
+	var vamp := Criativo.monta("amuleto", {"base": "dente_morcego", "pedra": "sangue_morcego", "cordao": "corrente"}, 4)
+	var peito := Criativo.monta("peitoral", {"placas": "minerio_ferro"}, 4)
+	var nos: Array[Node3D] = []
+	for k: Array in [[{}, sorte, {}], [{}, vamp, {}], [Criativo.monta("elmo", {"casco": "minerio_ferro"}, 4), vamp, peito], [Criativo.monta("elmo", {"casco": "couro_javali"}, 3), vamp, {}]]:
+		for giro: float in [PI, PI * 0.5]:
+			var h := ModeloHumano.new()
+			h.montar(Jogo.d.aparencia); Jogador.trajar(h, {}, k[2], {}, k[0], k[1]); h.rotation.y = giro
+			nos.append(h)
+	await estudio(nos.slice(0, 4).map(_ao_meio), 4, 1.9, "vestes"); await estudio(nos.slice(4).map(_ao_meio), 4, 1.9, "elmos")
+
+## Goblin de noite: bate, foge com o saco, fica marcado e devolve.
+func c_ag3() -> void:
+	await comecar("gaia", 21.5)
+	var j: Jogador = Jogo.jogador
+	_limpar_bichos()
+	await levar(-30, 18, 0.4)
+	item("adaga", "minerio_ferro", 3); item("espada", "minerio_mercurio", 4)
+	Jogo.dar("cristal", 6, true)
+	var antes: int = Jogo.d.itens.size() + Jogo.d.materiais.size()
+	var g: Goblin = Jogo.mundo.surgir_goblin(7.0, 11.0)
+	_diz("goblin surgiu de noite", g != null)
+	for i in 40:
+		await seg(0.1)
+		if g.estado == Mob.E.AVISO: break
+	await seg(0.18)
+	await foto("goblin_ataca")
+	Jogo.d.vida = 2.0; j._iframes = 0.0; j._ir("livre"); j._t_desvio = 9.0
+	j.levar_golpe({"dano": 30.0, "origem": g.global_position, "autor": g, "empurra": 2.0})
+	_diz("roubou", Jogo.d.furtos.size() == 1 and not g.furto.is_empty(), Goblin.nomes(g.furto))
+	await seg(0.35)
+	await foto("goblin_rouba")
+	await seg(3.6)
+	_diz("acordou", not j.morto and is_instance_valid(g) and g.global_position.distance_to(g.casa) < 6.0, g.global_position.distance_to(g.casa))
+	await foto("mapa_marca")
+	Jogo.ui.abrir_mapa() if Jogo.ui.has_method("abrir_mapa") else null
+	await seg(0.4); await foto("mapa_grande"); fechar()
+	var alvo: Vector3 = g.global_position
+	await levar(alvo.x + 2.6, alvo.z + 2.0, 0.0)
+	j.camera.olhar_para(alvo) if j.camera.has_method("olhar_para") else null
+	await seg(0.3)
+	await foto("goblin_saco")
+	for i in 30:
+		if not g.vivo(): break
+		g.levar_golpe({"dano": 6.0, "naturezas": {}, "origem": j.global_position, "autor": j, "empurra": 1.0})
+		await seg(0.06)
+	await seg(0.4)
+	_diz("devolveu tudo", Jogo.d.furtos.is_empty() and Jogo.d.itens.any(func(i: Dictionary) -> bool: return i.get("lenda", "") == "goblin"), [antes, Jogo.d.itens.size() + Jogo.d.materiais.size()])
+	await foto("goblin_cai")
+	var faca: Dictionary = Jogo.d.itens.filter(func(i: Dictionary) -> bool: return i.get("lenda", "") == "goblin")[0]
+	Jogo.equipar(faca)
+	acao("atacar", 0.05)
+	await seg(0.22)
+	await foto("faca")
+	Jogo.d.hora = 7.0
+	var outro: Goblin = Jogo.mundo.nascer("goblin", j.global_position + Vector3(4, 0, 4))
+	Jogo.mundo._goblins.append(outro)
+	await seg(1.0)
+	_diz("de manhã vai embora", outro._some)
+
+## Vampiro: colar, sol, elmo, sombra, parede, morcego, beber, sede.
+func c_ag4() -> void:
+	await comecar("gaia", 22.0)
+	var j: Jogador = Jogo.jogador
+	_limpar_bichos()
+	await levar(41, -17, 0.0)
+	_veste("espada", {"lamina": "minerio_ferro"}, 4)
+	_veste("amuleto", {"base": "dente_morcego", "pedra": "sangue_morcego", "cordao": "corrente"}, 4)
+	_diz("virou vampiro", Vampiro.forte())
+	await seg(0.35)
+	await foto("transforma")
+	morador("nilo").fixo = Vector2(47, -38.5); morador("nilo").global_position = Jogo.mundo.no_chao(Vector2(47, -38.5)); await levar(44.6, -25.5, -0.1)
+	await seg(1.4)
+	await foto("parede")
+	_diz("ouve quem está atrás da parede", j.vampiro.ouvidos() > 0, j.vampiro._luzes.map(func(l: Node3D) -> Array: return [l.visible, l.global_position, j.camera.cam.unproject_position(l.global_position), morador("nilo").global_position]))
+	pass
+	await levar(26, -18, 0.6); acao("atacar", 0.05); await seg(0.20); await foto("ataque"); await seg(0.8)
+	await levar(41, -17, 0.0)
+	Jogo.d.vida = 20.0
+	var gente := Gente.por_perto(j.global_position, 40.0).filter(func(n: Npc) -> bool: return Vampiro.pode_beber(n))
+	_diz("tem gente de noite", not gente.is_empty(), gente.size())
+	var n: Npc = gente[0]
+	n.fixo = Vector2(44, -17.5); n.global_position = Jogo.mundo.no_chao(n.fixo)
+	await seg(0.2)
+	Jogo.ui.abrir_dialogo(n, "Pois não?"); await seg(0.3); await foto("opcao"); fechar()
+	var rel := Gente.relacao(n.id); Jogo.d.sede = 1100.0
+	j.vampiro.beber_de(n)
+	await seg(0.95)
+	await foto("bebe")
+	await seg(1.1)
+	_diz("bebeu: sede some, cura, relação cai", float(Jogo.d.sede) < 3.0 and float(Jogo.d.vida) > 40.0 and Gente.relacao(n.id) < rel - 10.0, [Jogo.d.sede, Jogo.d.vida, rel, Gente.relacao(n.id)])
+	await foto("bebeu")
+	_diz("criança não", not Vampiro.pode_beber(Gente.por_perto(j.global_position, 99.0).filter(func(x: Npc) -> bool: return x.reacao.tipo == "crianca")[0]) if Gente.por_perto(j.global_position, 99.0).any(func(x: Npc) -> bool: return x.reacao.tipo == "crianca") else true)
+
+func c_ag5() -> void:
+	await comecar("gaia", 22.0)
+	var j: Jogador = Jogo.jogador
+	_limpar_bichos()
+	_veste("espada", {"lamina": "minerio_ferro"}, 4)
+	_veste("amuleto", {"base": "dente_morcego", "pedra": "sangue_morcego", "cordao": "corrente"}, 4)
+	await levar(-20, 10, 0.5)
+	acao("habilidade", 0.05)
+	await seg(0.3)
+	_diz("virou morcego", j.estado == "morcego" and not j.modelo.visible, j.estado)
+	Input.action_press("pular"); Input.action_press("mover_frente")
+	await seg(1.0)
+	Input.action_release("pular")
+	await seg(0.4)
+	await foto("morcego")
+	var alto: float = j.global_position.y - Jogo.mundo.altura(j.global_position.x, j.global_position.z)
+	_diz("voa alto e rápido", alto > 3.0 and Vector2(j.velocity.x, j.velocity.z).length() > 8.0, [alto, j.velocity])
+	Input.action_release("mover_frente")
+	acao("habilidade", 0.05); await seg(0.2)
+	_diz("voltou", j.modelo.visible and j.vampiro.voando <= 0.0, j.estado)
+	await seg(1.6)
+	Jogo.d.hora = 12.0; Jogo.d.dia = 1; Jogo.d.vida = 55.0
+	await levar(-10, 14, 0.5)
+	await seg(2.2)
+	await foto("sol")
+	_diz("sol queima", j.vampiro.ao_sol > 1.0 and float(Jogo.d.vida) < 54.5, [j.vampiro.ao_sol, Jogo.d.vida])
+	_veste("elmo", {"casco": "minerio_ferro"}, 4)
+	await seg(1.2)
+	var v: float = Jogo.d.vida
+	await seg(0.8)
+	_diz("elmo protege", is_equal_approx(v, float(Jogo.d.vida)) and j.vampiro.ao_sol <= 0.01, j.vampiro.ao_sol)
+	await foto("elmo")
+	Jogo.equipar(Jogo.equipado("cabeca"))
+	var arv: NoColeta = get_tree().get_nodes_in_group("coleta").filter(func(a: NoColeta) -> bool: return a.def.get("forma", "") == "arvore")[0]
+	await levar(arv.global_position.x + 1.1, arv.global_position.z, 0.0)
+	await seg(0.8)
+	_diz("sombra de árvore protege", not j.vampiro.no_sol())
+	Jogo.d.sede = 1199.0; Jogo.d.vida = 50.0; Jogo.d.hora = 22.0
+	await seg(3.4)
+	_diz("sede morde", float(Jogo.d.vida) < 49.0, Jogo.d.vida)
+	await foto("sede")
+	for m: String in ["morcego", "slime", "cobrinha"]:
+		Jogo.dar("frasco_vazio", 1, true)
+		var b: Mob = Jogo.mundo.nascer(m, j.global_position + Vector3(2, 0, 2))
+		b._ferir(999.0)
+		_diz("frasco de " + m, Jogo.qtd(str(Dados.mobs[m].fluido)) == 1 and Jogo.qtd("frasco_vazio") == 0, Dados.mobs[m].fluido)
+
+## A barraca da Circe e a loja dela.
+func c_ag6() -> void:
+	await comecar("gaia", 17.2)
+	_limpar_bichos()
+	await levar(46.6, -15.6, -2.4)
+	await seg(0.8)
+	await foto("circe")
+	Jogo.d.ouro = 500
+	Jogo.ui.abrir_loja("circe"); await seg(0.4)
+	await foto("loja")
+	fechar()
+	Jogo.d.hora = 21.0
+	await seg(0.6)
+	await foto("circe_noite")

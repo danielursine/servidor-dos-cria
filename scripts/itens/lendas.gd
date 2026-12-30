@@ -19,6 +19,8 @@ const TODAS := {
 		"texto": "Nunca esfriou. O golpe pesado deixa uma poça de lava acesa no chão."},
 	"nautilia": {"nome": "Nautília de Poseidon", "tipo": "espada", "comp": 1.24, "punho": 0.13, "lado": 0.0, "dano": 26.0, "vel": 1.1, "nat": {"gelo": 0.25, "vento": 0.4}, "luz": "#9adcf0", "fundo": "#1e6a96",
 		"texto": "Tem maré dentro. O golpe pesado solta uma onda que corre pelo chão e leva o que achar."},
+	"goblin": {"nome": "Faca do Goblin", "tipo": "adaga", "comp": 1.0, "punho": 0.0, "lado": 0.0, "dano": 9.5, "vel": 1.45, "nat": {}, "luz": "#e4ffb0", "fundo": "#6a9a30", "q": 3, "modo": "goblin", "mat": "minerio_ferro",
+		"texto": "Torta, leve e rápida demais para ser honesta. Cinco cortes seguidos; segurando, dá um bote que atravessa."},
 }
 static var _malhas := {}
 static var _conta := {}              ## alvo -> acertos seguidos
@@ -28,10 +30,11 @@ static func criar(id: String) -> Dictionary:
 	var ps := {}
 	for pa: Dictionary in Dados.tipos[l.tipo].partes:
 		var classe := str(pa.classe)
-		var pt := FabricaItem.parte_crua(l.tipo, pa.id, "minerio_mercurio" if classe == "principal" else "minerio_ferro" if classe == "ligacao" else "couro_javali" if classe == "contato" else "cristal")
-		pt.qualidade = 5; pt.molde = FabricaItem.molde_ideal(l.tipo, pa.id)
+		var pt := FabricaItem.parte_crua(l.tipo, pa.id, str(l.get("mat", "minerio_mercurio")) if classe == "principal" else "minerio_ferro" if classe == "ligacao" else "couro_javali" if classe == "contato" else "cristal")
+		pt.qualidade = int(l.get("q", 5)); pt.molde = FabricaItem.molde_ideal(l.tipo, pa.id)
 		ps[pa.id] = pt
 	var it := {"uid": Jogo.novo_uid(), "tipo": l.tipo, "partes": ps, "encantos": [], "maldito": false, "desgaste": 0.0, "lenda": id}
+	if l.has("modo"): it.modo = l.modo
 	FabricaItem.recalcular(it)
 	return it
 
@@ -49,6 +52,7 @@ static func vestir(it: Dictionary) -> void:
 
 ## Modelo pronto com o punho na origem e a ponta para +Y; null quando a pasta de modelos não está aqui.
 static func malha(id: String) -> ArrayMesh:
+	if id == "goblin": return Goblin.faca()
 	if _malhas.has(id) and Modelos.tem("espada_%s.res" % id): return _malhas[id]
 	var crua: Mesh = Modelos.pegar("espada_%s.res" % id)
 	if crua == null: return null

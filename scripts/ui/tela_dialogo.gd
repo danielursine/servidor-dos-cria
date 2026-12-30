@@ -23,6 +23,7 @@ func atualizar() -> void:
 			fala = "Pra mim? Você lembrou!" if mimo == Gente.perfil(npc.id).desejo[0] else "Vai ser útil. Fico te devendo."
 			npc.dizer("♥", "alegre", Color("#ff9ab0")); Som.tocar("conquista"); refazer())
 	if npc.def.has("flor"): _amor()
+	if Vampiro.pode_beber(npc): botao(esq, "Beber do pescoço", func() -> void: Jogo.jogador.vampiro.beber_de(npc); queue_free(), true, Callable(), "pocao")
 	if npc.def.has("loja") and Gente.fechada(npc.id): texto(dir, "A loja está fechada para você até amanhã.", 22, Tema.BRASA.darkened(0.25))
 	elif npc.def.has("loja"): botao(esq, "Negociar", func() -> void: Jogo.ui.abrir_loja(npc.id); queue_free())
 	if npc.def.has("contrato"):

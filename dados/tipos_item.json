@@ -1323,5 +1323,6 @@
   ],
   "defesa": 1
  },
- "bumerangue":{"nome":"Bumerangue","g":"m","grupo":"arremesso","espaco":"arma","partes":[{"id":"corpo","nome":"Corpo","classe":"principal","comp":62,"perfil":[1.3,2.1,2.6,2.9,2.6,2.1,1.3],"esp":1.4,"curva":0.4},{"id":"empunhadura","nome":"Empunhadura","classe":"contato","comp":14,"perfil":[1.8,2.2,2.2,1.8],"esp":2,"curva":0},{"id":"nucleo","nome":"Núcleo","classe":"nucleo","comp":6,"perfil":[1.6,2.2,2.2,1.6],"esp":2,"curva":0}],"dano":9,"vel":1.15,"alcance":13,"movimento":"bumerangue"}
+ "bumerangue":{"nome":"Bumerangue","g":"m","grupo":"arremesso","espaco":"arma","partes":[{"id":"corpo","nome":"Corpo","classe":"principal","comp":62,"perfil":[1.3,2.1,2.6,2.9,2.6,2.1,1.3],"esp":1.4,"curva":0.4},{"id":"empunhadura","nome":"Empunhadura","classe":"contato","comp":14,"perfil":[1.8,2.2,2.2,1.8],"esp":2,"curva":0},{"id":"nucleo","nome":"Núcleo","classe":"nucleo","comp":6,"perfil":[1.6,2.2,2.2,1.6],"esp":2,"curva":0}],"dano":9,"vel":1.15,"alcance":13,"movimento":"bumerangue"},
+ "elmo":{"nome":"Elmo","g":"m","grupo":"armadura","espaco":"cabeca","partes":[{"id":"casco","nome":"Casco","classe":"principal","comp":30,"perfil":[9,13,14,13,10],"esp":1.0,"curva":0},{"id":"correias","nome":"Correias","classe":"ligacao","comp":30,"perfil":[1.4,1.4,1.4],"esp":0.5,"curva":0},{"id":"forro","nome":"Forro","classe":"contato","comp":26,"perfil":[8,12,12,8],"esp":0.8,"curva":0},{"id":"nucleo","nome":"Núcleo","classe":"nucleo","comp":6,"perfil":[1.2,2,2,1.2],"esp":1.6,"curva":0}],"defesa":3}
 }

@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["dados", "sombreadores", "relogio", "vigia", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "save", "prontos", "lendas", "criativo"]:
+	for f: String in ["dados", "sombreadores", "relogio", "vigia", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "save", "prontos", "lendas", "criativo"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -1057,6 +1057,85 @@ func t_venus() -> void:
 	ok(not Par.eh("anteu") and Par.companhia() == "", "relação ruim termina")
 	Jogo.d.mundo = "gaia"
 
+func _de(tipo: String, mats: Dictionary, q := 3) -> Dictionary:
+	var it := Criativo.pegar(Criativo.monta(tipo, mats, q))
+	Jogo.d.equipado[Dados.tipos[tipo].espaco] = it.uid
+	return it
+
+func t_sorte() -> void:
+	var base := Sorte.desvio_do_jogador()
+	ok(base > 0.0 and base < 0.10, "novato quase não desvia sozinho", base)
+	var lebre: Dictionary = Dados.mobs.lebre
+	var limpo := Sorte.desvio_do_bicho(lebre, {})
+	ok(limpo > 0.3, "lebre é difícil de acertar", limpo)
+	ok(Dados.mobs.lebre.queda[0][0] == "pe_coelho" and float(Dados.mobs.lebre.queda[0][1]) == 1.0, "matar coelho sempre dá a pata")
+	ok(Sorte.queda(0.5) == 0.5 and Sorte.brinde() == 0, "sem colar, queda normal")
+	var colar := _de("amuleto", {"base": "pe_coelho", "cordao": "corrente"})
+	ok(FabricaItem.efeito(colar, "sorte") > 0.0, "pata e corrente dão sorte", colar.efeitos)
+	ok(is_equal_approx(Sorte.desvio_do_jogador() - base, Sorte.BONUS), "sorte soma 20% de desvio")
+	ok(is_equal_approx(limpo - Sorte.desvio_do_bicho(lebre, {}), Sorte.BONUS), "sorte tira 20% do desvio do bicho")
+	ok(is_equal_approx(Sorte.queda(0.5), 0.65) and Sorte.queda(0.9) == 1.0, "mais queda, com teto")
+	var brindes := 0
+	for i in 400: brindes += Sorte.brinde()
+	ok(brindes > 60 and brindes < 140, "um brinde a cada quatro", brindes)
+	Jogo.d.uso["desvio"] = 999999.0
+	ok(Sorte.desvio_do_jogador() <= Sorte.TETO, "teto de desvio", Sorte.desvio_do_jogador())
+	for m: String in Dados.mobs: if Dados.mobs[m].has("vida"): ok(Sorte.desvio_do_bicho(Dados.mobs[m], {}) <= 0.5, "ninguém é intocável: " + m)
+
+func t_furto() -> void:
+	var g: Dictionary = Dados.mobs.goblin
+	ok(int(g.vida) == 15 and float(g.desvio) > float(Dados.mobs.javali.desvio) * 4.0 and float(g.vel) > float(Dados.mobs.javali.vel), "goblin: 15 de vida, rápido e liso")
+	var martelo := FabricaItem.inicial("martelo_hefesto", Dados.forja.inicial.martelo_hefesto); Jogo.d.itens.append(martelo)
+	var vestida := _de("espada", {"lamina": "minerio_ferro"})
+	var solta := Criativo.pegar(Criativo.monta("adaga", {"lamina": "minerio_ferro"}, 2))
+	var exposta := Criativo.pegar(Criativo.monta("adaga", {"lamina": "minerio_ferro"}, 2)); Jogo.d.vitrine = [{"item": exposta.uid}]
+	ok(Goblin.levaveis().map(func(i: Dictionary) -> int: return int(i.uid)) == [int(solta.uid)], "só leva o que está solto na bolsa")
+	Jogo.dar("minerio_ferro", 7, true); Jogo.dar("fibra", 1, true)
+	for n: int in [1, 2, 3, 4]:
+		var antes := [Jogo.d.itens.size(), Jogo.qtd("minerio_ferro"), Jogo.qtd("fibra")]
+		var f := Goblin.furtar(n)
+		var q: int = f.itens.size() + f.materiais.size()
+		ok(q == mini(n, 3), "leva %d" % n, f)
+		ok(Goblin.nomes(f) != "", "diz o que levou")
+		f.mundo = "gaia"; f.pos = [10, 10]; Jogo.d.furtos.append(f)
+		ok(Minimapa.furtos("gaia").size() == 1 and Minimapa.furtos("mercurio").is_empty(), "marca só no mundo certo")
+		Goblin.devolver(f)
+		ok([Jogo.d.itens.size(), Jogo.qtd("minerio_ferro"), Jogo.qtd("fibra")] == antes and Jogo.d.furtos.is_empty(), "matar o mesmo goblin devolve tudo")
+	var faca := Lendas.criar("goblin")
+	var base: Dictionary = Combate.golpes_da_arma(Criativo.monta("adaga", {"lamina": "minerio_ferro"}, 3))
+	var gp: Dictionary = Combate.golpes_da_arma(faca)
+	var soma := func(l: Array) -> float: return l.reduce(func(s: float, x: Dictionary) -> float: return s + float(x.dur), 0.0) / l.size()
+	ok(gp.leves.size() == 5 and soma.call(gp.leves) < soma.call(base.leves), "faca do goblin corta mais rápido")
+	ok(gp.pesado.anim == "investida" and float(gp.pesado.avanco) > 12.0, "segurar dá o bote")
+
+func t_colar() -> void:
+	ok(Dados.material("frasco_vazio").valor > 0 and "frasco_vazio" in Dados.npcs.moradores.circe.loja, "Circe vende frasco vazio")
+	for m: String in Dados.mobs:
+		var x: Dictionary = Dados.mobs[m]
+		if x.has("fluido"): ok(Dados.materiais.has(x.fluido) and Dados.material(x.fluido).tipo == "liquido", "frasco de " + m, x.fluido)
+	ok(Dados.mobs.morcego.fluido == "sangue_morcego", "morcego enche o frasco certo")
+	for k: String in Dados.npcs.moradores.circe.pocoes: ok(Dados.alquimia.resultados.has(Alquimia.partir(k)[0]), "poção existe: " + k)
+	var so_dente := Criativo.monta("amuleto", {"base": "dente_morcego", "cordao": "corrente"}, 3)
+	ok(FabricaItem.efeito(so_dente, "vampirico") == 0.0, "só presa não transforma")
+	ok(not Vampiro.ativo() and Vampiro.fraqueza({"fogo": 1.0}) == 1.0, "sem colar, gente comum")
+	var arma := _de("espada", {"lamina": "minerio_ferro"})
+	var normal: String = str(Combate.golpes_da_arma(arma).leves[0].anim) + str(Combate.golpes_da_arma(arma).leves.size())
+	var colar := _de("amuleto", {"base": "dente_morcego", "pedra": "sangue_morcego", "cordao": "corrente"})
+	ok(Vampiro.ativo(), "presa, sangue e corrente transformam", colar.efeitos)
+	ok(str(Combate.golpes_da_arma(arma).leves[0].anim) + str(Combate.golpes_da_arma(arma).leves.size()) != normal, "vampiro bate de outro jeito")
+	Jogo.equipar(colar)
+	ok(Vampiro.ativo(), "o colar não sai")
+	Jogo.equipar(Criativo.pegar(Criativo.monta("amuleto", {"base": "pe_coelho", "cordao": "corrente"}, 3)))
+	ok(Vampiro.ativo(), "outro colar não entra no lugar")
+	Jogo.d.hora = 12.0; ok(not Vampiro.forte(), "de dia sem força"); Jogo.d.hora = 23.0; ok(Vampiro.forte(), "de noite, forte")
+	ok(Vampiro.fraqueza({"fogo": 1.0}) > 1.5 and Vampiro.fraqueza({"sagrado": 0.5}) > 1.3 and Vampiro.fraqueza({"veneno": 1.0}) == 1.0, "fogo e sagrado doem mais")
+	Jogo.d.sede = 600.0; ok(is_equal_approx(Vampiro.sede(), 0.5), "vinte minutos até a sede")
+	var elmo := Criativo.monta("elmo", {"casco": "minerio_ferro"}, 3); var capuz := Criativo.monta("elmo", {"casco": "couro_javali"}, 3)
+	for e: Dictionary in [elmo, capuz]:
+		ok(ModeloArma.vitrine(e).get_surface_count() == 1 and float(e.atributos.defesa) > 0.0, "elmo tem corpo e defesa", e.nome)
+	ok(Dados.tipos.elmo.espaco == "cabeca" and Marcenaria.projetos().has("elmo") and Marcenaria.projetos().has("capuz"), "elmo e capuz têm projeto")
+	Jogo.d.criativo = {"vida": true}; Jogo.equipar(colar); ok(not Vampiro.ativo(), "no criativo o colar sai"); Jogo.d.criativo = {}
+
 func t_save() -> void:
 	Jogo.nova_partida(2, "Teste", {"cabelo": 2})
 	Jogo.dar("garra_dodo", 3, true)
@@ -1147,14 +1226,14 @@ func t_lendas() -> void:
 			var it := Lendas.criar(id)
 			var m := ModeloArma.malha(it)
 			var cx := m.get_aabb()
-			ok(cx.end.y > 0.5 and cx.end.y > -cx.position.y * 2.0, "%s: ponta para cima, punho na mão %s" % [id, "sem pasta" if d else ""], cx)
+			ok(cx.end.y > (0.25 if id == "goblin" else 0.5) and cx.end.y > -cx.position.y * 2.0, "%s: ponta para cima, punho na mão %s" % [id, "sem pasta" if d else ""], cx)
 			ok(it.nome == Lendas.TODAS[id].nome and float(it.atributos.dano) == Lendas.TODAS[id].dano, "nome e dano de " + id)
 			ok(it.efeitos.any(func(e: Dictionary) -> bool: return e.id == "lenda" and str(e.texto) != ""), "efeito escrito de " + id)
 			FabricaItem.recalcular(it)
 			ok(it.nome == Lendas.TODAS[id].nome and it.efeitos.filter(func(e: Dictionary) -> bool: return e.id == "lenda").size() == 1, "recalcular não estraga " + id)
 			nomes[it.nome] = true
 	Modelos.desligado = false
-	ok(nomes.size() == Lendas.TODAS.size() and nomes.size() == 8, "oito nomes diferentes")
+	ok(nomes.size() == Lendas.TODAS.size() and nomes.size() == 9, "nove nomes diferentes")
 
 func t_criativo() -> void:
 	ok(not Criativo.ligado() and not Criativo.tem("vida"), "save normal não é criativo")

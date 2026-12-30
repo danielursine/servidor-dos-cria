@@ -35,6 +35,7 @@ var _presa: Mob
 var _pausa_amigo := 0.0
 var _coracao: MeshInstance3D
 static var ultimo: Mob    ## último bicho que o jogador feriu
+var _t_desvio := 0.0      ## pausa até poder desviar de novo
 var _tomba := Vector3.ZERO ## inclinação para longe do golpe
 
 func montar(mid: String, pos: Vector3) -> void:
@@ -80,6 +81,7 @@ func _physics_process(delta: float) -> void:
 		_lampejo -= delta * 6.0
 		modelo.material.set_shader_parameter("lampejo", maxf(_lampejo, 0.0))
 	_t -= delta
+	_t_desvio -= delta
 	_sacudir(delta)
 	if estado == E.MORTO:
 		global_position += _empurra * delta
@@ -160,7 +162,8 @@ func _physics_process(delta: float) -> void:
 					Caderno.anotar("bicho", "tromba_" + id, "%s investe sem olhar. Se tiver árvore no caminho, ele cai tonto." % def.nome)
 				if _t <= 0.0 and estado == E.ATACAR: _mudar(E.RECUPERAR, float(def.recupera))
 			E.RECUPERAR:
-				if _t <= 0.0: _mudar(E.PERSEGUIR, 6.0)
+				# Quem recua bate, salta para trás e volta: não fica parado esperando o troco.
+				if _t <= 0.0: _mudar(E.FUGIR, float(def.recua)) if def.has("recua") and randf() < 0.65 else _mudar(E.PERSEGUIR, 6.0)
 	if _alto > 0.0: quer = 0.0
 	if estado == E.CAIDO or estado == E.RECUPERAR or estado == E.AVISO: quer = 0.0
 	quer *= estados.lentidao()
@@ -252,6 +255,7 @@ func levar_golpe(g: Dictionary) -> void:
 		if chipre > 0.0 and _pode_amigar(autor): fazer_amigo(autor, chipre); return
 	elif autor is Mob: _foco = autor
 	if def.get("imune", false) and chipre <= 0.0: _achar_graca(g); return
+	if _desviar(g): return
 	var dano := float(g.dano) * (1.6 if chipre > 0.0 and def.get("de", "") == "ares" else 1.0)
 	if estado == E.CAIDO or estados.parado(): dano *= 1.5
 	dano *= 1.0 + Conquistas.bonus("dano_contra_" + id)
@@ -287,6 +291,20 @@ func levar_golpe(g: Dictionary) -> void:
 		if estado == E.FUGIR: _mudar(E.PERSEGUIR, 14.0)
 	_ferir(dano)
 
+## Passo de lado na hora do golpe. Quem está tonto, no chão ou no meio do próprio ataque não escapa.
+func _desviar(g: Dictionary) -> bool:
+	if _t_desvio > 0.0 or estado in [E.CAIDO, E.ATACAR] or estados.parado() or g.get("critico", false): return false
+	if not (g.get("autor") is Jogador) or randf() >= Sorte.desvio_do_bicho(def, g): return false
+	_t_desvio = Sorte.PAUSA_BICHO
+	g.errou = true
+	var de: Vector3 = (global_position - g.origem) * Vector3(1, 0, 1)
+	Sorte.mostrar(self, altura + 0.55)
+	_empurra = (de.normalized().cross(Vector3.UP) * (1.0 if randf() < 0.5 else -1.0) + de.normalized() * 0.35) * 7.5
+	_tomba = _empurra.normalized() * 0.4
+	if def.comportamento == "medroso": _fugir(3.0)
+	else: _bravo = 14.0; if estado == E.PASSEAR: _mudar(E.PERSEGUIR, 10.0)
+	return true
+
 func _ferir(d: float) -> void:
 	vida -= d
 	if vida <= 0.0 and amigo > 0.0:
@@ -298,6 +316,7 @@ func _ferir(d: float) -> void:
 		_mudar(E.MORTO, 2.2)
 		remove_from_group("alvo")
 		Queda.sortear(def.queda, global_position)
+		Vampiro.encher_frasco(self)
 		if def.has("frasco") and Jogo.rng.randf() < float(def.frasco[1]):
 			var par := Alquimia.partir(def.frasco[0])
 			Jogo.dar_consumivel(par[0], par[1])

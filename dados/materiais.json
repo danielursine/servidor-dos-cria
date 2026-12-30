@@ -1740,5 +1740,7 @@
   }
  },
  "pele_macaco":{"nome":"Pele de Macaco","curto":"Macaco","g":"m","cor":"#7a4a2a","tipo":"pele","forma":{"comp":64,"larg":40,"esp":1.2,"ponta":0,"curva":0},"oco":0,"flex":0.9,"dureza":0.12,"resistencia":0.62,"peso":0.18,"condutividade":0.15,"instabilidade":0.04,"calor":[0.12,0.24],"valor":60,"natureza":{"vento":0.15},"alquimia":{}},
- "bananarangue":{"nome":"Casca de Bananarangue","curto":"Banana","g":"f","cor":"#ffcf33","tipo":"madeira","forma":{"comp":44,"larg":6,"esp":3,"ponta":0.2,"curva":0.5},"oco":0,"flex":0.7,"dureza":0.5,"resistencia":0.72,"peso":0.12,"condutividade":0.4,"instabilidade":0.03,"calor":[0.16,0.32],"valor":70,"natureza":{"vento":0.5},"alquimia":{}}
+ "bananarangue":{"nome":"Casca de Bananarangue","curto":"Banana","g":"f","cor":"#ffcf33","tipo":"madeira","forma":{"comp":44,"larg":6,"esp":3,"ponta":0.2,"curva":0.5},"oco":0,"flex":0.7,"dureza":0.5,"resistencia":0.72,"peso":0.12,"condutividade":0.4,"instabilidade":0.03,"calor":[0.16,0.32],"valor":70,"natureza":{"vento":0.5},"alquimia":{}},
+ "gosma_viva":{"nome":"Gosma Viva","curto":"Gosma","g":"f","cor":"#8a6cff","tipo":"liquido","forma":{"comp":8,"larg":8,"esp":3,"ponta":0,"curva":0},"oco":0,"flex":1,"dureza":0,"resistencia":0,"peso":0.2,"condutividade":0.6,"instabilidade":0.12,"calor":[0.02,0.1],"valor":16,"natureza":{},"alquimia":{"volatil":0.55,"oleo":0.4}},
+ "nectar_fofuo":{"nome":"Néctar de Fofúo","curto":"Néctar","g":"m","cor":"#ffb6cf","tipo":"liquido","forma":{"comp":8,"larg":8,"esp":3,"ponta":0,"curva":0},"oco":0,"flex":1,"dureza":0,"resistencia":0,"peso":0.2,"condutividade":0.6,"instabilidade":0.12,"calor":[0.02,0.1],"valor":26,"natureza":{},"alquimia":{"vida":0.85}}
 }

@@ -75,6 +75,10 @@ var _bumerangue_fora := false
 var espera_amizade := 0.0   ## até poder amigar outro bicho de Vênus
 var bicho_amigo: Mob
 var _t_coracao := 0.0
+var vampiro: Vampiro
+var _t_desvio := 0.0       ## pausa entre dois desvios automáticos
+var _quem: Node           ## quem bateu por último
+var _flutua := 0.0         ## quanto ainda plana neste pulo
 var congelado := false     ## menus, forja e transições seguram o jogador
 
 func _ready() -> void:
@@ -109,6 +113,9 @@ func _ready() -> void:
 	add_child(camera)
 	relogio = RelogioDeBolso.new()
 	camera.add_child(relogio)
+	vampiro = Vampiro.new()
+	vampiro.dono = self
+	add_child(vampiro)
 	Jogo.equipamento_mudou.connect(vestir)
 	vestir()
 
@@ -117,12 +124,13 @@ func vestir() -> void:
 	var a := Jogo.equipado("arma")
 	_por_na_mao(a)
 	acumulo = 0
-	trajar(modelo, Jogo.equipado("escudo"), Jogo.equipado("peito"), Jogo.equipado("pes"))
+	trajar(modelo, Jogo.equipado("escudo"), Jogo.equipado("peito"), Jogo.equipado("pes"), Jogo.equipado("cabeca"), Jogo.equipado("anel"))
+	if Vampiro.ativo(): vampiro.nasceu()
 	Jogo.d.vida = minf(Jogo.d.vida, Evolucao.vida_max())
 
-## Põe escudo, peitoral e sandália em qualquer corpo do aprendiz: o do mundo e o da bolsa.
-static func trajar(modelo: ModeloHumano, e: Dictionary, p: Dictionary, pes: Dictionary) -> void:
-	for nome: String in ["ante_e", "peito", "pe_e", "pe_d"]:
+## Põe escudo, peitoral, sandália, elmo e colar em qualquer corpo do aprendiz: o do mundo e o da bolsa.
+static func trajar(modelo: ModeloHumano, e: Dictionary, p: Dictionary, pes: Dictionary, elmo := {}, colar := {}) -> void:
+	for nome: String in ["ante_e", "peito", "pe_e", "pe_d", "cabeca"]:
 		for f in modelo.j[nome].get_children():
 			if f.has_meta("veste"): f.queue_free()
 	if not e.is_empty():
@@ -142,6 +150,19 @@ static func trajar(modelo: ModeloHumano, e: Dictionary, p: Dictionary, pes: Dict
 		for l: String in ["e", "d"]:
 			var s := -1.0 if l == "e" else 1.0
 			_veste(modelo, sandalia(s, Color(pes.cor), alado), "pe_" + l)
+	if not elmo.is_empty():
+		var me := Malha.new()
+		me.varia = 0.03
+		ModeloArma.elmo(me, elmo)
+		_veste(modelo, me, "cabeca")
+	if colar.get("tipo", "") == "amuleto":
+		var mc := Malha.new()
+		mc.varia = 0.02
+		ModeloArma.colar(mc, colar, 0.034 if not p.is_empty() else 0.0)
+		_veste(modelo, mc, "peito")
+	# Quem veste o colar do morcego perde a cor.
+	var pele := Color(Jogo.d.aparencia.get("pele", "#d8a47c"))
+	modelo.material.set_shader_parameter("pele", pele.lerp(Color("#8f8398"), 0.62) if FabricaItem.efeito(colar, "vampirico") > 0.0 else pele)
 
 ## Sandália calçada sobre a bota: sola, três tiras e a asa do lado de fora. s = -1 esquerda, 1 direita.
 static func sandalia(s: float, cor: Color, alado: bool) -> Malha:
@@ -178,7 +199,7 @@ static func _veste(modelo: ModeloHumano, m: Malha, junta: String) -> void:
 
 func defesa() -> float:
 	var s := 0.0
-	for e: String in ["peito", "pes", "anel"]:
+	for e: String in ["peito", "pes", "cabeca", "anel"]:
 		var it := Jogo.equipado(e)
 		if not it.is_empty() and not FabricaItem.quebrado(it): s += float(it.atributos.defesa)
 	return s
@@ -271,6 +292,7 @@ func _physics_process(delta: float) -> void:
 	_t_contra -= delta
 	_pos_rolar -= delta
 	espera_amizade -= delta
+	_t_desvio -= delta
 	_t_coracao -= delta
 	_ar = 0.0 if is_on_floor() else _ar + delta
 	exaustao = maxf(0.0, exaustao - float(Dados.magia.limites.exaustao_queda) * delta)
@@ -280,6 +302,7 @@ func _physics_process(delta: float) -> void:
 	var dc := estados.passar(delta)
 	if dc > 0.0 and not congelado: sofrer(dc, false)
 	_passar_escudo(delta)
+	if not congelado: vampiro.passar(delta)
 	if congelado:
 		velocity.x = 0; velocity.z = 0
 		if not is_on_floor(): velocity.y -= GRAVIDADE * delta
@@ -294,9 +317,9 @@ func _physics_process(delta: float) -> void:
 	var nome_golpe := ""
 	var agil := 1.0
 	var acel := 30.0 if is_on_floor() else Evolucao.controle_ar()
-	for e: String in ["peito", "pes"]:
+	for e: String in ["peito", "pes", "cabeca"]:
 		agil *= float(Jogo.equipado(e).get("atributos", {}).get("agilidade", 1.0))
-	agil *= estados.lentidao()
+	agil *= estados.lentidao() * vampiro.vel()
 	match estado:
 		"livre":
 			var correndo := Input.is_action_pressed("correr") and folego > 1.0 and dir.length() > 0.3
@@ -438,6 +461,18 @@ func _physics_process(delta: float) -> void:
 		"dormindo":
 			anim = "dormir"
 			if _t >= _dur: _ir("livre")
+		"morcego":
+			# Pular sobe, aparar desce; atacar despenca com a arma; a habilidade volta ao chão.
+			vel_alvo = dir * 10.5
+			acel = 26.0
+			if dir.length() > 0.1: _virar(dir, delta, 7.0)
+			vampiro.bater_asas(delta, v2_de(velocity))
+			if _consome("habilidade") or vampiro.voando <= 0.002 or is_on_floor() and _t > 0.6: _ir("livre")
+			elif (_buffer == "atacar" or _buffer == "atacar_forte") and _t_buffer > 0.0: vampiro.pousar(); _ir("livre"); _agir()
+		"beber":
+			anim = "aparar"
+			if not _saiu and prog > 0.4: _saiu = true; vampiro.gole()
+			if _t >= _dur: vampiro.bebeu(); _ir("livre")
 		"caido": anim = "caido"
 	# Vertical
 	var quer_voar := estado == "livre" and Input.is_action_pressed("pular") and not is_on_floor() and _t > 0.12 and velocity.y < 3.5
@@ -452,11 +487,21 @@ func _physics_process(delta: float) -> void:
 		vel_alvo = (dir if dir.length() > 0.1 else -global_basis.z * 0.3) * 8.2
 		anim = "voar"
 		if Caderno.anotar("forja", "voar", "Com vento nos pés, segurar o pulo no ar me leva para cima. O fôlego acaba, mas a queda vira passeio."): Som.tocar("conquista", 1.3, 0.6)
+	elif estado == "morcego":
+		var teto: float = global_position.y - Jogo.mundo.altura(global_position.x, global_position.z)
+		var sobe := 5.5 if Input.is_action_pressed("pular") and teto < 13.0 else -6.0 if Input.is_action_pressed("aparar") or teto > 13.5 else 0.0
+		velocity.y = move_toward(velocity.y, sobe, 26.0 * delta)
 	elif not is_on_floor():
 		# Soltar o pulo cedo dá um salto curto; cair é mais rápido que subir.
 		var pesa := CAI_MAIS if velocity.y < 0.0 or velocity.y > 3.0 and not Input.is_action_pressed("pular") and forca_voo <= 0.0 else 1.0
 		velocity.y -= GRAVIDADE * pesa * delta
+		# Vampiro de noite: segurar o pulo na descida segura o corpo no ar um instante.
+		if _flutua > 0.0 and velocity.y < -1.4 and estado == "livre" and Input.is_action_pressed("pular"):
+			_flutua -= delta
+			velocity.y = -1.4
+			if randf() < delta * 14.0: Efeitos.estouro(global_position + Vector3.UP * 0.2, Color("#5a1a34"), 2, 0.8, 0.10, -1.0)
 		if estado == "livre": anim = "ar"
+	else: _flutua = 1.3 if Vampiro.forte() else 0.0
 	if _pulo > 0.0:
 		_pulo -= delta
 		anim = "pular"
@@ -501,6 +546,8 @@ func _physics_process(delta: float) -> void:
 	rastro.passar(delta, corta, ponta_arma(), ponta_arma(0.42))
 	_arma_malha.visible = _adagas_fora < 2
 	_ambiente(delta)
+
+static func v2_de(v: Vector3) -> float: return Vector2(v.x, v.z).length()
 
 func _direcao() -> Vector3:
 	var v := Acoes.direcao()
@@ -767,11 +814,12 @@ func montar_golpe(a: Dictionary, mult: float, forte: bool) -> Dictionary:
 	var nat := FabricaItem.naturezas_golpe(a)
 	for e: Dictionary in a.get("efeitos", []):
 		if e.id == "acumula" and acumulo > 0: nat[e.nat] = float(nat.get(e.nat, 0.0)) + float(e.forca) * acumulo * 0.22
-	for esp: String in ["anel", "peito", "pes"]:
+	for esp: String in ["anel", "peito", "pes", "cabeca"]:
 		for e: Dictionary in Jogo.equipado(esp).get("efeitos", []):
 			if e.id == "aura": nat[e.nat] = float(nat.get(e.nat, 0.0)) + float(e.forca) * 0.4
 	if int(untado.get("golpes", 0)) > 0 and untado.nat != "": nat[untado.nat] = float(nat.get(untado.nat, 0.0)) + float(untado.forca)
 	if a.get("maldito", false): dano *= 1.3
+	dano *= vampiro.dano()
 	if Criativo.tem("dano"): dano = 9999.0
 	return {"chipre": FabricaItem.efeito(a, "amizade"), "dano": dano * mult * Evolucao.mult_dano(), "naturezas": nat, "origem": global_position, "autor": self, "empurra": (7.0 if forte else 2.2) + (6.0 if int(untado.get("golpes", 0)) > 0 and untado.get("slime", false) else 0.0), "cor": RastroLamina.cores_de(a, untado)[0], "pesado": forte, "estilo": Combate.familia(a), "untado": untado, "angulo": randf_range(-0.5, 0.5)}
 
@@ -906,6 +954,7 @@ var _arma_no_ar := false
 func habilidades() -> Array:
 	var a := Jogo.equipado("arma")
 	var r: Array = []
+	if Vampiro.ativo(): r.append({"id": "morcego", "nome": "Virar morcego"})
 	if a.is_empty(): return r
 	if FabricaItem.efeito(a, "arremesso") > 0: r.append({"id": "arremesso", "nome": "Arremessar"})
 	if FabricaItem.efeito(a, "caduceu") > 0:
@@ -928,6 +977,8 @@ func _habilidade() -> void:
 	var x: Dictionary = h[_hab % h.size()]
 	var a := Jogo.equipado("arma")
 	match str(x.id):
+		"morcego":
+			if vampiro.virar_morcego(): _ir("morcego")
 		"arremesso":
 			if _adagas_fora >= 2 or folego < 6.0: return
 			_gastar(10.0)
@@ -979,7 +1030,9 @@ func levar_golpe(g: Dictionary) -> String:
 			Conquistas.contar("desvios_certos")
 			Som.tocar("vento", 1.6, 0.8)
 		return "esquivou"
-	var autor: Node = g.get("autor")
+	var autor: Node = g.get("autor") if is_instance_valid(g.get("autor")) else null
+	_quem = autor
+	if _desvia(g): return "esquivou"
 	_bater_do_coracao.call_deferred(autor)
 	var de: Vector3 = g.origem - global_position
 	de.y = 0
@@ -1032,6 +1085,20 @@ func levar_golpe(g: Dictionary) -> String:
 		_iframes = 0.65
 	return "acertou"
 
+## O corpo sai sozinho do caminho. Só de mãos livres, nunca duas vezes seguidas.
+func _desvia(g: Dictionary) -> bool:
+	if _t_desvio > 0.0 or not estado in ["livre", "freio", "pouso"] or not is_on_floor() or _quem == null or randf() >= Sorte.desvio_do_jogador(): return false
+	_t_desvio = Sorte.PAUSA_JOGADOR
+	_iframes = maxf(_iframes, 0.32)
+	Sorte.mostrar(self, 2.25)
+	var de: Vector3 = (global_position - g.origem) * Vector3(1, 0, 1)
+	var lado := de.normalized().cross(Vector3.UP) * (1.0 if randf() < 0.5 else -1.0) if de.length() > 0.05 else global_basis.x
+	_empurra = (lado + de.normalized() * 0.4).normalized() * 9.0
+	_poeira(5, 2.6)
+	Evolucao.praticar("desvio", 1.0)
+	Conquistas.contar("desvios_da_sorte")
+	return true
+
 ## Armadura de Chipre: quando um bicho ataca, o metal bate feito coração e devolve um pouco de vida.
 func _bater_do_coracao(autor: Variant) -> void:
 	if morto or _t_coracao > 0.0 or not (is_instance_valid(autor) and (autor is Mob or autor is CabecaSerpente)): return
@@ -1069,9 +1136,10 @@ func _tomar(d: float, nat: Dictionary) -> void:
 	var final := d * (1.0 - Evolucao.reducao_dano()) * 100.0 / (100.0 + defesa() * 6.0)
 	Evolucao.praticar("resistencia", d)
 	Conquistas.contar("dano_sofrido", d)
-	for e: String in ["peito", "pes"]:
+	for e: String in ["peito", "pes", "cabeca"]:
 		var it := Jogo.equipado(e)
 		if FabricaItem.gastar(it, d * 0.12): Jogo.avisar("%s se partiu." % it.nome, Color("#ff9a70"))
+	final *= Vampiro.fraqueza(nat)
 	if final > 0.0: sofrer(final)
 
 func sofrer(d: float, barulho := true) -> void:
@@ -1104,6 +1172,7 @@ func _cair() -> void:
 	_ir("caido")
 	Conquistas.contar("quedas")
 	var perde := int(int(Jogo.d.ouro) * 0.1)
+	if is_instance_valid(_quem) and _quem is Goblin: _quem.roubar()
 	await get_tree().create_timer(2.0).timeout
 	Jogo.principal.escurecer(func() -> void:
 		Jogo.ganhar_ouro(-perde)
@@ -1111,8 +1180,11 @@ func _cair() -> void:
 		estados.ativos.clear()
 		morto = false
 		_ir("livre")
+		for gb: Node in get_tree().get_nodes_in_group("alvo"): if gb is Goblin: gb.esconder()
+		if Vampiro.ativo(): Jogo.d.sede = minf(float(Jogo.d.get("sede", 0.0)), Vampiro.SEDE * 0.8)
 		global_position = Jogo.mundo.no_chao(Dados.v2(Jogo.mundo.def.nascer), 0.3)
-		Jogo.avisar("Alguém te arrastou de volta." + (" A bolsa está %d mais leve." % perde if perde > 0 else "")))
+		Jogo.avisar("Alguém te arrastou de volta." + (" A bolsa está %d mais leve." % perde if perde > 0 else ""))
+		if is_instance_valid(_quem) and _quem is Goblin and not _quem.furto.is_empty(): Jogo.avisar("O goblin fugiu com: %s. A cara verde no mapa é ele." % Goblin.nomes(_quem.furto), Color("#d8ff7a")))
 
 # ---------------------------------------------------------------- relógio, coleta, itens
 func ver_relogio(liga: bool) -> void:

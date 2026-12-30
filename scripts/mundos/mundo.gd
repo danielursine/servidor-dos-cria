@@ -61,6 +61,7 @@ func montar(mid: String) -> void:
 		var grupo := {"id": g.id, "centro": Dados.v2(g.centro), "raio": float(g.raio), "falta": [], "gruta": int(g.get("gruta", -1)), "n": 0}
 		_mobs.append(grupo)
 		for i in int(g.qtd): _nascer_mob(grupo)
+	_ladroes()
 	if def.has("boss") and not Jogo.d.bosses.has(def.boss.id):
 		var b: Serpente = load("res://cenas/serpente.tscn").instantiate()
 		add_child(b)
@@ -282,6 +283,35 @@ func _noite_dos_morcegos() -> void:
 	m.empoleirar(n.global_position + Vector3(sin(ang) * 1.15, 1.93, cos(ang) * 1.15) * n.tamanho, ang)
 	_soltos.append(m)
 
+## Goblin não tem canto: de noite, um ou dois saem do escuro perto de quem anda fora da luz.
+const GOBLINS := 2
+var _goblins: Array[Goblin] = []
+func _noite_dos_goblins() -> void:
+	_goblins.assign(_goblins.filter(func(m: Variant) -> bool: return is_instance_valid(m) and m.vivo() and m.furto.is_empty()))
+	if not Morcego.noite():
+		for m in _goblins: m.ir_embora()
+		return
+	if _goblins.size() >= GOBLINS or not is_instance_valid(Jogo.jogador) or Jogo.jogador.morto or randf() > (0.02 if _goblins.is_empty() else 0.006): return
+	surgir_goblin()
+
+func surgir_goblin(perto := 24.0, longe := 40.0) -> Goblin:
+	for i in 12:
+		var p := Vector2(Jogo.jogador.global_position.x, Jogo.jogador.global_position.z) + Vector2.from_angle(randf() * TAU) * randf_range(perto, longe)
+		if not livre(p, 0.8) or ambiente.claridade(no_chao(p)) > 0.05: continue
+		var g: Goblin = nascer("goblin", no_chao(p))
+		g._acordar_bravo(7.0)
+		_goblins.append(g)
+		Som.em("rugido", g.global_position, 2.1)
+		return g
+	return null
+
+## Quem roubou neste mundo continua aqui, no esconderijo, de dia ou de noite.
+func _ladroes() -> void:
+	for f: Dictionary in Jogo.d.furtos:
+		if f.mundo != id: continue
+		var g: Goblin = nascer("goblin", no_chao(Dados.v2(f.pos)))
+		g.carregar(f)
+
 func _nascer_mob(g: Dictionary) -> void:
 	if g.gruta >= 0: _nascer_morcego(g); return
 	for tenta in 20:
@@ -300,6 +330,7 @@ func nascer(mid: String, p: Vector3) -> Node3D:
 	var chao_p := no_chao(Vector2(p.x, p.z))
 	var b: Node3D
 	match mid:
+		"goblin": b = Goblin.new(); add_child(b); b.montar(mid, chao_p)
 		"morcego": b = Morcego.new(); add_child(b); b.soltar(chao_p)
 		"bananarangue":
 			b = Bananarangue.new(); add_child(b)
@@ -404,6 +435,7 @@ func _process(delta: float) -> void:
 		for n in get_tree().get_nodes_in_group("passagem"):
 			n.get_node("Veu").visible = _aberta(n.get_meta("passagem"))
 		_noite_dos_morcegos()
+		_noite_dos_goblins()
 		for g: Dictionary in _mobs:
 			for i in range(g.falta.size() - 1, -1, -1):
 				g.falta[i] -= 0.5

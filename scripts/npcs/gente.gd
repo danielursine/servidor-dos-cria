@@ -4,7 +4,7 @@ class_name Gente
 ## Nada aqui fala com a rede: é só o terreno pronto para uma conversa mais esperta no futuro.
 
 const FATOS := {"bateu": -18, "bateu_crianca": -30, "derrubou": -14, "viu_bater": -7, "viu_bater_parente": -20,
-	"ajudou": 7, "presente": 14, "presente_querido": 24, "desculpa": 0, "perdoou": 0, "negocio": 1}
+	"ajudou": 7, "presente": 14, "presente_querido": 24, "desculpa": 0, "perdoou": 0, "mordeu": -24, "viu_morder": -14, "negocio": 1}
 
 static func perfil(nid: String) -> Dictionary: return Dados.gente.get(nid, {})
 
@@ -97,6 +97,16 @@ static func testemunhas(vitima: Npc) -> void:
 		var laco: bool = perfil(vitima.id).get("relacoes", {}).has(n.id) or perfil(n.id).get("relacoes", {}).has(vitima.id)
 		if n.global_position.distance_to(vitima.global_position) < 18.0: lembrar(n.id, "viu_bater_parente" if laco else "viu_bater")
 		n.reacao.viu(vitima, laco)
+
+## Quem está perto e enxerga: parede no meio esconde.
+static func quem_viu(vitima: Npc) -> Array:
+	var r: Array = []
+	var olho := vitima.global_position + Vector3.UP * 1.5
+	for n: Npc in por_perto(vitima.global_position, 17.0):
+		if n == vitima or not n.vivo(): continue
+		var q := PhysicsRayQueryParameters3D.create(olho, n.global_position + Vector3.UP * 1.5, 1)
+		if vitima.get_world_3d().direct_space_state.intersect_ray(q).is_empty(): r.append(n)
+	return r
 
 ## Bicho derrubado perto de morador conta como ajuda.
 static func bicho_caiu(pos: Vector3, perigoso: bool) -> void:

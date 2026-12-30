@@ -39,7 +39,7 @@ func luta() -> bool: return modo == "lutar"
 
 func mudar(m: String, dura := 0.0) -> void:
 	modo = m; t = 0.0; falta = dura; _bateu = false; _pausa = 0.0
-	n.modelo.animo = {"lutar": "raiva", "fugir": "medo", "pedir": "medo", "susto": "raiva" if tipo in LUTAM else "medo", "caido": "triste"}.get(m, "")
+	n.modelo.animo = {"lutar": "raiva", "fugir": "medo", "pedir": "medo", "susto": "raiva" if tipo in LUTAM else "medo", "caido": "triste", "mordido": "medo"}.get(m, "")
 	if m == "lutar" and not n.is_in_group("alvo"): n.add_to_group("alvo")
 	elif m != "lutar" and n.is_in_group("alvo"): n.remove_from_group("alvo")
 	n.armar(m == "lutar")
@@ -114,6 +114,9 @@ func passo(delta: float) -> void:
 		"susto":
 			n.modelo.animar("dano", 0.0, delta)
 			if falta <= 0.0: _decidir()
+		"mordido":
+			n.modelo.animar("dano", 0.0, delta)
+			if falta <= 0.0: mudar("caido", 4.5)
 		"caido":
 			n.modelo.animar("derrubado", 0.0, delta)
 			if falta <= 0.0: folego = cheio() * 0.6; mudar("fugir", 7.0); _medo = 40.0

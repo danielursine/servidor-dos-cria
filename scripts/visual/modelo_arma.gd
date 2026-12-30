@@ -13,6 +13,9 @@ static func vitrine(it: Dictionary) -> ArrayMesh:
 		"peito":
 			var m := Malha.new(); m.varia = 0.03
 			peitoral(m, it); return m.pronta()
+		"cabeca":
+			var me := Malha.new(); me.varia = 0.03
+			elmo(me, it); return me.pronta()
 		"pes": return Jogador.sandalia(1.0, Color(it.cor), FabricaItem.efeito(it, "voar") > 0).pronta()
 	return malha(it)
 
@@ -463,6 +466,72 @@ static func peitoral(m: Malha, it: Dictionary) -> void:
 		for s: float in [-1.0, 1.0]:
 			for i in 3: m.em(Vector3((0.17 + i * 0.045) * s, 0.20 - i * 0.03, 0), Vector3(0, 0, -(12 + i * 24) * s)).cilindro(0.020, 0.0, 0.11, 6, Color("#e8dcc0"))
 	if it.tipo == "manto": m.em(Vector3(0, -0.30, 0.17), Vector3(-6, 0, 0)).caixa(Vector3(0.52, 1.0, 0.03), c, 0.72)
+	m.em(Vector3.ZERO)
+
+## Elmo de metal com nasal e crista, ou capuz quando o casco é de couro, pele ou pano. Origem na junta da cabeça.
+static func elmo(m: Malha, it: Dictionary) -> void:
+	var prim: Dictionary = it.partes[FabricaItem.id_principal(it.tipo)]
+	var tm: String = Dados.material(str(prim.props.get("principal", ""))).get("tipo", "")
+	var borda := Color("#c89a48") if int(it.qualidade) >= 3 else Color("#5a5660")
+	const K := 1.0
+	if not tm in ["minerio", "metal", "casco", "escama", "osso", "pedra"]:
+		var c := Color(it.cor).darkened(0.25)
+		var dentro := Color("#1a1218")
+		# Anéis deitados do pescoço ao cocuruto; a frente fica aberta em volta do rosto.
+		var an := [[-0.05, 0.176, 0.180], [0.04, 0.200, 0.204], [0.14, 0.212, 0.216], [0.24, 0.202, 0.216], [0.315, 0.156, 0.186], [0.365, 0.078, 0.120], [0.385, 0.006, 0.030]]
+		var n := 14
+		var pt := func(i: int, q: float, f := 1.0) -> Vector3:
+			var abre: float = [0.92, 0.80, 0.74, 0.66, 0.42, 0.10, 0.0][i]
+			var a := lerpf(abre, TAU - abre, q / n)
+			var r: Array = an[i]
+			return Vector3(sin(a) * r[1] * f, r[0], -cos(a) * r[2] * f + 0.02 + 0.04 * maxf(0.0, r[0] - 0.2)) * K
+		m.tex("comum_couro_marrom", 0.8)
+		for i in an.size() - 1:
+			for q in n:
+				m.quad(pt.call(i, q), pt.call(i, q + 1), pt.call(i + 1, q + 1), pt.call(i + 1, q), c.darkened(0.05 * (q % 2)), Vector3(0, 0.15, 0.02))
+				m.quad(pt.call(i, q + 1, 0.95), pt.call(i, q, 0.95), pt.call(i + 1, q, 0.95), pt.call(i + 1, q + 1, 0.95), dentro, Vector3(0, (an[i][0] + an[i + 1][0]) * 0.5, -3.0))
+			for q: int in [0, n]: Obra.viga_de(m, pt.call(i, q, 1.0), pt.call(i + 1, q, 1.0), 0.020, c.lightened(0.10))
+			m.em(Vector3.ZERO)
+		m.tex()
+		m.em(Vector3.ZERO)
+		return
+	var c := _cor(prim)
+	var an := [[0.165, 0.198, 0.204], [0.215, 0.202, 0.208], [0.275, 0.188, 0.196], [0.330, 0.150, 0.160], [0.368, 0.088, 0.096], [0.384, 0.006, 0.006]]
+	var n := 14
+	var pt := func(i: int, q: int, f := 0.0) -> Vector3:
+		var a := TAU * q / n; var r: Array = an[i]
+		return Vector3(sin(a) * (r[1] + f), r[0], -cos(a) * (r[2] + f) + 0.02)
+	for i in an.size() - 1:
+		for q in n: m.quad(pt.call(i, q), pt.call(i, q + 1), pt.call(i + 1, q + 1), pt.call(i + 1, q), c.darkened(0.06 * (q % 2)), Vector3(0, 0.12, 0.02))
+	for q in n: Obra.viga_de(m, pt.call(1, q, 0.004), pt.call(1, q + 1, 0.004), 0.020, borda)
+	m.em(Vector3(0, 0.150, -0.196), Vector3(5, 0, 0)).caixa(Vector3(0.028, 0.115, 0.016), borda, 0.6)
+	for s: float in [-1.0, 1.0]: m.em(Vector3(0.180 * s, 0.095, -0.05), Vector3(0, 8 * s, 6 * s)).caixa(Vector3(0.018, 0.165, 0.110), c.darkened(0.10), 0.7)
+	m.em(Vector3(0, 0.105, 0.210), Vector3(16, 0, 0)).caixa(Vector3(0.25, 0.14, 0.018), c.darkened(0.10), 0.9)
+	for i in 8: m.em(Vector3(0, 0.398 - (i - 3) * (i - 3) * 0.0052, -0.105 + i * 0.040), Vector3(-36 + i * 15, 0, 0)).caixa(Vector3(0.030, 0.085, 0.046), Color("#8c2f2a").lightened(0.06 * (i % 2)))
+	m.em(Vector3.ZERO)
+
+## Colar no peito: corrente em V e o pingente que diz o que ele é. frente = quanto a armadura empurra para fora.
+static func colar(m: Malha, it: Dictionary, frente := 0.0) -> void:
+	var elo := Color("#b8bcc8")
+	var sorte := FabricaItem.efeito(it, "sorte") > 0.0
+	var vamp := FabricaItem.efeito(it, "vampirico") > 0.0
+	var fundo := Vector3(0, 0.055, -0.182 - frente)
+	for s: float in [-1.0, 1.0]:
+		var ant := Vector3(0.088 * s, 0.215, -0.040 - frente * 0.5)
+		for i in 6:
+			var k := (i + 1) / 6.0
+			var p := Vector3(lerpf(0.088, 0.012, k) * s, lerpf(0.215, fundo.y + 0.02, k), lerpf(-0.040 - frente * 0.5, fundo.z, sqrt(k)))
+			Obra.viga_de(m, ant, p, 0.013 if i % 2 else 0.009, elo.darkened(0.18 * (i % 2)))
+			ant = p
+	if sorte:
+		m.em(fundo + Vector3(0, 0.004, 0)).cilindro(0.020, 0.020, 0.018, 8, Color("#d8a83a"))
+		m.em(fundo + Vector3(0, -0.036, -0.004), Vector3(8, 0, 0), Vector3(0.9, 1.5, 0.8)).bola(0.026, 7, 5, Color("#e6d6bf"), 0.05, 2)
+		m.em(fundo + Vector3(0, -0.076, -0.012), Vector3(20, 0, 0), Vector3(0.95, 0.8, 1.3)).bola(0.024, 7, 5, Color("#f4e8d4"), 0.05, 3)
+	elif vamp:
+		m.em(fundo + Vector3(0, 0.0, 0), Vector3(90, 0, 0)).cilindro(0.040, 0.034, 0.016, 10, Color("#3a3440"))
+		m.em(fundo + Vector3(0, 0.0, -0.010), Vector3.ZERO, Vector3(1, 1.1, 0.7)).bola(0.026, 8, 6, Color("#e0102c"))
+		for s: float in [-1.0, 1.0]: m.em(fundo + Vector3(0.026 * s, -0.020, -0.004), Vector3(180, 0, 8 * s)).cilindro(0.011, 0.001, 0.070, 5, Color("#f7ead6"))
+	else: m.em(fundo + Vector3(0, -0.012, -0.004), Vector3(0, 0, 45)).caixa(Vector3(0.040, 0.040, 0.020), Color(it.cor).lightened(0.15))
 	m.em(Vector3.ZERO)
 
 static func _caduceu(m: Malha) -> void:

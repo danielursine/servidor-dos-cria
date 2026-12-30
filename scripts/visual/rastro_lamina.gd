@@ -52,6 +52,7 @@ static func cores_de(a: Dictionary, untado: Dictionary) -> Array:
 	if int(untado.get("golpes", 0)) > 0:
 		if untado.get("slime", false): return [Color("#8cf53a"), Color("#2f9a3a")]
 		nat = nat.duplicate(); nat[untado.nat] = float(nat.get(untado.nat, 0.0)) + float(untado.forca)
+	if Vampiro.ativo() and a.get("uid") == Jogo.equipado("arma").get("uid"): return [Color("#ff2a48"), Color("#3a0a24")]
 	if a.has("lenda"): return [Color(Lendas.TODAS[a.lenda].luz), Color(Lendas.TODAS[a.lenda].fundo)]
 	var mais := ""; var pico := 0.12
 	for n: String in nat:

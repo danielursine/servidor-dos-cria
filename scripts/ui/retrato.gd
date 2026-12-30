@@ -128,7 +128,7 @@ func _posar(d: Dictionary) -> void:
 	_sv.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_espera = Engine.get_frames_drawn() + 2
 
-static func cx_lado(tipo: String) -> float: return {"arco": PI / 2, "escudo": PI, "peitoral": PI, "manto": PI, "sandalias": -PI * 0.38}.get(tipo, 0.0)
+static func cx_lado(tipo: String) -> float: return {"arco": PI / 2, "escudo": PI, "peitoral": PI, "manto": PI, "elmo": PI - 0.5,  "sandalias": -PI * 0.38}.get(tipo, 0.0)
 
 ## Reduz, endurece a beira, arredonda a cor com dithering e põe o contorno escuro.
 static func _acabar(im: Image) -> Texture2D:

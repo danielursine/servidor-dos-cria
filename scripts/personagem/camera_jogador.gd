@@ -145,7 +145,7 @@ func _process(delta: float) -> void:
 		dono.relogio.global_transform = t * r
 	dono.relogio.visible = _k > 0.35
 	if _k <= 0.0: cam.fov = lerpf(lente, 50.0, ombro)
-	dono.modelo.visible = _k < 0.55
+	dono.modelo.visible = _k < 0.55 and dono.vampiro.voando <= 0.0
 	dono.modelo.j.cabeca.visible = _dist > 0.9
 	if _tremor > 0.0:
 		_tremor = maxf(0.0, _tremor - delta * 1.6)

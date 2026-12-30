@@ -248,6 +248,38 @@ func _passaro(c: Array) -> void:
 		m.em(Vector3(0.6 * s, 0, 0.1), Vector3(0, 25 * s, 90)).caixa(Vector3(0.025, 0.34, 0.2), c[1], 0.8)
 		_por(m, a)
 
+## Goblin de reserva, para quando a pasta de modelos não está aqui: corcunda, orelhudo e com a faca na mão.
+func _goblin(c: Array) -> void:
+	var corpo := _junta("corpo", self, Vector3(0, 0.52, 0))
+	var pele: Color = c[0] if variacao == 0 else Color("#7a8a5a")
+	var m := Malha.new()
+	m.em(Vector3(0, 0.02, 0.02), Vector3(10, 0, 0), Vector3(1.0, 1.05, 0.85)).bola(0.19, 8, 6, c[1], 0.03, 1)
+	m.em(Vector3(0, 0.20, 0.0), Vector3(16, 0, 0), Vector3(1.15, 0.9, 0.85)).bola(0.18, 8, 6, pele, 0.03, 2)
+	m.em(Vector3(0, -0.06, 0)).cilindro(0.19, 0.20, 0.07, 9, Color("#8a5a34"))
+	_por(m, corpo)
+	var pesc := _junta("pescoco", corpo, Vector3(0, 0.32, -0.08))
+	m = Malha.new()
+	m.em(Vector3(0, 0.12, -0.03), Vector3.ZERO, Vector3(1.05, 0.95, 1.0)).bola(0.19, 9, 7, pele, 0.02, 3)
+	m.em(Vector3(0, 0.09, -0.21), Vector3(-104, 0, 0)).cilindro(0.045, 0.012, 0.15, 6, pele.darkened(0.12))
+	for s: float in [-1.0, 1.0]:
+		m.em(Vector3(0.17 * s, 0.14, 0.0), Vector3(0, 16 * s, -76 * s), Vector3(1, 1, 0.4)).cilindro(0.075, 0.004, 0.30, 5, pele.lightened(0.06))
+		m.em(Vector3(0.075 * s, 0.155, -0.175)).bola(0.040, 6, 4, c[2])
+		m.em(Vector3(0.080 * s, 0.155, -0.208)).bola(0.018, 5, 3, Color("#1c1512"))
+		m.em(Vector3(0.045 * s, 0.035, -0.185), Vector3(0, 0, 180)).cilindro(0.012, 0.0, 0.045, 4, Color("#f7ead6"))
+	_por(m, pesc)
+	for s: float in [-1.0, 1.0]:
+		var b := _junta("traz" + ("e" if s < 0 else "d"), corpo, Vector3(0.20 * s, 0.22, 0))
+		m = Malha.new()
+		m.em(Vector3(0.03 * s, -0.36, -0.04), Vector3(10, 0, 5 * s)).cilindro(0.040, 0.052, 0.38, 6, pele)
+		m.em(Vector3(0.03 * s, -0.38, -0.06)).bola(0.058, 6, 4, pele.darkened(0.08))
+		if s > 0.0: m.em(Vector3(0.04, -0.40, -0.10), Vector3(-80, 0, 0)).prisma([[0.0, 0.022, 0.012, 0.004], [0.20, 0.030, 0.012, 0.004], [0.32, 0.004, 0.004, 0.002]], Color("#aab2bf"))
+		_por(m, b)
+		var p := _junta("perna" + ("e" if s < 0 else "d"), corpo, Vector3(0.10 * s, -0.10, 0))
+		m = Malha.new()
+		m.em(Vector3(0, -0.36, 0)).cilindro(0.045, 0.065, 0.36, 6, c[1].darkened(0.1))
+		m.em(Vector3(0, -0.38, -0.05), Vector3.ZERO, Vector3(0.9, 0.55, 1.5)).bola(0.075, 6, 4, pele.darkened(0.1))
+		_por(m, p)
+
 func animar(estado: String, vel: float, delta: float) -> void:
 	_mover(estado, vel, delta)
 	_posar()
@@ -283,7 +315,7 @@ func _mover(estado: String, vel: float, delta: float) -> void:
 		corpo.rotation.z = sin(fase * 2.0) * 0.2 if estado == "tonto" else 0.0
 		return
 	var rot := Vector3.ZERO
-	var y := 0.95 if tipo == "dodo" else 0.6 if tipo == "javali" else 0.0
+	var y := 0.95 if tipo == "dodo" else 0.6 if tipo == "javali" else 0.52 if tipo == "goblin" else 0.0
 	var pesc := Vector3.ZERO
 	var perna := s * clampf(vel * 10.0, 0, 48)
 	match estado:

@@ -79,7 +79,9 @@ func _physics_process(delta: float) -> void:
 			if global_position.distance_to(p) < raio + float(a.raio):
 				_ja.append(a)
 				golpe.longe = true
+				golpe.erase("errou")
 				a.levar_golpe(golpe)
+				if golpe.get("errou", false): continue        # passou por onde ele estava
 				if atravessa:
 					if ao_acertar.is_valid(): ao_acertar.call(global_position, a)
 					continue

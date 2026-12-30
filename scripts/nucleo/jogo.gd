@@ -38,6 +38,7 @@ func estado_novo() -> Dictionary:
 		"mundos_livres": ["gaia"], "bosses": [], "marcas": {},
 		"npcs": {}, "pares": [], "companhia": "", "contratados": {}, "encomendas": [], "entregas": [], "pedidos": [], "vitrine": [], "loja_aberta": false,
 		"upgrades": [], "secador": [], "receitas": {}, "runas": {}, "magias": [], "magia_atual": 0, "afinidade": {}, "explorado": {}, "especial": "", "criativo": {},
+		"furtos": [], "sede": 0.0,
 	}
 
 # ---------------------------------------------------------------- partida
@@ -139,6 +140,10 @@ func remover_item(uid: int) -> void:
 
 func equipar(it: Dictionary) -> void:
 	var e: String = Dados.tipos[it.tipo].espaco
+	if e == "anel" and Vampiro.ativo() and d.criativo.is_empty():
+		avisar("O colar não abre. A corrente nem tem mais fecho.", Color("#ff8a9a"))
+		Som.tocar("nao")
+		return
 	if d.equipado.get(e) == it.uid:
 		d.equipado.erase(e)
 	else:

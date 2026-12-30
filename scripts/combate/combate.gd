@@ -19,8 +19,10 @@ static func leque(autor: Node3D, alcance: float, arco_graus: float, golpe: Dicti
 		var folga := rad_to_deg(asin(clampf(float(a.raio) / maxf(dist, 0.01), 0.0, 1.0)))
 		if dist > float(a.raio) + 0.5 and rad_to_deg(frente.angle_to(dif)) > arco_graus * 0.5 + folga:
 			continue
-		ja.append(a)
+		golpe.erase("errou")
 		a.levar_golpe(golpe)
+		if golpe.get("errou", false): ja.push_front(a); continue
+		ja.append(a)
 		n += 1
 	if autor is Jogador and n == 0: Gente.leque(autor, alcance, golpe, ja)
 	return n
@@ -46,6 +48,8 @@ static func mais_perto(pos: Vector3, frente: Vector3, max_dist: float, max_graus
 ## ferramenta mandam mais. Modos novos entram em dados/movimentos.json e no campo `modo` do item.
 static func golpes_da_arma(it: Dictionary) -> Dictionary:
 	var mov := familia(it)
+	# O colar do morcego muda o jeito de bater com qualquer arma de mão.
+	if Vampiro.ativo() and not mov in ["arco", "besta", "bumerangue"] and it.get("uid") == Jogo.equipado("arma").get("uid"): mov = "vampiro"
 	var modos: Dictionary = Dados.movimentos[mov].modos
 	var m: Dictionary = (modos.get(it.get("modo", "base"), modos.base) as Dictionary).duplicate()
 	m.merge(Dados.movimentos.comum)
@@ -66,9 +70,10 @@ static func roda(autor: Node3D, centro: Vector3, r: float, golpe: Dictionary, ja
 		if ja.has(a) or not a is Node3D or not a.vivo(): continue
 		var d: Vector3 = a.global_position - centro
 		if Vector2(d.x, d.z).length() > r + float(a.raio) or absf(d.y) > 3.2: continue
-		ja.append(a)
+		golpe.erase("errou")
 		a.levar_golpe(golpe)
-		n += 1
+		ja.append(a)
+		if not golpe.get("errou", false): n += 1
 	return n
 
 ## Próximo alvo para o lado que o jogador empurrou a câmera.

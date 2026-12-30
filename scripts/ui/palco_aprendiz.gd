@@ -51,9 +51,9 @@ func _ready() -> void:
 ## Peça escolhida na mão; sem escolha, a que está em uso.
 func segurar(it: Dictionary) -> void:
 	if not is_instance_valid(_arma): return
-	var tr := {"escudo": Jogo.equipado("escudo"), "peito": Jogo.equipado("peito"), "pes": Jogo.equipado("pes")}
+	var tr := {"escudo": Jogo.equipado("escudo"), "peito": Jogo.equipado("peito"), "pes": Jogo.equipado("pes"), "cabeca": Jogo.equipado("cabeca"), "anel": Jogo.equipado("anel")}
 	if not it.is_empty() and tr.has(Dados.tipos[it.tipo].espaco): tr[Dados.tipos[it.tipo].espaco] = it
-	Jogador.trajar(_corpo, tr.escudo, tr.peito, tr.pes)
+	Jogador.trajar(_corpo, tr.escudo, tr.peito, tr.pes, tr.cabeca, tr.anel)
 	if it.is_empty() or Dados.tipos[it.tipo].espaco != "arma": it = Jogo.equipado("arma")
 	_arma.mesh = ModeloArma.malha(it) if not it.is_empty() else null
 	_arma.transform = ModeloArma.assento(it)

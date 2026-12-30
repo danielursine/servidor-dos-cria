@@ -190,6 +190,43 @@ static func anel(pos: Vector3, r: float, cor: Color, tempo: float) -> MeshInstan
 	tw.tween_callback(mi.queue_free)
 	return mi
 
+## Vulto: cópia parada e transparente do corpo, na pose de agora, que se apaga. Serve a qualquer modelo.
+static func fantasma(dono: Node3D, cor := Color("#cfe4ff"), tempo := 0.42, forca := 0.5) -> void:
+	if not is_instance_valid(Jogo.mundo): return
+	var f := Node3D.new()
+	Jogo.mundo.add_child(f)
+	var mt := StandardMaterial3D.new()
+	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mt.albedo_color = Color(cor, forca)
+	var esqs := {}
+	var n := 0
+	for mi: MeshInstance3D in dono.find_children("*", "MeshInstance3D", true, false):
+		if n >= 14 or mi.mesh == null or not mi.is_visible_in_tree() or mi.visibility_range_begin > 0.0 or mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY: continue
+		if mi.material_override is StandardMaterial3D: continue        # brilho, coração, bolha: não são corpo
+		n += 1
+		var c := MeshInstance3D.new()
+		c.mesh = mi.mesh; c.material_override = mt; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var e := mi.get_node_or_null(mi.skeleton) as Skeleton3D if mi.skin else null
+		if e == null:
+			f.add_child(c); c.global_transform = mi.global_transform
+			continue
+		if not esqs.has(e):
+			var s := Skeleton3D.new()
+			for i in e.get_bone_count():
+				s.add_bone(e.get_bone_name(i))
+				s.set_bone_parent(i, e.get_bone_parent(i))
+				s.set_bone_rest(i, e.get_bone_rest(i))
+				s.set_bone_pose(i, e.get_bone_pose(i))
+			f.add_child(s); s.global_transform = e.global_transform
+			esqs[e] = s
+		c.skin = mi.skin
+		c.extra_cull_margin = 2.0
+		esqs[e].add_child(c); c.skeleton = NodePath(".."); c.global_transform = mi.global_transform
+	var tw := f.create_tween()
+	tw.tween_property(mt, "albedo_color:a", 0.0, tempo).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_callback(f.queue_free)
+
 ## Onda de som: arco que sai da boca e cresce na direção de quem ouve.
 static func eco(pos: Vector3, dir: Vector3, espera: float, cor: Color) -> void:
 	var mi := MeshInstance3D.new()

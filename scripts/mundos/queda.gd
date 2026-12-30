@@ -28,8 +28,8 @@ static func soltar(mat: String, n: int, pos: Vector3) -> void:
 static func sortear(lista: Array, pos: Vector3, extra := 0) -> void:
 	var primeiro := true
 	for d: Array in lista:
-		if Jogo.rng.randf() < float(d[1]):
-			soltar(d[0], Jogo.rng.randi_range(int(d[2]), int(d[3])) + (extra if primeiro else 0), pos)
+		if Jogo.rng.randf() < Sorte.queda(float(d[1])):
+			soltar(d[0], Jogo.rng.randi_range(int(d[2]), int(d[3])) + (extra if primeiro else 0) + Sorte.brinde(), pos)
 		primeiro = false
 
 func _physics_process(delta: float) -> void:

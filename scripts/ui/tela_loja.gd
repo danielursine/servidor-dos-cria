@@ -18,6 +18,20 @@ func atualizar() -> void:
 				Gente.lembrar(nid, "negocio")
 				Som.tocar("moeda")
 				refazer(), int(Jogo.d.ouro) >= p, ficha_material.bind(id))
+		for k: String in Dados.npcs.moradores[nid].get("pocoes", []):
+			var par := Alquimia.partir(k)
+			var p := maxi(1, int(ceil(Loja.valor_exposto({"consumivel": k}) * 1.5 * (1.0 - Loja.labia()) * (1.0 - Gente.desconto(nid)))))
+			botao(esq, "%s   %d" % [Alquimia.nome(par[0], par[1]), p], func() -> void:
+				if int(Jogo.d.ouro) < p: return
+				Jogo.ganhar_ouro(-p); Jogo.dar_consumivel(par[0], par[1]); Gente.lembrar(nid, "negocio"); Som.tocar("moeda")
+				refazer(), int(Jogo.d.ouro) >= p, Callable(), Arte.de_frasco(k))
+		for pid: String in Dados.npcs.moradores[nid].get("pecas", []):
+			var it: Dictionary = _peca_pronta(pid)
+			var p := maxi(1, int(ceil(FabricaItem.valor(it) * 1.8 * (1.0 - Gente.desconto(nid)))))
+			botao(esq, "%s   %d" % [it.nome, p], func() -> void:
+				if int(Jogo.d.ouro) < p: return
+				Jogo.ganhar_ouro(-p); Criativo.pegar(it); Gente.lembrar(nid, "negocio"); Som.tocar("moeda")
+				refazer(), int(Jogo.d.ouro) >= p, ficha_item.bind(it))
 		return
 	for it: Dictionary in Jogo.d.itens.duplicate():
 		if Jogo.esta_equipado(it.uid) or it.get("origem", "") == "martelo_hefesto": continue
@@ -34,6 +48,10 @@ func atualizar() -> void:
 		var p := int(Loja.valor_exposto({"consumivel": k}) * 0.6)
 		botao(esq, "%s ×%d   %d" % [Alquimia.nome(par[0], par[1]), int(Jogo.d.consumiveis[k]), p], func() -> void:
 			_tirar_frasco(k); Jogo.ganhar_ouro(p); Som.tocar("moeda"); refazer())
+
+## Peça simples de prateleira, feita do projeto de mesmo nome com couro comum.
+static func _peca_pronta(pid: String) -> Dictionary:
+	return Criativo.monta(Dados.marcenaria.projetos[pid].tipo, {"casco": "couro_javali", "correias": "fibra"}, 2)
 
 static func _tirar_frasco(k: String) -> void:
 	Jogo.d.consumiveis[k] = int(Jogo.d.consumiveis[k]) - 1
