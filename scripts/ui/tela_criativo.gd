@@ -104,7 +104,7 @@ func _montar() -> void:
 	match _campo:
 		"tipo": _opcoes(Dados.tipos.keys().map(func(x: String) -> Array: return [x, Dados.tipos[x].nome]), "tipo")
 		"q": _opcoes(range(1, 6).map(func(x: int) -> Array: return [x, "%s  %s" % [Raridade.letra(x), QUALIDADES[x - 1]]]), "q")
-		"feitio": _opcoes([["", "Reto"]] + Dados.forja.feitios.keys().map(func(x: String) -> Array: return [x, Dados.forja.feitios[x].nome]), "feitio")
+		"feitio": _opcoes([["", "Reto"]] + Dados.forja.feitios.keys().filter(func(x: String) -> bool: return not x.begins_with("arco")).map(func(x: String) -> Array: return [x, Dados.forja.feitios[x].nome]), "feitio")
 		"defeito":
 			_opcoes([["", "Nenhum"]] + Dados.forja.defeitos.keys().map(func(x: String) -> Array: return [x, Dados.forja.defeitos[x].nome[0]]), "defeito")
 			botao(esq, "Amaldiçoado: " + ("sim" if _m.maldito else "não"), func() -> void: _m.maldito = not _m.maldito; refazer())

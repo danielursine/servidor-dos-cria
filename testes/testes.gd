@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["dados", "sombreadores", "relogio", "vigia", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "reacao", "save", "prontos", "lendas", "criativo"]:
+	for f: String in ["dados", "sombreadores", "relogio", "vigia", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "save", "prontos", "lendas", "criativo"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -967,6 +967,54 @@ func t_reacao() -> void:
 	ok(Gente.relacao("bran") > -50.0 and Gente.relacao("bran") < -40.0, "a mágoa esfria aos poucos", Gente.relacao("bran"))
 	for i in 30: Gente.lembrar("bran", "bateu"); Jogo.d.dia = int(Jogo.d.dia) + 1
 	ok(Gente.relacao("bran") == -100.0 and Gente.estado("bran").memoria.size() <= 12, "limites da relação e da memória")
+
+## Mesa de madeira: corte vira forma, precisão vira qualidade, projeto aprendido libera o dado.
+func t_marcenaria() -> void:
+	Jogo.d.materiais = {}
+	var ps := Marcenaria.projetos()
+	for k: String in ps:
+		var p: Dictionary = ps[k]
+		for q: String in p.partes:
+			ok(not p.has("tipo") or not Dados.parte(p.tipo, q).is_empty(), k + ": parte existe", q)
+			for a: String in p.partes[q][0]: ok(Dados.materiais.has(a) or Dados.materiais.values().any(func(m: Dictionary) -> bool: return m.tipo == a), k + ": aceita algo que existe", a)
+	ok(MesaDeCorte.nota(3.0) > 0.98 and MesaDeCorte.nota(20.0) < 0.80 and MesaDeCorte.nota(80.0) == 0.0, "nota do corte")
+	ok(Marcenaria.qualidade_da_mao(1.0) == 4 and Marcenaria.qualidade_da_mao(0.6) == 2 and Marcenaria.qualidade_da_mao(0.0) == 1, "precisão vira qualidade")
+	for m: String in ["madeira_carvalho", "fibra", "couro_javali", "runa_brasa", "dente_morcego", "gosma", "pena_dodo", "pe_coelho", "corrente", "sangue_morcego", "minerio_ferro"]: Jogo.dar(m, 20, true)
+	var mats := {"bracos": "madeira_carvalho", "corda": "fibra", "empunhadura": "couro_javali"}
+	ok(Marcenaria.da_para(ps.arco_longo, mats) and Marcenaria.pagar(ps.arco_longo, mats) and Jogo.qtd("madeira_carvalho") == 16 and Jogo.qtd("fibra") == 18, "paga o material certo")
+	var longo: Dictionary = Marcenaria.montar(ps.arco_longo, mats, 3).item; var curto: Dictionary = Marcenaria.montar(ps.arco_curto, mats, 3).item
+	ok(float(longo.atributos.dano) > float(curto.atributos.dano) and float(longo.atributos.vel) < float(curto.atributos.vel), "longo bate mais, curto é mais ligeiro")
+	ok("Longo" in longo.nome and ModeloArma.comprimento(longo) > ModeloArma.comprimento(curto) * 1.5, "arco longo é longo", longo.nome)
+	ok(ModeloArma.malha(longo) != null and ModeloArma.malha(curto, false) != null, "arcos têm malha")
+	var fogo: Dictionary = Marcenaria.montar(ps.flecha, {"ponta": "runa_brasa", "haste": "madeira_carvalho", "pena": "pena_dodo"}, 3).item
+	ok(float(FabricaItem.naturezas_golpe(fogo).get("fogo", 0.0)) > 0.3 and int(fogo.municao) == 20, "ponta de brasa queima")
+	var dente: Dictionary = Marcenaria.montar(ps.flecha, {"ponta": "dente_morcego", "haste": "madeira_carvalho", "pena": "pena_dodo"}, 3).item
+	ok(FabricaItem.efeito(dente, "vampiro") > 0.2, "ponta de dente bebe")
+	var visgo: Dictionary = Marcenaria.montar(ps.flecha, {"ponta": "gosma", "haste": "madeira_carvalho", "pena": "pena_dodo"}, 3).item
+	ok(FabricaItem.efeito(visgo, "gruda") > 0.0, "ponta de gosma gruda")
+	var coelho: Dictionary = Marcenaria.montar(ps.colar_coelho, {"base": "pe_coelho", "cordao": "corrente"}, 3).item
+	ok("Coelho" in coelho.nome and FabricaItem.efeito(coelho, "sorte") > 0.0, "colar pé de coelho dá sorte", coelho.nome)
+	var vamp: Dictionary = Marcenaria.montar(ps.colar_vampirico, {"base": "dente_morcego", "pedra": "sangue_morcego", "cordao": "corrente"}, 3).item
+	ok(vamp.identidade == "colar_vampirico", "colar vampírico reconhecido", vamp.nome)
+	var solta := Marcenaria.montar(ps.cabo_martelo, {"cabo": "madeira_carvalho"}, 4)
+	ok(solta.has("parte") and solta.parte.parte == "cabo", "cabo sai solto")
+	ok(not Marcenaria.conhece("arco_longo"), "ainda não sabe")
+	Marcenaria.aprender("arco_longo", "Arco Longo", 3, mats)
+	ok(Marcenaria.conhece("arco_longo") and Marcenaria.melhor("arco_longo") == 3 and Caderno.conhece("projeto", "arco_longo"), "aprendeu e anotou no Diário")
+	var vistos := {}
+	for i in 400:
+		var r := Marcenaria.rolar(3, mats)
+		vistos[r.q] = true
+		ok(int(r.q) <= 3 and int(r.q) >= 1, "o dado respeita o teto", r)
+	ok(vistos.size() == 3, "o dado varia", vistos)
+	ok(Marcenaria.rolar(4, mats, 20).q == 4 and Marcenaria.rolar(5, mats, 20).q == 4, "vinte puro chega ao teto, nunca à lendária")
+	ok(Marcenaria.rolar(4, mats, 1).defeito != "" and Marcenaria.rolar(4, mats, 20).traco != "", "um traz defeito, vinte traz característica")
+	var t: Dictionary = Marcenaria.montar(ps.arco_curto, mats, 3, {}, [], "certeira").item
+	ok(float(t.atributos.dano) > float(curto.atributos.dano), "característica muda a peça")
+	var esp := FabricaItem.novo_item("espada", {"lamina": FabricaItem.parte_crua("espada", "lamina", "minerio_ferro")})
+	Receitas.lembrar(esp)
+	var pr := Marcenaria.da_receita("espada")
+	ok(pr.partes.lamina[0] == ["metal"] and int(pr.partes.lamina[1]) >= 1 and Marcenaria.montar(pr, {"lamina": "minerio_ferro"}, 2).has("item"), "espada também sai de memória")
 
 func t_save() -> void:
 	Jogo.nova_partida(2, "Teste", {"cabelo": 2})

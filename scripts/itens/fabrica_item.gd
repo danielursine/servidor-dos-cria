@@ -156,6 +156,10 @@ static func recalcular(it: Dictionary) -> void:
 	s.conducao = snappedf(float(p.condutividade) * mult, 0.01)
 	s.desvio = desvio
 	s.revide = revide + (0.10 if it.maldito else 0.0)
+	var tr: Dictionary = Dados.marcenaria.tracos.get(it.get("traco", ""), {})
+	for c: String in {"dano": "dano", "vel": "vel", "defesa": "defesa", "dur": "durabilidade"}:
+		var campo: String = {"dur": "durabilidade"}.get(c, c)
+		if tr.has(c) and s.has(campo): s[campo] = snappedf(float(s[campo]) * float(tr[c]), 0.01)
 	it.atributos = s
 	it.efeitos = _efeitos(it, t, porc, total)
 	it.slots = int(ql.slots)
@@ -233,11 +237,13 @@ static func _efeitos(it: Dictionary, t: Dictionary, porc: Dictionary, total: Dic
 		for c: String in porc:
 			sede += float(porc[c].props.get("materiais", {}).get("dente_morcego", 0.0)) * float({"principal": 1.0, "nucleo": 0.8, "ligacao": 0.6}.get(c, 0.3))
 		if sede > 0.12: _por(r, "vampiro", "", minf(1.2, sede * (0.7 + 0.1 * int(it.qualidade))), "Parece que tem sede. De quê, só batendo para saber.")
+	if dom == "sorte" and t.grupo == "acessorio": _por(r, "sorte", "", 1.0, "Sorte: +20% de desvio, +20% de acerto, mais quedas e mão melhor na forja.")
+	if t.grupo == "municao" and str(pp.principal) == "gosma": _por(r, "gruda", "", 1.0, "Onde bate, gruda: quem pisa anda devagar.")
 	if it.maldito:
 		_por(r, "maldicao", "", 1.0, "Amaldiçoado: bate mais forte, mas cobra em sangue.")
 	return r
 
-const SEDENTAS := ["adaga", "espada_curta", "espada", "espadao", "lanca", "cajado", "orbe"]
+const SEDENTAS := ["adaga", "espada_curta", "espada", "espadao", "lanca", "cajado", "orbe", "flecha"]
 
 static func _por(r: Array, id: String, nat: String, forca: float, texto: String) -> void:
 	for e: Dictionary in r:
@@ -343,6 +349,7 @@ static func valor(it: Dictionary) -> int:
 	for e: Dictionary in it.efeitos:
 		v *= 0.9 if e.id in ["fere_dono", "maldicao"] else 1.0 + 0.14 * minf(e.forca, 1.5)
 	v *= pow(0.8, it.defeitos.size())
+	v *= float(Dados.marcenaria.tracos.get(it.get("traco", ""), {}).get("valor", 1.0))
 	v *= 1.0 - 0.5 * desgaste(it)
 	return maxi(1, int(v))
 
@@ -386,6 +393,7 @@ static func descrever(it: Dictionary) -> String:
 	for e: Dictionary in it.efeitos:
 		if e.id == "vampiro" and Caderno.conhece("forja", "vampirismo"): l.append("• Vampirismo: um golpe devolve até %d de vida, uma vez a cada %s s." % [roundi(gole(it)), str(FOLEGO_SEDE).replace(".", ",")])
 		else: l.append("• " + str(e.texto))
+	if it.has("traco"): l.append("★ %s: %s" % [Dados.marcenaria.tracos[it.traco].nome, Dados.marcenaria.tracos[it.traco].texto])
 	for d: String in it.defeitos: l.append("✕ " + str(Dados.forja.defeitos[d].texto))
 	if quebrado(it): l.append("✕ Quebrado. Precisa de uma parte nova.")
 	elif desgaste(it) > 0.6: l.append("Está gasto.")

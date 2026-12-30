@@ -42,6 +42,7 @@ var _clipe := ""
 var _k := 1.0
 var _dur_k := 0.1
 var _chave := ""
+var _anim_arma := ""
 var _p_ant := 0.0
 var _pulso := 0.0                  ## suaviza a mão da arma entre guarda e descanso
 
@@ -57,6 +58,7 @@ func passar(estado: String, vel: float, delta: float, prog: float, anim: String)
 	alerta -= delta
 	_vel_l(vel, delta)
 	_golpe_no_ar = anim in ["aereo", "mergulho"]
+	_anim_arma = anim
 	var ch := estado + anim if estado == "golpe" else ("livre" if estado in ["parado", "andar"] else estado)
 	if ch != _chave or estado == "golpe" and prog < _p_ant - 0.3:
 		if _chave != "":
@@ -392,6 +394,14 @@ func _mao_da_arma(estado: String) -> void:
 		var gh := _no_corpo_vis(m).basis.orthonormalized()
 		var reta := Quaternion((gh * PEGADA.y).normalized(), Vector3(0.13, 1.0, -0.05).normalized())
 		m.quaternion = (m.quaternion * (gh.inverse() * Basis(reta) * gh).get_rotation_quaternion()).normalized()
+	if estado == "golpe" and _anim_arma == "besta":
+		# A besta aponta para onde o corpo aponta: trilho para cima, cano na horizontal; abaixa para armar.
+		var arma := smoothstep(0.34, 0.55, _p_ant) * (1.0 - smoothstep(0.84, 1.0, _p_ant))
+		var y := Vector3(-0.10 * arma, lerpf(0.03, -0.42, arma), -1.0).normalized()
+		var x := Vector3.UP.cross(y).normalized()
+		var alvo := Basis(x, y, x.cross(y)) * PEGADA.inverse()
+		m.quaternion = (_no_corpo_vis(m.get_parent()).basis.orthonormalized().inverse() * alvo).get_rotation_quaternion()
+		return
 	if estado in ["parado", "andar"] and empunha != "arco":
 		# Correndo, a arma vai baixa e para trás; em guarda, fica como o clipe pede.
 		var corre := smoothstep(1.2, 3.4, _vel)

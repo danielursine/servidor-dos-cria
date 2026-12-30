@@ -9,6 +9,7 @@ var naturezas: Dictionary
 var mundos: Dictionary
 var mobs: Dictionary
 var npcs: Dictionary
+var marcenaria: Dictionary   ## projetos da mesa de madeira e os traços que o dado sorteia
 var gente: Dictionary        ## personalidade, desejo, medo, relações e reação de cada morador
 var coleta: Dictionary
 var magia: Dictionary
@@ -29,6 +30,7 @@ func _init() -> void:
 	mobs = ler("mobs")
 	npcs = ler("npcs")
 	gente = ler("gente")
+	marcenaria = ler("marcenaria")
 	coleta = ler("coleta")
 	magia = ler("magia")
 	movimentos = ler("movimentos")

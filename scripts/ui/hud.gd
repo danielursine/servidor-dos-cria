@@ -214,7 +214,18 @@ func _mirar(j: Jogador) -> void:
 func _pintar_alvo(f: FolhaSolta) -> void:
 	var j: Jogador = Jogo.jogador if is_instance_valid(Jogo.jogador) else null
 	if j == null: return
-	if mira_em != Vector2.INF:
+	if j.mirando > 0.05:
+		# Mira da corda: quatro cunhas de latão que fecham conforme a tensão.
+		var c := mira_em if is_instance_valid(j.alvo_travado) and mira_em != Vector2.INF else size * 0.5
+		var puxou := clampf(j.corda.tensao, 0.0, 1.0) if j.corda else 1.0
+		var vao := lerpf(44.0, 11.0, puxou)
+		for i in 4:
+			var d := Vector2.from_angle(i * PI / 2); var n := d.orthogonal()
+			var cunha := PackedVector2Array([c + d * vao, c + d * (vao + 17) + n * 5, c + d * (vao + 17) - n * 5])
+			f.draw_colored_polygon(PackedVector2Array([c + d * (vao - 4), c + d * (vao + 20) + n * 8.5, c + d * (vao + 20) - n * 8.5]), Color(Arte.NOITE, 0.85 * j.mirando))
+			f.draw_colored_polygon(cunha, Color(Color("#fff0b8") if puxou > 0.97 else Arte.LATAO, j.mirando))
+		f.draw_rect(Rect2(c - Vector2(2, 2), Vector2(4, 4)), Color(Arte.CREME, j.mirando))
+	elif mira_em != Vector2.INF:
 		var travado := is_instance_valid(j.alvo_travado)
 		Arte.em(f, "mira", mira_em, 46 if travado else 38, Color("#ffd98a") if travado else Color.WHITE)
 	if not placa_em.has_area(): return

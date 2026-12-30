@@ -23,6 +23,9 @@
   "sangue_serpente":{"nome":"Sangue de Boss","jeito":"Morno e teimoso: deixa veneno e fúria.","material":"sangue_serpente","severidade":0.42,"cor":"#7a1038","natureza":{"demoniaco":0.25,"veneno":0.25}},
   "mercurio_liquido":{"nome":"Mercúrio Líquido","jeito":"Pesado e veloz: dureza alta, risco alto.","material":"minerio_mercurio","severidade":0.66,"cor":"#b8c2d2","natureza":{"vento":0.3,"veneno":0.2}}},
  "feitios":{
+  "arco_curto":{"nome":"Arco Curto","g":"m","vel":1.22,"dano":0.88},
+  "arco_recurvo":{"nome":"Arco Recurvo","g":"m","vel":1.0,"dano":1.06},
+  "arco_longo":{"nome":"Arco Longo","g":"m","vel":0.84,"dano":1.24},
   "katana":{"nome":"Katana","g":"f","vel":1.10,"dano":1.0},
   "cimitarra":{"nome":"Cimitarra","g":"f","vel":1.03,"dano":1.06},
   "larga":{"nome":"Espada Larga","g":"f","vel":0.92,"dano":1.12},
@@ -50,6 +53,8 @@
   "oposto":"explodiu em vapor: o líquido e o material se odeiam.",
   "forma":"ficou longe demais da forma pretendida."},
  "identidades":[
+  {"id":"colar_coelho","nome":"Colar Pé de Coelho","tipo":"amuleto","material":{"base":"pe_coelho"}},
+  {"id":"colar_vampirico","nome":"Colar Vampírico","tipo":"amuleto","material":{"base":"dente_morcego","pedra":"sangue_morcego"}},
   {"id":"adagas_voadoras","nome":"Adagas Voadoras","tipo":"adaga","material":{"lamina":"garra_dodo"},"natureza":{"vento":0.3},"prefixo":true},
   {"id":"sandalias_aladas","nome":"Sandálias Aladas de Hermes","tipo":"sandalias","natureza":{"vento":0.35},"dom_ou_material":"pena_dodo"},
   {"id":"cetro_hermes","nome":"Cetro de Hermes","tipo":"cajado","dom":"hermes"}],

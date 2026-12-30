@@ -1245,5 +1245,498 @@
   },
   "encaixe": true,
   "dom": "vampiro"
+ },
+ "corrente": {
+  "nome": "Corrente",
+  "curto": "Corrente",
+  "g": "f",
+  "cor": "#a9adb8",
+  "tipo": "metal",
+  "forma": {
+   "comp": 40,
+   "larg": 1.2,
+   "esp": 1,
+   "ponta": 0,
+   "curva": 0
+  },
+  "oco": 0,
+  "flex": 0.95,
+  "dureza": 0.5,
+  "resistencia": 0.8,
+  "peso": 0.25,
+  "condutividade": 0.6,
+  "instabilidade": 0.02,
+  "calor": [
+   0.55,
+   0.8
+  ],
+  "valor": 14,
+  "natureza": {},
+  "alquimia": {}
+ },
+ "gosma": {
+  "nome": "Gosma de Slime",
+  "curto": "Gosma",
+  "g": "f",
+  "cor": "#8a6cff",
+  "tipo": "planta",
+  "forma": {
+   "comp": 8,
+   "larg": 7,
+   "esp": 4,
+   "ponta": 0,
+   "curva": 0
+  },
+  "oco": 0,
+  "flex": 1.0,
+  "dureza": 0.08,
+  "resistencia": 0.15,
+  "peso": 0.15,
+  "condutividade": 0.5,
+  "instabilidade": 0.12,
+  "calor": [
+   0.05,
+   0.16
+  ],
+  "valor": 6,
+  "natureza": {},
+  "alquimia": {
+   "oleo": 0.3,
+   "volatil": 0.2
+  }
+ },
+ "pe_coelho": {
+  "nome": "Pé de Coelho",
+  "curto": "Coelho",
+  "g": "m",
+  "cor": "#e6d6bf",
+  "tipo": "osso",
+  "forma": {
+   "comp": 9,
+   "larg": 3.4,
+   "esp": 2.6,
+   "ponta": 0.1,
+   "curva": 0.1
+  },
+  "oco": 0,
+  "flex": 0.4,
+  "dureza": 0.3,
+  "resistencia": 0.5,
+  "peso": 0.08,
+  "condutividade": 0.4,
+  "instabilidade": 0.02,
+  "calor": [
+   0.1,
+   0.22
+  ],
+  "valor": 55,
+  "natureza": {},
+  "alquimia": {
+   "volatil": 0.2
+  },
+  "dom": "sorte"
+ },
+ "chipre": {
+  "nome": "Minério de Chipre",
+  "curto": "Chipre",
+  "g": "m",
+  "cor": "#e8938a",
+  "tipo": "metal",
+  "forma": {
+   "comp": 20,
+   "larg": 8,
+   "esp": 4,
+   "ponta": 0,
+   "curva": 0
+  },
+  "oco": 0,
+  "flex": 0.42,
+  "dureza": 0.62,
+  "resistencia": 0.72,
+  "peso": 0.66,
+  "condutividade": 0.85,
+  "instabilidade": 0.05,
+  "calor": [
+   0.42,
+   0.66
+  ],
+  "valor": 48,
+  "natureza": {},
+  "alquimia": {
+   "vida": 0.3
+  },
+  "dom": "venus"
+ },
+ "madeira_rosada": {
+  "nome": "Madeira de Murta",
+  "curto": "Murta",
+  "g": "f",
+  "cor": "#c98a86",
+  "tipo": "madeira",
+  "forma": {
+   "comp": 46,
+   "larg": 5,
+   "esp": 3,
+   "ponta": 0,
+   "curva": 0.05
+  },
+  "oco": 0,
+  "flex": 0.62,
+  "dureza": 0.34,
+  "resistencia": 0.58,
+  "peso": 0.24,
+  "condutividade": 0.35,
+  "instabilidade": 0.03,
+  "calor": [
+   0.16,
+   0.32
+  ],
+  "valor": 12,
+  "natureza": {},
+  "alquimia": {}
+ },
+ "la_cordeiro": {
+  "nome": "Lã de Cordeiro",
+  "curto": "Lã",
+  "g": "f",
+  "cor": "#f4ece0",
+  "tipo": "pele",
+  "forma": {
+   "comp": 26,
+   "larg": 20,
+   "esp": 2,
+   "ponta": 0,
+   "curva": 0
+  },
+  "oco": 0,
+  "flex": 0.95,
+  "dureza": 0.05,
+  "resistencia": 0.35,
+  "peso": 0.05,
+  "condutividade": 0.2,
+  "instabilidade": 0.0,
+  "calor": [
+   0.08,
+   0.2
+  ],
+  "valor": 12,
+  "natureza": {},
+  "alquimia": {}
+ },
+ "pelo_fofuo": {
+  "nome": "Pelo de Fofúo",
+  "curto": "Pelo",
+  "g": "m",
+  "cor": "#ffb6cf",
+  "tipo": "pele",
+  "forma": {
+   "comp": 24,
+   "larg": 18,
+   "esp": 2.4,
+   "ponta": 0,
+   "curva": 0
+  },
+  "oco": 0,
+  "flex": 1.0,
+  "dureza": 0.06,
+  "resistencia": 0.5,
+  "peso": 0.04,
+  "condutividade": 0.6,
+  "instabilidade": 0.08,
+  "calor": [
+   0.08,
+   0.2
+  ],
+  "valor": 40,
+  "natureza": {
+   "sono": 0.3
+  },
+  "alquimia": {
+   "vida": 0.4
+  }
+ },
+ "pena_pomba": {
+  "nome": "Pena de Pomba",
+  "curto": "Pomba",
+  "g": "f",
+  "cor": "#f6f2ee",
+  "tipo": "pena",
+  "forma": {
+   "comp": 22,
+   "larg": 5,
+   "esp": 0.4,
+   "ponta": 0.5,
+   "curva": 0.1
+  },
+  "oco": 0,
+  "flex": 0.9,
+  "dureza": 0.04,
+  "resistencia": 0.24,
+  "peso": 0.01,
+  "condutividade": 0.5,
+  "instabilidade": 0.02,
+  "calor": [
+   0.1,
+   0.24
+  ],
+  "valor": 10,
+  "natureza": {
+   "vento": 0.45
+  },
+  "alquimia": {
+   "volatil": 0.2
+  }
+ },
+ "rosa_carmim": {
+  "nome": "Rosa Carmim",
+  "curto": "Rosa",
+  "g": "f",
+  "cor": "#d8344f",
+  "tipo": "planta",
+  "forma": {
+   "comp": 16,
+   "larg": 6,
+   "esp": 0.6,
+   "ponta": 0.1,
+   "curva": 0.1
+  },
+  "oco": 0,
+  "flex": 0.9,
+  "dureza": 0.01,
+  "resistencia": 0.08,
+  "peso": 0.02,
+  "condutividade": 0.5,
+  "instabilidade": 0.04,
+  "calor": [
+   0.05,
+   0.14
+  ],
+  "valor": 18,
+  "natureza": {},
+  "alquimia": {
+   "vida": 0.5
+  }
+ },
+ "lirio_perola": {
+  "nome": "Lírio de Pérola",
+  "curto": "Lírio",
+  "g": "m",
+  "cor": "#f7eef4",
+  "tipo": "planta",
+  "forma": {
+   "comp": 18,
+   "larg": 6,
+   "esp": 0.6,
+   "ponta": 0.1,
+   "curva": 0.1
+  },
+  "oco": 0,
+  "flex": 0.9,
+  "dureza": 0.01,
+  "resistencia": 0.08,
+  "peso": 0.02,
+  "condutividade": 0.5,
+  "instabilidade": 0.04,
+  "calor": [
+   0.05,
+   0.14
+  ],
+  "valor": 18,
+  "natureza": {
+   "sagrado": 0.25
+  },
+  "alquimia": {
+   "vida": 0.3,
+   "mana": 0.3
+  }
+ },
+ "anemona_azul": {
+  "nome": "Anêmona Azul",
+  "curto": "Anêmona",
+  "g": "f",
+  "cor": "#5f7fe0",
+  "tipo": "planta",
+  "forma": {
+   "comp": 12,
+   "larg": 6,
+   "esp": 0.6,
+   "ponta": 0.1,
+   "curva": 0.1
+  },
+  "oco": 0,
+  "flex": 0.9,
+  "dureza": 0.01,
+  "resistencia": 0.08,
+  "peso": 0.02,
+  "condutividade": 0.5,
+  "instabilidade": 0.04,
+  "calor": [
+   0.05,
+   0.14
+  ],
+  "valor": 18,
+  "natureza": {
+   "gelo": 0.2
+  },
+  "alquimia": {
+   "mana": 0.6
+  }
+ },
+ "narciso_mel": {
+  "nome": "Narciso de Mel",
+  "curto": "Narciso",
+  "g": "m",
+  "cor": "#f2b63c",
+  "tipo": "planta",
+  "forma": {
+   "comp": 14,
+   "larg": 6,
+   "esp": 0.6,
+   "ponta": 0.1,
+   "curva": 0.1
+  },
+  "oco": 0,
+  "flex": 0.9,
+  "dureza": 0.01,
+  "resistencia": 0.08,
+  "peso": 0.02,
+  "condutividade": 0.5,
+  "instabilidade": 0.04,
+  "calor": [
+   0.05,
+   0.14
+  ],
+  "valor": 18,
+  "natureza": {
+   "fogo": 0.15
+  },
+  "alquimia": {
+   "vida": 0.4,
+   "volatil": 0.2
+  }
+ },
+ "frasco_vazio": {
+  "nome": "Frasco Vazio",
+  "curto": "Frasco",
+  "g": "m",
+  "cor": "#bfe0e6",
+  "tipo": "vidro",
+  "forma": {
+   "comp": 12,
+   "larg": 7,
+   "esp": 7,
+   "ponta": 0,
+   "curva": 0
+  },
+  "oco": 0.8,
+  "flex": 0.02,
+  "dureza": 0.2,
+  "resistencia": 0.1,
+  "peso": 0.15,
+  "condutividade": 0.1,
+  "instabilidade": 0.02,
+  "calor": [
+   0.5,
+   0.7
+  ],
+  "valor": 10,
+  "natureza": {},
+  "alquimia": {}
+ },
+ "sangue_morcego": {
+  "nome": "Sangue de Morcego",
+  "curto": "Sangue",
+  "g": "m",
+  "cor": "#8a1f38",
+  "tipo": "liquido",
+  "forma": {
+   "comp": 8,
+   "larg": 8,
+   "esp": 3,
+   "ponta": 0,
+   "curva": 0
+  },
+  "oco": 0,
+  "flex": 1,
+  "dureza": 0,
+  "resistencia": 0,
+  "peso": 0.2,
+  "condutividade": 0.8,
+  "instabilidade": 0.3,
+  "calor": [
+   0.02,
+   0.1
+  ],
+  "valor": 45,
+  "natureza": {
+   "demoniaco": 0.3
+  },
+  "alquimia": {
+   "vida": 0.5,
+   "toxina": 0.3
+  },
+  "dom": "vampiro"
+ },
+ "sangue_bicho": {
+  "nome": "Sangue de Bicho",
+  "curto": "Sangue",
+  "g": "m",
+  "cor": "#a02a2a",
+  "tipo": "liquido",
+  "forma": {
+   "comp": 8,
+   "larg": 8,
+   "esp": 3,
+   "ponta": 0,
+   "curva": 0
+  },
+  "oco": 0,
+  "flex": 1,
+  "dureza": 0,
+  "resistencia": 0,
+  "peso": 0.2,
+  "condutividade": 0.6,
+  "instabilidade": 0.1,
+  "calor": [
+   0.02,
+   0.1
+  ],
+  "valor": 8,
+  "natureza": {},
+  "alquimia": {
+   "vida": 0.35
+  }
+ },
+ "veneno_puro": {
+  "nome": "Veneno Puro",
+  "curto": "Veneno",
+  "g": "m",
+  "cor": "#7ab84a",
+  "tipo": "liquido",
+  "forma": {
+   "comp": 8,
+   "larg": 8,
+   "esp": 3,
+   "ponta": 0,
+   "curva": 0
+  },
+  "oco": 0,
+  "flex": 1,
+  "dureza": 0,
+  "resistencia": 0,
+  "peso": 0.2,
+  "condutividade": 0.6,
+  "instabilidade": 0.25,
+  "calor": [
+   0.02,
+   0.1
+  ],
+  "valor": 26,
+  "natureza": {
+   "veneno": 0.8
+  },
+  "alquimia": {
+   "toxina": 0.9
+  }
  }
 }

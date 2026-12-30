@@ -2243,6 +2243,67 @@ func c_w2() -> void:
 	j.global_position = Jogo.mundo.no_chao(Vector2(o.x + 6, o.z + 8))
 	cam.look_at_from_position(o + Vector3(1.8, 1.1, 4.8), o + Vector3(0, 0.8, 2.2)); await seg(0.5); await foto("borboletas"); await seg(3.4)
 
+## Marcenaria: mesa, tela, corte e dado.
+func c_m1() -> void:
+	await comecar("gaia", 10.0)
+	for m: String in ["madeira_carvalho", "fibra", "couro_javali", "minerio_ferro", "runa_brasa", "pena_dodo", "corrente", "presa_javali", "gema_lua", "madeira_prateada"]: Jogo.dar(m, 12, true)
+	var casa: Node3D = Jogo.mundo.find_children("*", "ForjaCasa", true, false)[0]
+	var c := casa.global_transform * ForjaCasa.MESA
+	if quer("mesa"):
+		Jogo.ui.visible = false
+		var cam := Camera3D.new(); Jogo.mundo.add_child(cam); cam.fov = 50; cam.make_current()
+		cam.look_at_from_position(casa.global_transform * (ForjaCasa.MESA + Vector3(1.6, 1.9, 4.6)), c + Vector3(0, 0.9, 0))
+		await seg(0.5); await foto("mesa")
+		cam.look_at_from_position(casa.global_transform * (ForjaCasa.MESA + Vector3(5.5, 4.0, 13.0)), c + Vector3(3, 1.2, 0)); await seg(0.3); await foto("mesa_longe")
+		Jogo.ui.visible = true; cam.queue_free()
+	if quer("tela"):
+		await seg(0.4)
+		var t := TelaMarcenaria.new(); Jogo.ui.abrir(t); await seg(0.3); await foto("lista")
+		t._abrir("arco_recurvo", Marcenaria.projetos().arco_recurvo); await seg(0.3); await foto("projeto")
+		t._a_mao(); await seg(0.3)
+		var mc: MesaDeCorte = t.get_child(-1)
+		var quadros := 0
+		while is_instance_valid(mc) and mc._i == 0:
+			if mc._fim < 0.0: mc.cortar_ate(Vector2(mc._x + 0.05, mc._ideal[mini(int(mc._x * 64) + 1, 64)] + 5.0 * sin(quadros * 0.2)), 1.0 / 60.0)
+			await get_tree().process_frame
+			quadros += 1
+			if quadros == 90: await foto("corte")
+			if mc._fim > 0.25 and mc._fim < 0.27: await foto("corte_fim")
+		while is_instance_valid(mc):
+			if mc._fim < 0.0: mc.cortar_ate(Vector2(mc._x + 0.05, mc._ideal[mini(int(mc._x * 64) + 1, 64)]), 1.0 / 60.0)
+			await get_tree().process_frame
+		await seg(0.4); await foto("pronta")
+		t._de_memoria(); await seg(0.8); await foto("dado_gira"); await seg(1.6); await foto("dado")
+
+## Arco e besta na mão: puxar, mirar, soltar, rearmar.
+func c_m2() -> void:
+	await comecar("gaia", 10.0)
+	var j: Jogador = Jogo.jogador
+	for x: Node in get_tree().get_nodes_in_group("alvo"): x.queue_free()
+	for q: Array in [["madeira_carvalho", 9], ["fibra", 9], ["couro_javali", 9], ["minerio_ferro", 9], ["pena_dodo", 9]]: Jogo.dar(q[0], q[1], true)
+	var pj := Marcenaria.projetos()
+	var fl: Dictionary = Marcenaria.montar(pj.flecha, {"ponta": "runa_brasa", "haste": "madeira_carvalho", "pena": "pena_dodo"}, 4).item
+	Jogo.d.itens.append(fl); Jogo.equipar(fl)
+	await levar(24, -4, 0.0)
+	var cam := Camera3D.new(); Jogo.mundo.add_child(cam); cam.fov = 42
+	for a: Array in [["arco_curto", "madeira_carvalho"], ["arco_recurvo", "presa_javali"], ["arco_longo", "madeira_prateada"], ["besta", "minerio_ferro"]]:
+		if not quer(a[0]): continue
+		var mats := {"bracos": a[1], "corda": "fibra"}
+		if a[0] == "besta": mats.coronha = "madeira_carvalho"
+		else: mats.empunhadura = "couro_javali"
+		var it: Dictionary = Marcenaria.montar(pj[a[0]], mats, 4).item
+		Jogo.d.itens.append(it); Jogo.equipar(it)
+		if not _grava: Jogo.ui.visible = false
+		var p := j.global_position + Vector3.UP * 1.05
+		cam.make_current(); cam.look_at_from_position(p + Vector3(2.6, 0.5, -1.9), p)
+		await seg(0.5); await foto(a[0] + "_parado")
+		Input.action_press("atacar"); await seg(0.12); Input.action_release("atacar"); await seg(0.10); await foto(a[0] + "_rapido"); await seg(1.2)
+		await foto(a[0] + "_depois")
+		Input.action_press("atacar_forte"); await seg(0.9); await foto(a[0] + "_puxa")
+		cam.look_at_from_position(p + Vector3(0.2, 0.6, 3.0), p); await foto(a[0] + "_costas")
+		j.camera.cam.make_current(); Jogo.ui.visible = true; await seg(0.2); await foto(a[0] + "_mira")
+		Input.action_release("atacar_forte"); await seg(0.07); await foto(a[0] + "_voa"); await seg(0.3); await foto(a[0] + "_rearma"); await seg(1.0)
+
 func c_v5() -> void:
 	await comecar("gaia", 8.0)
 	Jogo.d.reputacao = 30.0; Jogo.d.ouro = 600

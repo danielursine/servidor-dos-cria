@@ -53,7 +53,7 @@ static func malha(it: Dictionary, corda := true) -> ArrayMesh:
 		"distancia":
 			var parte: Dictionary = p[FabricaItem.id_principal(it.tipo)]
 			var cor := Color(parte.props.cor)
-			var c := float(parte.molde.comp) * k
+			var c := comprimento(it)
 			if it.tipo == "arco": _arco(m, it, c, cor, corda)
 			else: _besta(m, p, c, cor, corda)
 		"magica":
@@ -315,15 +315,35 @@ static func _curva_arco(u: float, c: float, rec := 1.0) -> float: return c * (0.
 ## Onde a corda prende, no espaço da malha do arco.
 static func ponta_corda(c: float, rec := 1.0) -> Vector3: return Vector3(0, c * 0.5, _curva_arco(1.0, c, rec))
 
+## Comprimento da arma de corda em metros, já com o feitio (curto, recurvo, longo).
+static func comprimento(it: Dictionary) -> float:
+	var pr: Dictionary = it.partes[FabricaItem.id_principal(it.tipo)]
+	return float(pr.molde.comp) * 0.012 * float({"arco_curto": 0.78, "arco_longo": 1.32}.get(str(pr.get("feitio", "")), 1.0))
+
+static func recurvo(it: Dictionary) -> float: return float({"arco_curto": 0.5, "arco_longo": 0.0, "arco_recurvo": 1.7}.get(str(it.partes.bracos.get("feitio", "")), 1.0))
+
 static func _arco(m: Malha, it: Dictionary, c: float, cor: Color, corda: bool) -> void:
-	m.tex("gaia_madeira_casa" if Dados.material(str(it.partes.bracos.props.get("principal", ""))).get("tipo", "") == "madeira" else "", 0.85)
-	_bracos(m, c, cor, Transform3D.IDENTITY)
+	var mat := Dados.material(str(it.partes.bracos.props.get("principal", "")))
+	var tipo := str(mat.get("tipo", ""))
+	var rec := recurvo(it)
+	m.tex("gaia_madeira_casa" if tipo == "madeira" else "comum_metal_ferro" if tipo == "metal" else "", 0.85)
+	# O corte da mesa aparece: braço que ficou grosso é grosso, o que ficou fino é fino.
+	var w: Array = it.partes.bracos.molde.w
+	var corpo := clampf(FabricaItem._media(w) / 1.45, 0.6, 1.6) if not w.is_empty() else 1.0
+	_bracos(m, c, cor, Transform3D.IDENTITY, rec, (1.18 if str(it.partes.bracos.get("feitio", "")) == "arco_longo" else 1.0) * corpo)
+	if tipo in ["osso", "metal"]:      # espinhos ou garras de metal nas costas do arco
+		for s: float in [-1.0, 1.0]:
+			for u: float in [0.42, 0.62, 0.82]: m.em(Vector3(0, u * c * 0.5 * s, _curva_arco(u, c, rec) - 0.012), Vector3(-90 + 18 * s, 0, 0)).cilindro(0.013, 0.0, 0.055 - 0.02 * u, 4, cor.lightened(0.18))
+	if int(it.get("qualidade", 0)) >= 4:      # obra boa ganha ponteira de latão com gema
+		m.tex()
+		for s: float in [-1.0, 1.0]:
+			m.em(Vector3(0, 0.20 * c * s, _curva_arco(0.40, c, rec) - 0.018)).bola(0.017, 6, 4, Color(it.partes.get("nucleo", {}).get("props", {}).get("cor", "#f4bd48")).lightened(0.15))
 	m.tex()
 	var pega := Color(it.partes.empunhadura.props.cor) if it.partes.has("empunhadura") else Color("#5a3a28")
 	for i in 5: m.em(Vector3(0, -0.056 + i * 0.028, 0.002), Vector3(12 if i % 2 else -12, 0, 0)).prisma([[-0.014, 0.027, 0.023, 0.008], [0.014, 0.027, 0.023, 0.008]], pega.lightened(0.08 * (i % 2)))
 	for s: float in [-1.0, 1.0]: m.em(Vector3(0, 0.082 * s, 0.003)).prisma([[-0.008, 0.032, 0.027, 0.009], [0.008, 0.032, 0.027, 0.009]], Color("#c89a48"))
 	if corda:
-		var q := ponta_corda(c); m.em(Vector3(0, 0, q.z)).caixa(Vector3(0.006, c, 0.006), Color("#efe6d0"))
+		var q := ponta_corda(c, rec); m.em(Vector3(0, 0, q.z)).caixa(Vector3(0.006, c, 0.006), Color("#efe6d0"))
 	m.em(Vector3.ZERO)
 
 static func _besta(m: Malha, p: Dictionary, c: float, cor: Color, corda: bool) -> void:

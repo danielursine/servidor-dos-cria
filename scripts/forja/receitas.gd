@@ -14,6 +14,8 @@ static func lembrar(it: Dictionary, onde: Dictionary = Jogo.d) -> bool:
 		r.materiais = pr.materiais.duplicate()
 		r.materia = float(pr.volume)
 	onde.receitas[it.tipo] = r
+	# A primeira feita à mão ensina o projeto: depois dá para repetir de memória, no dado.
+	if nova and onde == Jogo.d and not it.tipo in ["arco", "besta", "flecha", "escudo", "amuleto"]: Caderno.anotar("projeto", it.tipo, "Projeto aprendido: %s. Na bancada de ferro dá para repetir de memória." % Dados.tipos[it.tipo].nome)
 	return nova
 
 static func quanto(vol: float) -> String:

@@ -128,6 +128,7 @@ func abrir_entrega(e: Dictionary) -> void:
 
 func abrir_pedidos() -> void: abrir(TelaPedidos.new())
 func abrir_bancada() -> void: abrir(TelaBancada.new())
+func abrir_marcenaria() -> void: abrir(TelaMarcenaria.new())
 func abrir_vitrine() -> void: abrir(TelaVitrine.new())
 func abrir_secador() -> void: abrir(TelaSecador.new())
 func abrir_encantamento() -> void: abrir(TelaEncantamento.new())

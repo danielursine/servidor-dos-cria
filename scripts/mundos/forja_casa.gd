@@ -125,6 +125,7 @@ func _predio() -> void:
 		for z: float in [-2.72, -2.54]: m.em(Vector3(3.85, y + 1.18, z)).caixa(Vector3(0.36, 0.16, 0.09), ferro.lightened(0.12))
 		m.em(Vector3(3.85, y + 1.0, -2.46), Vector3(90, 0, 0)).cilindro(0.03, 0.03, 0.2, 6, ferro.lightened(0.2))
 	_bau_modelo(o, Vector3(3.6, y, 0.3), ferro)
+	_mesa_de_madeira(o, MESA, mad, clara, ferro)
 	# Cama(s): estrado, cabeceira, colchão, manta dobrada e travesseiro.
 	for i in (2 if Jogo.tem_upgrade("quartos") else 1):
 		var c := Vector3(3.6, y, 2.0) if i == 0 else Vector3(-3.6, y, 1.9)
@@ -272,7 +273,48 @@ func _bau_modelo(o: Obra, p: Vector3, ferro: Color) -> void:
 	Obra.bloco(m, p + Vector3(-0.4, 0.34, 0), Vector3(0.05, 0.2, 0.17), Obra.cor("#e0b040"), 0.015)
 	m.em(p + Vector3(-0.43, 0.42, 0)).caixa(Vector3(0.012, 0.08, 0.03), Obra.cor("#2a1c14"))
 
+const MESA := Vector3(-6.7, 0.0, 3.4)
+## Carpintaria ao ar livre: cavalete com tora na serra, tampo grosso com torno, arcos pendurados e tábuas em pé.
+func _mesa_de_madeira(o: Obra, c: Vector3, mad: Color, clara: Color, ferro: Color) -> void:
+	var m := o.m; var d := o.d
+	const MAD := "gaia_madeira_casa"
+	m.tex(MAD, 0.75)
+	Obra.bloco(m, c + Vector3(0, 0.74, 0), Vector3(2.5, 0.16, 0.95), Color("#b8834e"), 0.03)
+	for x: float in [-1.05, 1.05]:
+		for z: float in [-0.34, 0.34]: Obra.bloco(m, c + Vector3(x, -0.25, z), Vector3(0.17, 1.0, 0.17), clara, 0.025)
+	m.em(c + Vector3(0, 0.22, 0)).caixa(Vector3(2.1, 0.07, 0.62), mad)
+	# Morsa de madeira com fuso, e a peça presa nela.
+	Obra.bloco(m, c + Vector3(-0.92, 0.62, 0.56), Vector3(0.44, 0.27, 0.10), clara.lightened(0.12), 0.02)
+	m.tex("comum_metal_ferro", 0.6).em(c + Vector3(-0.92, 0.70, 0.70), Vector3(90, 0, 0)).cilindro(0.028, 0.028, 0.26, 6, ferro.lightened(0.2))
+	m.em(c + Vector3(-0.92, 0.70, 0.82)).caixa(Vector3(0.28, 0.035, 0.035), ferro)
+	# Cavalete em X com a tora e a serra no corte.
+	for x: float in [1.95, 2.75]:
+		for s: float in [-1.0, 1.0]: m.tex(MAD, 0.8); Obra.viga_de(m, c + Vector3(x, -0.25, 0.42 * s), c + Vector3(x, 0.92, -0.34 * s), 0.11, mad)
+	m.tex("gaia_arvore_tronco", 0.5).em(c + Vector3(1.62, 0.62, 0), Vector3(0, 0, -90)).cilindro(0.17, 0.155, 1.6, 9, Color("#8a6040"), Obra.cor("#e0b478"))
+	d.tex("comum_metal_ferro", 0.6).em(c + Vector3(2.35, 0.86, 0.04), Vector3(0, 90, -14)).caixa(Vector3(0.72, 0.13, 0.014), ferro.lightened(0.35))
+	d.tex(MAD, 0.7).em(c + Vector3(2.42, 0.90, 0.46), Vector3(14, 0, 0)).caixa(Vector3(0.05, 0.24, 0.13), Color("#8a4a2a"))
+	# Painel de fundo com o que já saiu dali: arco pendurado, escudo e feixe de flechas.
+	m.tex(MAD, 0.8)
+	for x: float in [-1.15, 1.15]: Obra.bloco(m, c + Vector3(x, -0.25, -0.62), Vector3(0.13, 2.45, 0.13), mad, 0.02)
+	for yy: float in [1.22, 1.52, 1.82]: m.em(c + Vector3(0, yy, -0.62)).caixa(Vector3(2.42, 0.24, 0.05), clara.darkened(0.08))
+	Obra.viga_de(m, c + Vector3(-1.35, 2.2, -0.62), c + Vector3(1.35, 2.2, -0.62), 0.12, mad)
+	var tr := Transform3D(Basis.from_euler(Vector3(0, PI / 2, 0)), c + Vector3(-0.55, 1.52, -0.52))
+	m.tex(); ModeloArma._bracos(m, 1.2, Color("#efe0bc"), m.base * tr, 1.4, 1.7); m.em(Vector3.ZERO)
+	d.tex().em(c + Vector3(-0.55 + ModeloArma.ponta_corda(1.2, 1.4).z, 1.52, -0.52)).caixa(Vector3(0.012, 1.18, 0.012), Obra.cor("#f6f0e0"))
+	d.tex().em(c + Vector3(0.35, 1.52, -0.52), Vector3(90, 0, 0)).cilindro(0.29, 0.27, 0.06, 12, Obra.cor("#8a5a34"), Obra.cor("#b87c46"))
+	d.em(c + Vector3(0.35, 1.52, -0.47), Vector3(90, 0, 0)).cilindro(0.08, 0.05, 0.05, 8, Obra.cor("#c89a48"))
+	for i in 5: d.em(c + Vector3(0.80 + i * 0.055, 1.44, -0.53), Vector3(0, 0, 3 - i * 1.5)).caixa(Vector3(0.016, 0.62, 0.016), Obra.cor("#c9a06a")); d.em(c + Vector3(0.785 + i * 0.058, 1.72, -0.53)).caixa(Vector3(0.05, 0.13, 0.01), Obra.cor("#d8472e" if i % 2 else "#efe6d0"))
+	# Em cima do tampo: tábua riscada, plaina, aparas.
+	d.tex(MAD, 0.5).em(c + Vector3(0.1, 0.935, 0.08), Vector3(0, 8, 0)).caixa(Vector3(1.0, 0.045, 0.24), Color("#dcb27c"))
+	d.tex(MAD, 0.6).em(c + Vector3(0.62, 1.0, 0.14), Vector3(0, 8, 0)).caixa(Vector3(0.30, 0.09, 0.10), Color("#7a4426"))
+	d.tex().em(c + Vector3(0.72, 1.075, 0.13), Vector3(0, 8, -18)).caixa(Vector3(0.03, 0.10, 0.05), Obra.cor("#c8ccd6"))
+	for i in 9: d.em(c + Vector3(-0.55 + i * 0.17, 0.925 if i % 3 else -0.20, 0.30 - (i % 4) * 0.13 + (0.0 if i % 3 else 0.6)), Vector3(0, i * 47, 12)).caixa(Vector3(0.09, 0.012, 0.03), Obra.cor("#ecc48e"))
+	# Tábuas em pé, encostadas.
+	m.tex(MAD, 0.7)
+	for i in 4: m.em(c + Vector3(-1.55 - i * 0.05, 0.62, -0.45 + i * 0.17), Vector3(0, 90, 0) + Vector3(-9, 0, 0)).caixa(Vector3(0.15, 1.75 - i * 0.17, 0.045), clara.lightened(0.10 * (i % 3)))
+
 func _estacoes() -> void:
+	Interagivel.criar(self, MESA + Vector3(0, 0, 1.0), "Trabalhar madeira", func() -> void: Jogo.ui.abrir_marcenaria(), 1.9)
 	Interagivel.criar(self, Vector3(-0.8, 0, -0.5), "Forjar", func() -> void: Jogo.principal.abrir_forja(), 1.6)
 	Interagivel.criar(self, Vector3(-2.6, 0, -1.5), "Forjar", func() -> void: Jogo.principal.abrir_forja(), 1.4)
 	Interagivel.criar(self, Vector3(3.0, 0, -2.2), "Usar a bancada", func() -> void: Jogo.ui.abrir_bancada(), 1.7)

@@ -112,6 +112,11 @@ func _process(delta: float) -> void:
 	var base := Basis.from_euler(Vector3(clampf(inclina + _desv.x, -1.25, 0.45), rumo(), 0))
 	_medir(base, delta)
 	var terceira := Transform3D(base, global_position + base.z * _dist)
+	# Corda puxada: a câmera chega no ombro direito, para a flecha ter por onde sair.
+	var ombro := smoothstep(0.0, 1.0, dono.mirando)
+	if ombro > 0.0:
+		var perto_z := minf(_dist, 2.7)
+		terceira.origin = global_position + base.z * lerpf(_dist, perto_z, ombro) + base.x * 0.72 * ombro + Vector3.UP * 0.18 * ombro
 	# Em canto apertado a lente abre, para o personagem continuar inteiro na tela.
 	var lente := lerpf(78.0, 62.0, smoothstep(1.2, 3.6, _dist))
 	terceira.origin.y = maxf(terceira.origin.y, Jogo.mundo.altura(terceira.origin.x, terceira.origin.z) + 0.3)
@@ -128,7 +133,7 @@ func _process(delta: float) -> void:
 		var r := Transform3D(Basis.from_euler(Vector3(-0.06, 0.05, 0.02) * 1.0).scaled(Vector3.ONE * 0.5), Vector3(0.008, -0.012 - (1.0 - k) * 0.16, -0.205))
 		dono.relogio.global_transform = t * r
 	dono.relogio.visible = _k > 0.35
-	if _k <= 0.0: cam.fov = lente
+	if _k <= 0.0: cam.fov = lerpf(lente, 50.0, ombro)
 	dono.modelo.visible = _k < 0.55
 	dono.modelo.j.cabeca.visible = _dist > 0.9
 	if _tremor > 0.0:
