@@ -3584,3 +3584,16 @@ func c_mac0() -> void:
 func c_a8() -> void: await _filme_corpo(["metal"], ["Peitoral, elmo, bota e escudo de metal"])
 func c_a9() -> void: await _filme_corpo(["pele"], ["Conjunto de pele e escudo de presa"])
 func c_b1() -> void: await _filme_corpo(["couro"], ["Couro, capuz e adaga"])
+
+## Conjunto de ferro de perto: parado, quatro lados, e detalhe de cabeça, tronco e perna. so=nu mostra o corpo.
+func c_fer0() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos(); await levar(-14, 16, 0.6); Jogo.ui.visible = false
+	_conj("metal"); 
+	if so.has("nu"): _vestir_so("")
+	if so.has("nu") or so.has("semesc"): Jogo.d.equipado.escudo = 0; Jogo.equipamento_mudou.emit()
+	await seg(0.8)
+	var j: Jogador = Jogo.jogador; var c := _camera(30.0)
+	RenderingServer.render_loop_enabled = true
+	for v: Array in [["a", 0.35, 0.0, 3.6], ["b", 1.57, 0.0, 3.6], ["c", 3.14, 0.0, 3.6], ["d", -1.2, 0.0, 3.6], ["e", 0.35, 0.62, 1.25], ["f", 0.35, 0.25, 1.7], ["g", 0.35, -0.60, 1.9], ["h", 2.2, 0.35, 1.9]]:
+		var f := j.global_position + Vector3.UP * (0.95 + float(v[2])); var d := j.global_basis * Vector3(sin(v[1]), 0.10, -cos(v[1]))
+		c.look_at_from_position(f + d * float(v[3]), f); await get_tree().process_frame; await foto(v[0])

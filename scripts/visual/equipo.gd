@@ -29,6 +29,10 @@ static func cores(it: Dictionary, fam: String) -> Dictionary:
 	var r := {COURO: [couro, ""], MADEIRA: [couro.lightened(0.12), ""], PANO: [forro, ""], GEMA: [gema, ""], CLARO: [Color("#efe3c8"), ""], LATAO: [Color("#c89a48"), ""]}
 	r[METAL] = [c, ""]; r[BORDA] = [Color("#cfa04c") if ouro else c.lightened(0.28), ""]
 	match fam:
+		"metal":           # aço escuro, beira clara, couro nas correias e pano preto por baixo
+			var aco := c.lerp(Color("#434d5f"), 0.70)
+			if it.partes.has("correias") and str(Dados.material(str(it.partes.correias.props.get("principal", ""))).get("tipo", "")) in ["minerio", "metal", "pedra"]: couro = Color("#6b4329")
+			r[METAL] = [aco, "comum_metal_ferro"]; r[BORDA] = [Color("#cfa04c") if int(it.get("qualidade", 0)) >= 5 else aco.lightened(0.50), ""]; r[PANO] = [Color("#2b2a33"), ""]; r[COURO] = [couro, ""]; r[MADEIRA] = [couro.darkened(0.22), ""]
 		"couro": r[PANO] = [c, ""]; r[COURO] = [couro.darkened(0.25), ""]; r[MADEIRA] = [couro.darkened(0.1), ""]; r[METAL] = [Color("#9aa0ac"), ""]
 		"pele": r[METAL] = [c.darkened(0.12), ""]; r[PANO] = [c.darkened(0.45), ""]; r[BORDA] = [c.lightened(0.45), ""]
 		"manto": r[METAL] = [Color("#5a3a26"), ""]; r[COURO] = [Color("#6b4329"), ""]; r[PANO] = [c.lerp(Color("#8a7a5c"), 0.18), ""]; r[BORDA] = [Color("#cfa04c") if ouro else c.lightened(0.35), ""]
@@ -49,6 +53,7 @@ static func malha(nome: String, cor: Dictionary, t := Transform3D.IDENTITY) -> A
 static func por_em(m: Malha, nome: String, cor: Dictionary) -> Array:
 	var a: Array = (load(PASTA + nome + ".res") as ArrayMesh).surface_get_arrays(0)
 	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]; var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	var lugar: PackedVector2Array = a[Mesh.ARRAY_TEX_UV] if a[Mesh.ARRAY_TEX_UV] else PackedVector2Array()     # só as peças forjadas trazem
 	var de := m._v.size(); var antes := -1
 	for i in range(0, v.size(), 3):
 		var z := int(c[i].r * 16.0)
@@ -61,6 +66,7 @@ static func por_em(m: Malha, nome: String, cor: Dictionary) -> Array:
 			for x in 3: m._v.append(m.t * v[i + x]); m._n.append(Vector3.UP); m._c.append(base); m._uv.append(Vector2.ZERO)
 		for x in 3:
 			m._n[q + x] = (m.t.basis * n[i + x]).normalized()
+			if not lugar.is_empty() and m._camada < 200: m._uv[q + x] = lugar[i + x] / m._metros
 			var f := (c[i + x].b - 0.5) * 2.0 + (1.0 - c[i + x].a); var cf: Color = m._c[q + x]; var al := cf.a    # luz na quina, sombra no vão
 			cf = cf.lightened(f * 0.5) if f > 0.0 else cf.darkened(-f * 0.55); cf.a = al; m._c[q + x] = cf
 	m.tex()
@@ -82,19 +88,34 @@ static func _material() -> ShaderMaterial:
 	if _mat == null: _mat = Malha.material_novo(0.005)
 	return _mat
 
+## Cabelo sob o elmo aberto: em cima cabe na calota, do lado fica rente, e a franja continua na testa.
+static func _sob_elmo(p: Vector3) -> Vector3:
+	var c := Vector3(0, 1.612, 0.026); var q := p - c; var k := Vector2(q.x / 0.116, q.z / 0.137).length(); var h := maxf(q.y, 0.0) / 0.145
+	var f := sqrt(k * k + h * h); if f > 0.86: q = Vector3(q.x, q.y if q.y < 0.0 else q.y * 0.86 / f, q.z) * Vector3(0.86 / maxf(k, 0.86) if q.y < 0.0 else 0.86 / f, 1, 0.86 / maxf(k, 0.86) if q.y < 0.0 else 0.86 / f)
+	return c + q
+
 ## A mesma malha do corpo, com o que fica debaixo da peça recolhido: cabelo sob o elmo, alça sob o peitoral.
 static func corpo_vestido(de: Mesh, nome: String, partes: Array) -> Mesh:
 	return Malha.guardada("corpo_%s_%s" % [nome, "_".join(partes)], func() -> Mesh:
 		var l: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string(PASTA + "corpo.json")) as Dictionary).get(nome, {})
 		var a := de.surface_get_arrays(0); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]; var c := Vector3(0, 1.605, 0.03)
 		for p: String in partes:
-			for i: int in l.get(p, []):
+			for i: int in l.get("elmo" if p == "elmo_metal" else p, []):
 				if p == "elmo": v[i] = c + (v[i] - c).limit_length(0.082)
 				elif p == "pes": v[i] -= n[i] * 0.009
+				elif p == "peito_metal": v[i] -= n[i] * 0.012
+				elif p == "elmo_metal": v[i] = _sob_elmo(v[i])
 				else:
 					# A regata entra; na nuca ela também desce, senão a gola branca aparece por cima da peça.
 					var nuca := smoothstep(1.35, 1.41, v[i].y) * smoothstep(0.0, 0.04, v[i].z)
 					v[i] -= n[i] * (0.016 + 0.010 * nuca) + Vector3(v[i].x, 0, v[i].z - 0.015) * 0.08 + Vector3(0, 0.075 * nuca, 0.0)
 		a[Mesh.ARRAY_VERTEX] = v
+		# Debaixo da chapa de ferro o corpo sai de vez: nada para atravessar.
+		var some := {}
+		for p: String in partes: for t: float in l.get("some_" + p.trim_suffix("_metal"), []) if p.ends_with("_metal") else []: some[int(t)] = true
+		if not some.is_empty():
+			var de_ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]; var ix := PackedInt32Array()
+			for t in range(0, de_ix.size(), 3): if not some.has(t): ix.append_array(de_ix.slice(t, t + 3))
+			a[Mesh.ARRAY_INDEX] = ix
 		var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); m.surface_set_material(0, de.surface_get_material(0))
 		return m)

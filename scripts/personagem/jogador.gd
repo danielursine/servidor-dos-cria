@@ -150,16 +150,13 @@ static func trajar(modelo: ModeloHumano, e: Dictionary, p: Dictionary, pes: Dict
 	if not pes.is_empty():
 		var fam := Equipo.familia(pes)
 		var cp := Equipo.cores(pes, fam)
-		if fam == "metal":           # greva de metal inteira: as faixas viram lâmina mais escura, sem couro no meio
-			var lam: Color = cp[Equipo.METAL][0]
-			for z: int in [Equipo.COURO, Equipo.MADEIRA, Equipo.PANO]: cp[z] = [lam.darkened(0.22), ""]
 		Equipo.vestir(modelo, "greva_" + fam, cp)
 		if FabricaItem.efeito(pes, "voar") > 0:
 			for l: String in ["e", "d"]: _veste(modelo, asa_do_pe(-1.0 if l == "e" else 1.0), "pe_" + l)
 	var tapa := []
-	if not elmo.is_empty(): tapa.append("elmo")
-	if not p.is_empty(): tapa.append("manto" if Equipo.familia(p) == "manto" else "peito")
-	if not pes.is_empty(): tapa.append("pes")
+	if not elmo.is_empty(): tapa.append("elmo_metal" if Equipo.familia(elmo) == "metal" else "elmo")
+	if not p.is_empty(): tapa.append({"manto": "manto", "metal": "peito_metal"}.get(Equipo.familia(p), "peito"))
+	if not pes.is_empty(): tapa.append("pes_metal" if Equipo.familia(pes) == "metal" else "pes")
 	modelo.vestido(tapa)
 	if not elmo.is_empty():
 		var fam := Equipo.familia(elmo)
