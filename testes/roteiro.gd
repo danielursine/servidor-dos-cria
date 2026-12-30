@@ -3859,3 +3859,75 @@ func c_d4() -> void:
 	var j: Jogador = Jogo.jogador; cam.fov = 34.0
 	for i in 300:
 		var a := i / 300.0 * TAU; var f := j.global_position + Vector3.UP * 1.0; cam.look_at_from_position(f + Vector3(sin(a), 0.12, -cos(a)) * 3.3, f); await get_tree().process_frame
+
+## Custo de processador por tipo de coisa: desliga um grupo por vez e vê quanto o quadro encurta. so=mundo
+func _custo_quadros(n := 90) -> float:
+	for i in 5: await get_tree().process_frame
+	var a := Time.get_ticks_usec()
+	for i in n: await get_tree().process_frame
+	return (Time.get_ticks_usec() - a) / 1000.0 / n
+func c_cpu() -> void:
+	var m := "gaia"
+	for k: String in ["mercurio", "venus"]: if so.has(k): m = k
+	await comecar(m, 21.0 if so.has("noite") else 11.0)
+	for u: String in Dados.upgrades: Jogo.d.upgrades.append(u)
+	Jogo.upgrades_mudaram.emit(); await levar(0, 4); await seg(1.0)
+	for vez in (1 if so.has("mundo") else 2):
+		if vez == 1:
+			Jogo.dar("minerio_ferro", 9, true); p.abrir_forja(); await seg(1.0)
+			p._forja._pegar("minerio_ferro"); p._forja._soltar_material(); p._forja._ao_fogo(); p._forja._ir(TelaForja.F.BIGORNA); await seg(0.5)
+		var base := (await _custo_quadros() + await _custo_quadros()) * 0.5
+		var grupos := {}
+		var todos: Array = [get_tree().root]
+		while not todos.is_empty():
+			var n: Node = todos.pop_back(); todos.append_array(n.get_children())
+			if n == self or not (n.is_processing() or n.is_physics_processing()): continue
+			var s: Script = n.get_script(); var nome := str(s.get_global_name()) if s and s.get_global_name() != "" else (s.resource_path.get_file() if s else n.get_class())
+			if nome in ["roteiro.gd", "principal.gd"]: continue
+			grupos.get_or_add(nome, []).append(n)
+		print("CPU %s quadro %.2f ms" % [["mundo", "forja"][vez], base])
+		var r := []
+		for g: String in grupos:
+			var pr: Array = grupos[g].map(func(n: Node) -> Array: return [n, n.is_processing(), n.is_physics_processing()])
+			for q: Array in pr: q[0].set_process(false); q[0].set_physics_process(false)
+			var t := await _custo_quadros(60)
+			for q: Array in pr:
+				if is_instance_valid(q[0]): q[0].set_process(q[1]); q[0].set_physics_process(q[2])
+			r.append([base - t, g, pr.size()])
+		r.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+		for q: Array in r.slice(0, 12): print("CPU   %-22s x%d  %.2f ms" % [q[1], q[2], q[0]])
+
+## Entra e sai da forja vinte vezes, forjando uma peça inteira na primeira, na décima e na última.
+func c_forja_vinte() -> void:
+	await comecar()
+	Jogo.dar("minerio_ferro", 90, true)
+	for nd in Jogo.mundo.find_children("*", "Npc", true, false): nd.set_meta("p", nd.position)
+	var m0 := 0.0
+	for v in 20:
+		var h := float(Jogo.d.hora)
+		p.abrir_forja()
+		await seg(0.6)
+		var f: TelaForja = p._forja
+		if v % 5 == 0: Jogo.opcoes.degrau = (v / 5) % 6; Jogo.aplicar_opcoes()
+		if v in [0, 9, 19]:
+			for k in 4: f._pegar("minerio_ferro"); f._soltar_material()
+			f._ao_fogo()
+			for k in 12: f.s.compasso.batida += 0.9; f._soprar(); await seg(0.05)
+			f._ir(TelaForja.F.BIGORNA)
+			for k in 24:
+				f.s.compasso.batida += 0.5; f._solto = true; f._cursor = f.sugestao(); f._bater(TelaForja.LEVE); await seg(0.04)
+			f._ir(TelaForja.F.TEMPERA); await seg(0.3)
+			if f.s.compasso:
+				f._escolher_liquido("agua"); f._entrar(); await seg(1.2); f._sair_do_liquido(); await seg(1.8)
+			if f.fase == TelaForja.F.ACABAR: f._montar_final(); await seg(0.6)
+			print("peça da volta %d: fase %d, %s" % [v, f.fase, str(f._resultado.get("item", {}).get("nome", f._resultado.keys()))])
+		f.sair()
+		await seg(0.9)
+		var m := Vigia.memoria_do_processo()
+		if v == 3: m0 = m
+		if v % 4 == 3 or v == 19: print("volta %d fechou %s hora andou %s nos %d orfaos %d processo %.0f MB video %.1f mundo %s jogador %s" % [v, not is_instance_valid(f), float(Jogo.d.hora) != h, Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), m, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, p._mundo.can_process(), Jogo.jogador.is_on_floor()])
+	print("salvou ", Jogo.carregar(Jogo.slot), " cresceu desde a 4a volta: %.0f MB" % (Vigia.memoria_do_processo() - m0))
+	await seg(1.0)
+	var chao := Jogo.jogador.global_position.y
+	await seg(1.0)
+	print("não caiu no chão ", absf(Jogo.jogador.global_position.y - chao) < 0.1, " perto de ", Jogo.jogador.get("alvo_interacao"))

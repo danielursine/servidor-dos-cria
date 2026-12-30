@@ -14,6 +14,7 @@ var _ocupado := false
 var _imp := 0.0               ## quanto falta da micro pausa, em segundos de verdade
 var lento := 1.0              ## câmera lenta pedida pela roda de itens
 var _t := 0.0
+var _encomenda := 0.0
 
 func _ready() -> void:
 	Jogo.principal = self
@@ -86,6 +87,11 @@ func _process(delta: float) -> void:
 	# Único dono do relógio do mundo: pancada e roda pedem, aqui se decide.
 	Engine.time_scale = 0.06 if _imp > 0.0 else 1.0 if get_tree().paused else lento
 	_t += delta
+	# Com o mundo dormindo, o tempo e as encomendas continuam por aqui.
+	if is_instance_valid(_forja) and is_instance_valid(_mundo) and not get_tree().paused:
+		Jogo.avancar_tempo(delta)
+		_encomenda -= delta
+		if _encomenda <= 0.0: _encomenda = 0.5; Encomendas.andar()
 	if is_instance_valid(_cam_menu):
 		var criando := is_instance_valid(_boneco)
 		var alvo := Vector3(1.0, 1.35, 8.0) if criando else Vector3(-3.5 + sin(_t * 0.1) * 1.5, 2.3, 9.5)
@@ -181,6 +187,7 @@ func abrir_forja() -> void:
 		add_child(_forja)
 		# De perto da bigorna o mundo não aparece: não gasta desenho nem sombra com ele.
 		_mundo.visible = false
+		_mundo.dormir(true)
 		_ui.hud.visible = false
 		_forja.terminou.connect(_fechar_forja))
 
@@ -189,6 +196,7 @@ func _fechar_forja() -> void:
 	escurecer(func() -> void:
 		if is_instance_valid(_forja): _forja.queue_free()
 		_forja = null
+		_mundo.dormir(false)
 		_mundo.visible = true
 		_ui.hud.visible = true
 		Jogo.jogador.congelado = false

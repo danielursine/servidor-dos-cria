@@ -426,6 +426,12 @@ func aplicar_opcoes() -> void:
 	if chao: chao.detalhe(int(Jogo.grafico.grama)); enfeites.detalhe(int(Jogo.grafico.grama))
 	get_tree().call_group("coleta", "alcance", int(Jogo.grafico.grama))
 
+## Durante a forja ninguém vê o mundo: gente, bicho e física param; só o ambiente segue, que é ele quem
+## escurece a oficina. O relógio continua em Principal.
+func dormir(sim: bool) -> void:
+	process_mode = PROCESS_MODE_DISABLED if sim else PROCESS_MODE_PAUSABLE
+	ambiente.process_mode = PROCESS_MODE_PAUSABLE if sim else PROCESS_MODE_INHERIT
+
 func _process(delta: float) -> void:
 	Jogo.avancar_tempo(delta)
 	_t -= delta

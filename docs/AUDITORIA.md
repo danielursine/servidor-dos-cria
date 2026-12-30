@@ -25,6 +25,16 @@ Conferida no código em 29/12/2026, já com a HUD nova e a forja intuitiva (`PRO
 - **Partes secundárias** (cabo, guarda, núcleo) podem ser forjadas por "Lembrar" ou encaixadas cruas no acabamento.
 - Janelas de acerto: 55 ms para perfeito e 125 ms para bom, ajustadas pelo martelo. No começo da sequência elas são 55 % maiores e apertam até 16 acertos; nas três primeiras peças, mais 15 %. O atraso do aparelho se corrige em Opções.
 
+## Jogo pesado que fecha depois da forja (0.9.1)
+
+- **Causa achada no código do motor:** o jogo usa serrilhado 3D (`msaa_3d=1`). Quando a escala do 3D fica abaixo de 1, o Godot 4.5.2 cria um buffer de vídeo novo **a cada quadro** no Android e nunca solta (`_check_render_buffers` confere `msaa3d.color`, que esse caminho nunca preenche). Medido por terceiros em aparelhos com Mali: 3 a 6 MB por segundo ([godot#124258](https://github.com/godotengine/godot/issues/124258), [godot#126228](https://github.com/godotengine/godot/issues/126228)). Corrigido só no Godot 4.8 ([PR #124643](https://github.com/godotengine/godot/pull/124643)).
+- **Por que batia com "depois da forja, bem pesado":** o Automático baixa a escala quando o quadro atrasa, e guarda o degrau. Da primeira queda em diante a memória enche sozinha até o Android fechar o jogo. Baixo e Médio também usavam escala menor que 1; só Alto escapava.
+- **Correção:** `Ajustes.tela_3d` é o único lugar que mexe na escala e no serrilhado; os dois nunca ficam ligados juntos. Teste `t_serrilhado`.
+- **Também:** com a forja aberta o mundo inteiro dorme (`Mundo.dormir`), antes gente e bicho continuavam pensando e se mexendo escondidos. Relógio e encomendas seguem.
+- **Caixa-preta:** anota a memória real do processo, contando a do motorista de vídeo, que os contadores do motor não veem.
+- **Conferido aqui:** conteúdo do APK 0.9 com o detector de leitura proibida, em tempo real, laços de música completos: nenhuma queda por som. Vinte entradas e saídas (`forja_vinte`), três peças inteiras e save: +3 MB entre a 4ª e a 20ª volta, nenhum nó sobrando.
+- **Não reproduzido aqui:** o vazamento só existe na versão Android do motor; a prova é o código e os relatos. Falta confirmar no S21+.
+
 ## Forja fechando sozinha (0.4.1)
 
 - **Causa:** o som contínuo do fogo, o único em laço feito na hora e que só toca na forja, tinha 70.560 bytes sem folga no fim. O motor lê a amostra seguinte à última para suavizar, ou seja, 2 bytes fora do bloco. No Android, bloco acima de 65.552 bytes fica encostado em página proibida: a leitura fecha o jogo quando o fogo completa a primeira volta (cerca de 1,6 s). No PC a mesma leitura passa em silêncio.

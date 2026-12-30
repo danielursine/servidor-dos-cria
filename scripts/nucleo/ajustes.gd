@@ -57,5 +57,16 @@ static func restaurar(o: Dictionary, chaves: Array) -> void:
 		var v: Variant = PADRAO[k]
 		o[k] = v.duplicate(true) if v is Dictionary else v
 
+## Escala do 3D e serrilhado andam juntos, nunca soltos. Com serrilhado ligado e escala menor que 1 o
+## motor 4.5.2 cria um buffer de vídeo novo A CADA QUADRO no Android e nunca solta (na Mali, 3 a 6 MB por
+## segundo; godotengine/godot#124258, corrigido só na 4.8). Era o que enchia a memória e derrubava o jogo:
+## o Automático baixa a escala justamente quando pesa. Serrilhado, então, só com a escala inteira.
+static func tela_3d(v: Viewport, esc: float) -> void:
+	esc = 1.0 if esc > 0.99 else esc
+	var liso := Viewport.MSAA_2X if esc == 1.0 else Viewport.MSAA_DISABLED
+	if esc < 1.0 and v.msaa_3d != liso: v.msaa_3d = liso          # primeiro desliga, depois encolhe
+	if v.scaling_3d_scale != esc: v.scaling_3d_scale = esc
+	if v.msaa_3d != liso: v.msaa_3d = liso
+
 ## Quanto de um efeito de tela vale: o interruptor geral vezes a intensidade.
 static func tela(chave: String) -> float: return float(Jogo.opcoes[chave]) if Jogo.opcoes.efeitos_tela else 0.0

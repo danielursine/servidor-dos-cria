@@ -248,7 +248,7 @@ func aplicar_opcoes() -> void:
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(float(opcoes.volume), 0.0001)))
 	grafico = Ajustes.resolver(opcoes)
 	var esc := clampf(float(grafico.escala_3d), 0.5, 1.0)
-	if not is_equal_approx(get_viewport().scaling_3d_scale, esc): get_viewport().scaling_3d_scale = esc
+	Ajustes.tela_3d(get_viewport(), esc)
 	Engine.max_fps = int(opcoes.fps)
 	RenderingServer.global_shader_parameter_set("g_miudo", [2.2, 0.9, 0.0][int(grafico.texturas)])
 	RenderingServer.global_shader_parameter_set("g_brilho", Ajustes.tela("brilho"))

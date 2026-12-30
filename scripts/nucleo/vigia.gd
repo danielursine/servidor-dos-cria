@@ -60,7 +60,26 @@ func ficha() -> PackedStringArray:
 
 ## Um passo do jogador: abriu a forja, foi ao fogo, bateu.
 func passo(t: String) -> void:
-	_escrever("PASSO %.1fs | %s | %d qps, %.0f MB, video %.0f MB" % [Time.get_ticks_msec() / 1000.0, t, Engine.get_frames_per_second(), Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
+	_escrever("PASSO %.1fs | %s | %d qps, %.0f MB, video %.0f MB, processo %.0f MB" % [Time.get_ticks_msec() / 1000.0, t, Engine.get_frames_per_second(), Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, memoria_do_processo()])
+
+## Memória de verdade, contando a do motorista de vídeo, que os contadores do motor não enxergam.
+static func memoria_do_processo() -> float:
+	var f := FileAccess.open("/proc/self/statm", FileAccess.READ)
+	if f == null: return 0.0
+	var c := f.get_line().split(" ", false)
+	return float(c[1]) * 4096.0 / 1048576.0 if c.size() > 1 else 0.0
+
+## Olha a memória a cada 15 s e anota quando ela muda de verdade.
+var _pulso := 0.0
+var _mem := 0.0
+func _process(delta: float) -> void:
+	_pulso -= delta
+	if _pulso > 0.0: return
+	_pulso = 15.0
+	var m := memoria_do_processo()
+	if _mem == 0.0 or absf(m - _mem) > 60.0:
+		_escrever("MEMORIA processo %.0f MB (era %.0f), degrau %d, escala %.2f" % [m, _mem, int(Jogo.opcoes.get("degrau", -1)), get_viewport().scaling_3d_scale])
+		_mem = m
 
 func _erro(t: String) -> void:
 	_erros += 1

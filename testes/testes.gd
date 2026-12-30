@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["dados", "sombreadores", "relogio", "vigia", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "save", "prontos", "lendas", "criativo"]:
+	for f: String in ["dados", "sombreadores", "relogio", "vigia", "serrilhado", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "save", "prontos", "lendas", "criativo"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -1292,6 +1292,17 @@ func t_vigia() -> void:
 	ok("aviso do teste da caixa-preta" in FileAccess.get_file_as_string(Vigia.AGORA), "erro do motor entra na caixa-preta")
 	ok("--- agora ---" in Vigia.relatorio(), "relatório monta")
 	ok(not ProjectSettings.get_setting("application/config/quit_on_go_back"), "voltar do Android não fecha o jogo")
+
+## Serrilhado com escala menor que 1 enche a memória no Android (ver Ajustes.tela_3d).
+func t_serrilhado() -> void:
+	var v := SubViewport.new()
+	for g: Dictionary in Ajustes.NIVEIS + Ajustes.DEGRAUS + Ajustes.DEGRAUS.duplicate():
+		Ajustes.tela_3d(v, g.escala_3d)
+		ok(v.scaling_3d_scale == 1.0 or v.msaa_3d == Viewport.MSAA_DISABLED, "nunca serrilhado com escala %.2f" % g.escala_3d)
+	Ajustes.tela_3d(v, 1.0)
+	ok(v.msaa_3d == Viewport.MSAA_2X, "escala inteira volta a ter serrilhado")
+	v.free()
+	ok(OS.get_name() != "Linux" or Vigia.memoria_do_processo() > 20.0, "memória do processo lida", Vigia.memoria_do_processo())
 
 func t_sons() -> void:
 	for nome: String in Som.RECEITAS:
