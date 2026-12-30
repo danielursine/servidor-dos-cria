@@ -4516,3 +4516,11 @@ func c_f3() -> void:
 		Jogo.d.vida = Evolucao.vida_max(); s.cabecas[q[0]].vida = s.cabecas[q[0]].vida_max * float(q[1]); await seg(0.9)
 	_dizer("Fase nova acende a gema"); alvo.call(0.4); await seg(2.0)
 	Jogo.d.vida = Evolucao.vida_max(); _dizer("Longe da briga, some"); await levar(0, 0, 0.0); await seg(1.8)
+
+## A barra com o Bananarangue: duas fases, e a placa miúda não aparece junto.
+func c_bana20() -> void:
+	RenderingServer.render_loop_enabled = false
+	await comecar("venus", 11.0); Acoes.trocar("toque")
+	var b: Node3D = get_tree().get_nodes_in_group("chefe")[0]
+	await levar(b.global_position.x, b.global_position.z + 12.0, 0.0); await seg(1.6); await foto("a")
+	b.vida = float(b.def.vida) * 0.4; await seg(0.25); await foto("b")
