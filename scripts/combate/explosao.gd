@@ -105,19 +105,8 @@ static func _material(qual: String, onde: Vector3, r: float, forte: bool, c: Arr
 static func _gota(cor: Color) -> Mesh:
 	return Malha.guardada("gota" + cor.to_html(), func() -> Mesh: return Malha.new().bola(0.13, 7, 4, cor).pronta())
 
-## Pano moldado no terreno, para a rachadura não boiar em ladeira. Quatro no máximo, reaproveitados.
-static func _rachar(onde: Vector3, r: float, forte: bool, c: Array) -> void:
-	_panos = _panos.filter(func(x: Variant) -> bool: return is_instance_valid(x) and x.get_parent() == Jogo.mundo)
-	var mi: MeshInstance3D = null
-	for x: MeshInstance3D in _panos: if not x.visible: mi = x; break
-	if mi == null and _panos.size() >= 4: mi = _panos[0]
-	if mi == null:
-		mi = MeshInstance3D.new()
-		mi.material_override = Ambiente._mat("rachadura")
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		Jogo.mundo.add_child(mi)
-	else: _panos.erase(mi)
-	_panos.append(mi)
+## Quadrado de lado 2r que veste o relevo em volta de um ponto.
+static func pano(onde: Vector3, r: float) -> ArrayMesh:
 	const L := 8
 	var v := PackedVector3Array(); var uv := PackedVector2Array(); var ix := PackedInt32Array()
 	for j in L + 1:
@@ -135,7 +124,22 @@ static func _rachar(onde: Vector3, r: float, forte: bool, c: Array) -> void:
 	arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_TEX_UV] = uv; arr[Mesh.ARRAY_INDEX] = ix
 	var am := ArrayMesh.new()
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	mi.mesh = am
+	return am
+
+## Pano moldado no terreno, para a rachadura não boiar em ladeira. Quatro no máximo, reaproveitados.
+static func _rachar(onde: Vector3, r: float, forte: bool, c: Array) -> void:
+	_panos = _panos.filter(func(x: Variant) -> bool: return is_instance_valid(x) and x.get_parent() == Jogo.mundo)
+	var mi: MeshInstance3D = null
+	for x: MeshInstance3D in _panos: if not x.visible: mi = x; break
+	if mi == null and _panos.size() >= 4: mi = _panos[0]
+	if mi == null:
+		mi = MeshInstance3D.new()
+		mi.material_override = Ambiente._mat("rachadura")
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		Jogo.mundo.add_child(mi)
+	else: _panos.erase(mi)
+	_panos.append(mi)
+	mi.mesh = pano(onde, r)
 	mi.global_position = onde
 	mi.visible = true
 	var mt: ShaderMaterial = mi.material_override

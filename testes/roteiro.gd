@@ -993,6 +993,8 @@ func c_desempenho() -> void:
 ## O pior lugar para o celular: no meio da vila, olhando para os quatro lados.
 func c_vila_gaia() -> void: await _vila("gaia", 40, -17)
 func c_vila_mercurio() -> void: await _vila("mercurio", 0, -29)
+func c_vila_venus() -> void: await _vila("venus", 0, -8)
+func c_vila_venus2() -> void: await _vila("venus", 34, -8)
 
 func _vila(m: String, x: float, z: float) -> void:
 	await comecar(m, 11.0)
@@ -2903,3 +2905,292 @@ func c_ag6() -> void:
 	Jogo.d.hora = 21.0
 	await seg(0.6)
 	await foto("circe_noite")
+
+# ---------------------------------------------------------------- filmes da etapa 3, um por sistema
+func _camera(fov := 46.0) -> Camera3D:
+	var c := Camera3D.new(); Jogo.mundo.add_child(c); c.fov = fov; c.make_current()
+	return c
+
+## Câmera de cinema que acompanha alguém por t segundos, com atraso leve.
+func _cena(c: Camera3D, quem: Node3D, de: Vector3, t: float, alto := 1.0, outro: Node3D = null) -> void:
+	var foco := quem.global_position + Vector3.UP * alto
+	for i in int(t * 60.0):
+		if is_instance_valid(quem):
+			var f := quem.global_position
+			if is_instance_valid(outro): f = f.lerp(outro.global_position, 0.45)
+			foco = foco.lerp(f + Vector3.UP * alto, 0.12 if i > 0 else 1.0)
+		c.look_at_from_position(foco + de, foco)
+		await get_tree().process_frame
+
+func _ataca(vezes: int, pausa := 0.34) -> void:
+	for i in vezes: await acao("atacar", 0.05); await seg(pausa)
+
+## Modo criativo: catálogo, montagem, bichos na hora.
+func c_x1() -> void:
+	Jogo.opcoes.criativo = true
+	p.comecar(12, "Teste", {}, true); await seg(1.4)
+	Jogo.d.hora = 10.0
+	await levar(-10, 40)
+	var t := TelaCriativo.new(); Jogo.ui.abrir(t); await seg(0.8)
+	_corta()
+	_dizer("Catálogo: todas as peças do jogo"); await seg(1.0)
+	for tipo: String in ["machado", "nome", "elmo"]: t._tipo = tipo; t.refazer(); await seg(0.3); t._botoes[-2].grab_focus(); await seg(0.9)
+	for q: Array in [[1, "Montar: material, qualidade e defeito"], [2, "Materiais e frascos"], [3, "Bichos e gente"], [4, "Hora, clima e estação"]]:
+		t._mudar(q[0]); _dizer(q[1]); await seg(0.4)
+		t._botoes[-3].grab_focus(); await seg(1.4)
+	await fechar()
+	_dizer("Criar na hora, onde a câmera olha")
+	for id: String in ["slime", "javali", "dodo", "cobrinha", "goblin", "coelho", "fofuo"]: Criativo.criar_bicho(id, 1); await seg(0.45)
+	await seg(1.2)
+	SaveSistema.apagar(12)
+
+## Interface: jogo, roda, mapa, bolsa, configurações.
+func c_x2() -> void:
+	await comecar("gaia", 17.4)
+	Acoes.trocar("toque")
+	_limpar_bichos()
+	for q: Array in [["espada", "minerio_mercurio", 5], ["machado", "minerio_ferro", 2], ["picareta", "minerio_ferro", 3], ["arco", "madeira_prateada", 4], ["espadao", "minerio_ferro", 4]]: item(q[0], q[1], q[2])
+	Jogo.equipar(item("peitoral", "couro_javali", 3)); item("escudo", "minerio_ferro", 4)
+	for id: String in ["meteoro", "gelo"]: Jogo.d.itens.append(Lendas.criar(id))
+	for k: String in Dados.materiais: Jogo.dar(k, 1 + k.length() % 9, true)
+	Jogo.dar_consumivel("cura", 1, 3); Jogo.d.ouro = 1284
+	var m := Minimapa.mascara("gaia")
+	for y in 64: for x in 64: if Vector2(x - 34, y - 30).length() < 21 + 5 * sin(x * 0.7): m[y * 64 + x] = 255
+	await levar(20, 16, 0.6); await seg(1.0)
+	_corta()
+	_dizer("Jogo, no toque")
+	Input.action_press("mover_frente"); await seg(1.6); Input.action_release("mover_frente"); await seg(0.4)
+	_dizer("Roda: segurar Itens, arrastar, soltar")
+	var b: Array = Jogo.ui.toque._botoes.filter(func(x: Array) -> bool: return x[0] == "itens")[0]
+	dedo(0, b[1], true); await seg(0.6)
+	var v := Vector2.ZERO
+	for i in 5:
+		v = Vector2.from_angle(i * TAU / 8 - PI / 2) * 90.0
+		arrasto(0, b[1] + v, v); await seg(0.42)
+	dedo(0, b[1] + v, false); await seg(0.9)
+	_dizer("Mapa: some a névoa por onde andou")
+	Jogo.ui.abrir_mapa(); await seg(1.0)
+	var mp: TelaMapa = Jogo.ui.telas.get_child(-1)
+	for i in 24: mp.aproximar(0.975); await get_tree().process_frame; await get_tree().process_frame
+	await seg(1.0); await fechar()
+	_dizer("Inventário")
+	var t: TelaInventario = Jogo.ui.abrir(TelaInventario.new()); await seg(1.4)
+	t._detalhar(); await seg(1.0)
+	for i in [1, 2, 3]: t._mudar(i); await seg(0.9)
+	await fechar()
+	_dizer("Configurações")
+	var o: TelaOpcoes = Jogo.ui.abrir(TelaOpcoes.new()); await seg(0.7)
+	for i in [1, 2]: o._mudar(i); await seg(0.9)
+
+## Lâminas elementais na mão e no golpe forte.
+func c_x3() -> void:
+	await comecar("gaia", 18.3)
+	Jogo.ui.visible = false; _limpar_bichos()
+	await levar(-10, 40)
+	var j: Jogador = Jogo.jogador
+	var cam := _camera(44)
+	var primeira := true; var lugar := 0
+	for id: String in ["lava", "gelo", "meteoro", "aurora", "vazio", "nautilia"]:
+		_limpar_bichos()
+		await levar([24.0, 14.0, 4.0][lugar % 3], [-4.0, 14.0][lugar / 3], 0.3); lugar += 1
+		var it := Lendas.criar(id); Jogo.d.itens.append(it); Jogo.d.equipado["arma"] = it.uid; Jogo.equipamento_mudou.emit()
+		var m: Mob = Jogo.mundo.nascer("javali", j.global_position - j.global_basis.z * 2.8); m.vida = 900.0; m.process_mode = Node.PROCESS_MODE_DISABLED
+		cam.look_at_from_position(j.global_position + j.global_basis.x * 4.2 + Vector3.UP * 1.9 + j.global_basis.z * 1.6, j.global_position - j.global_basis.z * 1.4 + Vector3.UP * 0.9)
+		await seg(0.3)
+		if primeira: _corta(); primeira = false
+		_dizer(str(it.nome)); await seg(0.35)
+		m.process_mode = Node.PROCESS_MODE_INHERIT
+		if id in ["gelo", "aurora"]: await _ataca(3)
+		else: await acao("atacar_forte", 0.75)
+		await seg(1.1)
+
+## Mesa de madeira, corte, dado, arco e besta.
+func c_x4() -> void:
+	await comecar("gaia", 10.0)
+	_limpar_bichos()
+	var j: Jogador = Jogo.jogador
+	for m: String in ["madeira_carvalho", "fibra", "couro_javali", "minerio_ferro", "runa_brasa", "pena_dodo", "corrente", "presa_javali", "madeira_prateada", "pe_coelho"]: Jogo.dar(m, 12, true)
+	var pj := Marcenaria.projetos()
+	var t := TelaMarcenaria.new(); Jogo.ui.abrir(t); await seg(0.6)
+	_corta(); _dizer("Mesa de madeira: cabo, arco, flecha e acessório"); await seg(1.2)
+	t._abrir("arco_recurvo", pj.arco_recurvo); await seg(1.0)
+	t._a_mao(); await seg(0.2); _dizer("Cortar no risco: o traço vira a qualidade")
+	var mc: MesaDeCorte = t.get_child(-1); var n := 0
+	while is_instance_valid(mc):
+		if mc._fim < 0.0: mc.cortar_ate(Vector2(mc._x + 0.05, mc._ideal[mini(int(mc._x * 64) + 1, 64)] + 4.0 * sin(n * 0.2)), 1.0 / 60.0)
+		n += 1; await get_tree().process_frame
+	await seg(1.2)
+	_dizer("Peça já aprendida: um dado de 20 decide"); t._de_memoria(); await seg(2.8)
+	await fechar()
+	var fl: Dictionary = Marcenaria.montar(pj.flecha, {"ponta": "runa_brasa", "haste": "madeira_carvalho", "pena": "pena_dodo"}, 4).item
+	fl.quantos = 40; Jogo.d.itens.append(fl); Jogo.equipar(fl)
+	await levar(24, -4, 0.0)
+	for a: Array in [["arco_recurvo", "presa_javali", "Arco: segurar puxa a corda"], ["besta", "minerio_ferro", "Besta: solta e rearma"]]:
+		var mats := {"bracos": a[1], "corda": "fibra"}
+		if a[0] == "besta": mats.coronha = "madeira_carvalho"
+		else: mats.empunhadura = "couro_javali"
+		var it: Dictionary = Marcenaria.montar(pj[a[0]], mats, 4).item
+		Jogo.d.itens.append(it); Jogo.equipar(it)
+		Jogo.ui.visible = false
+		var alvo: Mob = Jogo.mundo.nascer("javali", j.global_position - j.global_basis.z * 9.0); alvo.vida = 400.0
+		var cam := _camera(42); var pp := j.global_position + Vector3.UP * 1.05
+		cam.look_at_from_position(pp + Vector3(2.6, 0.5, -1.9), pp)
+		_dizer(a[2]); await seg(0.5)
+		Input.action_press("atacar_forte"); await seg(0.9)
+		cam.queue_free(); j.camera.cam.make_current(); Jogo.ui.visible = true; await seg(0.4)
+		Input.action_release("atacar_forte"); await seg(1.4)
+		_limpar_bichos(); await levar(24, -4, 0.0)
+
+## Vênus: passeio, Fofúo, Chipre, par.
+func c_x5() -> void:
+	await comecar("venus", 16.0)
+	var j: Jogador = Jogo.jogador
+	for m: Node in get_tree().get_nodes_in_group("alvo"): if m is Mob and m.def.get("modelo", "") != "fofuo": m.queue_free()
+	Jogo.ui.visible = false
+	var cam := _camera(55); await levar(0, 40)
+	var a := Vector3(0, 9, 62); var z := Vector3(-3, 6, 4)
+	for i in 10: cam.look_at_from_position(a, Vector3(0, 3, 10)); await get_tree().process_frame
+	_corta(); _dizer("Jardins de Afrodite")
+	for i in 300: cam.look_at_from_position(a.lerp(z, smoothstep(0.0, 1.0, i / 300.0)), Vector3(-2, 3.5, -30 + 40 * (1.0 - i / 300.0))); await get_tree().process_frame
+	await levar(-20, 40, 0.0)
+	var f: Mob = Jogo.mundo.nascer("fofuo", j.global_position + Vector3(0, 0, -1.7)); f.vida = 10.0
+	Jogo.equipar(item("espada_curta", "minerio_ferro", 3)); await seg(0.3)
+	_dizer("Fofúo ri do ferro: apanhar cura"); acao("atacar", 0.05); await _cena(cam, j, Vector3(3.4, 0.7, 0.4), 2.2, 0.8, f)
+	var faca := FabricaItem.novo_item("espada_curta", {"lamina": FabricaItem.parte_crua("espada_curta", "lamina", "chipre")})
+	Jogo.d.itens.append(faca); Jogo.equipar(faca)
+	f.global_position = j.global_position - j.global_basis.z * 1.6
+	_dizer("Com cobre de Chipre, vira amigo"); acao("atacar", 0.05); await _cena(cam, j, Vector3(3.4, 0.7, 0.4), 2.2, 0.8, f)
+	var jv: Mob = Jogo.mundo.nascer("javali", j.global_position + Vector3(-3.0, 0, -4.0)); jv.vida = 60.0; jv._acordar_bravo(9.0)
+	_dizer("E briga do seu lado"); await _cena(cam, j, Vector3(4.6, 1.8, 2.4), 3.4, 0.8, jv)
+	_limpar_bichos()
+	Jogo.dar("rosa_carmim", 3, true); Par.dar_flor("helena", "rosa_carmim"); Par.chamar("helena")
+	var h := morador("helena"); h.global_position = Jogo.mundo.no_chao(Vector2(-18.4, 41))
+	_dizer("Quem aceita sua flor vem junto"); await _cena(cam, j, Vector3(2.4, 0.5, -3.2), 2.2, 1.1, h)
+	Jogo.ui.visible = true; Jogo.ui.abrir_dialogo(h, Par.def("helena").aceita); await seg(1.8)
+
+## Macaco da árvore gigante e o bananarangue.
+func c_x6() -> void:
+	await comecar("venus", 14.0)
+	var j: Jogador = Jogo.jogador
+	Jogo.equipar(item("arco", "madeira_carvalho", 4)); Jogo.d.equipado.municao = ""; Jogo.d.vida = 60.0
+	await levar(42, -13, -PI / 2)
+	var mac: Bananarangue = Jogo.mundo.find_children("*", "Bananarangue", true, false)[0]
+	mac.galho = 3; mac.global_position = mac._lugar(3); await seg(0.3)
+	_corta(); _dizer("O dono da árvore velha joga e ri"); var n := 0
+	while mac._fora < 1 and n < 400: n += 1; await get_tree().process_frame
+	await seg(1.6)
+	mac._saltar(); _dizer("Pula de galho. Só apanha de longe"); await seg(1.4)
+	mac._rir(true); await seg(1.0)
+	for i in 5:
+		if not mac.vivo(): break
+		mac.levar_golpe({"dano": 20.0, "naturezas": {}, "origem": j.global_position, "autor": j, "longe": true}); await seg(0.3)
+	if mac.vivo(): mac._ferir(999.0)
+	_dizer("Caiu: o projeto do bananarangue é seu"); await seg(2.2)
+	Jogo.equipar(item("bumerangue", "bananarangue", 4))
+	_limpar_bichos()
+	await levar(30, 20, 2.6); j.camera.guinada = j.rotation.y
+	for i in 2: var m: Mob = Jogo.mundo.nascer("javali", j.global_position - j.global_basis.z * (6.0 + i) + j.global_basis.x * (i * 2.4 - 1.2)); m.vida = 90.0
+	_dizer("Bananarangue: vai, bate e volta"); await seg(0.4)
+	for i in 3: await acao("atacar", 0.08); await seg(1.5)
+
+## Desvio, coelho e pé da sorte.
+func c_x7() -> void:
+	await comecar("gaia", 10.0)
+	var j: Jogador = Jogo.jogador
+	_limpar_bichos(); await levar(-14, 16, 0.6)
+	Jogo.equipar(item("adaga", "minerio_ferro", 3))
+	var cam := _camera(40)
+	var c: Mob = Jogo.mundo.nascer("coelho", j.global_position - j.global_basis.z * 1.5); c.vida = 60.0
+	c.def = c.def.duplicate(); c.def.desvio = 0.5; c.def.vel = 0.0
+	await seg(0.2); Jogo.ui.visible = false
+	_corta(); _dizer("Coelho: metade dos golpes passa no vazio")
+	for i in 4:
+		c.global_position = j.global_position - j.global_basis.z * 1.5
+		acao("atacar", 0.05); await _cena(cam, j, Vector3(2.6, 0.8, 1.6), 1.0, 0.6, c)
+	c.vida = 0.5; c._t_desvio = 9.0; c.global_position = j.global_position - j.global_basis.z * 1.5
+	_dizer("Sempre deixa a pata"); acao("atacar", 0.05); await _cena(cam, j, Vector3(2.6, 0.8, 1.6), 2.0, 0.6)
+	_veste("amuleto", {"base": "pe_coelho", "cordao": "corrente"}, 4)
+	j.rotation.y = PI * 0.15
+	_dizer("Pata + corrente: colar da sorte"); await _cena(cam, j, -j.global_basis.z * 1.5 + j.global_basis.x * 0.7 + Vector3.UP * 0.15, 2.0, 1.28)
+	Jogo.d.uso["desvio"] = 999999.0
+	var b: Mob = Jogo.mundo.nascer("javali", j.global_position - j.global_basis.z * 2.0)
+	_dizer("Com sorte, o corpo sai do caminho sozinho")
+	for k in 3:
+		j._ir("livre"); await seg(0.05)
+		b.global_position = j.global_position - j.global_basis.z * 2.0
+		for i in 80:
+			j._t_desvio = 0.0; j._iframes = 0.0
+			if j.levar_golpe({"dano": 0.02, "origem": b.global_position, "autor": b, "empurra": 0.0}) == "esquivou": break
+			j._ir("livre")
+		Jogo.d.vida = 60.0
+		await _cena(cam, j, Vector3(3.2, 1.2, 2.6), 1.1, 1.0)
+
+## Goblin da noite: ataque, roubo, mapa, revanche, faca.
+func c_x8() -> void:
+	await comecar("gaia", 21.0)
+	var j: Jogador = Jogo.jogador
+	_limpar_bichos(); await levar(-22, 14, 0.4)
+	item("adaga", "minerio_ferro", 3); item("espada", "minerio_mercurio", 4); Jogo.dar("cristal", 6, true)
+	var m := Minimapa.mascara("gaia")
+	for y in 64: for x in 64: if Vector2(x - 28, y - 34).length() < 14: m[y * 64 + x] = 255
+	var g: Goblin = Jogo.mundo.nascer("goblin", Jogo.mundo.no_chao(Vector2(-22, 14) + Vector2(-2.6, -5.5))); g._acordar_bravo(30.0)
+	var cam := _camera(44); Jogo.ui.visible = false
+	_corta(); _dizer("De noite, em qualquer lugar"); await _cena(cam, j, Vector3(3.6, 1.1, 1.6), 3.4, 0.9, g)
+	Jogo.d.vida = 1.0; j._iframes = 0.0; j._t_desvio = 9.0; j._ir("livre")
+	g.global_position = j.global_position + Vector3(-0.9, 0, -0.7)
+	j.levar_golpe({"dano": 30.0, "origem": g.global_position, "autor": g, "empurra": 1.0})
+	_dizer("Matou, roubou, correu"); await _cena(cam, g, Vector3(3.4, 1.1, 2.2), 2.4, 0.8)
+	j.camera.cam.make_current(); Jogo.ui.visible = true
+	await seg(1.6)
+	_dizer("O ladrão fica marcado no mapa"); Jogo.ui.abrir_mapa(); await seg(2.0); await fechar()
+	var al := g.global_position
+	await levar(al.x + 1.4, al.z + 1.6, atan2(1.4, 1.6))
+	Jogo.ui.visible = false; cam.make_current(); g._t_desvio = 9.0; g.vida = 15.0
+	_dizer("Matar o mesmo goblin devolve tudo")
+	acao("atacar", 0.05); await _cena(cam, j, Vector3(2.8, 1.0, 1.4), 0.8, 0.8, g)
+	if g.vivo(): g._ferir(999.0)
+	await _cena(cam, j, Vector3(2.8, 1.0, 1.4), 2.0, 0.8, g)
+	var faca := Lendas.criar("goblin"); Jogo.d.itens.append(faca); Jogo.equipar(faca)
+	var jv: Mob = Jogo.mundo.nascer("javali", j.global_position - j.global_basis.z * 2.0); jv.vida = 300.0
+	_dizer("Faca do goblin: cinco cortes e o bote")
+	_ataca(5, 0.17); await _cena(cam, j, Vector3(3.2, 0.9, 1.2), 1.9, 0.9)
+	jv.global_position = j.global_position - j.global_basis.z * 4.0
+	acao("atacar_forte", 0.6); await _cena(cam, j, Vector3(3.8, 1.1, 1.4), 2.0, 0.9)
+
+## Colar vampírico: transformar, bater, voar, ouvir, beber, queimar.
+func c_x9() -> void:
+	await comecar("gaia", 22.0)
+	var j: Jogador = Jogo.jogador
+	_limpar_bichos()
+	_veste("espada", {"lamina": "minerio_ferro"}, 4)
+	await levar(26, -18, 0.6)
+	var cam := _camera(42); Jogo.ui.visible = false; await seg(0.3)
+	_corta(); _dizer("Colar: presa, sangue de morcego e corrente")
+	await _cena(cam, j, -j.global_basis.z * 2.0 + j.global_basis.x * 0.9 + Vector3.UP * 0.2, 0.8, 1.2)
+	_veste("amuleto", {"base": "dente_morcego", "pedra": "sangue_morcego", "cordao": "corrente"}, 4)
+	await _cena(cam, j, -j.global_basis.z * 2.0 + j.global_basis.x * 0.9 + Vector3.UP * 0.2, 2.2, 1.2)
+	var jv: Mob = Jogo.mundo.nascer("javali", j.global_position - j.global_basis.z * 2.2); jv.vida = 400.0
+	_dizer("De noite: mais forte, golpe de garra"); _ataca(4, 0.26); await _cena(cam, j, Vector3(3.2, 1.0, 1.6), 2.4, 0.9)
+	_limpar_bichos(); j.camera.cam.make_current(); Jogo.ui.visible = true
+	_dizer("Vira morcego e voa"); await acao("habilidade", 0.05)
+	Input.action_press("pular"); Input.action_press("mover_frente"); await seg(1.0); Input.action_release("pular"); await seg(1.4); Input.action_release("mover_frente")
+	await acao("habilidade", 0.05); await seg(0.9)
+	morador("nilo").fixo = Vector2(47, -38.5); morador("nilo").global_position = Jogo.mundo.no_chao(Vector2(47, -38.5))
+	await levar(44.6, -25.5, -0.1); _dizer("Ouve o coração atrás da parede"); await seg(1.6)
+	var n := morador("nilo"); n.fixo = Vector2(44, -17.5); n.global_position = Jogo.mundo.no_chao(n.fixo)
+	await levar(41, -17, 0.0); Jogo.d.sede = 1100.0; Jogo.d.vida = 20.0
+	_dizer("Sede: só passa bebendo de gente. Quem vê, lembra"); j.vampiro.beber_de(n)
+	Jogo.ui.visible = false; cam.make_current(); await _cena(cam, j, Vector3(1.4, 0.6, 3.0), 3.4, 1.1, n)
+	Jogo.ui.visible = true; j.camera.cam.make_current(); Jogo.d.hora = 12.0; Jogo.d.vida = 55.0
+	await levar(-10, 14, 0.5); _dizer("De dia o Sol queima"); await seg(2.0)
+	_veste("elmo", {"casco": "couro_javali"}, 3); _dizer("Capuz, elmo ou sombra seguram"); await seg(1.6)
+
+## Poças no chão: lava, veneno e sombra.
+func c_ag7() -> void:
+	await comecar("gaia", 18.3)
+	_limpar_bichos(); await levar(24, -4, 0.3); Jogo.ui.visible = false
+	var o: Vector3 = Jogo.mundo.no_chao(Vector2(22, -10))
+	var cam := _camera(44); cam.look_at_from_position(o + Vector3(1.0, 3.2, 6.4), o)
+	Poca.criar(o + Vector3(-1.2, 0, 0), 2.1, 5.0, 1.0, Jogo.jogador)
+	var b: Vector3 = Jogo.mundo.no_chao(Vector2(25, -9.5)); Poca.criar(b, 1.2, 4.0, 1.0, Jogo.jogador, {"veneno": 0.5}, Color("#7ac83a"))
+	await seg(0.9); await foto("poca"); await seg(3.4); await foto("poca_fria")

@@ -512,7 +512,7 @@ static func elmo(m: Malha, it: Dictionary) -> void:
 
 ## Colar no peito: corrente em V e o pingente que diz o que ele é. frente = quanto a armadura empurra para fora.
 static func colar(m: Malha, it: Dictionary, frente := 0.0) -> void:
-	var elo := Color("#b8bcc8")
+	var elo := Color("#8f949f")
 	var sorte := FabricaItem.efeito(it, "sorte") > 0.0
 	var vamp := FabricaItem.efeito(it, "vampirico") > 0.0
 	var fundo := Vector3(0, 0.055, -0.182 - frente)
@@ -525,8 +525,9 @@ static func colar(m: Malha, it: Dictionary, frente := 0.0) -> void:
 			ant = p
 	if sorte:
 		m.em(fundo + Vector3(0, 0.004, 0)).cilindro(0.020, 0.020, 0.018, 8, Color("#d8a83a"))
-		m.em(fundo + Vector3(0, -0.036, -0.004), Vector3(8, 0, 0), Vector3(0.9, 1.5, 0.8)).bola(0.026, 7, 5, Color("#e6d6bf"), 0.05, 2)
-		m.em(fundo + Vector3(0, -0.076, -0.012), Vector3(20, 0, 0), Vector3(0.95, 0.8, 1.3)).bola(0.024, 7, 5, Color("#f4e8d4"), 0.05, 3)
+		m.em(fundo + Vector3(0, -0.036, -0.004), Vector3(8, 0, 0), Vector3(0.95, 1.5, 0.85)).bola(0.034, 7, 5, Color("#b98a5a"), 0.05, 2)
+		m.em(fundo + Vector3(0, -0.090, -0.014), Vector3(20, 0, 0), Vector3(1.0, 0.85, 1.35)).bola(0.032, 7, 5, Color("#d8b48a"), 0.05, 3)
+		for k in 3: m.em(fundo + Vector3((k - 1) * 0.016, -0.104, -0.050), Vector3(100, 0, 0)).cilindro(0.006, 0.001, 0.020, 4, Color("#3a2618"))
 	elif vamp:
 		m.em(fundo + Vector3(0, 0.0, 0), Vector3(90, 0, 0)).cilindro(0.040, 0.034, 0.016, 10, Color("#3a3440"))
 		m.em(fundo + Vector3(0, 0.0, -0.010), Vector3.ZERO, Vector3(1, 1.1, 0.7)).bola(0.026, 8, 6, Color("#e0102c"))
