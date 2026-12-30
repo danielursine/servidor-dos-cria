@@ -2928,6 +2928,16 @@ func _ataca(vezes: int, pausa := 0.34) -> void:
 	for i in vezes: await acao("atacar", 0.05); await seg(pausa)
 
 ## Modo criativo: catálogo, montagem, bichos na hora.
+## Espera os retratos da tela ficarem prontos sem gastar filme (no celular levam perto de um segundo).
+func _retratos() -> void:
+	_pausa = true
+	for i in 6: await get_tree().process_frame
+	for i in 600:
+		if not Retrato.ocupado(): break
+		RenderingServer.render_loop_enabled = true
+		await get_tree().process_frame
+	_pausa = false
+
 func c_x1() -> void:
 	Jogo.opcoes.criativo = true
 	p.comecar(12, "Teste", {}, true); await seg(1.4)
@@ -2936,10 +2946,10 @@ func c_x1() -> void:
 	var t := TelaCriativo.new(); Jogo.ui.abrir(t); await seg(0.8)
 	_corta()
 	_dizer("Catálogo: todas as peças do jogo"); await seg(1.0)
-	for tipo: String in ["machado", "nome", "elmo"]: t._tipo = tipo; t.refazer(); await seg(0.3); t._botoes[-2].grab_focus(); await seg(0.9)
+	for tipo: String in ["machado", "nome", "elmo"]: t._tipo = tipo; t.refazer(); await seg(0.3); t._botoes[-2].grab_focus(); await _retratos(); await seg(1.0)
 	for q: Array in [[1, "Montar: material, qualidade e defeito"], [2, "Materiais e frascos"], [3, "Bichos e gente"], [4, "Hora, clima e estação"]]:
-		t._mudar(q[0]); _dizer(q[1]); await seg(0.4)
-		t._botoes[-3].grab_focus(); await seg(1.4)
+		t._mudar(q[0]); _dizer(q[1]); await _retratos(); await seg(0.9)
+		t._botoes[-3].grab_focus(); await _retratos(); await seg(1.4)
 	await fechar()
 	_dizer("Criar na hora, onde a câmera olha")
 	for id: String in ["slime", "javali", "dodo", "cobrinha", "goblin", "coelho", "fofuo"]: Criativo.criar_bicho(id, 1); await seg(0.45)
@@ -3110,9 +3120,9 @@ func c_x7() -> void:
 	_corta(); _dizer("Coelho: metade dos golpes passa no vazio")
 	for i in 4:
 		c.global_position = j.global_position - j.global_basis.z * 1.5
-		acao("atacar", 0.05); await _cena(cam, j, Vector3(2.6, 0.8, 1.6), 1.0, 0.6, c)
+		acao("atacar", 0.05); await _cena(cam, j, j.global_basis.x * 3.4 + Vector3(0, 0.9, 0), 1.0, 0.75, c)
 	c.vida = 0.5; c._t_desvio = 9.0; c.global_position = j.global_position - j.global_basis.z * 1.5
-	_dizer("Sempre deixa a pata"); acao("atacar", 0.05); await _cena(cam, j, Vector3(2.6, 0.8, 1.6), 2.0, 0.6)
+	_dizer("Sempre deixa a pata"); acao("atacar", 0.05); await _cena(cam, j, j.global_basis.x * 3.4 - j.global_basis.z * 0.8 + Vector3(0, 0.9, 0), 2.0, 0.6)
 	_veste("amuleto", {"base": "pe_coelho", "cordao": "corrente"}, 4)
 	j.rotation.y = PI * 0.15
 	_dizer("Pata + corrente: colar da sorte"); await _cena(cam, j, -j.global_basis.z * 1.5 + j.global_basis.x * 0.7 + Vector3.UP * 0.15, 2.0, 1.28)
@@ -3127,7 +3137,7 @@ func c_x7() -> void:
 			if j.levar_golpe({"dano": 0.02, "origem": b.global_position, "autor": b, "empurra": 0.0}) == "esquivou": break
 			j._ir("livre")
 		Jogo.d.vida = 60.0
-		await _cena(cam, j, Vector3(3.2, 1.2, 2.6), 1.1, 1.0)
+		await _cena(cam, j, j.global_basis.x * 5.4 + Vector3(0, 1.0, 0), 1.1, 1.15, b)
 
 ## Goblin da noite: ataque, roubo, mapa, revanche, faca.
 func c_x8() -> void:

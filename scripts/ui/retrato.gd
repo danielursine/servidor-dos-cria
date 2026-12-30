@@ -76,7 +76,7 @@ func _process(_d: float) -> void:
 	if _fila.is_empty():
 		_mi.mesh = null
 		return
-	var q: Array = _fila.pop_front()
+	var q: Array = _fila.pop_back()     # o que acabou de aparecer na tela vem antes do que já rolou para fora
 	_chave = q[0]
 	if not q[1].has("tipo"): _posar(q[1]); return
 	_eixo.visible = true

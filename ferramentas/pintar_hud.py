@@ -511,6 +511,8 @@ def desenhos():
     novo("armadura", lambda i: i.r(i.pol(curva([(26, 14), (40, 22), (60, 22), (74, 14), (92, 30), (78, 48), (76, 86), (50, 92), (24, 86), (22, 48), (8, 30)], 8)), (160, 166, 178), 7, .7))
     novo("anel", lambda i: (i.r(i.arco(50, 62, 26, 0, 360, 9), LATAO, 4, .8), i.r(i.pol([(50, 8), (66, 22), (50, 42), (34, 22)]), (96, 176, 214), 5, .9)))
     novo("bota", lambda i: i.r(i.pol(curva([(30, 10), (58, 10), (56, 52), (84, 68), (90, 86), (28, 88), (26, 50)], 8)), (150, 98, 58), 6))
+    novo("elmo", lambda i: (i.r(i.pol(curva([(50, 14), (78, 26), (86, 56), (82, 88), (62, 90), (58, 66), (42, 66), (38, 90), (18, 88), (14, 56), (22, 26)])), ACO, 9, .9), i.r(i.pol([(46, 40), (54, 40), (55, 74), (45, 74)]), ACO, 3, .9), i.por((22, 20, 28), i.pol([(24, 50), (44, 54), (43, 62), (25, 60)])), i.por((22, 20, 28), i.pol([(76, 50), (56, 54), (57, 62), (75, 60)])), i.r(i.pol(curva([(46, 4), (74, 6), (92, 30), (90, 48), (76, 26), (50, 18)])), (176, 52, 46), 5, .5)))
+    novo("capuz", lambda i: (i.r(i.pol(curva([(46, 6), (74, 20), (84, 54), (92, 90), (50, 94), (8, 90), (16, 54), (26, 22)])), (120, 78, 48), 9, .4), i.por((20, 16, 20), i.pol(curva([(50, 26), (68, 40), (70, 66), (50, 80), (30, 66), (32, 40)]))), i.r(i.pol([(30, 80), (70, 80), (66, 90), (34, 90)]), (84, 54, 36), 3, .4)))
     novo("flecha", lambda i: (i.r(i.fio([(16, 84), (72, 28)], 4.5), MADEIRA, 2), i.r(i.pol([(90, 10), (82, 40), (60, 18)]), ACO, 4, .8), i.r(i.pol([(10, 78), (28, 60), (34, 70), (30, 72), (22, 90)]), MARFIM, 3)))
     novo("frio", lambda i: [i.r(i.fio([giro([(50, 10)], q * 60)[0], (50, 50)], 6), (206, 232, 250), 2, .4, 1.6) for q in range(6)] + [i.r(i.fio([giro([(40, 18)], q * 60)[0], giro([(50, 28)], q * 60)[0], giro([(60, 18)], q * 60)[0]], 5), (206, 232, 250), 2, .4, 1) for q in range(6)])
     def sol(i): [i.r(i.pol(giro([(50, 4), (57, 24), (43, 24)], q * 45)), (246, 186, 74), 2) for q in range(8)]; i.r(i.eli(50, 50, 22), (252, 206, 96), 8, .5)
@@ -580,12 +582,42 @@ def m_gema(i, c):
     i.r(i.pol([(28, 18), (72, 18), (92, 42), (50, 92), (8, 42)]), c, 8, 1.2); i.por(_tom(c, 1.4), i.pol([(36, 24), (64, 24), (70, 42), (30, 42)]) * .8); i.por(_tom(c, .6), i.pol([(30, 44), (50, 86), (12, 44)]) * .45)
 def m_essencia(i, c):
     i.r(i.eli(50, 54, 36), _tom(c, .8), 16, .9); i.por((255, 250, 226), nd.gaussian_filter(i.eli(50, 54, 13), S * 3)); i.r(i.arco(50, 54, 44, 200, 340, 5), LATAO, 2, .8); i.r(i.arco(50, 54, 44, 20, 160, 5), (206, 214, 226), 2, .8)
-FORMA_CLASSE = {"madeira": m_tora, "metal": m_minerio, "pedra": m_pedra, "fibra": m_fibra, "cristal": m_cristal, "planta": m_erva, "osso": m_presa, "pele": m_couro, "couro": m_couro, "pena": m_pena, "carne": m_carne, "liquido": lambda i, c: pocao(i, c), "runa": m_runa, "gema": m_gema, "essencia": m_essencia}
+def m_frasco(i, c):
+    i.r(i.pol(curva([(43, 36), (57, 36), (60, 46), (76, 62), (76, 80), (62, 91), (38, 91), (24, 80), (24, 62), (40, 46)])), _tom(c, .78), 7, 1.0)
+    i.por((30, 36, 48), nd.gaussian_filter(i.eli(51, 70, 17, 13), S * 2) * .55); i.por((255, 255, 255), nd.gaussian_filter(i.eli(34, 66, 3.6, 10), S) * .9); i.por((255, 255, 255), i.eli(62, 82, 2.4) * .6)
+    i.r(i.pol([(41, 22), (59, 22), (59, 38), (41, 38)]), _tom(c, .8), 4, .9); i.r(i.pol([(37, 18), (63, 18), (63, 27), (37, 27)]), c, 2, .8)
+def m_pata(i, c):
+    i.r(i.pol(curva([(38, 20), (62, 20), (64, 50), (74, 74), (60, 92), (38, 92), (26, 76), (36, 50)])), _tom(c, .66), 11, .35)
+    i.r(i.eli(50, 76, 13, 9), (232, 172, 164), 4, .3, .6); [i.r(i.eli(x, y, 5, 6), (232, 172, 164), 3, .3, .6) for x, y in ((35, 60), (50, 56), (65, 60))]
+    i.r(i.pol([(35, 10), (65, 10), (66, 28), (34, 28)]), LATAO, 4, .9); i.r(i.arco(50, 8, 7, 0, 360, 3.4), LATAO, 1.5, .8)
+def m_corrente(i, c):
+    for q in range(4):
+        x, y = 20 + q * 20, 80 - q * 20
+        i.r(np.clip(i.pol(giro([(x - 15, y - 9), (x + 15, y - 9), (x + 15, y + 9), (x - 15, y + 9)], -45, (x, y))) - i.pol(giro([(x - 8.5, y - 3.4), (x + 8.5, y - 3.4), (x + 8.5, y + 3.4), (x - 8.5, y + 3.4)], -45, (x, y))), 0, 1), _tom(c, 1.0 if q % 2 else .78), 4, 1.0, 1.8)
+def m_la(i, c):
+    for x, y, r in ((30, 62, 20), (70, 62, 20), (50, 72, 21), (36, 40, 18), (64, 40, 18), (50, 52, 22)): i.r(i.eli(x, y, r), c, 11, .35, 1.4)
+    for x, y in ((38, 44), (62, 46), (50, 66), (30, 66), (70, 68)): i.por(_tom(c, .66), i.arco(x, y, 6, 20, 290, 2.2) * .8)
+def m_barra(i, c):
+    for x, y in ((8, 40), (34, 40), (21, 14)):
+        i.r(i.pol([(x + 8, y), (x + 40, y), (x + 50, y + 34), (x, y + 34)]), c, 6, .9); i.r(i.pol([(x + 12, y + 4), (x + 36, y + 4), (x + 39, y + 13), (x + 10, y + 13)]), _tom(c, 1.25), 2, .5, .6)
+def m_gosma(i, c):
+    i.r(i.pol(curva([(50, 14), (72, 32), (80, 58), (94, 78), (76, 90), (50, 86), (24, 92), (6, 78), (20, 56), (28, 32)])), c, 14, 1.0); i.por((255, 255, 255), nd.gaussian_filter(i.eli(38, 40, 5, 9), S) * .8)
+    i.r(i.eli(62, 62, 6), _tom(c, 1.5), 3, .5, .6); i.r(i.eli(44, 72, 4), _tom(c, 1.5), 3, .5, .6)
+def m_rosa(i, c):
+    i.r(i.fio([(50, 96), (50, 56)], 5), (84, 128, 62), 2); i.r(i.pol(curva([(50, 86), (72, 82), (84, 64), (62, 68)])), (104, 152, 72), 4)
+    i.r(i.pol(curva([(50, 6), (78, 16), (84, 40), (68, 62), (50, 66), (32, 62), (16, 40), (22, 16)])), _tom(c, .82), 9, .5)
+    i.r(i.pol(curva([(50, 14), (68, 22), (68, 42), (50, 52), (32, 42), (32, 22)])), c, 7, .6, 1.6); i.por(_tom(c, .5), i.arco(50, 32, 8, 0, 300, 3)); i.por(_tom(c, .55), i.arco(50, 34, 17, 20, 170, 2.6))
+def m_lirio(i, c):
+    i.r(i.fio([(50, 96), (50, 56)], 5), (84, 128, 62), 2)
+    for a in (-66, 66, -34, 34, 0): i.r(i.pol(giro(curva([(50, 4), (61, 28), (50, 60), (39, 28)]), a, (50, 60))), c, 5, .5, 1.8)
+    for a in (-16, 0, 16): i.r(i.fio(giro([(50, 58), (50, 30)], a, (50, 60)), 2.6), (240, 190, 70), 1, .4, .6)
+FORMA_CLASSE = {"madeira": m_tora, "metal": m_minerio, "pedra": m_pedra, "fibra": m_fibra, "cristal": m_cristal, "planta": m_erva, "osso": m_presa, "pele": m_couro, "couro": m_couro, "pena": m_pena, "carne": m_carne, "liquido": lambda i, c: pocao(i, c), "vidro": m_frasco, "runa": m_runa, "gema": m_gema, "essencia": m_essencia}
 def materiais():
     d = json.load(open(os.path.join(AQUI, "dados/materiais.json"))); r = {}
     for k, v in d.items():
         f = FORMA_CLASSE.get(v.get("classe", v.get("tipo", "")), m_pedra)
-        for q, g in (("cogumelo", m_cogu), ("resina", m_gota), ("flor", m_flor), ("cacto", m_cacto), ("garra", m_garra), ("escama", m_escama)):
+        for q, g in (("cogumelo", m_cogu), ("resina", m_gota), ("flor", m_flor), ("cacto", m_cacto), ("garra", m_garra), ("escama", m_escama), ("pe_coelho", m_pata), ("corrente", m_corrente), ("la_", m_la), ("pelo_", m_la), ("gosma", m_gosma), ("chipre", m_barra), ("rosa", m_rosa), ("lirio", m_lirio), ("anemona", m_flor), ("narciso", m_flor),
+            ("bananarangue", lambda i, c: banana(i)), ("gosma_viva", lambda i, c: pocao(i, c))):
             if k.startswith(q): f = g
         c = v["cor"].lstrip("#"); r["m_" + k] = (f, tuple(int(c[q:q + 2], 16) for q in (0, 2, 4)))
     return r

@@ -27,4 +27,5 @@ void fragment() {
 	EMISSION = cor_brilho * brilho + c * lampejo + ALBEDO * luz_do_ceu((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz) + luar(ALBEDO, NORMAL, VIEW, 1.0);
 }
 
+#define CLARO 0.62
 #include "res://recursos/sombreadores/luz.gdshaderinc"

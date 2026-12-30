@@ -1,5 +1,9 @@
 // Luz da gravura: duas faixas e hachura fina só na penumbra. Usada por todos os materiais.
 // Precisa de comum.gdshaderinc antes.
+// CLARO: quanto do sol o material aceita. Pele clara com o valor cheio passa do branco.
+#ifndef CLARO
+#define CLARO 1.0
+#endif
 void light() {
 	float nl = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
 	float liso = clamp(1.0 - ROUGHNESS, 0.0, 1.0);
@@ -13,7 +17,7 @@ void light() {
 		// Hachura diagonal na penumbra, em pixels de tela.
 		float h = sin((FRAGCOORD.x + FRAGCOORD.y) * 0.75) * 0.5 + 0.5;
 		faixa *= 1.0 - 0.10 * (1.0 - smoothstep(0.30, 0.55, l)) * step(0.55, h);
-		DIFFUSE_LIGHT += (faixa + bril * l) * LIGHT_COLOR / PI;
+		DIFFUSE_LIGHT += (faixa * CLARO + bril * l) * LIGHT_COLOR / PI;
 	} else {
 		// Lampião e brasa: poça de luz macia, que contorna um pouco o que ilumina.
 		DIFFUSE_LIGHT += (nl * 0.75 + 0.25 + bril) * ATTENUATION * LIGHT_COLOR / PI;
