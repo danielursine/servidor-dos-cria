@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["dados", "sombreadores", "relogio", "vigia", "serrilhado", "sono", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "nivel", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "save", "prontos", "lendas", "criativo"]:
+	for f: String in ["gaveta", "gatilho", "placa_chefe", "dados", "sombreadores", "relogio", "vigia", "serrilhado", "sono", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "nivel", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "save", "prontos", "lendas", "criativo"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -1411,3 +1411,32 @@ func t_criativo() -> void:
 	var g := Criativo.pegar(Criativo.lenda("gelo"))
 	Jogo.equipar(g)
 	ok(Jogo.equipado("arma").get("lenda", "") == "gelo" and int(g.uid) >= uid, "peça do catálogo vai para a bolsa e se equipa")
+
+func t_gaveta() -> void:
+	Jogo.nova_partida(-1, "Teste", {}); Jogo.d.consumiveis.clear(); Jogo.d.na_mao = ""
+	ok(GavetaDeFrascos.lista().is_empty(), "sem frasco, gaveta vazia")
+	for q: Array in [["veneno", 1], ["cura", 3], ["bumerangue", 1], ["mana", 2]]: Jogo.dar_consumivel(q[0], 2, q[1])
+	var l := GavetaDeFrascos.lista()
+	ok(l.size() == 4 and l[0].begins_with("cura") and l[1].begins_with("mana"), "cura e mana primeiro", l)
+	for k: String in ["oleo_ardente", "explosivo", "glandula"]: for r in [1, 2]: Jogo.dar_consumivel(k, r, 1)
+	Jogo.d.na_mao = GavetaDeFrascos.lista()[0]
+	ok(GavetaDeFrascos.lista().size() == 6, "no máximo seis casas")
+	var fora: String = Jogo.d.consumiveis.keys().filter(func(k: String) -> bool: return not GavetaDeFrascos.lista().has(k))[0]
+	Jogo.d.na_mao = fora
+	ok(GavetaDeFrascos.lista().has(fora), "o que está à mão nunca some da meia-lua")
+
+func t_gatilho() -> void:
+	var toque := func(v: float) -> InputEventJoypadMotion:
+		var e := InputEventJoypadMotion.new(); e.axis = JOY_AXIS_TRIGGER_RIGHT; e.axis_value = v; return e
+	var n := 0; var s := 0
+	for v: float in [0.1, 0.6, 0.7, 0.8, 0.95, 1.0, 0.98, 1.0, 0.4, 0.1, 0.0]:
+		var e: InputEvent = toque.call(v)
+		if Acoes.apertou(e, "atacar"): n += 1
+		if Acoes.soltou(e, "atacar"): s += 1
+	ok(n == 1 and s == 1, "um aperto de gatilho é uma pancada só", [n, s])
+	for par: Array in [["atacar", "RT"], ["aparar", "LT"], ["pular", "A"], ["desviar", "B"], ["pausar", "Start"], ["mapa", "Select"]]:
+		ok(Acoes.nome_em(par[0], "controle") == par[1], "controle: %s no %s" % par, Acoes.nome_em(par[0], "controle"))
+
+func t_placa_chefe() -> void:
+	var c := CabecaSerpente.new(); ok(c != null, "cabeça existe"); c.free()
+	ok(BarraDeChefe.em_briga().is_empty(), "fora de briga não há barra")

@@ -65,3 +65,10 @@ Os arquivos originais ficam fora do Git. O que está no repositório é a peça 
 
 ## Ícone do aplicativo
 `recursos/icone/`: arte enviada pelo Daniel em 30/12/2026, só recortada e reduzida. Origem da arte: a confirmar com ele antes de publicar em loja.
+
+## Etapa 20
+| Peça | Autor | Licença | Onde |
+|---|---|---|---|
+| Sol e lua com rosto (`recursos/texturas/ceu/`) | desenho nosso, feito por `ferramentas/pintar_astros.py` | do projeto | céu. As imagens enviadas pelo Daniel serviram só de atmosfera e não estão no repositório |
+| Coração, relógio da vida, disco da hora, faísca, agachar, deslizar e moldura de chefe | desenho nosso, `ferramentas/pintar_hud_redonda.py` | do projeto | HUD |
+| Agachar, andar agachado e deslizar | Quaternius, Universal Animation Library 1 e 2 | CC0 1.0 | `recursos/personagem/movimentos.res` |

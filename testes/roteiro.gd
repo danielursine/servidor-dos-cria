@@ -4386,9 +4386,11 @@ func c_bume20() -> void:
 	var j: Jogador = Jogo.jogador; _vestir_so(""); Jogo.ui.visible = false
 	for mt: String in ["madeira_carvalho", "bananarangue"]:
 		Jogo.equipar(item("bumerangue", mt, 4)); await seg(0.5)
+		print("BUME origem ", j._arma_malha.transform, " caixa ", j._arma_malha.mesh.get_aabb(), " mao ", j.modelo.mao_d.global_position, " arma ", j._arma_no.global_position, " item comp ", Jogo.equipado("arma").partes.corpo.molde.comp)
 		RenderingServer.render_loop_enabled = false
-		for v: Array in [["frente", Vector3(0.5, 1.2, -2.6)], ["lado", Vector3(2.6, 1.1, 0.0)], ["costas", Vector3(0.6, 1.5, 2.6)], ["mao", Vector3(1.0, 1.0, -0.8)]]:
-			var c := _camera(34.0 if v[0] == "mao" else 40.0); var foco: Vector3 = j.modelo.mao_d.global_position if v[0] == "mao" else j.global_position + Vector3.UP * 0.85
+		for v: Array in [["frente", Vector3(0.5, 1.2, -2.6)], ["lado", Vector3(2.6, 1.1, 0.0)], ["costas", Vector3(0.6, 1.5, 2.6)], ["mao", Vector3(1.0, 1.0, -0.8)], ["mao2", Vector3(-0.3, 0.9, -1.2)], ["mao3", Vector3(1.1, 0.6, 0.4)]]:
+			j.modelo.martelo_cinto.visible = v[0].left(3) != "mao"
+			var c := _camera(24.0 if v[0].left(3) == "mao" else 40.0); var foco: Vector3 = j.modelo.mao_d.global_position if v[0].left(3) == "mao" else j.global_position + Vector3.UP * 0.85
 			c.look_at_from_position(j.global_position + j.global_basis * v[1], foco)
 			await foto("%s_%s_%s" % [mt.left(4), v[0], so[0] if so.size() > 0 else "x"])
 			RenderingServer.render_loop_enabled = false
@@ -4451,3 +4453,56 @@ func c_corpo20() -> void:
 	for i in 6: await foto("c_desliza%d" % i); await seg(0.13)
 	print("deslizou ", de.distance_to(j.global_position), " estado ", j.estado)
 	Input.action_release("correr"); Acoes.direcao_toque = Vector2.ZERO
+
+## Filme da 0.11, em três partes: céu e mercúrio; HUD, corpo e bumerangue; chefe.
+func c_f1() -> void:
+	for q: Array in [["gaia", 0.0, 16.0, "Gaia"], ["mercurio", -30.0, 31.0, "Mercúrio"]]:
+		_pausa = true; await comecar(q[0], 11.0); _limpar_bichos(); Jogo.ui.visible = false; Acoes.trocar("toque")
+		await levar(q[1], q[2], PI if q[0] == "gaia" else 0.0); var j: Jogador = Jogo.jogador; j.camera.inclina = -0.02
+		await seg(0.8)
+		if q[0] == "gaia": _corta()
+		_pausa = false; _dizer(q[3] + ": dia vira noite, mesma cena")
+		for i in 420: Jogo.d.hora = lerpf(16.0, 21.6, smoothstep(0.0, 1.0, i / 420.0)); await get_tree().process_frame
+		_dizer(q[3] + ": noite")
+		for i in 260: j.camera.guinada += 0.009; await get_tree().process_frame
+
+func c_f2() -> void:
+	await comecar("gaia", 13.0); _limpar_bichos(); Acoes.trocar("toque")
+	Jogo.equipar(item("espada", "minerio_ferro", 4))
+	for q: Array in [["cura", 3], ["mana", 2], ["oleo_ardente", 4], ["veneno", 1]]: Jogo.dar_consumivel(q[0], 2, q[1])
+	await levar(4, 20, 0.0); var j: Jogador = Jogo.jogador; var g: GavetaDeFrascos = Jogo.ui.gaveta
+	await seg(0.8); _corta(); _dizer("HUD nova"); await seg(1.6)
+	_dizer("Segurar abre, arrastar troca, soltar não gasta"); dedo(3, g.centro(), true); await seg(0.5)
+	for k: int in [0, 1, 2, 3, 2]: arrasto(3, g.casa(k), Vector2.ONE); await seg(0.4)
+	dedo(3, g.casa(2), false); await seg(0.8)
+	dedo(3, g.centro(), true); await seg(0.4); arrasto(3, g.casa(0), Vector2.ONE); await seg(0.3); dedo(3, g.casa(0), false); await seg(0.5)
+	_dizer("O coração apaga com a vida")
+	for i in 150: Jogo.d.vida = lerpf(1.0, 0.14, i / 150.0) * Evolucao.vida_max(); await get_tree().process_frame
+	await seg(1.6); _dizer("Toque usa o frasco"); dedo(3, g.centro(), true); await seg(0.08); dedo(3, g.centro(), false); await seg(2.2)
+	Jogo.d.vida = Evolucao.vida_max(); _dizer("Agachar"); j.camera.guinada = PI / 2
+	Input.action_press("agachar"); await seg(0.08); Input.action_release("agachar"); await seg(0.7)
+	Acoes.direcao_toque = Vector2(0.6, -0.6); await seg(1.6); Acoes.direcao_toque = Vector2.ZERO
+	Input.action_press("agachar"); await seg(0.08); Input.action_release("agachar"); await seg(0.5)
+	_dizer("Correr e deslizar"); j.folego = 100.0
+	for k in 2:
+		Acoes.direcao_toque = Vector2(1, 0) if k == 0 else Vector2(-1, 0); Input.action_press("correr"); await seg(0.9)
+		Input.action_press("agachar"); await seg(0.08); Input.action_release("agachar"); await seg(1.2)
+	Input.action_release("correr"); Acoes.direcao_toque = Vector2.ZERO; await seg(0.4)
+	for mt: String in ["madeira_carvalho", "bananarangue"]:
+		Jogo.equipar(item("bumerangue", mt, 4)); await seg(0.4); _dizer("Bumerangue na mão, correndo e lançado" if mt[0] == "m" else "Bananarangue na mão")
+		j.camera.guinada = PI / 2
+		Acoes.direcao_toque = Vector2(1, 0) if mt[0] == "m" else Vector2(-1, 0); await seg(1.0); Acoes.direcao_toque = Vector2.ZERO; await seg(0.4)
+		for k in 2: Input.action_press("atacar"); await seg(0.12); Input.action_release("atacar"); await seg(1.5)
+
+func c_f3() -> void:
+	await comecar("mercurio", 21.0); Acoes.trocar("toque"); var j: Jogador = Jogo.jogador
+	var pos: Vector2 = Dados.v2(Jogo.mundo.def.boss.pos); item("espada", "minerio_mercurio", 5); j.empunhar(int(Jogo.d.itens.back().uid))
+	await levar(pos.x, pos.y + 22.0, 0.0); await seg(0.5); _corta(); _dizer("A barra nasce com a briga")
+	Acoes.direcao_toque = Vector2(0, -1); await seg(2.6); Acoes.direcao_toque = Vector2.ZERO
+	var s: Serpente = get_tree().get_nodes_in_group("chefe")[0]
+	var alvo := func(q: float) -> void: for c: CabecaSerpente in s.cabecas: c.vida = c.vida_max * q
+	_dizer("Dano: branco primeiro, vermelho depois")
+	for q: Array in [[0, 0.86], [0, 0.70], [1, 0.80], [1, 0.46]]:
+		Jogo.d.vida = Evolucao.vida_max(); s.cabecas[q[0]].vida = s.cabecas[q[0]].vida_max * float(q[1]); await seg(0.9)
+	_dizer("Fase nova acende a gema"); alvo.call(0.4); await seg(2.0)
+	Jogo.d.vida = Evolucao.vida_max(); _dizer("Longe da briga, some"); await levar(0, 0, 0.0); await seg(1.8)

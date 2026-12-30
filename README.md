@@ -20,20 +20,21 @@ Feito em **Godot 4.5** (GDScript, renderizador Compatibility). Cenário, bichos,
 |---|---|---|---|
 | Andar | Analógico esquerdo | W A S D | Arrastar no lado esquerdo |
 | Câmera | Analógico direito | Mouse ou setas | Arrastar no lado direito |
+| Atacar / bater o martelo | RT | Clique ou J | Atacar |
+| Golpe forte | X | Clique direito ou K | Segurar Atacar |
+| Mirar o arco / aparar | LT | Q | Aparar |
 | Pular / confirmar | A | Espaço | Pular |
 | Rolar / voltar | B | C ou Ctrl | Rolar |
-| Atacar / bater o martelo | X | Clique ou J | Atacar |
-| Golpe forte | RT | Clique direito ou K | Forte |
-| Usar, falar, coletar | Y | E | Usar (aparece perto de algo) |
+| Agachar; correndo, deslizar | L3 | Z | Agachar |
 | Correr | RB | Shift | Puxar o analógico além da borda |
-| Aparar | LB | Q | Aparar |
-| Poder da arma ou magia | LT | F | Poder |
-| Relógio (sua vida) | Direcional para cima | R | Relógio |
-| Trocar arma | Direcional para a esquerda | 1 | Arma |
-| Trocar poder | Direcional para a direita | 2 | Magia |
-| Usar frasco | Direcional para baixo | 3 | Poção |
+| Usar, falar, coletar | Y | E | Usar (aparece perto de algo) |
+| Poder da arma ou magia (segurar troca) | LB | F | Poder |
+| Trocar arma (segurar abre a roda) | Direcional para baixo | 1 | Arma |
+| Consumível (toque usa, segurar troca) | Direcional para a direita | 2 | Frasco |
+| Relógio (sua vida) | Direcional para cima | R | Coração no alto à direita |
+| Inventário e caderno | Direcional para a esquerda | Tab ou I | Bolsa |
+| Mapa | Select | M | Mapa |
 | Travar mira | R3 | T ou botão do meio | Mirar |
-| Inventário e caderno | Select | Tab ou I | Caderno |
 | Pausa | Start | Esc | Pausa |
 
 Segurar o pulo no ar faz as Sandálias Aladas voarem. Os botões na tela mudam sozinhos conforme o que você está usando.

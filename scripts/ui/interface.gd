@@ -23,11 +23,10 @@ func _ready() -> void:
 	add_child(medidor)
 	hud = Hud.new()
 	add_child(hud)
+	gaveta = GavetaDeFrascos.new()   # antes do toque: é ela que diz onde fica o botão
+	add_child(gaveta)
 	toque = ControlesToque.new()
 	add_child(toque)
-	gaveta = GavetaDeFrascos.new()
-	add_child(gaveta)
-	move_child(gaveta, toque.get_index())
 	chefe = BarraDeChefe.new()
 	add_child(chefe)
 	roda = RodaDeItens.new()
