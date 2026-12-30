@@ -16,6 +16,7 @@ uniform sampler2DArray relevo : filter_linear_mipmap, repeat_enable;
 uniform vec3 media_base : source_color = vec3(0.38, 0.72, 0.2);
 uniform vec3 media_estrada : source_color = vec3(0.66, 0.46, 0.27);
 uniform vec3 terra : source_color = vec3(0.60, 0.42, 0.25);   // para onde a estrada puxa
+uniform float marmore = 0.0;     // Vênus: laje de mármore no caminho, sem marca de roda
 uniform bool prata = false;      // Mercúrio: laje, rachadura, poeira de ouro e líquido
 varying vec3 mundo;
 varying vec3 normal_m;
@@ -74,11 +75,13 @@ void fragment() {
 		c = mix(c, mix(tinta, vec3(0.66, 0.36, 0.20), 0.62) * mix(1.0, miudo, 0.5), gasto * 0.85);
 		c *= 1.0 - 0.30 * texture(ruido, p / 5.2).a * smoothstep(0.3, 0.6, m.g) * perto;
 	} else {
+		vec3 solo = te;
+		if (marmore > 0.5) { solo = terra * (0.62 + 0.42 * lb) * (0.85 + 0.3 * r2.b); le = lb; }
 		vec3 batida = mix(terra, terra * vec3(1.22, 1.16, 1.02), smoothstep(0.35, 0.75, r1.g));
-		batida = mix(batida * (0.55 + 0.45 * le), te, 0.30 * perto);
+		batida = mix(batida * (0.55 + 0.45 * le), solo, 0.30 * perto);
 		// Terra úmida que abre a relva: escura, com musgo na beira e poça onde afunda.
-		float um = smoothstep(0.30, 0.70, nua + solta * 0.55 + (le - 1.0) * 0.12);
-		vec3 lama = mix(terra * vec3(0.44, 0.40, 0.42), te * vec3(0.52, 0.48, 0.50), 0.45) * (0.62 + 0.42 * le);
+		float um = smoothstep(0.30, 0.70, nua * (1.0 - 0.42 * marmore) + solta * 0.55 * (1.0 - 0.5 * marmore) + (le - 1.0) * 0.12);
+		vec3 lama = mix(terra * vec3(0.44, 0.40, 0.42), solo * vec3(0.52, 0.48, 0.50), 0.45) * (0.62 + 0.42 * le) * (1.0 + 0.75 * marmore);
 		c = mix(c, vec3(0.20, 0.33, 0.20) * (0.55 + 0.55 * lb), smoothstep(0.06, 0.28, nua) * (1.0 - um) * 0.62);
 		c = mix(c, lama, um * 0.95);
 		rug = mix(rug, 0.50, um);
@@ -87,7 +90,7 @@ void fragment() {
 		rug = mix(rug, 0.95, gasto);
 		rel = mix(rel, re, gasto);
 		float cova = texture(ruido, p / 12.0 + 0.71).r;
-		espelha = smoothstep(0.66, 0.71, cova + (le - 1.0) * -0.05) * smoothstep(0.55, 0.85, nua) * (1.0 - gasto) * (1.0 - smoothstep(0.35, 0.5, m.b));
+		espelha = smoothstep(0.66, 0.71, cova + (le - 1.0) * -0.05) * smoothstep(0.55 + 0.25 * marmore, 0.85 + 0.25 * marmore, nua) * (1.0 - gasto) * (1.0 - smoothstep(0.35, 0.5, m.b));
 	}
 
 	// Estrada.
@@ -102,6 +105,11 @@ void fragment() {
 		e = mix(e, vec3(lum(espelho(vec3(0.0, 0.5, 0.85)))) * vec3(0.92, 0.97, 1.05), fio * 0.75);
 		e = mix(e, tinta * 1.1, (1.0 - smoothstep(0.5, 0.78, m.r + solta * 0.3)) * 0.5 * (1.0 - smoothstep(0.8, 1.15, le)));
 		rug = mix(rug, mix(mix(0.62, 0.48, meio), 0.2, fio), rua);
+	} else if (marmore > 0.5) {
+		le = lum(te) / lum(media_estrada);
+		e = te * (0.76 + 0.24 * r1.g);
+		e = mix(e, tinta * 1.05, (1.0 - smoothstep(0.5, 0.80, m.r + solta * 0.35)) * 0.75 * (1.0 - smoothstep(0.75, 1.1, le)));
+		rug = mix(rug, 0.55, rua);
 	} else {
 		e = mix(terra * (0.5 + 0.5 * le), te, 0.40) * (0.86 + 0.30 * r1.g);
 		// Marca de roda dos dois lados do eixo, e o lombo claro no meio.

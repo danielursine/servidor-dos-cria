@@ -24,6 +24,44 @@ static func _part(pos: Vector3, cor: Color, n: int, vida: float, vel: float, gra
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return p
 
+static func malha_coracao() -> Mesh:
+	return Malha.guardada("coracao", func() -> Mesh:
+		var m := Malha.new(); m.varia = 0.0
+		m.em(Vector3.ZERO)
+		var p := func(i: int) -> Vector3: var c := Natureza._coracao(TAU * i / 18.0) / 34.0; return Vector3(c.x, c.y, 0)
+		for i in 18: m.tri(Vector3.ZERO, p.call(i), p.call(i + 1), Color.WHITE, Vector3(0, 0, -1))
+		return m.pronta())
+
+static func _de_frente(cor: Color, fica := false) -> StandardMaterial3D:
+	return Malha.guardado("coracao%s%s" % [cor.to_html(), fica], func() -> Material:
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = cor; m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; m.billboard_keep_scale = true
+		return m)
+
+## Corações que sobem e somem.
+static func coracoes(pos: Vector3, n := 7, cor := Color("#ff6f9c")) -> void:
+	if quietos or not is_instance_valid(Jogo.mundo): return
+	var p := _part(pos, cor, n, 1.0, 1.6, -1.2, 1.0, 70.0)
+	p.mesh = malha_coracao()
+	p.material_override = _de_frente(cor)
+	p.scale_amount_min = 0.16; p.scale_amount_max = 0.34
+	p.explosiveness = 0.7
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; p.emission_sphere_radius = 0.35
+	Jogo.mundo.add_child(p)
+	p.global_position = pos
+	p.emitting = true
+	p.finished.connect(p.queue_free)
+
+## Coração preso em cima de alguém. Devolve o nó: quem chamou encolhe e apaga.
+static func coracao(pai: Node3D, alto: float, tam: float) -> MeshInstance3D:
+	var q := Node3D.new(); pai.add_child(q); q.position.y = alto; q.scale = Vector3.ONE * tam
+	var mi := MeshInstance3D.new()
+	mi.mesh = malha_coracao(); mi.material_override = _de_frente(Color("#ff5f92"))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	q.add_child(mi)
+	return mi
+
 static var quietos := false        ## forja em modo leve: nenhum estouro
 static var _folga: Array = []        ## partículas que já terminaram, prontas para outro estouro
 const MAX_ESTOUROS := 14             ## além disso, reaproveita o mais antigo em vez de criar

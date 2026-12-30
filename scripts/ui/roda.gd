@@ -9,7 +9,7 @@ const SEGURAR := 0.18
 ## Oito casas, no sentido do relógio, a primeira logo à esquerda do alto: [nome, ícone, tipos que cabem ou "" para consumível].
 const CASAS := [
 	["Espada", "espada", ["espadao", "espada", "espada_curta", "adaga", "lanca"]], ["Machado", "machado", ["machado"]], ["Picareta", "picareta", ["picareta"]],
-	["Arco", "arco", ["arco", "besta", "cajado", "orbe"]], ["Frasco", "pocao", "frasco"], ["Bumerangue", "bumerangue", "bumerangue"], ["Glândula", "glandula", "glandula"], ["Martelo", "martelo", ["martelo"]]]
+	["Arco", "arco", ["bumerangue", "arco", "besta", "cajado", "orbe"]], ["Frasco", "pocao", "frasco"], ["Bumerangue", "bumerangue", "bumerangue"], ["Glândula", "glandula", "glandula"], ["Martelo", "martelo", ["martelo"]]]
 
 var aberta := false
 var escolha := -1

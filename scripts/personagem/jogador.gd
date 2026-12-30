@@ -72,6 +72,9 @@ var corda: CordaDoArco      ## corda viva do arco e da besta
 var mirando := 0.0          ## 0 a 1: câmera no ombro e mira na tela, enquanto a corda está puxada
 var _segura_carga := ""    ## ação que segura o golpe forte
 var _bumerangue_fora := false
+var espera_amizade := 0.0   ## até poder amigar outro bicho de Vênus
+var bicho_amigo: Mob
+var _t_coracao := 0.0
 var congelado := false     ## menus, forja e transições seguram o jogador
 
 func _ready() -> void:
@@ -267,6 +270,8 @@ func _physics_process(delta: float) -> void:
 	_folego_pausa -= delta
 	_t_contra -= delta
 	_pos_rolar -= delta
+	espera_amizade -= delta
+	_t_coracao -= delta
 	_ar = 0.0 if is_on_floor() else _ar + delta
 	exaustao = maxf(0.0, exaustao - float(Dados.magia.limites.exaustao_queda) * delta)
 	var fmax := Evolucao.folego_max()
@@ -739,7 +744,9 @@ func _atacar(forte: bool, no_ponto := false) -> void:
 		else: _golpe = mov.leves[i]; _combo += 1
 	_pesado = forte
 	_onda_saiu = false
-	if _golpe.get("projetil", false) and _flecha().is_empty():
+	if a.get("tipo", "") == "bumerangue":
+		if _arma_no_ar: return
+	elif _golpe.get("projetil", false) and _flecha().is_empty():
 		Jogo.avisar("A corda está vazia. Falta o que atirar.")
 		Som.tocar("nao")
 		return
@@ -766,7 +773,7 @@ func montar_golpe(a: Dictionary, mult: float, forte: bool) -> Dictionary:
 	if int(untado.get("golpes", 0)) > 0 and untado.nat != "": nat[untado.nat] = float(nat.get(untado.nat, 0.0)) + float(untado.forca)
 	if a.get("maldito", false): dano *= 1.3
 	if Criativo.tem("dano"): dano = 9999.0
-	return {"dano": dano * mult * Evolucao.mult_dano(), "naturezas": nat, "origem": global_position, "autor": self, "empurra": (7.0 if forte else 2.2) + (6.0 if int(untado.get("golpes", 0)) > 0 and untado.get("slime", false) else 0.0), "cor": RastroLamina.cores_de(a, untado)[0], "pesado": forte, "estilo": Combate.familia(a), "untado": untado, "angulo": randf_range(-0.5, 0.5)}
+	return {"chipre": FabricaItem.efeito(a, "amizade"), "dano": dano * mult * Evolucao.mult_dano(), "naturezas": nat, "origem": global_position, "autor": self, "empurra": (7.0 if forte else 2.2) + (6.0 if int(untado.get("golpes", 0)) > 0 and untado.get("slime", false) else 0.0), "cor": RastroLamina.cores_de(a, untado)[0], "pesado": forte, "estilo": Combate.familia(a), "untado": untado, "angulo": randf_range(-0.5, 0.5)}
 
 func _acertar(g: Dictionary) -> void:
 	var a := Jogo.equipado("arma")
@@ -849,11 +856,13 @@ func _gastar_arma(a: Dictionary, q: float) -> void:
 		Caderno.anotar("erro", "quebrou", "Arma gasta quebra, mas não some. Uma parte nova e ela volta.")
 
 func _atirar(a: Dictionary, mult: float) -> void:
+	if a.tipo == "bumerangue": _lancar_bumerangue(a, mult); return
 	var fl := _flecha()
 	if fl.is_empty(): return
 	fl.municao = int(fl.municao) - 1
 	var g := montar_golpe(a, mult, _pesado)
 	g.dano = float(g.dano) + float(fl.atributos.dano) * mult * 0.8
+	g.chipre = float(g.chipre) + FabricaItem.efeito(fl, "amizade")
 	var fn := FabricaItem.naturezas_golpe(fl)
 	for n: String in fn: g.naturezas[n] = float(g.naturezas.get(n, 0.0)) + float(fn[n])
 	var d := mira()
@@ -869,6 +878,29 @@ func _atirar(a: Dictionary, mult: float) -> void:
 	if a.tipo == "besta": Jogo.principal.tremer(0.12); Som.tocar("metal", 1.3, 0.4)
 	Evolucao.praticar("lutador", 1.0)
 	_gastar_arma(a, 0.7)
+
+## Vai girando, corta quem estiver no caminho, faz a curva e volta para a mão. Até voltar, a mão está vazia.
+func _lancar_bumerangue(a: Dictionary, mult: float) -> void:
+	var d := mira()
+	var p := Projetil.criar(ModeloArma.malha(a), global_position + Vector3.UP * 1.25 + d * 0.6, d * (22.0 if _pesado else 17.0))
+	p.gira = 24.0
+	p.vida = 0.95 if _pesado else 0.72
+	p.raio = 0.75 if _pesado else 0.6
+	p.volta = self
+	p.atravessa = true
+	p.golpe = montar_golpe(a, mult, _pesado)
+	p.ao_acertar = func(_pos: Vector3, alvo: Node) -> void:
+		if alvo: _acertou(a, p.golpe, 1)
+	_arma_no_ar = true
+	_arma_malha.visible = false
+	p.tree_exited.connect(func() -> void:
+		_arma_no_ar = false
+		if is_instance_valid(_arma_malha): _arma_malha.visible = true
+		Som.tocar("menu", 1.4, 0.6))
+	Som.tocar("vento_forte" if _pesado else "vento", 1.3)
+	Evolucao.praticar("lutador", 1.0)
+	_gastar_arma(a, 0.5)
+var _arma_no_ar := false
 
 # ---------------------------------------------------------------- poderes (LT)
 func habilidades() -> Array:
@@ -948,6 +980,7 @@ func levar_golpe(g: Dictionary) -> String:
 			Som.tocar("vento", 1.6, 0.8)
 		return "esquivou"
 	var autor: Node = g.get("autor")
+	_bater_do_coracao.call_deferred(autor)
 	var de: Vector3 = g.origem - global_position
 	de.y = 0
 	var frente := rad_to_deg((-global_basis.z).angle_to(de)) < 100.0 or de.length() < 0.6
@@ -998,6 +1031,18 @@ func levar_golpe(g: Dictionary) -> String:
 		else: _ir("dano", 0.40)
 		_iframes = 0.65
 	return "acertou"
+
+## Armadura de Chipre: quando um bicho ataca, o metal bate feito coração e devolve um pouco de vida.
+func _bater_do_coracao(autor: Variant) -> void:
+	if morto or _t_coracao > 0.0 or not (is_instance_valid(autor) and (autor is Mob or autor is CabecaSerpente)): return
+	var f := 0.0
+	for e: String in Jogo.d.equipado: f += FabricaItem.efeito(Jogo.equipado(e), "coracao")
+	if f <= 0.0: return
+	_t_coracao = 8.0
+	curar(2.5 + 2.0 * minf(f, 3.0), false)
+	Som.tocar("cura", 1.3, 0.6)
+	Efeitos.coracoes(global_position + Vector3.UP * 1.3, 9)
+	Efeitos.estouro(global_position + Vector3.UP * 1.0, Color("#ffb4cc"), 14, 2.6, 0.09, 1.2)
 
 func _revidar(autor: Variant, k: float, so_armadura := false) -> void:
 	if not is_instance_valid(autor) or not autor.has_method("levar_golpe") or autor is Jogador: return

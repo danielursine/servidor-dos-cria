@@ -36,7 +36,7 @@ func estado_novo() -> Dictionary:
 		"materiais": {}, "escorias": {}, "itens": [], "partes": [], "na_mao": "", "consumiveis": {}, "equipado": {}, "prox_uid": 1,
 		"uso": {}, "contadores": {}, "conquistas": [], "caderno": [], "dicas": {},
 		"mundos_livres": ["gaia"], "bosses": [], "marcas": {},
-		"npcs": {}, "contratados": {}, "encomendas": [], "entregas": [], "pedidos": [], "vitrine": [], "loja_aberta": false,
+		"npcs": {}, "pares": [], "companhia": "", "contratados": {}, "encomendas": [], "entregas": [], "pedidos": [], "vitrine": [], "loja_aberta": false,
 		"upgrades": [], "secador": [], "receitas": {}, "runas": {}, "magias": [], "magia_atual": 0, "afinidade": {}, "explorado": {}, "especial": "", "criativo": {},
 	}
 

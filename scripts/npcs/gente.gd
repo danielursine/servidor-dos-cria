@@ -34,6 +34,7 @@ static func contar(nid: String, fato: String) -> int:
 
 ## Um dia novo: a mágoa e o entusiasmo esfriam, cada um no seu passo.
 static func virar_o_dia() -> void:
+	Par.virar_o_dia()
 	for nid: String in Jogo.d.npcs:
 		var e := estado(nid)
 		e.relacao = move_toward(float(e.relacao), 0.0 if float(e.relacao) < 0.0 else minf(float(e.relacao), 40.0), 2.0 + 5.0 * float(perfil(nid).get("paciencia", 0.5)))

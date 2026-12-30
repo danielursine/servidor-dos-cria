@@ -108,6 +108,7 @@ func pronto() -> void:
 	material.shader = load("res://recursos/sombreadores/chao.gdshader")
 	for k: String in ["base", "variacao", "estrada"]:
 		if pt.has(k): material.set_shader_parameter(k, load("res://recursos/texturas/%s/%s.png" % [mundo.id, pt[k]]))
+	material.set_shader_parameter("marmore", 1.0 if mundo.id == "venus" else 0.0)
 	material.set_shader_parameter("relevo", load("res://recursos/texturas/comum/chao_relevo.webp"))
 	for k: String in ["media_base", "media_estrada", "terra"]: material.set_shader_parameter(k, Color(pt[k]))
 	var mats: Array[ShaderMaterial] = [material]

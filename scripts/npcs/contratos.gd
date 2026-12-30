@@ -31,6 +31,7 @@ static func dispensar(id: String) -> void:
 ## Em que mundo a pessoa mora agora: ferreiro contratado vive ao lado da forja.
 static func onde(nid: String) -> String:
 	var def: Dictionary = Dados.npcs.moradores[nid]
+	if Par.segue(nid): return str(Jogo.d.mundo)
 	return "gaia" if def.has("contrato") and Jogo.d.contratados.has(def.contrato) and Encomendas.eh_ferreiro(def.contrato) else str(def.mundo)
 
 static func trabalha(funcao: String) -> bool:

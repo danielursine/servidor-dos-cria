@@ -8,7 +8,7 @@ const FURO := Rect2(30, 30, 152, 152)      ## miolo da moldura, em pontos da tel
 const N := 64                              ## máscara de N x N casas sobre o mundo inteiro
 const ALCANCE := 74.0                      ## metros que cabem no pergaminho
 const VISTA := 24.0                        ## até onde andar revela
-const CASAS := {"forja": "forjar", "casa_prata": "casa", "casa": "casa", "torre_prata": "arco_pedra", "mural": "placa", "fonte_hermes": "estrela", "ruina": "arco_pedra", "banca": "moeda"}
+const CASAS := {"forja": "forjar", "casa_prata": "casa", "casa": "casa", "torre_prata": "arco_pedra", "mural": "placa", "fonte_hermes": "estrela", "ruina": "arco_pedra", "banca": "moeda", "templo": "arco_pedra", "stoa": "casa", "terraco": "casa", "fonte_afrodite": "estrela", "arvore_gigante": "arvore"}
 
 var _mapa: ColorRect
 var _sinais: FolhaSolta
@@ -90,7 +90,7 @@ func _process(_d: float) -> void:
 static func copas(m: Mundo) -> PackedVector2Array:
 	var r := PackedVector2Array()
 	for n in m.get_children():
-		if n is NoColeta and (str(n.id).begins_with("arvore") or str(n.id) == "carvalho") and n.visible: r.append(Vector2(n.position.x, n.position.z))
+		if n is NoColeta and (str(n.id).begins_with("arvore") or str(n.id) in ["carvalho", "murta"]) and n.visible: r.append(Vector2(n.position.x, n.position.z))
 	return r
 
 func _onde(p: Vector2, eu: Vector2) -> Vector2: return FURO.get_center() + (p - eu) / ALCANCE * FURO.size.x

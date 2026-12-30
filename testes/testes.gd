@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["dados", "sombreadores", "relogio", "vigia", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "save", "prontos", "lendas", "criativo"]:
+	for f: String in ["dados", "sombreadores", "relogio", "vigia", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "save", "prontos", "lendas", "criativo"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -584,13 +584,13 @@ func t_alquimia() -> void:
 func t_cogumelo() -> void:
 	ok(Alquimia.analisar(["cogumelo_sonho", "cogumelo_sonho"]).resultado == "sonho", "dois cogumelos viram elixir", Alquimia.analisar(["cogumelo_sonho", "cogumelo_sonho"]))
 	ok(Dados.coleta.cogumelo_sonho.get("brilha", false) and float(Dados.material("cogumelo_sonho").natureza.sono) >= 0.4, "brilha no mato e dá sono na lâmina")
-	for m: String in ["gaia", "mercurio"]:
+	for m: String in ["gaia", "mercurio", "venus"]:
 		ok(Dados.mundos[m].estruturas.any(func(e: Dictionary) -> bool: return e.tipo == "gruta"), "gruta em " + m)
 		ok(Dados.mundos[m].coleta.any(func(e: Dictionary) -> bool: return e.id == "cogumelo_sonho"), "cogumelo solto em " + m)
 	ok(not Caderno.conhece("alquimia", "cogumelo_sonho"), "o diário não conta antes de provar")
 
 func t_vampiro() -> void:
-	for m: String in ["gaia", "mercurio"]:
+	for m: String in ["gaia", "mercurio", "venus"]:
 		ok(Dados.mundos[m].mobs.any(func(g: Dictionary) -> bool: return g.id == "morcego" and g.has("gruta")), "morcego dorme na gruta de " + m)
 	var dente := func(tipo: String, parte: String) -> Dictionary: return FabricaItem.novo_item(tipo, {parte: FabricaItem.parte_crua(tipo, parte, "dente_morcego")})
 	for t: Array in [["adaga", "lamina"], ["espada", "lamina"], ["cajado", Dados.tipos.cajado.partes[0].id]]:
@@ -1015,6 +1015,47 @@ func t_marcenaria() -> void:
 	Receitas.lembrar(esp)
 	var pr := Marcenaria.da_receita("espada")
 	ok(pr.partes.lamina[0] == ["metal"] and int(pr.partes.lamina[1]) >= 1 and Marcenaria.montar(pr, {"lamina": "minerio_ferro"}, 2).has("item"), "espada também sai de memória")
+
+## Vênus: Chipre em arma e armadura, flores, ciúme e o projeto do bumerangue.
+func t_venus() -> void:
+	var faca := FabricaItem.novo_item("adaga", {"lamina": FabricaItem.parte_crua("adaga", "lamina", "chipre")})
+	var peito := FabricaItem.novo_item("peitoral", {"placa": FabricaItem.parte_crua("peitoral", Dados.tipos.peitoral.partes[0].id, "chipre")}) if Dados.tipos.peitoral.partes[0].id == "placa" else FabricaItem.novo_item("peitoral", {Dados.tipos.peitoral.partes[0].id: FabricaItem.parte_crua("peitoral", Dados.tipos.peitoral.partes[0].id, "chipre")})
+	ok(FabricaItem.efeito(faca, "amizade") > 0.0 and FabricaItem.efeito(faca, "coracao") == 0.0, "arma de Chipre faz amizade")
+	ok(FabricaItem.efeito(peito, "coracao") > 0.0, "armadura de Chipre bate feito coração")
+	ok(Dados.mobs.fofuo.imune and Dados.mobs.javali.de == "ares", "Fofúo imune, javali é de Ares")
+	var pr: Dictionary = Marcenaria.projetos().bumerangue
+	ok(pr.pede == "bananarangue", "bumerangue só depois do macaco")
+	for m: String in ["madeira_rosada", "presa_javali", "minerio_ferro", "gosma", "chipre", "bananarangue", "garra_dodo"]:
+		var it := FabricaItem.novo_item("bumerangue", {"corpo": FabricaItem.parte_crua("bumerangue", "corpo", m)})
+		ok(ModeloArma.malha(it).get_surface_count() == 1 and float(it.atributos.dano) > 3.0, "bumerangue de " + m, it.nome)
+		ok(Marcenaria.aceita(pr.partes.corpo[0], m), "a mesa aceita " + m)
+	ok(Combate.golpes_da_arma(FabricaItem.novo_item("bumerangue", {"corpo": FabricaItem.parte_crua("bumerangue", "corpo", "presa_javali")})).leves[0].projetil, "bumerangue voa")
+	var amores: Array = Dados.npcs.moradores.keys().filter(func(n: String) -> bool: return Dados.npcs.moradores[n].has("flor"))
+	ok(amores.size() == 4, "quatro amores", amores)
+	for n: String in amores:
+		var d: Dictionary = Dados.npcs.moradores[n]
+		ok(d.visual.idade == "adulto" and d.flor in Par.FLORES and Par.AJUDA.has(d.ajuda) and d.mundo == "venus", n + ": adulto, flor e ajuda")
+	Jogo.d.pares = []; Jogo.d.companhia = ""; Jogo.d.npcs = {}
+	for f: String in Par.FLORES: Jogo.dar(f, 9, true)
+	Par.dar_flor("helena", "lirio_perola")
+	ok(not Par.eh("helena") and Gente.relacao("helena") > 0.0, "flor errada só agrada")
+	Par.dar_flor("anteu", "narciso_mel")
+	ok(Par.eh("anteu") and Gente.relacao("anteu") > 30.0, "flor certa vira par")
+	Par.dar_flor("helena", "rosa_carmim")
+	ok(not Par.eh("helena"), "ciumenta não aceita dividir")
+	Par.dar_flor("nereu", "lirio_perola")
+	ok(Par.eh("nereu") and Par.eh("anteu"), "dois tranquilos cabem")
+	Jogo.d.pares = ["helena"]; Gente.estado("helena").relacao = 20.0
+	Par.dar_flor("nereu", "lirio_perola")
+	Par.terminar("nereu"); Gente.estado("helena").relacao = 20.0
+	Par.dar_flor("anteu", "narciso_mel")
+	ok(not Par.eh("helena") and Par.eh("anteu"), "ciúme derruba a relação e acaba", Gente.relacao("helena"))
+	Par.chamar("anteu"); Jogo.d.mundo = "mercurio"
+	ok(Contratos.onde("anteu") == "mercurio", "quem acompanha viaja junto")
+	ok(Par.mimo("anteu") != "" and Par.mimo("anteu") == "", "um mimo por dia")
+	Gente.estado("anteu").relacao = -10.0; Par.virar_o_dia()
+	ok(not Par.eh("anteu") and Par.companhia() == "", "relação ruim termina")
+	Jogo.d.mundo = "gaia"
 
 func t_save() -> void:
 	Jogo.nova_partida(2, "Teste", {"cabelo": 2})

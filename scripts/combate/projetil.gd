@@ -12,6 +12,7 @@ var persegue: Node3D
 var volta: Node3D            ## se definido, retorna para este nó depois de acertar
 var ao_acertar := Callable() ## (pos, alvo) -> void
 var gira := 0.0
+var atravessa := false        ## bumerangue: não para em quem acerta e fere também na volta
 var _voltando := false
 var _ja: Array = []
 signal retornou
@@ -52,7 +53,7 @@ func _physics_process(delta: float) -> void:
 	_apontar()
 	if gira != 0.0:
 		get_child(0).rotate_x(gira * delta)
-	if _voltando:
+	if _voltando and not atravessa:
 		return
 	if contra_jogador:
 		var j: Jogador = Jogo.jogador
@@ -77,7 +78,11 @@ func _physics_process(delta: float) -> void:
 			p.y = clampf(global_position.y, p.y - 0.3, p.y + alt)
 			if global_position.distance_to(p) < raio + float(a.raio):
 				_ja.append(a)
+				golpe.longe = true
 				a.levar_golpe(golpe)
+				if atravessa:
+					if ao_acertar.is_valid(): ao_acertar.call(global_position, a)
+					continue
 				_fim(a)
 				return
 		if golpe.get("autor") is Jogador:
@@ -85,6 +90,7 @@ func _physics_process(delta: float) -> void:
 				if a.vivo() and not _ja.has(a) and Vector2(a.global_position.x - global_position.x, a.global_position.z - global_position.z).length() < raio + a.raio and global_position.y < a.global_position.y + a.altura:
 					_ja.append(a); a.levar_golpe(golpe); _fim(a)
 					return
+	if _voltando: return
 	if vida <= 0.0 or global_position.y < Jogo.mundo.altura(global_position.x, global_position.z) + 0.02:
 		_fim(null)
 
@@ -93,5 +99,6 @@ func _fim(alvo: Node) -> void:
 		ao_acertar.call(global_position, alvo)
 	if volta:
 		_voltando = true
+		_ja.clear()
 	else:
 		queue_free()

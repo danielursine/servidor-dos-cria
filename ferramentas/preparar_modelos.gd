@@ -10,7 +10,7 @@ var so := PackedStringArray()
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): if a.begins_with("so="): so = a.substr(3).split(",")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SAIDA))
-	for f: String in ["goblin", "javali", "slime", "espadas", "nautilia", "bestas", "gregos"]:
+	for f: String in ["goblin", "javali", "slime", "espadas", "nautilia", "bestas", "gregos", "bichos", "macaco"]:
 		if so.is_empty() or f in so: call(f)
 	print("FIM preparar")
 	get_tree().quit()
@@ -130,7 +130,7 @@ func goblin() -> void:
 func empacotar(n: Node, nome: String) -> void:
 	for f: Node in n.find_children("*", "", true, false): f.owner = n
 	for a: AnimationPlayer in n.find_children("*", "AnimationPlayer", true, false):
-		for k in a.get_animation_list(): a.get_animation(k).loop_mode = Animation.LOOP_LINEAR if k.to_lower() in ["idle", "run", "walk"] else Animation.LOOP_NONE
+		for k in a.get_animation_list(): a.get_animation(k).loop_mode = Animation.LOOP_LINEAR if k.to_lower() in ["idle", "run", "walk", "jump_idle"] else Animation.LOOP_NONE
 	var p := PackedScene.new(); p.pack(n); gravar(p, nome); n.free()
 
 func javali() -> void:
@@ -197,6 +197,106 @@ func bestas() -> void:
 			k.tri(t * p[ix[i]], t * p[ix[i + 1]], t * p[ix[i + 2]], cor)
 		var am := k.pronta(); am.surface_set_material(0, null)
 		gravar(am, "besta_%d.res" % v); n.free()
+
+## Lebre, pomba e cordeiro de Vênus: mesma malha do pacote, nas nossas cores.
+const BICHOS := {"lebre": ["mountain-hare-base.glb", "#5a3a34", "#d8b89c", "#fff6ea", 0.62, 1.05, 0.40], "pomba": ["pigeon-base.glb", "#c98a9c", "#f4dcd8", "#fffaf4", 0.90, 3.2, 0.36], "cordeiro": ["sheep-base.glb", "#6a3a48", "#f0c4c0", "#fff6ee", 0.94, 1.25, 0.45]}
+
+func bichos() -> void:
+	for b: String in BICHOS:
+		var r: Array = BICHOS[b]
+		var n := abrir(r[0]); var m: MeshInstance3D = malhas(n)[0]
+		var partes := []
+		for s in m.mesh.get_surface_count():
+			var a := m.mesh.surface_get_arrays(s); var mt: Material = m.mesh.surface_get_material(s)
+			var fixa: Color = (mt as BaseMaterial3D).albedo_color if mt is BaseMaterial3D else Color.WHITE
+			var cs: Variant = a[Mesh.ARRAY_COLOR]
+			partes.append({"arr": a, "osso": 0, "cor": func(i: int) -> Color:
+				var o: Color = cs[i] if cs else fixa
+				# Bico, pé e olho guardam a cor deles.
+				if b == "pomba" and o.r > o.g * 2.0 and o.r > 0.4 or o.get_luminance() < 0.03 and b != "cordeiro": return o
+				return rampa(o, Color(r[1]), Color(r[2]), Color(r[3]), r[4], r[5], r[6])})
+		var arr := juntar(partes)
+		if b == "cordeiro": _la(arr, m, n.find_children("*", "Skeleton3D", true, false)[0])
+		gravar(leve(arr, 9999), b + "_0.res")
+		m.name = "Corpo"; m.mesh = null; m.material_override = null
+		empacotar(n, b + ".scn")
+
+## Lã em cachos por cima do corpo liso do pacote, topete e rabinho de pompom.
+func _la(arr: Array, m: MeshInstance3D, esq: Skeleton3D) -> void:
+	var chao := no_mundo(esq)
+	var em := func(o: String) -> Vector3: return (chao * esq.get_bone_global_rest(esq.find_bone(o))).origin
+	var bac: Vector3 = em.call("Hips"); var peito: Vector3 = em.call("Chest"); var cab: Vector3 = em.call("Head")
+	for lado: Array in [["Hips", 0.0, 0.5], ["Chest", 0.5, 1.0]]:
+		var h := Malha.new(); h.varia = 0.04
+		for i in 5:
+			var k := lerpf(lado[1], lado[2], i / 5.0); var c := bac.lerp(peito + (peito - bac) * 0.25, k)
+			for q in 9:
+				var a := (q + 0.5 * (i % 2)) * TAU / 9.0
+				if cos(a) < -0.80: continue
+				var o := Vector3(c.x + sin(a) * 0.27, c.y - 0.02 + cos(a) * 0.25, c.z)
+				h.em(o, Vector3(i * 40, q * 50, 0)).bola(0.125 + 0.02 * sin(q * 2.7 + i), 6, 4, Color("#f2c3c4").lerp(Color("#fff4ec"), clampf(cos(a) * 0.6 + 0.55, 0.0, 1.0)))
+		if lado[0] == "Hips": h.em(bac + Vector3(0, 0.04, (bac - peito).normalized().z * 0.36)).bola(0.10, 8, 6, Color("#fff4ec"))
+		grudar(arr, h, m, esq, lado[0])
+	var t := Malha.new(); t.varia = 0.04
+	for i in 6: t.em(cab + Vector3(0.07 * cos(i * 1.05), 0.13 + 0.03 * (i % 2), 0.07 * sin(i * 1.05) - 0.02)).bola(0.075, 7, 5, Color("#fff4ec"))
+	grudar(arr, t, m, esq, "Head")
+
+const MACACO := {"Yeti_Main": "#7a4a2a", "Yeti_Secondary": "#e0ac74", "Eye_Black": "#1a1014", "Eye_White": "#fff6dc", "Yeti_Teeth": "#f4e6c0", "Tongue": "#c8485a"}
+
+## Prende peças nossas a um osso: medidas no chão do bicho, voltam para o espaço da malha dele.
+func grudar(arr: Array, h: Malha, m: MeshInstance3D, esq: Skeleton3D, osso: String) -> void:
+	var ix := esq.find_bone(osso); var bind := -1
+	for b in m.skin.get_bind_count(): if m.skin.get_bind_bone(b) == ix or m.skin.get_bind_name(b) == osso: bind = b
+	var t := (no_mundo(esq) * esq.get_bone_global_rest(ix) * m.skin.get_bind_pose(bind)).affine_inverse()
+	var nb := t.basis.inverse().transposed()
+	for i in h._v.size():
+		arr[0].append(t * h._v[i]); arr[1].append((nb * h._n[i]).normalized()); arr[3].append(Color(h._c[i], 1.0)); arr[4].append(Vector2.ZERO)
+		arr[12].append(arr[0].size() - 1); arr[10].append_array([bind, 0, 0, 0]); arr[11].append_array([1.0, 0.0, 0.0, 0.0])
+
+## O macaco dos bananarangues: o yeti do Quaternius (CC0) de pelo castanho, com orelha, rabo e coroa de folha.
+func macaco() -> void:
+	var n := abrir("macaco.glb"); var m: MeshInstance3D = malhas(n)[0]
+	var esq: Skeleton3D = n.find_children("*", "Skeleton3D", true, false)[0]
+	var partes := []
+	for s in m.mesh.get_surface_count():
+		var cor := Color(MACACO[m.mesh.surface_get_material(s).resource_name])
+		partes.append({"arr": m.mesh.surface_get_arrays(s), "osso": 0, "cor": func(_i: int) -> Color: return cor})
+	var arr := juntar(partes)
+	# Sombra pintada: pelo mais claro em cima, mais fundo embaixo e nas costas.
+	var cx := AABB(arr[0][0], Vector3.ZERO)
+	for v: Vector3 in arr[0]: cx = cx.expand(v)
+	for i in arr[0].size():
+		var k: float = clampf(arr[1][i].y * 0.5 + 0.5, 0.0, 1.0)
+		arr[3][i] = (arr[3][i] as Color).darkened(0.34 * (1.0 - k)).lightened(0.10 * k)
+	var h := Malha.new(); h.varia = 0.03
+	var chao := no_mundo(esq)
+	var cab := chao * esq.get_bone_global_rest(esq.find_bone("Head")).origin
+	var pelo := Color(MACACO.Yeti_Main); var pele := Color(MACACO.Yeti_Secondary)
+	for l: float in [-1.0, 1.0]:
+		h.em(cab + Vector3(0.68 * l, 0.36, -0.02), Vector3(0, 0, 0), Vector3(0.75, 1.0, 0.42)).bola(0.34, 12, 8, pelo)
+		h.em(cab + Vector3(0.72 * l, 0.36, 0.09), Vector3(0, 0, 0), Vector3(0.70, 1.0, 0.35)).bola(0.23, 10, 6, pele)
+	for i in 9:           # coroa de folha de bananeira
+		var a := TAU * i / 9.0; var d := Vector3(sin(a), 0, cos(a)); var u := Vector3(cos(a), 0, -sin(a)) * 0.13
+		var o := cab + Vector3(0, 0.66, -0.02) + d * Vector3(0.40, 0, 0.36); var c := Color("#5f9e3a") if i % 2 else Color("#8cc24a")
+		h.em(Vector3.ZERO)
+		h.pano2(o - u, o + u, o + u * 1.1 + d * 0.16 + Vector3(0, 0.26, 0), o - u * 1.1 + d * 0.16 + Vector3(0, 0.26, 0), c)
+		h.pano2(o - u * 1.1 + d * 0.16 + Vector3(0, 0.26, 0), o + u * 1.1 + d * 0.16 + Vector3(0, 0.26, 0), o + u * 0.1 + d * 0.42 + Vector3(0, 0.40, 0), o - u * 0.1 + d * 0.42 + Vector3(0, 0.40, 0), c.lightened(0.12))
+	grudar(arr, h, m, esq, "Head"); h = Malha.new(); h.varia = 0.03
+	var bac := chao * esq.get_bone_global_rest(esq.find_bone("Hips")).origin
+	var antes := bac + Vector3(0, 0.02, -0.18)
+	for i in 14:          # rabo em gancho, para cima
+		var k := (i + 1) / 14.0; var a := k * 4.4
+		var p := bac + Vector3(0.12 * sin(k * 5.0), 0.05 + 1.05 * k + 0.30 * (1.0 - cos(a)) * 0.4, -0.18 - 1.20 * sin(k * 2.4) + 0.35 * smoothstep(0.7, 1.0, k))
+		Obra.viga_de(h.em(Vector3.ZERO), antes, p, lerpf(0.17, 0.10, k), pelo.darkened(0.1 * (1.0 - k)))
+		antes = p
+	h.em(antes).bola(0.12, 8, 6, pelo.lightened(0.08))
+	grudar(arr, h, m, esq, "Hips")
+	gravar(leve(arr, 9000), "macaco_0.res")
+	m.name = "Corpo"; m.mesh = null
+	for ap: AnimationPlayer in n.find_children("*", "AnimationPlayer", true, false):
+		var lib := ap.get_animation_library("")
+		for k: StringName in lib.get_animation_list(): lib.rename_animation(k, str(k).get_slice("|", 1))
+	empacotar(n, "macaco.scn")
 
 const MARMORE := {"marble": "#f3cfcb", "marble light": "#fbeee8", "marble dark": "#dba9a8", "warm white": "#f6e4d8", "mid grey": "#c0a5a4", "terracotta": "#d9707f", "aegean blue": "#4f9a63", "aegean blue dark": "#2f7a5a", "dark wood": "#7a4638", "soot black": "#4a2a3a", "olive green": "#e58bb0"}
 

@@ -29,11 +29,19 @@ var _alto := 0.0           ## erguido por um golpe: altura e velocidade
 var _valto := 0.0
 var _molda := 0.0          ## amassado do impacto, mola que volta a zero
 var _vmolda := 0.0
+var amigo := 0.0          ## segundos de amizade que faltam (golpe de Chipre)
+var _foco: Node3D         ## amigo do jogador que feriu este bicho: vira o alvo dele
+var _presa: Mob
+var _pausa_amigo := 0.0
+var _coracao: MeshInstance3D
+static var ultimo: Mob    ## último bicho que o jogador feriu
 var _tomba := Vector3.ZERO ## inclinação para longe do golpe
 
 func montar(mid: String, pos: Vector3) -> void:
 	id = mid
 	def = Dados.mobs[mid]
+	# Fofúo de orelha caída é o comum; os outros dois são raros.
+	if def.modelo == "fofuo": def = def.duplicate(); def.variacao = 1 if randf() < 0.86 else [0, 2].pick_random()
 	vida = def.vida
 	raio = def.raio
 	altura = def.altura
@@ -63,6 +71,8 @@ func _physics_process(delta: float) -> void:
 	var dif := j.global_position - global_position
 	dif.y = 0
 	var dist := dif.length()
+	var foco: Node3D = j
+	if is_instance_valid(_foco) and _foco.vivo() and _foco.amigo > 0.0: foco = _foco
 	# Longe do jogador o bicho dorme: economia de bateria.
 	visible = dist < 75.0
 	if dist > 75.0 and estado != E.MORTO: return
@@ -81,6 +91,9 @@ func _physics_process(delta: float) -> void:
 	var dano := estados.passar(delta)
 	if dano > 0.0: _ferir(dano)
 	if estado == E.MORTO: return
+	if foco != j:
+		dif = (foco.global_position - global_position) * Vector3(1, 0, 1)
+		dist = dif.length()
 	_bravo = maxf(0.0, _bravo - delta)
 	global_position += _empurra * delta
 	_empurra = _empurra.move_toward(Vector3.ZERO, delta * 26.0)
@@ -90,6 +103,9 @@ func _physics_process(delta: float) -> void:
 		anim = "dormir" if estados.tem("dormir") else "tonto"
 		if estado != E.CAIDO: _mudar(E.RECUPERAR, 0.3)
 		elif _t <= 0.0: _mudar(E.PERSEGUIR, 6.0)
+	elif amigo > 0.0:
+		var r := _acompanhar(j, delta)
+		anim = r[0]; quer = r[1]
 	elif estados.tem("calmar"):
 		estado = E.PASSEAR
 		_bravo = 0.0
@@ -106,15 +122,15 @@ func _physics_process(delta: float) -> void:
 			E.FUGIR:
 				_dir = _dir.lerp(-dif.normalized(), delta * 3.0).normalized()
 				quer = float(def.vel) * 1.5
-				if def.get("voa", false): _alt_voo = minf(_alt_voo + delta * 2.0, 5.0)
+				if def.get("voa", false) or def.get("ave", false): _alt_voo = minf(_alt_voo + delta * 2.0, 5.0)
 				if _t <= 0.0:
 					_mudar(E.PERSEGUIR if _bravo > 0.0 and def.ataque != "" else E.PASSEAR, 3.0)
-					if def.get("voa", false): _alt_voo = 2.0
+					_alt_voo = 2.0 if def.get("voa", false) else 0.0
 			E.PERSEGUIR:
 				_dir = _dir.lerp(dif.normalized(), delta * 5.0).normalized()
 				quer = float(def.vel)
 				anim = "andar"
-				if j.morto or dist > float(def.visao) * 2.4 or _t <= 0.0 and _bravo <= 0.0: _mudar(E.PASSEAR, 1.0)
+				if foco == j and j.morto or dist > float(def.visao) * 2.4 or _t <= 0.0 and _bravo <= 0.0: _mudar(E.PASSEAR, 1.0)
 				elif dist < (7.0 if def.ataque == "investida" else 3.4) and absf(dif.normalized().signed_angle_to(_dir, Vector3.UP)) < 0.35:
 					_mudar(E.AVISO, float(def.aviso))
 					Som.em(def.modelo if Som.RECEITAS.has(def.modelo) else "silvo", global_position)
@@ -129,7 +145,10 @@ func _physics_process(delta: float) -> void:
 				anim = "ataque"
 				quer = float(def.vel_carga)
 				_vel = quer
-				if not _acertou and dist < raio + 0.75:
+				if not _acertou and dist < raio + 0.75 + (0.0 if foco == j else 0.3) and foco != j:
+					_acertou = true
+					foco.levar_golpe({"dano": float(def.dano) * 0.7, "origem": global_position, "autor": self, "empurra": 4.0})
+				elif not _acertou and dist < raio + 0.75:
 					_acertou = true
 					var r := j.levar_golpe({"dano": def.dano, "naturezas": {def.natureza: 0.7} if def.has("natureza") else {}, "origem": global_position, "autor": self, "empurra": 6.0})
 					if r == "aparou": pass
@@ -148,13 +167,14 @@ func _physics_process(delta: float) -> void:
 	if estado != E.PASSEAR or quer > 0.0: _vel_real(quer, delta)
 	if quer > 0.2 and anim == "parado": anim = "andar"
 	rotation.y = lerp_angle(rotation.y, atan2(-_dir.x, -_dir.z), delta * 9.0)
+	if def.get("ave", false) and _alt_voo > 0.0: anim = "voar"
 	modelo.animar(anim, quer, delta)
 	var lim := float(Jogo.mundo.tam) * 0.47
 	var p2 := Vector2(global_position.x, global_position.z)
 	if p2.length() > lim: p2 = p2.normalized() * lim
 	var chao: float = Jogo.mundo.altura(p2.x, p2.y)
 	if _alto > 0.0 or _valto > 0.0: global_position = Vector3(p2.x, chao + _alt_voo + _alto, p2.y)
-	else: global_position = Vector3(p2.x, lerpf(global_position.y, chao + (0.0 if estados.parado() else _alt_voo), minf(1.0, delta * (18.0 if _alt_voo == 0.0 else 4.0))), p2.y)
+	else: global_position = Vector3(p2.x, lerpf(global_position.y, chao + (0.0 if estados.parado() else _alt_voo), minf(1.0, delta * (18.0 if _alt_voo == 0.0 and not def.get("ave", false) else 4.0))), p2.y)
 
 ## Reação do corpo: amassa, pende para longe da pancada e volta como mola. Erguido, cai com peso.
 func _sacudir(delta: float) -> void:
@@ -224,7 +244,15 @@ func aparado() -> void:
 
 func levar_golpe(g: Dictionary) -> void:
 	if not vivo(): return
-	var dano := float(g.dano)
+	var autor: Variant = g.get("autor")
+	var chipre := float(g.get("chipre", 0.0))
+	if autor is Jogador:
+		ultimo = self
+		_foco = null
+		if chipre > 0.0 and _pode_amigar(autor): fazer_amigo(autor, chipre); return
+	elif autor is Mob: _foco = autor
+	if def.get("imune", false) and chipre <= 0.0: _achar_graca(g); return
+	var dano := float(g.dano) * (1.6 if chipre > 0.0 and def.get("de", "") == "ares" else 1.0)
 	if estado == E.CAIDO or estados.parado(): dano *= 1.5
 	dano *= 1.0 + Conquistas.bonus("dano_contra_" + id)
 	estados.tirar("dormir")
@@ -261,6 +289,11 @@ func levar_golpe(g: Dictionary) -> void:
 
 func _ferir(d: float) -> void:
 	vida -= d
+	if vida <= 0.0 and amigo > 0.0:
+		vida = 1.0
+		_despedir()
+		_fugir(5.0)
+		return
 	if vida <= 0.0 and estado != E.MORTO:
 		_mudar(E.MORTO, 2.2)
 		remove_from_group("alvo")
@@ -275,3 +308,89 @@ func _ferir(d: float) -> void:
 		Efeitos.estouro(global_position + Vector3.UP * 0.7, Color(def.cores[1]), 18, 5.0, 0.13, 6.0)
 		Gente.bicho_caiu(global_position, _bravo > 0.0 and def.comportamento != "medroso")
 		morreu.emit()
+
+# ---------------------------------------------------------------- Vênus: cura de graça e amizade
+const AMIZADE := 45.0
+const ESPERA_AMIZADE := 40.0
+
+## Fofúo não sente ferro comum: cada pancada vira cafuné e devolve vida.
+func _achar_graca(g: Dictionary) -> void:
+	var de := (global_position - Vector3(g.origem)) * Vector3(1, 0, 1)
+	var q := minf(float(def.vida) - vida, float(g.dano) * 0.5)
+	vida += q
+	_vmolda -= 6.5
+	_tomba = de.normalized() * 0.4
+	_empurra = de.normalized() * 2.0
+	Som.em("respingo", global_position, 1.5)
+	Efeitos.coracoes(global_position + Vector3.UP * altura, 5)
+	Efeitos.numero(global_position + Vector3.UP * (altura + 0.35), maxf(q, 1.0), false, Color("#ff9ac0"))
+	Caderno.anotar("bicho", "fofuo_ri", "Fofúo não sente arma comum: bater nele só faz bem para ele. Deve ter um metal de Vênus que ele respeita.")
+
+func _pode_amigar(j: Jogador) -> bool:
+	return def.get("de", "") == "venus" and not def.get("chefe", false) and amigo <= 0.0 and j.espera_amizade <= 0.0
+
+func fazer_amigo(j: Jogador, forca: float) -> void:
+	amigo = AMIZADE * clampf(0.7 + forca * 0.3, 0.7, 1.4)
+	j.espera_amizade = amigo + ESPERA_AMIZADE
+	j.bicho_amigo = self
+	remove_from_group("alvo")
+	estados.ativos.clear()
+	vida = float(def.vida)
+	_bravo = 0.0; _alt_voo = 0.0; _presa = null
+	_mudar(E.PASSEAR, 1.0)
+	_vmolda += 7.0
+	_coracao = Efeitos.coracao(self, altura + 0.55, 0.30)
+	Efeitos.coracoes(global_position + Vector3.UP * altura, 12)
+	Som.tocar("conquista", 1.5, 0.6)
+	Jogo.avisar("%s gostou de você." % def.nome, Color("#ff9ac0"))
+	Caderno.anotar("bicho", "amizade", "O cobre de Chipre não fere bicho de Vênus: faz amizade. Ele anda comigo por um tempo e briga do meu lado. Um de cada vez.")
+
+func _despedir() -> void:
+	amigo = 0.0
+	_presa = null
+	if is_instance_valid(_coracao): _coracao.queue_free()
+	add_to_group("alvo")
+	casa = global_position
+	Efeitos.coracoes(global_position + Vector3.UP * altura, 6)
+	if def.get("imune", false): Queda.sortear([["pelo_fofuo", 1.0, 1, 1]], global_position)
+
+## Anda atrás do jogador e parte para cima de quem ele ataca ou de quem o ataca.
+func _acompanhar(j: Jogador, delta: float) -> Array:
+	amigo -= delta
+	_pausa_amigo -= delta
+	if is_instance_valid(_coracao): _coracao.scale = Vector3.ONE * (0.55 + 0.45 * clampf(amigo / AMIZADE, 0.0, 1.0)) * (1.0 + 0.10 * sin(amigo * 5.0)) * (1.0 if amigo > 6.0 or fmod(amigo, 0.6) > 0.25 else 0.3)
+	if amigo <= 0.0:
+		_despedir()
+		Efeitos.fala(self, "♥", altura + 0.6, 1.6, Color("#ff9ac0"))
+		return ["parado", 0.0]
+	var dj := (j.global_position - global_position) * Vector3(1, 0, 1)
+	if dj.length() > 30.0: global_position = Jogo.mundo.no_chao(Vector2(j.global_position.x + 2.0, j.global_position.z + 1.5)); return ["parado", 0.0]
+	if not is_instance_valid(_presa) or not _presa.vivo() or dj.length() > 17.0: _presa = da_briga(j, 14.0)
+	var alcanca := maxf(float(def.vel) * 1.5, 4.6)
+	if is_instance_valid(_presa):
+		var d := (_presa.global_position - global_position) * Vector3(1, 0, 1)
+		_dir = _dir.lerp(d.normalized(), 1.0 - exp(-10.0 * delta)).normalized()
+		if d.length() > raio + _presa.raio + 0.45: return ["andar", alcanca]
+		if _pausa_amigo <= 0.0:
+			_pausa_amigo = 1.15
+			_acertou = false
+		if _pausa_amigo > 0.80:
+			if _pausa_amigo < 0.98 and not _acertou:
+				_acertou = true
+				_presa.levar_golpe({"dano": float(def.dano) * 1.2, "origem": global_position, "autor": self, "empurra": 2.5, "cor": Color("#ff9ac0")})
+			return ["ataque", 1.2]
+		return ["aviso", 0.0]
+	if dj.length() > 2.6:
+		_dir = _dir.lerp(dj.normalized(), 1.0 - exp(-7.0 * delta)).normalized()
+		return ["andar", clampf((dj.length() - 1.8) * 2.0, 0.6, alcanca + 2.5)]
+	return ["parado", 0.0]
+
+## Quem está na briga com o jogador: o que ele feriu por último ou quem vem para cima dele.
+static func da_briga(j: Jogador, longe: float) -> Mob:
+	if is_instance_valid(ultimo) and ultimo.vivo() and ultimo.is_in_group("alvo") and not ultimo.def.get("imune", false) and not ultimo.def.get("chefe", false) and ultimo._bravo > 0.0 and ultimo.global_position.distance_to(j.global_position) < longe: return ultimo
+	var melhor: Mob = null
+	for m: Node in j.get_tree().get_nodes_in_group("alvo"):
+		if not m is Mob or not m.vivo() or m._bravo <= 0.0 or m.def.get("imune", false) or m.def.get("chefe", false) or m.def.comportamento == "medroso": continue
+		var d: float = m.global_position.distance_to(j.global_position)
+		if d < longe: longe = d; melhor = m
+	return melhor

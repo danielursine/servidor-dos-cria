@@ -17,6 +17,8 @@ var reacao: Reacao
 var raio := 0.35
 var altura := 1.7
 var empurra := Vector3.ZERO
+var espera_ajuda := 2.0
+var _agindo := 0.0
 
 static func estado(nid: String) -> Dictionary:
 	if not Jogo.d.npcs.has(nid):
@@ -33,6 +35,7 @@ func montar(nid: String) -> void:
 	Jogo.contratados_mudaram.connect(_mudou_de_vida)
 	inter = Interagivel.criar(self, Vector3.ZERO, func() -> String: return "Falar com " + str(def.nome), falar, 2.4)
 	var p := destino()
+	if Par.segue(id) and is_instance_valid(Jogo.jogador): p = Vector2(Jogo.jogador.position.x + 1.6, Jogo.jogador.position.z + 1.6)
 	position = Vector3(p.x, Jogo.mundo.altura(p.x, p.y), p.y)
 	rotation.y = randf() * TAU
 
@@ -125,6 +128,7 @@ func falar() -> void:
 	if def.has("ensina") and int(e.falas) == 3:
 		t = "Você volta sempre. Toma: uma palavra pequena, pra não tropeçar no escuro."
 		Magia.aprender(def.ensina, 2)
+	if Par.eh(id) and int(e.falas) % 2 == 0: t = def.carinho[int(e.falas) / 2 % def.carinho.size()]
 	Jogo.ui.abrir_dialogo(self, t)
 
 func _process(delta: float) -> void:
@@ -143,6 +147,11 @@ func _process(delta: float) -> void:
 	if reacao.arisco(dj):
 		modelo.animo = "medo"
 		correr((global_position - j.global_position).normalized(), 2.2, delta, "andar")
+		return
+	if Par.segue(id):
+		_animo_t -= delta
+		if _animo_t <= 0.0: modelo.animo = "alegre" if dj < 4.0 else ""
+		Par.acompanhar(self, j as Jogador, delta)
 		return
 	if _animo_t > 0.0: _animo_t -= delta
 	else: modelo.animo = "raiva" if dj < 6.0 and Gente.relacao(id) <= -25.0 else "alegre" if dj < 4.0 and Gente.relacao(id) >= 40.0 else ""

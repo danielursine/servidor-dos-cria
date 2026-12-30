@@ -22,6 +22,7 @@ func atualizar() -> void:
 			Gente.dar_presente(npc.id, mimo)
 			fala = "Pra mim? Você lembrou!" if mimo == Gente.perfil(npc.id).desejo[0] else "Vai ser útil. Fico te devendo."
 			npc.dizer("♥", "alegre", Color("#ff9ab0")); Som.tocar("conquista"); refazer())
+	if npc.def.has("flor"): _amor()
 	if npc.def.has("loja") and Gente.fechada(npc.id): texto(dir, "A loja está fechada para você até amanhã.", 22, Tema.BRASA.darkened(0.25))
 	elif npc.def.has("loja"): botao(esq, "Negociar", func() -> void: Jogo.ui.abrir_loja(npc.id); queue_free())
 	if npc.def.has("contrato"):
@@ -55,3 +56,22 @@ func atualizar() -> void:
 func _humor() -> String:
 	var h := float(Jogo.d.contratados[npc.def.contrato].humor)
 	return "Parece contente." if h > 0.75 else "Trabalha calado." if h > 0.4 else "Olha para a porta mais do que devia."
+
+## Flor na mão, convite para andar junto e o mimo do dia.
+func _amor() -> void:
+	var nid := npc.id
+	if Gente.relacao(nid) > -25.0:
+		for f: String in Par.FLORES:
+			if Jogo.qtd(f) <= 0: continue
+			botao(esq, "Dar flor: " + str(Dados.material(f).nome), func() -> void:
+				var era := Par.eh(nid)
+				fala = Par.dar_flor(nid, f)
+				npc.dizer("♥" if Par.eh(nid) else "...", "alegre", Color("#ff9ab0"))
+				if Par.eh(nid): Efeitos.coracoes(npc.global_position + Vector3.UP * 1.7, 14 if not era else 6)
+				Som.tocar("conquista" if Par.eh(nid) and not era else "menu"); refazer())
+	if not Par.eh(nid): return
+	texto(dir, "Anda junto: %s." % Par.AJUDA[npc.def.ajuda][1], 21, Color("#ff9ab8"))
+	if Par.segue(nid): botao(esq, "Pode ficar por aqui", func() -> void: Par.ficar(nid); fala = "Tá bem. Você sabe onde me achar."; refazer())
+	else: botao(esq, "Vem comigo", func() -> void: fala = Par.chamar(nid); refazer())
+	if int(Gente.estado(nid).get("mimo_dia", 0)) != int(Jogo.d.dia):
+		botao(esq, "Tem alguma coisa pra mim?", func() -> void: fala = "Guardei isto pra você: %s." % str(Dados.material(Par.mimo(nid)).nome); refazer())

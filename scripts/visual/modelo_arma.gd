@@ -50,6 +50,7 @@ static func malha(it: Dictionary, corda := true) -> ArrayMesh:
 			_cabo_enrolado(m, p, Color(it.cor))
 			_peca(m, p, "reforco", k * 1.4, Vector3(0, 0.42, 0), false)
 			_peca(m, p, "nucleo", k, Vector3(0, 0.6, 0), false)
+		"arremesso": _bumerangue(m, it, k)
 		"distancia":
 			var parte: Dictionary = p[FabricaItem.id_principal(it.tipo)]
 			var cor := Color(parte.props.cor)
@@ -309,6 +310,35 @@ static func _bracos(m: Malha, c: float, cor: Color, tr: Transform3D, rec := 1.0,
 		m.t = tr * Transform3D(Basis.IDENTITY, ant)
 		m.caixa(Vector3(0.018, 0.034, 0.026), Color("#d8b060"))
 	m.t = tr
+
+## Duas pás que se encontram num cotovelo. A largura de cada trecho é a que a mesa cortou; o miolo leva a tira do cabo.
+static func _bumerangue(m: Malha, it: Dictionary, k: float) -> void:
+	var x: Dictionary = it.partes.corpo
+	var cor := Color(x.props.cor)
+	var mat := Dados.material(str(x.props.get("principal", "")))
+	var banana := str(x.props.get("principal", "")) == "bananarangue"
+	m.tex("gaia_madeira_casa" if mat.get("tipo", "") == "madeira" else "comum_metal_ferro" if mat.get("tipo", "") == "metal" else "", 0.85)
+	var c := float(x.molde.comp) * k * 0.62
+	var n := 14
+	var ant := []
+	for i in n + 1:
+		var u := i / float(n) * 2.0 - 1.0
+		var a := u * 1.02
+		var o := Vector3(sin(a) * c * 0.62, (cos(a) - 0.62) * c * 0.62, 0.0)
+		var r := Vector3(sin(a), cos(a), 0)
+		var w := _larg(x, i / float(n), k) * (1.25 if not banana else 1.5) * (1.0 - 0.55 * smoothstep(0.86, 1.0, absf(u)))
+		var e := (0.020 if not banana else 0.040) * (1.0 - 0.5 * absf(u))
+		var linha := [o + r * w, o + Vector3(0, 0, e), o - r * w, o - Vector3(0, 0, e)]
+		if i > 0:
+			var tom := cor.lightened(0.10 * (i % 2)) if not (banana and (i <= 1 or i == n)) else Color("#5a3d1c")
+			for q in 4: m.quad(ant[q], ant[(q + 1) % 4], linha[(q + 1) % 4], linha[q], tom.lightened(0.22) if q in [0, 3] else tom.darkened(0.12), (o + ant[1]) * 0.5)
+		ant = linha
+	var tira := Color(it.partes.empunhadura.props.cor) if it.partes.has("empunhadura") else Color("#6a4a30")
+	m.tex()
+	for i in 4:
+		var a := (i - 1.5) * 0.13
+		m.em(Vector3(sin(a) * c * 0.62, (cos(a) - 0.62) * c * 0.62, 0), Vector3(0, 0, -rad_to_deg(a))).caixa(Vector3(0.030, _larg(x, 0.5, k) * 2.9, 0.055), tira.darkened(0.08 * (i % 2)))
+	m.em(Vector3.ZERO)
 
 static func _curva_arco(u: float, c: float, rec := 1.0) -> float: return c * (0.20 * u * u - 0.085 * rec * smoothstep(0.72, 1.0, u))
 

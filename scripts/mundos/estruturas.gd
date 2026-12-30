@@ -31,7 +31,13 @@ static func erguer(mundo: Mundo, e: Dictionary) -> void:
 		"ruina": _ruina(n)
 		"toca_serpente": _toca(n)
 		"gruta": _gruta(mundo, n)
-	if not str(e.tipo) in ["forja", "casa", "casa_prata", "banca", "bandeirolas", "mural", "poco", "poste", "torre_prata", "fonte_hermes", "gruta"]: barrar_camera(n)
+		"templo", "stoa", "terraco": Venus.grego(n, e.tipo)
+		"coluna": Venus.coluna(n, e.get("quebrada", false))
+		"vaso": Venus.vaso(n, int(e.get("cor", 0)))
+		"arco_rosas": Venus.arco(n, float(e.get("vao", 6.0)))
+		"fonte_afrodite": Venus.fonte(n)
+		"arvore_gigante": Venus.gigante(n)
+	if not str(e.tipo) in ["forja", "casa", "casa_prata", "banca", "bandeirolas", "mural", "poco", "poste", "torre_prata", "fonte_hermes", "gruta", "vaso", "arco_rosas"]: barrar_camera(n)
 	_assentar(mundo, n, str(e.tipo))
 
 ## Sombra de contato e terra gasta em volta do que foi erguido.
@@ -41,7 +47,11 @@ static func _assentar(mundo: Mundo, n: Node3D, tipo: String) -> void:
 		return Vector2(p.x, p.z)
 	var c := Vector2(n.position.x, n.position.z)
 	match tipo:
-		"bandeirolas", "toca_serpente": return
+		"bandeirolas", "toca_serpente", "arco_rosas": return
+		"coluna", "vaso": mundo.chao.sombra(c, 1.0, 0.8)
+		"arvore_gigante":
+			mundo.chao.sombra(c, 7.5, 0.8)
+			mundo.chao.gasta(c, c, 5.5)
 		"gruta":
 			mundo.chao.sombra(c, 9.5, 1.0)
 			mundo.chao.gasta(c, c, 11.0)
@@ -49,8 +59,8 @@ static func _assentar(mundo: Mundo, n: Node3D, tipo: String) -> void:
 		"poste", "marco", "placa": mundo.chao.sombra(c, 1.1, 0.8)
 		"cerca": mundo.chao.sombra_caixa(n, AABB(Vector3(-3.1, 0, -0.05), Vector3(6.2, 1, 0.1)), 0.7, 0.6)
 		"ruina": for i in 5: mundo.chao.sombra(c + Vector2.from_angle(i * 1.3) * 3.0, 2.6, 0.5)
-		"poco", "fonte_hermes", "torre_prata", "bigorna_rua":
-			var r: float = {"poco": 1.3, "fonte_hermes": 3.6, "torre_prata": 4.4, "bigorna_rua": 0.9}[tipo]
+		"poco", "fonte_hermes", "torre_prata", "bigorna_rua", "fonte_afrodite":
+			var r: float = {"fonte_afrodite": 3.8, "poco": 1.3, "fonte_hermes": 3.6, "torre_prata": 4.4, "bigorna_rua": 0.9}[tipo]
 			mundo.chao.sombra(c, r + 1.3, 0.95)
 			mundo.chao.gasta(c, c, r + 2.6)
 		_:

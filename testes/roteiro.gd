@@ -2402,80 +2402,6 @@ func _elenco_palco(hora := 10.0) -> Array:
 
 func _chaozinho(p: Vector3) -> Vector3: return Jogo.mundo.no_chao(Vector2(p.x, p.z))
 
-func c_elenco_mobs() -> void:
-	var r := await _elenco_palco(); var o: Vector3 = r[0]; var c: Camera3D = r[1]
-	_boneco(Jogo.d.aparencia.merged({"jogador": true}), _chaozinho(o), PI)
-	var verde := ["#2c3a1c", "#7d9a48", "#c6cf86"]; var couro := ["#2a1a14", "#7a4a2c", "#b98a58", "#2a1230", "#7a3560", "#b8607e"]
-	_por(Elenco.goblin(verde, couro), _chaozinho(o + Vector3(1.35, 0, 0)), 0.0, 1.0)
-	_por(Elenco.goblin(["#24303a", "#5d8a86", "#b6d2b8"], ["#1c1a22", "#4b4658", "#8c86a0", "#3a1414", "#a8402c", "#e08a4a"], "Run", 0.30), _chaozinho(o + Vector3(2.5, 0, 0.2)), -0.35, 1.0)
-	for d: Array in [[{"escura": "#23130c", "media": "#74503a", "clara": "#cfa477", "tinge": 0.95, "poupa": 0.8, "ganho": 1.9, "meio": 0.34}, "idle", 0.4, -1.75, 0.55, 2.0], [{"escura": "#141826", "media": "#4d6a8e", "clara": "#b8dcea", "tinge": 0.55, "poupa": 0.8, "ganho": 2.3, "meio": 0.34}, "run", 0.35, -3.9, 0.55, 2.0]]:
-		var b := _por(Elenco.javali(d[0], d[1], d[2]), Vector3.ZERO, 0.0)
-		await get_tree().process_frame
-		var cx := _caixa(b); b.scale = Vector3.ONE * float(d[5]) / maxf(cx.size.x, cx.size.z)
-		cx = _caixa(b); b.rotation.y = d[4]
-		print("javali ", cx)
-		b.position = _chaozinho(o + Vector3(d[3], 0, 0)) - Vector3(0, cx.position.y - 0.03, 0)
-	var s := _por(Elenco.slime(), Vector3.ZERO, 0.0)
-	await get_tree().process_frame
-	var cs := _caixa(s); print("slime ", cs); s.scale = Vector3.ONE * 0.95 / cs.size.y; cs = _caixa(s)
-	s.rotation.y = -PI / 2; s.position = _chaozinho(o + Vector3(3.9, 0, 0)) - Vector3(0, cs.position.y, 0)
-	await seg(0.3)
-	c.look_at_from_position(o + Vector3(0, 1.5, 10.6), o + Vector3(0, 0.75, 0)); await seg(0.2); await foto("grupo")
-	for q: Array in [["goblin", 1.9], ["javali", -2.8], ["slime", 3.7]]:
-		c.look_at_from_position(o + Vector3(q[1] + 0.5, 1.2, 4.6), o + Vector3(q[1], 0.65, 0)); await seg(0.1); await foto(q[0])
-
-func c_elenco_npc() -> void:
-	var r := await _elenco_palco(); var o: Vector3 = r[0]; var c: Camera3D = r[1]
-	_boneco(Jogo.d.aparencia.merged({"jogador": true}), _chaozinho(o), PI)
-	var k := 0
-	for id: String in Dados.npcs.moradores:
-		if k >= 6: break
-		var x := (k + 1) * 1.05 if k < 3 else -(k - 2) * 1.05
-		_boneco(Dados.npcs.moradores[id].visual, _chaozinho(o + Vector3(x, 0, 0)), PI); k += 1
-	await seg(0.3)
-	c.look_at_from_position(o + Vector3(0, 1.4, 8.6), o + Vector3(0, 0.95, 0)); await seg(0.2); await foto("grupo")
-
-func c_elenco_armas() -> void:
-	var r := await _elenco_palco(); var o: Vector3 = r[0]; var c: Camera3D = r[1]
-	_boneco(Jogo.d.aparencia.merged({"jogador": true}), _chaozinho(o + Vector3(-3.3, 0, 0)), PI)
-	var i := 0
-	for n: String in Elenco.ESPADAS.keys() + ["nautilia"]:
-		var e := _por(Elenco.espada(n) if n != "nautilia" else Elenco.nautilia(), Vector3.ZERO, PI / 2 if n != "nautilia" else 0.0)
-		await get_tree().process_frame
-		var b := _caixa(e); var esc := 1.75 / b.size.y; e.scale *= esc; b = _caixa(e)
-		print(n, " ", b.size)
-		e.position += _chaozinho(o + Vector3(-2.3 + i * 0.74, 0, 0)) + Vector3(0, 0.25, 0) - Vector3(b.get_center().x, b.position.y, b.get_center().z)
-		i += 1
-	for q: Array in [["crossbow_1handed.gltf", 3.65, 1.25], ["crossbow_2handed.gltf", 3.65, 0.55]]:
-		var b := Elenco.besta(q[0]); add_child(b); b.scale = Vector3.ONE * 0.8; b.rotation = Vector3(deg_to_rad(62), 0, 0)
-		b.position = _chaozinho(o + Vector3(q[1], 0, 0)) + Vector3(0, q[2], 0)
-	await seg(0.3)
-	c.look_at_from_position(o + Vector3(0.2, 1.4, 8.6), o + Vector3(0.2, 1.05, 0)); await seg(0.2); await foto("grupo")
-
-func c_elenco_venus() -> void:
-	var r := await _elenco_palco(); var o: Vector3 = r[0]; var c: Camera3D = r[1]
-	for x: Node in get_tree().get_nodes_in_group("coleta"): x.queue_free()
-	var t0 := Time.get_ticks_msec()
-	var fundo := func(x: float, z: float) -> Vector3: return _chaozinho(Vector3(x, 0, z))
-	var base := Vector2(-52, 20)
-	o = Jogo.mundo.no_chao(base); await levar(base.x, base.y)
-	for q: Array in [["templo-grego.glb", 0.36, Vector2(2, -34), 0.25], ["stoa-grega.glb", 0.36, Vector2(-15, -20), 0.95], ["terraco-grego.glb", 0.30, Vector2(15, -20), 0.0]]:
-		var b := Elenco.grego(q[0], q[1]); add_child(b); b.position = fundo.call(base.x + q[2].x, base.y + q[2].y) - Vector3(0, 0.1, 0); b.rotation.y = q[3]
-	for q: Array in [[-5.4, -7.0, 1.0], [5.6, -8.0, 1.1], [-9.5, -13.0, 1.2], [8.6, -14.5, 1.0]]:
-		var a := Elenco.arvore_coracao(int(q[0]) + 20, q[2]); add_child(a); a.position = fundo.call(base.x + q[0], base.y + q[1]); a.rotation.y = 0.12 * q[0] / 5.0
-	add_child(Elenco.relva(base, 46.0, 1.0))
-	for i in 110:
-		var f := Elenco.flor([Color("#ff8fb8"), Color("#ffd3e2"), Color("#c97bff"), Color("#ff6f8f")][i % 4], i); add_child(f)
-		f.position = fundo.call(base.x + sin(i * 2.4) * (2.4 + i * 0.10), base.y - 4.0 + cos(i * 2.4) * (2.2 + i * 0.06)); f.rotation.y = i
-	_boneco(Jogo.d.aparencia.merged({"jogador": true}), fundo.call(base.x, base.y), PI)
-	for v in 3: _por(Elenco.fofuo(v), fundo.call(base.x + [-1.35, 1.2, 2.45][v], base.y + 0.1), PI + [0.25, -0.15, -0.3][v], 1.0)
-	print("venus montado em ms ", Time.get_ticks_msec() - t0)
-	await seg(0.3)
-	c.fov = 42; c.look_at_from_position(o + Vector3(0.4, 1.9, 7.4), o + Vector3(0, 2.0, -4)); await seg(0.2); await foto("cena"); medir("venus")
-	c.fov = 30; c.look_at_from_position(o + Vector3(0.6, 1.1, 5.6), o + Vector3(0.6, 0.72, 0)); await seg(0.1); await foto("fofuo")
-	c.fov = 30; c.look_at_from_position(o + Vector3(1.9, 0.9, 4.0), o + Vector3(1.75, 0.55, 0)); await seg(0.1); await foto("perto")
-	c.fov = 45; c.look_at_from_position(o + Vector3(4, 5.0, -10), o + Vector3(1, 3.0, -30)); await seg(0.1); await foto("cidade")
-
 ## A interface nova inteira na mesma luz: HUD, roda, mapa, inventário e configurações, no toque e em tela larga de celular.
 func c_hud() -> void:
 	if not "estreita" in so: get_window().size = Vector2i(1600, 720)
@@ -2511,6 +2437,125 @@ func c_hud() -> void:
 	if quer("opcoes"):
 		var t: TelaOpcoes = Jogo.ui.abrir(TelaOpcoes.new()); await seg(0.3); t._mudar(2); await seg(0.3); await foto("e_opcoes"); await fechar()
 		Jogo.ui.abrir(TelaPausa.new()); await seg(0.3); await foto("e_pausa"); await fechar()
+
+## Bichos de Vênus no estúdio.
+func c_af0() -> void:
+	await comecar("gaia", 11.0)
+	for q: Array in [["bichos", [["fofuo", "parado", 0], ["fofuo", "parado", 1], ["fofuo", "parado", 2], ["lebre", "parado", 0], ["cordeiro", "parado", 0], ["pomba", "parado", 0], ["pomba", "voar", 0], ["lebre", "ataque", 0]], 4, 1.5], ["macaco", [["bananarangue", "parado", 0], ["bananarangue", "ataque", 0], ["bananarangue", "salto", 0], ["bananarangue", "rir", 0], ["bananarangue", "aviso", 0], ["bananarangue", "morto", 0]], 3, 4.2]]:
+		var l: Array = []
+		for e: Array in q[1]:
+			var d: Dictionary = Dados.mobs[e[0]].merged({"variacao": e[2]}, true)
+			var m: ModeloBicho = ModeloPronto.new() if ModeloPronto.serve(d.modelo) else ModeloBicho.new()
+			Jogo.mundo.add_child(m); m.montar(d); for i in 24: m._mover(e[1], 0.0, 1 / 60.0)
+			var f := Node3D.new(); m.reparent(f, false); m.position.y = -float(d.altura) * 0.5; l.append(f); m.process_mode = Node.PROCESS_MODE_DISABLED
+		await estudio(l, q[2], q[3], q[0], Vector3(0, 180 + 32, 0))
+
+## Jardins de Afrodite: chegada, cidade, templo, lago, árvore gigante e uma murta de perto.
+func c_af1() -> void:
+	await comecar("venus", 15.5)
+	for q: Array in [["chegada", 0, 58, 0.0], ["praca", 0, -8, 0.0], ["templo", -5, -36, 0.35], ["lago", -26, 26, -1.45 + PI], ["gigante", 38, -11, -PI / 2], ["campo", 14, 58, -0.9]]:
+		await levar(q[1], q[2], q[3])
+		await seg(0.8)
+		await foto(q[0])
+
+## Regras de Vênus jogando de verdade: Fofúo ri do ferro, Chipre amiga, amigo briga, armadura cura, par ajuda, macaco cai.
+func c_af2() -> void:
+	await comecar("venus", 11.0)
+	var j: Jogador = Jogo.jogador
+	var diz := func(nome: String, certo: bool, v: Variant = "") -> void: print("  %s %s %s" % ["ok" if certo else "FALHOU:", nome, v])
+	for m: Node in get_tree().get_nodes_in_group("alvo"): if m is Mob and not m is Bananarangue: m.queue_free()
+	await levar(-20, 40, 0.0)
+	var f: Mob = Jogo.mundo.nascer("fofuo", j.global_position + Vector3(0, 0, -1.6))
+	f.vida = 10.0
+	await seg(0.3)
+	f.levar_golpe({"dano": 8.0, "origem": j.global_position, "autor": j, "empurra": 2.0})
+	diz.call("Fofúo cura com ferro", f.vida == 14.0, f.vida)
+	await seg(0.12)
+	await foto("fofuo_ri")
+	var faca := FabricaItem.novo_item("espada_curta", {"lamina": FabricaItem.parte_crua("espada_curta", "lamina", "chipre")})
+	Jogo.d.itens.append(faca); Jogo.equipar(faca)
+	var g := j.montar_golpe(faca, 1.0, false)
+	diz.call("golpe leva Chipre", float(g.chipre) > 0.0, g.chipre)
+	f.levar_golpe(g)
+	diz.call("virou amigo", f.amigo > 20.0 and not f.is_in_group("alvo"), f.amigo)
+	await seg(0.5)
+	await foto("amizade")
+	var jv: Mob = Jogo.mundo.nascer("javali", j.global_position + Vector3(3.0, 0, -4.0))
+	await seg(0.2)
+	var antes := jv.vida
+	g = j.montar_golpe(faca, 1.0, false)
+	jv.levar_golpe(g)
+	diz.call("Ares sente mais", antes - jv.vida > float(g.dano) * 1.5, [antes - jv.vida, g.dano])
+	jv.vida = 40.0
+	var bateu := false
+	for i in 40:
+		await seg(0.15)
+		if not is_instance_valid(jv) or jv.vida < 39.0: bateu = true; break
+	diz.call("amigo entrou na briga", bateu)
+	await foto("amigo_briga")
+	if is_instance_valid(jv): jv.queue_free()
+	var peito := FabricaItem.novo_item("peitoral", {Dados.tipos.peitoral.partes[0].id: FabricaItem.parte_crua("peitoral", Dados.tipos.peitoral.partes[0].id, "chipre")})
+	Jogo.d.itens.append(peito); Jogo.equipar(peito)
+	Jogo.d.vida = 30.0
+	jv = Jogo.mundo.nascer("javali", j.global_position + Vector3(0, 0, -3.0))
+	j._bater_do_coracao(jv)
+	diz.call("armadura curou", float(Jogo.d.vida) > 31.0, Jogo.d.vida)
+	await seg(0.25)
+	await foto("armadura")
+	jv.queue_free()
+	Jogo.dar("rosa_carmim", 3, true)
+	Par.dar_flor("helena", "rosa_carmim"); Par.chamar("helena")
+	var h: Npc = Jogo.mundo.find_children("*", "Npc", true, false).filter(func(n: Npc) -> bool: return n.id == "helena")[0]
+	await seg(2.5)
+	diz.call("par veio junto", h.global_position.distance_to(j.global_position) < 5.5, h.global_position.distance_to(j.global_position))
+	await foto("par")
+	Jogo.ui.abrir_dialogo(h, Par.def("helena").aceita); await seg(0.4)
+	await foto("conversa")
+	fechar()
+	await levar(44, -10, -PI / 2)
+	var mac: Bananarangue = Jogo.mundo.find_children("*", "Bananarangue", true, false)[0]
+	await seg(1.4)
+	await foto("macaco")
+	antes = mac.vida
+	mac.levar_golpe({"dano": 30.0, "origem": j.global_position, "autor": j, "empurra": 2.0})
+	diz.call("de perto não pega", mac.vida == antes)
+	await seg(1.3)
+	await foto("macaco_joga")
+	for i in 12:
+		if not mac.vivo(): break
+		mac.levar_golpe({"dano": 16.0, "naturezas": {}, "origem": j.global_position, "autor": j, "longe": true})
+		await seg(0.2)
+	diz.call("caiu", not mac.vivo())
+	await seg(2.4)
+	await foto("macaco_caiu")
+	diz.call("projeto liberado", Jogo.d.marcas.has("bananarangue"))
+
+## O dono da árvore velha: galho, provocação, banana no ar, salto e queda.
+func c_af3() -> void:
+	await comecar("venus", 14.0)
+	var j: Jogador = Jogo.jogador
+	Jogo.equipar(item("arco", "madeira_carvalho", 4)); Jogo.d.equipado.municao = ""
+	Jogo.d.vida = 60.0
+	await levar(42, -13, -PI / 2)
+	var mac: Bananarangue = Jogo.mundo.find_children("*", "Bananarangue", true, false)[0]
+	mac.galho = 3; mac.global_position = mac._lugar(3)
+	await seg(0.3); await foto("a_galho")
+	while mac.passo != Bananarangue.B.ARMAR: await seg(0.05)
+	await seg(0.3); await foto("b_arma")
+	while mac._fora < 1: await seg(0.02)
+	await seg(0.35); await foto("c_joga")
+	mac._saltar(); await seg(0.42); await foto("d_salta")
+	mac._rir(true); await seg(0.5); await foto("e_ri")
+	mac._ferir(999.0); await seg(1.4); await foto("f_caiu")
+	# O bumerangue na mão e no ar.
+	Jogo.equipar(item("bumerangue", "bananarangue", 4))
+	await levar(30, 20, 2.6)
+	j.camera.guinada = j.rotation.y + 2.6
+	await seg(0.6); await foto("g_mao")
+	var jv: Mob = Jogo.mundo.nascer("javali", j.global_position - j.global_basis.z * 7.0)
+	await seg(0.2); j.camera.guinada = atan2(-(jv.position - j.position).x, -(jv.position - j.position).z)
+	acao("atacar", 0.1); await seg(0.40); await foto("h_voa")
+	await seg(1.2); print("  javali ", jv.vida if is_instance_valid(jv) else "caiu", " mão ", not j._arma_no_ar)
 
 ## Estúdio no céu: peças lado a lado na luz do jogo, de frente para a câmera.
 func estudio(nos: Array, colunas: int, passo: float, nome: String, giro := Vector3.ZERO) -> void:

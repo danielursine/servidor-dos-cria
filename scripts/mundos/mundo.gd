@@ -39,7 +39,7 @@ func montar(mid: String) -> void:
 	ambiente.montar(def)
 	for e: Dictionary in def.estruturas:
 		Estruturas.erguer(self, e)
-		_ocupado.append([Dados.v2(e.pos), {"forja": 11.0, "toca_serpente": 22.0, "torre_prata": 6.0, "ruina": 7.0, "gruta": 10.0}.get(e.tipo, 4.5)])
+		_ocupado.append([Dados.v2(e.pos), {"forja": 11.0, "toca_serpente": 22.0, "torre_prata": 6.0, "ruina": 7.0, "gruta": 10.0, "templo": 16.5, "stoa": 9.0, "terraco": 9.5, "fonte_afrodite": 6.0, "arvore_gigante": 17.0, "coluna": 1.6, "vaso": 1.2}.get(e.tipo, 4.5)])
 	for p: Dictionary in def.passagens: _passagem(p)
 	for i in def.runas.size(): _runa(def.runas[i], i)
 	if canteiros:
@@ -66,6 +66,11 @@ func montar(mid: String) -> void:
 		add_child(b)
 		var p := Dados.v2(def.boss.pos)
 		b.montar(def.boss.id, Vector3(p.x, altura(p.x, p.y), p.y))
+	if def.has("miniboss") and Bananarangue.de_volta():
+		var mb := Bananarangue.new()
+		add_child(mb)
+		var pb := Dados.v2(def.miniboss.pos)
+		mb.empoleirar(Vector3(pb.x, altura(pb.x, pb.y), pb.y), 0.0)
 	for nid: String in Dados.npcs.moradores:
 		if Contratos.onde(nid) == mid:
 			var n: Npc = load("res://cenas/npc.tscn").instantiate()
@@ -296,6 +301,11 @@ func nascer(mid: String, p: Vector3) -> Node3D:
 	var b: Node3D
 	match mid:
 		"morcego": b = Morcego.new(); add_child(b); b.soltar(chao_p)
+		"bananarangue":
+			b = Bananarangue.new(); add_child(b)
+			var arv := chao_p
+			for e: Dictionary in def.estruturas: if e.tipo == "arvore_gigante": arv = no_chao(Dados.v2(e.pos))
+			b.empoleirar(arv, 0.0)
 		"serpente_dupla": b = load("res://cenas/serpente.tscn").instantiate(); add_child(b); b.montar(mid, chao_p)
 		_: b = load("res://cenas/mob.tscn").instantiate(); add_child(b); b.montar(mid, chao_p)
 	return b

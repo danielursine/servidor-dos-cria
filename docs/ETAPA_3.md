@@ -5,12 +5,12 @@ Pedido em andamento: `PROMPT_15_ETAPA_3_APROVADA.md`; detalhe de cada item em `P
 | Parte | Itens do pedido | Situação |
 |---|---|---|
 | A. Foto de grupo NPC, mobs, Vênus e armas | base de 2, 4, 6, 9, 12 | **aprovada**: goblin, slime, Vênus; Fofúo B, com A e C raros; javali Fantasy Boar no protótipo privado |
-| B. Criativo: opção no novo save, catálogo, spawn, clima e hora | 1, 4 | |
-| C. NPC reagindo, com memória e dados prontos para IA futura (sem chave no jogo) | 2 | |
+| B. Criativo: opção no novo save, catálogo, spawn, clima e hora | 1, 4 | feito |
+| C. NPC reagindo, com memória e dados prontos para IA futura (sem chave no jogo) | 2 | feito, com rostos e corpos novos |
 | D. HUD e mapa grande com névoa | 5 | feita; foto pelo cenário `hud` |
-| E. Mesa de madeira, arco, besta, pontas de flecha; atalho de arma aprendida | 7, 8 | |
-| F. Vênus: cidade, cobre de Chipre, Fofúo, amantes | 9 | |
-| G. Bananarangue | 10 | |
+| E. Mesa de madeira, arco, besta, pontas de flecha; atalho de arma aprendida | 7, 8 | feito, com dado de 20 lados |
+| F. Vênus: cidade, cobre de Chipre, Fofúo, amantes | 9 | feito; cenários `af1` e `af2` |
+| G. Bananarangue | 10 | feito; cenário `af3` |
 | H. Desvio, sorte e coelho | 11 | |
 | I. Goblin da noite e mobs neutros | 6, 12 | |
 | J. Colar vampírico | 13 | |
@@ -18,7 +18,7 @@ Pedido em andamento: `PROMPT_15_ETAPA_3_APROVADA.md`; detalhe de cada item em `P
 
 ## Parte A
 Como os modelos ganham o nosso estilo: `recursos/sombreadores/base.gdshader` passa a pintura de origem por uma rampa de três cores nossas, reduz os tons e usa a mesma luz de gravura do resto. A malha e o esqueleto ficam como vieram.
-Fotos: `ELENCO=<pasta dos modelos>` e os cenários `elenco_mobs`, `elenco_npc`, `elenco_armas`, `elenco_venus`.
+As fotos de aprovação saíram de cenas soltas já removidas: tudo aprovado mora agora no jogo.
 
 Proporção mexida: goblin com cabeça 22% e mãos 25% maiores; javali com cabeça 12% maior e 2 m de comprimento; slime sem pedestal e com 0,95 m.
 

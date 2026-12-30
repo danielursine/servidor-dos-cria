@@ -99,8 +99,12 @@ static func erguer(n: Node3D) -> void:
 
 ## Esculpe, posa e cola na malha, com tudo virado em prata.
 static func _hermes(m: Malha, pe: Vector3, longe: bool) -> void:
-	var c := Corpo.new({"sexo": "m", "altura": 1.86, "pele": "#d8dee8", "roupa": "#c2cad6", "roupa2": "#eef2f8", "calca": "#d8dee8", "bota": "#b4bcc8", "cor_cabelo": "#aab2be", "olhos": "#c0c8d4",
-		"cabelo": "cacheado", "traje": "tunica", "manga": "curta", "capa": "#b2bac8", "chapeu": "elmo", "metal": "#cfd6e0"})
+	estatua(m, pe, longe, {"sexo": "m", "altura": 1.86, "pele": "#d8dee8", "roupa": "#c2cad6", "roupa2": "#eef2f8", "calca": "#d8dee8", "bota": "#b4bcc8", "cor_cabelo": "#aab2be", "olhos": "#c0c8d4",
+		"cabelo": "cacheado", "traje": "tunica", "manga": "curta", "capa": "#b2bac8", "chapeu": "elmo", "metal": "#cfd6e0"}, POSE, ESC)
+
+## Estátua de qualquer morador do Corpo. Com `pedra`, sai no mármore dessa cor; sem ela, em prata com asas.
+static func estatua(m: Malha, pe: Vector3, longe: bool, visual: Dictionary, pose: Dictionary, esc: float, pedra := Color(0, 0, 0, 0)) -> void:
+	var c := Corpo.new(visual)
 	c.longe = longe
 	var pos := c.juntas()
 	var pais: Dictionary = Corpo.INFO.pai.duplicate()
@@ -112,12 +116,12 @@ static func _hermes(m: Malha, pe: Vector3, longe: bool) -> void:
 		var pai: String = pais[k]
 		ix[k] = g.size()
 		rep[k] = pos[k] + (rep[pai] if pai != "" else Vector3.ZERO)
-		var r: Vector3 = POSE.get(k, Vector3.ZERO)
+		var r: Vector3 = pose.get(k, Vector3.ZERO)
 		var t := Transform3D(Basis.from_euler(r * PI / 180.0), pos[k])
 		onde[k] = (onde[pai] * t) if pai != "" else t
 		g.append(onde[k] * Transform3D(Basis.IDENTITY, -rep[k]))
 	var a := c.esculpir(ix, rep)
-	var base := Transform3D(Basis.from_scale(Vector3.ONE * ESC), pe) * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
+	var base := Transform3D(Basis.from_scale(Vector3.ONE * esc), pe) * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
 	base = base * Transform3D(Basis.IDENTITY, -Vector3(onde.pe_e.origin.x, onde.pe_e.origin.y - 0.07, onde.pe_e.origin.z))
 	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var no: PackedVector3Array = a[Mesh.ARRAY_NORMAL]; var cor: PackedColorArray = a[Mesh.ARRAY_COLOR]
 	var os: PackedInt32Array = a[Mesh.ARRAY_BONES]; var pw: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
@@ -133,8 +137,10 @@ static func _hermes(m: Malha, pe: Vector3, longe: bool) -> void:
 		m._v.append(p); m._n.append(q)
 		var l := cor[i].get_luminance()
 		var e := lerpf(0.25, 0.47, smoothstep(0.15, 0.85, l)) * lerpf(0.86, 1.06, smoothstep(2.6, 5.4, p.y))
-		m._c.append(Color(e * 0.97, e, e * 1.05, camada))
+		if pedra.a > 0.0: m._c.append(m._tinta(pedra * lerpf(0.72, 1.0, smoothstep(0.35, 0.95, l)) * lerpf(0.84, 1.0, smoothstep(pe.y, pe.y + 2.0, p.y))))
+		else: m._c.append(Color(e * 0.97, e, e * 1.05, camada))
 		m._uv.append((Vector2(p.x, p.y) if absf(q.z) > absf(q.x) else Vector2(p.z, p.y)) * 0.9)
+	if pedra.a > 0.0: return
 	# Asas no elmo e nos calcanhares.
 	for s: float in [-1.0, 1.0]:
 		_asa(m, base * onde.cabeca * (Corpo.CRANIO * c.esc + Vector3(0.135 * s, 0.25, 0.02)), base.basis * onde.cabeca.basis, s, 0.40)

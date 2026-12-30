@@ -5,8 +5,8 @@ extends Control
 
 signal fechou
 
-const NOMES := {"forja": "Forja", "casa_prata": "Casa", "casa": "Casa", "torre_prata": "Torre", "mural": "Mural", "fonte_hermes": "Fonte", "ruina": "Ruína", "banca": "Vitrine", "gruta": "Gruta"}
-const SINAIS := {"forja": ["forjar", 34], "casa_prata": ["casa", 27], "casa": ["casa", 27], "torre_prata": ["arco_pedra", 28], "mural": ["placa", 26], "fonte_hermes": ["estrela", 26], "ruina": ["arco_pedra", 28], "banca": ["moeda", 28], "gruta": ["dormir", 26]}
+const NOMES := {"forja": "Forja", "casa_prata": "Casa", "casa": "Casa", "torre_prata": "Torre", "mural": "Mural", "fonte_hermes": "Fonte", "ruina": "Ruína", "banca": "Vitrine", "gruta": "Gruta", "templo": "Templo", "stoa": "Galeria", "terraco": "Casa", "fonte_afrodite": "Fonte", "arvore_gigante": "Árvore velha"}
+const SINAIS := {"forja": ["forjar", 34], "casa_prata": ["casa", 27], "casa": ["casa", 27], "torre_prata": ["arco_pedra", 28], "mural": ["placa", 26], "fonte_hermes": ["estrela", 26], "ruina": ["arco_pedra", 28], "banca": ["moeda", 28], "gruta": ["dormir", 26], "templo": ["arco_pedra", 32], "stoa": ["casa", 27], "terraco": ["casa", 27], "fonte_afrodite": ["estrela", 26], "arvore_gigante": ["arvore", 36]}
 var centro := Vector2.ZERO       ## metros
 var alcance := 90.0              ## metros que cabem na altura
 var _mapa: ColorRect

@@ -4,11 +4,11 @@ extends ModeloBicho
 ## O que o modelo não traz em clipe (golpe do goblin, tranco, morte, fala) é torcido no osso por cima.
 
 const JAVALI := [{"escura": "#23130c", "media": "#74503a", "clara": "#cfa477", "tinge": 0.95, "poupa": 0.8, "ganho": 1.9, "meio": 0.34}, {"escura": "#141826", "media": "#4d6a8e", "clara": "#b8dcea", "tinge": 0.55, "poupa": 0.8, "ganho": 2.3, "meio": 0.34}]
-const CABECAO := {"goblin": {"Head": 1.22, "LeftHand": 1.25, "RightHand": 1.25, "LeftFoot": 1.15, "RightFoot": 1.15}, "javali": {"Head": 1.12}}
+const CABECAO := {"goblin": {"Head": 1.22, "LeftHand": 1.25, "RightHand": 1.25, "LeftFoot": 1.15, "RightFoot": 1.15}, "javali": {"Head": 1.12}, "lebre": {"Head": 1.22, "LeftEar": 1.25, "RightEar": 1.25}, "cordeiro": {"Head": 1.22, "LeftEar": 1.2, "RightEar": 1.2}, "pomba": {"Head": 1.15}}
+const QUATRO := ["lebre", "cordeiro", "pomba"]
 const COMPRIMENTO := {"javali": 2.0}
 static var _medida := {}             ## espécie -> Transform que põe o modelo no chão, no tamanho e de frente para -Z
 
-var variacao := 0
 var na_mao: MeshInstance3D           ## faca do goblin
 var _raiz: Node3D
 var _ap: AnimationPlayer
@@ -34,9 +34,9 @@ func montar(def: Dictionary) -> void:
 	_ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	var mi: MeshInstance3D = _esq.get_node("Corpo")
 	mi.mesh = Modelos.pegar("%s_%d.res" % [tipo, variacao if tipo == "goblin" else 0])
-	material = Modelos.tinta({"tem_pintura": 0.0}, 0.012) if tipo == "goblin" else Modelos.tinta(JAVALI[variacao].merged({"pintura": Modelos.pegar("javali_tinta.res")}))
+	material = Modelos.tinta({"tem_pintura": 0.0}, 0.0 if tipo == "macaco" else 0.012) if tipo != "javali" else Modelos.tinta(JAVALI[variacao].merged({"pintura": Modelos.pegar("javali_tinta.res")}))
 	mi.material_override = material
-	for o: String in CABECAO[tipo]: _esq.set_bone_pose_scale(_esq.find_bone(o), Vector3.ONE * float(CABECAO[tipo][o]))
+	for o: String in CABECAO.get(tipo, {}): _esq.set_bone_pose_scale(_esq.find_bone(o), Vector3.ONE * float(CABECAO[tipo][o]))
 	_tocar("idle", 0.0); _ap.advance(0.01)
 	if not _medida.has(tipo): _medida[tipo] = _medir()
 	_raiz.transform = _medida[tipo]
@@ -52,7 +52,7 @@ func _medir() -> Transform3D:
 		cx = AABB(o, Vector3.ZERO) if i == 0 else cx.expand(o)
 		if _esq.get_bone_name(i) == "Head": cab = o
 		if i == 0: bacia = o
-	if tipo == "goblin": return Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) * _raiz.transform
+	if tipo != "javali": return Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) * _raiz.transform
 	var e := float(COMPRIMENTO[tipo]) / maxf(cx.size.x, cx.size.z)
 	var frente := cab - bacia
 	var giro := Basis(Vector3.UP, atan2(frente.x, frente.z) * -1.0 + PI)
@@ -100,6 +100,8 @@ func _mover(estado: String, vel: float, delta: float) -> void:
 	_tranco = move_toward(_tranco, 0.0, delta * 3.5)
 	if tipo == "slime": _mover_slime(estado, vel, delta)
 	elif tipo == "javali": _mover_javali(estado, vel, delta)
+	elif tipo == "macaco": _mover_macaco(estado, vel, delta)
+	elif tipo in QUATRO: _mover_quatro(estado, vel, delta)
 	else: _mover_goblin(estado, vel, delta)
 
 func _mover_slime(estado: String, vel: float, delta: float) -> void:
@@ -158,6 +160,47 @@ func _mover_goblin(estado: String, vel: float, delta: float) -> void:
 		var q := minf(1.0, _t / 0.45); q = q * q
 		_raiz.transform = Transform3D(Basis(Vector3.RIGHT, 1.5 * q), Vector3(0, 0.14 * q, 0.3 * q)) * (_medida[tipo] as Transform3D)
 		for l: String in ["Left", "Right"]: _torcer(l + "Arm", Vector3(-1.2 * q, 0, (1.0 if l == "Left" else -1.0) * 0.6 * q)); _torcer(l + "UpLeg", Vector3(-0.35 * q, 0, 0))
+
+## Lebre, cordeiro e pomba: três clipes do pacote; susto, bote, tombo e voo vêm por cima.
+func _mover_quatro(estado: String, vel: float, delta: float) -> void:
+	var ave := tipo == "pomba"
+	var voa := ave and (estado == "voar" or vel > 2.4)
+	if vel > 1.8 and not voa: _tocar("Run", 0.12, clampf(vel / (3.4 if tipo == "lebre" else 2.6), 0.6, 2.2))
+	elif vel > 0.12 and not voa: _tocar("Walk", 0.2, clampf(vel / 0.8, 0.6, 2.0))
+	else: _tocar("Idle", 0.2, 1.0)
+	_ap.advance(delta)
+	var quer := 1.0 if estado == "aviso" else -1.0 if estado == "ataque" else 0.0
+	_golpe = move_toward(_golpe, quer, delta * 7.0)
+	if absf(_golpe) > 0.01:
+		_torcer("Neck", Vector3(0.45 * _golpe, 0, 0)); _torcer("Head", Vector3(0.35 * _golpe, 0, 0))
+		if not ave: _torcer("Spine", Vector3(0.12 * _golpe, 0, 0))
+	if ave:
+		var a := sin(_t * 26.0) * 0.95 if voa else 0.0
+		for l: float in [-1.0, 1.0]:
+			var n := "Left" if l > 0.0 else "Right"
+			if voa: _torcer(n + "Wing", Vector3(0, 1.35 * l, (0.25 + a * 0.8) * l)); _torcer(n + "WingTip", Vector3(0, 0, a * 0.5 * l))
+	if tipo == "lebre" and estado == "parado":      # orelha que ouve, focinho que mexe
+		var e := maxf(0.0, sin(_t * 1.3 + fase)); _torcer("LeftEar", Vector3(0.3 * e, 0, 0.25 * e)); _torcer("RightEar", Vector3(0.12 * sin(_t * 2.1), 0, 0))
+	if _tranco > 0.0: _torcer("Spine", Vector3(-0.3 * _tranco, 0.2 * _tranco, 0)); _torcer("Head", Vector3(-0.4 * _tranco, 0, 0.2 * _tranco))
+	if estado in ["tonto", "dormir"]: _torcer("Head", Vector3(0.5, 0, sin(_t * 4.0) * 0.4))
+	if estado == "morto":
+		var q := minf(1.0, _t / 0.35); q = q * q
+		_raiz.transform = Transform3D(Basis(Vector3.FORWARD, 1.5 * q), Vector3(0, 0.10 * q, 0)) * (_medida[tipo] as Transform3D)
+
+## O macaco traz tudo em clipe: soco vira arremesso, aceno e "não" viram deboche.
+func _mover_macaco(estado: String, vel: float, delta: float) -> void:
+	match estado:
+		"morto": _tocar("Death", 0.10, 1.0)
+		"tonto", "dormir": _tocar("Duck", 0.15, 0.9)
+		"apanha": _tocar("HitReact", 0.05, 1.3)
+		"aviso": _tocar("Wave", 0.15, 1.5)
+		"ataque": _tocar("Punch", 0.08, 1.5)
+		"salto": _tocar("Jump_Idle", 0.10, 1.0)
+		"pousa": _tocar("Jump_Land", 0.06, 1.2)
+		"rir": _tocar("Yes", 0.12, 2.4)
+		"nega": _tocar("No", 0.12, 1.5)
+		_: _tocar("Run" if vel > 2.0 else "Walk" if vel > 0.15 else "Idle", 0.2, 1.0)
+	_ap.advance(delta)
 
 ## Gira o osso em volta dos eixos do corpo (não dos dele), por cima do que o clipe pôs.
 func _torcer(osso: String, giro: Vector3) -> void:

@@ -19,6 +19,7 @@ var _fina := SphereShape3D.new()
 var _larga := SphereShape3D.new()
 var _k := 0.0
 var _tremor := 0.0
+var _alto := 0.0               ## a lente sobe para quem briga lá de cima caber na tela
 var _desv := Vector2.ZERO      ## desvio atual (inclinação, guinada) para fugir de paredes
 var _fuga := Vector2.ZERO      ## desvio pretendido
 
@@ -87,6 +88,15 @@ func _cabe(d: Vector2) -> float:
 	var b := Basis.from_euler(Vector3(clampf(inclina + d.x, -1.25, 0.45), guinada + d.y, 0))
 	return _livre(_fina, global_position, global_position + b.z * DISTANCIA)
 
+## Quanto falta subir para a cabeça do bicho empoleirado aparecer, se ele está perto e na frente.
+func _erguer() -> float:
+	for a: Node in get_tree().get_nodes_in_group("empoleirado"):
+		var d: Vector3 = a.global_position + Vector3.UP * (float(a.altura) + 0.7) - global_position
+		var chato := Vector2(d.x, d.z).length()
+		if not a.vivo() or chato > 30.0 or absf(angle_difference(atan2(-d.x, -d.z), rumo())) > 0.8: continue
+		return clampf(atan2(d.y, chato + 4.0) + 0.04 - inclina - deg_to_rad(cam.fov * 0.5), 0.0, 0.42)
+	return 0.0
+
 ## Para onde a câmera olha de fato, já com o desvio: é a "frente" do direcional.
 func rumo() -> float: return guinada + _desv.y
 
@@ -109,7 +119,8 @@ func _process(delta: float) -> void:
 	global_position = global_position.lerp(dono.global_position + Vector3.UP * ALTURA, 1.0 - exp(-14.0 * delta))
 	_procurar()
 	_desv = _desv.lerp(_fuga, 1.0 - exp(-(6.0 if _fuga != Vector2.ZERO else 2.5) * delta))
-	var base := Basis.from_euler(Vector3(clampf(inclina + _desv.x, -1.25, 0.45), rumo(), 0))
+	_alto = lerpf(_alto, _erguer(), 1.0 - exp(-3.0 * delta))
+	var base := Basis.from_euler(Vector3(clampf(inclina + _desv.x + _alto, -1.25, 0.45), rumo(), 0))
 	_medir(base, delta)
 	var terceira := Transform3D(base, global_position + base.z * _dist)
 	# Corda puxada: a câmera chega no ombro direito, para a flecha ter por onde sair.

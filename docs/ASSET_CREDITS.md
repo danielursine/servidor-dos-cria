@@ -48,5 +48,8 @@ Como refazer a pasta: descompactar os zips do Daniel numa pasta e rodar `ELENCO=
 | Fantasy Boar (4.584, 7 animações) | não achado | **desconhecida** | **PENDENTE**: no protótipo privado por decisão do Daniel; trocar ou remover antes de publicar |
 | Wild Boar, Turok Evolution (860) | parece extraído do jogo comercial | sem direito de uso | **recusado**, não entra nem no criativo |
 
+| Mountain Hare, Pigeon, Sheep (viram lebre 2.975, pomba 2.328, cordeiro 5.540) | Polyfork, polyfork.dev, pelos pacotes npm `pengcut-models-3` e `-4` | CC BY 4.0 | no jogo, recoloridos e com pelo e lã nossos; crédito obrigatório; arquivo fora do Git |
+| Yeti (vira o Bananarangue, 7.230) | Quaternius, pelo pacote npm `@netforge/asset-library-files` | CC0 1.0 | no jogo, com cor, orelha, rabo e coroa nossos; este pode ficar no Git (`recursos/modelos/macaco*`) |
+
 Feitos por código do projeto, sem terceiros: Fofúo, árvore-coração, flor de Vênus, relva rosa.
 

@@ -7,7 +7,7 @@ static var _c := {}
 static var desligado := false        ## os testes ligam para conferir que o jogo vive sem eles
 
 static func tem(nome: String) -> bool:
-	if desligado: return false
+	if desligado and not nome.begins_with("macaco"): return false      # o macaco é CC0 e vai no Git
 	var k := "?" + nome
 	if not _c.has(k): _c[k] = ResourceLoader.exists(PASTA + nome)
 	return _c[k]

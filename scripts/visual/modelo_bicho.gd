@@ -6,16 +6,18 @@ var material: ShaderMaterial
 var j := {}
 var fase := 0.0
 var tipo := ""
+var variacao := 0
 var _pecas: Array = []       ## [Malha, junta] à espera da costura
 var _esq: Skeleton3D
 static var _prontas := {}    ## espécie -> malha costurada, igual para todos os da mesma espécie
 
 func montar(def: Dictionary) -> void:
 	tipo = def.modelo
-	material = Malha.material_novo(0.02, {"aceso": 0.8})
+	variacao = int(def.get("variacao", 0))
+	material = Malha.material_novo(0.0 if tipo == "fofuo" else 0.02, {"aceso": 0.8})
 	var c: Array = def.cores.map(func(x: String) -> Color: return Color(x))
 	call("_" + tipo, c)
-	_costurar(tipo + str(def.cores))
+	_costurar(tipo + str(def.cores) + str(variacao))
 	scale = Vector3.ONE * float(def.escala)
 	fase = randf() * 9.0
 
@@ -168,6 +170,52 @@ func _slime(c: Array) -> void:
 	m.em(Vector3(0, 0.20, -0.44), Vector3.ZERO, Vector3(1.5, 0.5, 0.4)).bola(0.06, 6, 4, c[1].darkened(0.35))
 	_por(m, corpo)
 
+## Fofúo: um pompom só, que estica e achata. O desenho vive em Fofuo.
+func _fofuo(_c: Array) -> void: _por(Fofuo.malha(variacao), _junta("corpo", self, Vector3.ZERO))
+
+## Reservas em código dos bichos de Vênus, para quando os modelos do pacote não estão na pasta.
+func _lebre(c: Array) -> void:
+	var corpo := _junta("corpo", self, Vector3(0, 0.0, 0)); var m := Malha.new()
+	m.em(Vector3(0, 0.17, 0.06), Vector3(-12, 0, 0), Vector3(0.75, 0.8, 1.25)).bola(0.15, 10, 7, c[0])
+	m.em(Vector3(0, 0.20, 0.22)).bola(0.05, 7, 5, c[2])
+	for s: float in [-1.0, 1.0]: m.em(Vector3(0.07 * s, 0.05, 0.10), Vector3.ZERO, Vector3(0.7, 0.8, 1.8)).bola(0.055, 7, 4, c[1])
+	_por(m, corpo)
+	var p := _junta("pescoco", corpo, Vector3(0, 0.27, -0.12)); m = Malha.new()
+	m.em(Vector3(0, 0.02, -0.03), Vector3.ZERO, Vector3(0.9, 0.95, 1.15)).bola(0.085, 10, 7, c[0])
+	for s: float in [-1.0, 1.0]:
+		m.em(Vector3(0.035 * s, 0.08, 0.0), Vector3(12, 0, -10 * s), Vector3(1, 1, 0.45)).cilindro(0.022, 0.030, 0.20, 7, c[1])
+		m.em(Vector3(0.068 * s, 0.04, -0.07)).bola(0.016, 6, 4, Color("#2a1430"))
+	_por(m, p)
+	for q: Array in [["pernad", 0.05], ["pernae", -0.05]]:
+		var j2 := _junta(q[0], corpo, Vector3(q[1], 0.12, -0.10)); m = Malha.new(); m.em(Vector3(0, -0.11, 0)).cilindro(0.022, 0.028, 0.12, 6, c[2]); _por(m, j2)
+
+func _cordeiro(c: Array) -> void:
+	var corpo := _junta("corpo", self, Vector3.ZERO); var m := Malha.new()
+	for i in 14:
+		var a := i * 2.4; var y := 1.0 - 2.0 * (i + 0.5) / 14.0
+		m.em(Vector3(cos(a) * sqrt(1.0 - y * y) * 0.16, 0.46 + y * 0.14, sin(a) * sqrt(1.0 - y * y) * 0.24)).bola(0.15, 8, 5, c[0].lightened(0.05 * (i % 3)))
+	_por(m, corpo)
+	var p := _junta("pescoco", corpo, Vector3(0, 0.60, -0.30)); m = Malha.new()
+	m.em(Vector3(0, 0.0, -0.07), Vector3(18, 0, 0), Vector3(0.8, 0.85, 1.25)).bola(0.11, 9, 6, c[1]); m.em(Vector3(0, 0.08, 0.0)).bola(0.09, 8, 5, c[0])
+	for s: float in [-1.0, 1.0]:
+		m.em(Vector3(0.12 * s, 0.03, -0.01), Vector3(0, 0, -20 * s), Vector3(1.5, 0.6, 0.8)).bola(0.05, 7, 4, c[1])
+		m.em(Vector3(0.068 * s, 0.03, -0.13)).bola(0.018, 6, 4, Color("#2a1430"))
+	_por(m, p)
+	for q: Array in [["pernad", 0.10, -0.18], ["pernae", -0.10, -0.18], ["trazd", 0.10, 0.18], ["traze", -0.10, 0.18]]:
+		var j2 := _junta(q[0], corpo, Vector3(q[1], 0.36, q[2])); m = Malha.new(); m.em(Vector3(0, -0.36, 0)).cilindro(0.035, 0.045, 0.36, 6, c[1]); _por(m, j2)
+
+func _pomba(c: Array) -> void:
+	var corpo := _junta("corpo", self, Vector3.ZERO); var m := Malha.new()
+	m.em(Vector3(0, 0.13, 0.01), Vector3(-18, 0, 0), Vector3(0.75, 0.8, 1.3)).bola(0.085, 9, 6, c[0]); m.em(Vector3(0, 0.12, 0.13), Vector3(-10, 0, 0)).caixa(Vector3(0.06, 0.012, 0.12), c[1])
+	for s: float in [-1.0, 1.0]: m.em(Vector3(0.025 * s, 0.0, 0.0)).cilindro(0.006, 0.008, 0.07, 4, Color("#d8604a"))
+	_por(m, corpo)
+	var p := _junta("pescoco", corpo, Vector3(0, 0.20, -0.06)); m = Malha.new()
+	m.em(Vector3(0, 0.02, 0)).bola(0.042, 8, 6, c[0]); m.em(Vector3(0, 0.015, -0.035), Vector3(-90, 0, 0)).cilindro(0.012, 0.0, 0.035, 5, Color("#e8a85a"))
+	for s: float in [-1.0, 1.0]: m.em(Vector3(0.034 * s, 0.03, -0.018)).bola(0.008, 5, 3, Color("#2a1430"))
+	_por(m, p)
+	for q: Array in [["asad", 1.0], ["asae", -1.0]]:
+		var a := _junta(q[0], corpo, Vector3(0.055 * q[1], 0.16, 0.0)); m = Malha.new(); m.em(Vector3(0.05 * q[1], -0.01, 0.03), Vector3(0, 10 * q[1], 0), Vector3(1, 0.3, 1.5)).bola(0.055, 8, 4, c[1]); _por(m, a)
+
 func _cobrinha(c: Array) -> void:
 	for i in 8:
 		var s := _junta("seg%d" % i, self, Vector3(0, 0.1, i * 0.19))
@@ -218,7 +266,7 @@ func _mover(estado: String, vel: float, delta: float) -> void:
 		j.pescoco.position.z = lerpf(j.pescoco.position.z, -0.7 if estado == "ataque" else 0.0 if estado == "aviso" else -0.2, k)
 		return
 	var corpo: Node3D = j.corpo
-	if tipo == "slime":
+	if tipo in ["slime", "fofuo"]:
 		# Tudo nele é esticar e achatar, sempre com o mesmo volume.
 		var pulo := absf(sin(fase * 0.9)) if vel > 0.3 or estado == "ataque" else 0.0
 		var e := 1.0 + 0.05 * sin(fase * 1.4) + pulo * 0.22 - (0.18 if vel > 0.3 and pulo < 0.25 else 0.0)

@@ -250,6 +250,75 @@ static func _nuvem(m: Malha, c: Vector3, raio: float, centro: Vector3, y0: float
 		m.pano2(p - u, p + u, p + u * 0.35 + cai * 0.21, p - u * 0.35 + cai * 0.21, q.lightened(0.06))
 		m.tri(p - u * 0.35 + cai * 0.21, p + u * 0.35 + cai * 0.21, p + cai * 0.30, q.lightened(0.1), p + Vector3.DOWN * 3.0)
 
+## Contorno do coração (t = PI no vale de baixo, 0 em cima).
+static func _coracao(t: float) -> Vector2:
+	return Vector2(16.0 * pow(sin(t), 3.0), 13.0 * cos(t) - 5.0 * cos(2.0 * t) - 2.0 * cos(3.0 * t) - cos(4.0 * t))
+
+## Murta de Vênus: o tronco racha em dois galhos que abrem, sobem e se encontram, em coração.
+static func arvore_coracao(v: int, longe := false) -> Mesh:
+	var m := Malha.new(); m.varia = 0.05
+	var alt := 0.96 + 0.05 * v
+	var casca_c := Color("#8a5a4c")
+	var p := func(t: float) -> Vector3:
+		var c := _coracao(t); return Vector3(c.x * 0.105, (c.y + 17.0) * 0.105 + 1.65, 0.0) * alt
+	m.tex("gaia_arvore_tronco", 0.6)
+	m.em(Vector3(0, -0.2, 0)).cilindro(0.42 * alt, 0.24 * alt, 2.1 * alt, 5 if longe else 8, casca_c)
+	if not longe: for i in 5: m.em(Vector3(cos(i * 1.26) * 0.3, -0.02, sin(i * 1.26) * 0.3) * alt, Vector3(sin(i * 1.26) * 72, 0, -cos(i * 1.26) * 72)).cilindro(0.14 * alt, 0.02, 0.75 * alt, 5, casca_c.darkened(0.1))
+	m.em(Vector3.ZERO)
+	var gomos := 4 if longe else 8
+	for lado: float in [1.0, -1.0]: for i in gomos - 1: Obra.viga_de(m, p.call((PI - i * PI / gomos) * lado), p.call((PI - (i + 1) * PI / gomos) * lado), lerpf(0.34, 0.12, i / float(gomos)) * alt, casca_c)
+	var cores: Array[Color] = [Color("#f07fae"), Color("#ffc6d8"), Color("#b8467f")]
+	if v == 2: cores = [Color("#f4a0b0"), Color("#ffe6e0"), Color("#c0607a")]
+	var r := RandomNumberGenerator.new(); r.seed = v * 71 + 5
+	var lados := 6 if longe else 8; var aneis := 3 if longe else 5
+	# Copa cheia no contorno, com o miolo do coração aberto para o céu.
+	for lado: float in [1.0, -1.0]:
+		for i in 8:
+			var c: Vector3 = p.call(lado * lerpf(2.45, 0.16, i / 7.0)); var raio := (0.58 + 0.11 * sin(i * PI / 7.0) + r.randf_range(-0.04, 0.04)) * alt
+			c.z += (0.34 if (i + v) % 2 else -0.34) * alt * lerpf(1.0, 0.4, i / 7.0) + r.randf_range(-0.08, 0.08)
+			var ini := m._v.size()
+			m.tex("gaia_parede_reboco-creme", 1.0)
+			var pt := func(jj: int, ii: int) -> Vector3:
+				var fi := PI * jj / aneis; var th := TAU * (posmod(ii, lados) + (jj % 2) * 0.5) / lados
+				return c + Vector3(sin(fi) * cos(th), cos(fi) * 0.92, sin(fi) * sin(th) * 1.15) * raio * (1.0 + 0.10 * sin(th * 3.0 + i) * sin(fi * 2.0 + i))
+			for jj in aneis:
+				for ii in lados:
+					var a: Vector3 = pt.call(jj, ii); var b: Vector3 = pt.call(jj, ii + 1); var d: Vector3 = pt.call(jj + 1, ii); var e: Vector3 = pt.call(jj + 1, ii + 1)
+					for tr: Array in ([[a, b, d], [b, e, d]] if jj % 2 == 0 else [[a, b, e], [a, e, d]]):
+						if tr[0].distance_to(tr[1]) < 0.01 or tr[1].distance_to(tr[2]) < 0.01 or tr[0].distance_to(tr[2]) < 0.01: continue
+						var y: float = clampf(((tr[0].y + tr[1].y + tr[2].y) / 3.0 - c.y) / raio * 0.5 + 0.5, 0.0, 1.0)
+						m.tri(tr[0], tr[1], tr[2], cores[2].lerp(cores[0], smoothstep(0.05, 0.45, y)).lerp(cores[1], smoothstep(0.55, 1.0, y)), c)
+			# Pétalas deitadas, uma fileira sobre a outra: quebram a bola e fazem a borda macia.
+			m.tex()
+			for n in 0 if longe else 34:
+				var th := n * 2.399; var y := 1.0 - 1.9 * (n + 0.5) / 34.0; var h := sqrt(1.0 - y * y)
+				var d := Vector3(cos(th) * h, y, sin(th) * h); var o := c + d * Vector3(1, 0.92, 1.15) * raio * 0.97
+				var ds := Vector3.DOWN + d * y; ds = ds.normalized() if ds.length() > 0.1 else Vector3(cos(th), 0, sin(th))
+				var u := d.cross(ds).normalized() * 0.115 * alt; var w := (ds + d * 0.55).normalized() * 0.27 * alt
+				var cor := cores[2].lerp(cores[0], smoothstep(-0.9, -0.1, y)).lerp(cores[1], smoothstep(0.1, 0.9, y)).lightened(0.12 * fposmod(n * 0.37, 1.0))
+				m.quad(o - u * 0.6, o + u * 0.6, o + u + w * 0.6, o - u + w * 0.6, cor, c)
+				m.tri(o - u + w * 0.6, o + u + w * 0.6, o + w, cor.lightened(0.1), c)
+			for x in range(ini, m._v.size()): m._n[x] = ((m._v[x] - c).normalized() * 0.7 + (m._v[x] - Vector3(0, 2.6 * alt, 0)).normalized() * 0.5).normalized()
+	return m.pronta()
+
+static func traco_murta(folga: float) -> Mesh:
+	return Malha.new().em(Vector3(0, -0.2, 0)).cilindro(0.42 + folga, 0.24 + folga, 2.2, 8, Color.WHITE).pronta()
+
+## Flor de Vênus em touceira: duas voltas de pétala, cada uma terminando em coração.
+static func _flor_venus(m: Malha, v: int, c: Array) -> void:
+	for q in 3:
+		var onde := Vector3(cos(q * 2.2 + v), 0, sin(q * 2.2 + v)) * (0.0 if q == 0 else 0.20)
+		var alt: float = [0.50, 0.36, 0.28][q]; var cor: Color = c[1]
+		m.em(onde).cilindro(0.018, 0.013, alt, 4, c[0]); m.em(onde)
+		for l: float in [1.0, -1.0]: m.pano2(Vector3(0, 0.05, -0.03), Vector3(0, 0.05, 0.03), Vector3(0.18 * l, 0.17, 0.05), Vector3(0.18 * l, 0.17, -0.05), Color(c[0]).lightened(0.12))
+		for k in 2:
+			for i in 5:
+				m.em(onde + Vector3(0, alt, 0), Vector3(0, i * 72 + k * 36 + q * 20, 0), Vector3.ONE * 1.25); var g: float = [1.0, 0.66][k]; var y: float = [0.045, 0.085][k]
+				var x := cor.lightened(0.22 * k); var e := Vector3(g, 1, g)
+				m.pano2(Vector3(-0.018, 0, 0.01), Vector3(0.018, 0, 0.01), Vector3(0.062, y, 0.10) * e, Vector3(-0.062, y, 0.10) * e, x)
+				for l: float in [1.0, -1.0]: m.pano2(Vector3(0, y, 0.10) * Vector3(1, 1, g), Vector3(0.062 * l, y, 0.10) * e, Vector3(0.050 * l, y + 0.03, 0.155) * e, Vector3(0.016 * l, y + 0.03, 0.150) * e, x.lightened(0.15))
+		m.brasa().em(onde + Vector3(0, alt + 0.04, 0)).bola(0.032, 6, 4, Color("#ffd873")); m.tex()
+
 # ---------------------------------------------------------------- pedra e minério
 ## Devolve [malha, cantos da pedra maior].
 static func rocha(v: int, forma: String, c: Array, prata: bool) -> Array:
@@ -311,6 +380,9 @@ static func rocha(v: int, forma: String, c: Array, prata: bool) -> Array:
 static func planta(v: int, tipo: String, c: Array) -> Mesh:
 	var m := Malha.new()
 	m.tex()
+	if tipo == "flor_venus":
+		_flor_venus(m, v, c)
+		return m.pronta()
 	if tipo == "cogumelo_sonho":
 		# Chapéu em sino, alto e torto; saia de brasa por baixo e pinta que acende.
 		for i in 5:

@@ -17,6 +17,7 @@ func semear(m: Mundo) -> void:
 		lugares[tipo].append(Transform3D(b.scaled_local(Vector3.ONE * esc), m.no_chao(p)))
 		if folga > 0.0: m._ocupado.append([p, folga])
 	for q: Array in [["pedra", 16, 15.0, 1.5], ["ruina", 9, 20.0, 2.2], ["seca", 8, 24.0, 1.3]]:
+		if q[0] == "seca" and m.id == "venus": continue
 		for i in q[1]:
 			for tenta in 12:
 				var p := Vector2.from_angle(r.randf() * TAU) * sqrt(r.randf_range(0.05, 1.0)) * m.tam * 0.44

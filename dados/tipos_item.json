@@ -1322,5 +1322,6 @@
    }
   ],
   "defesa": 1
- }
+ },
+ "bumerangue":{"nome":"Bumerangue","g":"m","grupo":"arremesso","espaco":"arma","partes":[{"id":"corpo","nome":"Corpo","classe":"principal","comp":62,"perfil":[1.3,2.1,2.6,2.9,2.6,2.1,1.3],"esp":1.4,"curva":0.4},{"id":"empunhadura","nome":"Empunhadura","classe":"contato","comp":14,"perfil":[1.8,2.2,2.2,1.8],"esp":2,"curva":0},{"id":"nucleo","nome":"Núcleo","classe":"nucleo","comp":6,"perfil":[1.6,2.2,2.2,1.6],"esp":2,"curva":0}],"dano":9,"vel":1.15,"alcance":13,"movimento":"bumerangue"}
 }

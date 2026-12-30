@@ -41,6 +41,9 @@ func montar(tipo: String, semente: int) -> void:
 	var tam := (0.88 + (semente % 7) * 0.07) if arvore else (0.72 + (semente * 13 % 11) * 0.07 if solido else 0.9 + (semente % 5) * 0.08)
 	_malha = MeshInstance3D.new()
 	_giro = fposmod(semente * 1.7, TAU)
+	var coracao: bool = def.get("coracao", false)
+	# A murta mostra o coração para quem vem do meio do mapa.
+	if coracao: _giro = atan2(-position.x, -position.z) + (semente % 40 - 20) * 0.017
 	_malha.rotation.y = _giro
 	_malha.scale = Vector3.ONE * tam
 	_escala = _malha.scale
@@ -49,11 +52,11 @@ func montar(tipo: String, semente: int) -> void:
 	var chave := "coleta_%s_%d" % [tipo, v]
 	var tx: Array = def.get("pinturas", ["", ""])
 	if arvore:
-		_malha.mesh = Malha.guardada(chave, func() -> Mesh: return Natureza.arvore(v, prata, tx[0], tx[1]))
+		_malha.mesh = Malha.guardada(chave, func() -> Mesh: return Natureza.arvore_coracao(v) if coracao else Natureza.arvore(v, prata, tx[0], tx[1]))
 		_malha.material_override = Malha.guardado("vento_copa", func() -> Material: return Malha.material_novo(0.0, {"vento": 0.016}))
 		# De perto a árvore inteira; no meio a simples; longe, uma imagem (ver Bosque).
 		_longe = MeshInstance3D.new()
-		_longe.mesh = Malha.guardada(chave + "l", func() -> Mesh: return Natureza.arvore(v, prata, tx[0], tx[1], true))
+		_longe.mesh = Malha.guardada(chave + "l", func() -> Mesh: return Natureza.arvore_coracao(v, true) if coracao else Natureza.arvore(v, prata, tx[0], tx[1], true))
 		_longe.material_override = _malha.material_override
 		_longe.visibility_range_end = Bosque.LONGE
 		_malha.add_child(_longe)
@@ -86,6 +89,13 @@ func montar(tipo: String, semente: int) -> void:
 			cc.shape = esf
 			cc.position.y = (3.25 + v * 0.22) * tam
 			copa.add_child(cc)
+			if coracao:
+				# Duas bolas, uma em cada asa do coração: a câmera não entra na flor.
+				esf.radius = 1.45 * tam
+				cc.position = Vector3(1.05, 3.9, 0) * tam
+				var c2 := CollisionShape3D.new()
+				c2.shape = esf; c2.position = Vector3(-1.05, 3.9, 0) * tam
+				copa.add_child(c2)
 			_corpo.add_child(copa)
 		else:                                  # a pedra bloqueia com a própria forma
 			var cv := ConvexPolygonShape3D.new()
@@ -151,7 +161,7 @@ func realcar(sim: bool) -> void:
 	if not is_instance_valid(_traco):
 		_traco = MeshInstance3D.new()
 		var arvore: bool = def.forma == "arvore"
-		_traco.mesh = Malha.guardada("traco_%d" % variante, func() -> Mesh: return Natureza.traco_tronco(variante, 0.045)) if arvore else Malha.guardada("traco_m%d" % _malha.mesh.get_instance_id(), func() -> Mesh: return Natureza.engordar(_malha.mesh, 0.045))
+		_traco.mesh = Malha.guardada("traco_murta", func() -> Mesh: return Natureza.traco_murta(0.045)) if def.get("coracao", false) else Malha.guardada("traco_%d" % variante, func() -> Mesh: return Natureza.traco_tronco(variante, 0.045)) if arvore else Malha.guardada("traco_m%d" % _malha.mesh.get_instance_id(), func() -> Mesh: return Natureza.engordar(_malha.mesh, 0.045))
 		_traco.material_override = Malha.guardado("traco_ouro", func() -> Material:
 			var m := ShaderMaterial.new()
 			m.shader = load("res://recursos/sombreadores/traco.gdshader")

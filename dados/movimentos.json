@@ -72,5 +72,6 @@
  "arco":{"modos":{"base":{"leves":[{"dur":0.55,"ativo":[0.30,0.34],"mult":1.0,"arco":0,"avanco":0,"anim":"disparo","projetil":true}],
   "pesado":{"dur":1.05,"ativo":[0.78,0.82],"mult":2.2,"arco":0,"avanco":0,"anim":"disparo","projetil":true}}}},
  "besta":{"modos":{"base":{"leves":[{"dur":0.95,"ativo":[0.22,0.26],"mult":1.0,"arco":0,"avanco":0,"anim":"besta","projetil":true}],
-  "pesado":{"dur":1.25,"ativo":[0.50,0.54],"mult":1.7,"arco":0,"avanco":0,"anim":"besta","projetil":true}}}}
+  "pesado":{"dur":1.25,"ativo":[0.50,0.54],"mult":1.7,"arco":0,"avanco":0,"anim":"besta","projetil":true}}}},
+ "bumerangue":{"modos":{"base":{"leves":[{"dur":0.46,"ativo":[0.17,0.24],"mult":1.0,"arco":0,"avanco":0.6,"anim":"corte_d","projetil":true}],"pesado":{"dur":0.86,"ativo":[0.4,0.48],"mult":2.0,"arco":0,"avanco":1.2,"anim":"giro","projetil":true}}}}
 }

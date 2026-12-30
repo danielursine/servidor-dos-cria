@@ -237,6 +237,9 @@ static func _efeitos(it: Dictionary, t: Dictionary, porc: Dictionary, total: Dic
 		for c: String in porc:
 			sede += float(porc[c].props.get("materiais", {}).get("dente_morcego", 0.0)) * float({"principal": 1.0, "nucleo": 0.8, "ligacao": 0.6}.get(c, 0.3))
 		if sede > 0.12: _por(r, "vampiro", "", minf(1.2, sede * (0.7 + 0.1 * int(it.qualidade))), "Parece que tem sede. De quê, só batendo para saber.")
+	if dom == "venus":
+		if arma: _por(r, "amizade", "", 1.0, "Bicho de Vênus tocado por ela vira amigo por um tempo. Nos de Ares, dói mais.")
+		else: _por(r, "coracao", "", 1.0, "Quando um bicho ataca, bate feito coração e cura um pouco.")
 	if dom == "sorte" and t.grupo == "acessorio": _por(r, "sorte", "", 1.0, "Sorte: +20% de desvio, +20% de acerto, mais quedas e mão melhor na forja.")
 	if t.grupo == "municao" and str(pp.principal) == "gosma": _por(r, "gruda", "", 1.0, "Onde bate, gruda: quem pisa anda devagar.")
 	if it.maldito:
