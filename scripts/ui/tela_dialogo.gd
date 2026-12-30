@@ -10,7 +10,20 @@ func _init() -> void: largura = 860
 func atualizar() -> void:
 	titulo = npc.def.nome
 	cabeca(dir, "“%s”" % fala)
-	if npc.def.has("loja"): botao(esq, "Negociar", func() -> void: Jogo.ui.abrir_loja(npc.id); queue_free())
+	texto(dir, Gente.sentimento(npc.id), 22, Tema.BRASA.darkened(0.25) if Gente.relacao(npc.id) < -5.0 else Color(Tema.TINTA, 0.75))
+	if Gente.relacao(npc.id) < -5.0:
+		var custo := Gente.preco_desculpa(npc.id)
+		botao(esq, "Pedir desculpa   %d" % custo, func() -> void:
+			if Gente.pedir_desculpa(npc.id): fala = Gente.perfil(npc.id).perdoa; npc.dizer("...", "alegre"); Som.tocar("moeda")
+			refazer(), int(Jogo.d.ouro) >= custo)
+	var mimo := Gente.presente(npc.id)
+	if mimo != "" and Gente.relacao(npc.id) > -60.0:
+		botao(esq, "Dar presente: " + str(Dados.material(mimo).nome), func() -> void:
+			Gente.dar_presente(npc.id, mimo)
+			fala = "Pra mim? Você lembrou!" if mimo == Gente.perfil(npc.id).desejo[0] else "Vai ser útil. Fico te devendo."
+			npc.dizer("♥", "alegre", Color("#ff9ab0")); Som.tocar("conquista"); refazer())
+	if npc.def.has("loja") and Gente.fechada(npc.id): texto(dir, "A loja está fechada para você até amanhã.", 22, Tema.BRASA.darkened(0.25))
+	elif npc.def.has("loja"): botao(esq, "Negociar", func() -> void: Jogo.ui.abrir_loja(npc.id); queue_free())
 	if npc.def.has("contrato"):
 		var c: Dictionary = Dados.npcs.contratados[npc.def.contrato]
 		if Jogo.d.contratados.has(npc.def.contrato):

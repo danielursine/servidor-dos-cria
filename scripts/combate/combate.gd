@@ -22,6 +22,7 @@ static func leque(autor: Node3D, alcance: float, arco_graus: float, golpe: Dicti
 		ja.append(a)
 		a.levar_golpe(golpe)
 		n += 1
+	if autor is Jogador and n == 0: Gente.leque(autor, alcance, golpe, ja)
 	return n
 
 static func mais_perto(pos: Vector3, frente: Vector3, max_dist: float, max_graus: float) -> Node3D:

@@ -169,6 +169,7 @@ func avancar_tempo(delta: float) -> void:
 
 func virar_dia() -> void:
 	d.dia = int(d.dia) + 1
+	Gente.virar_o_dia()
 	Contratos.novo_dia()
 	Pedidos.novo_dia()
 	dia_virou.emit()

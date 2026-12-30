@@ -13,6 +13,10 @@ var _troca := 0.0
 var _batida := 3.0
 var fixo := Vector2.INF   ## chamado pelo criativo: fica onde foi posto
 var _ouvindo := 0.0        ## segundos de conversa que ainda restam
+var reacao: Reacao
+var raio := 0.35
+var altura := 1.7
+var empurra := Vector3.ZERO
 
 static func estado(nid: String) -> Dictionary:
 	if not Jogo.d.npcs.has(nid):
@@ -22,6 +26,9 @@ static func estado(nid: String) -> Dictionary:
 func montar(nid: String) -> void:
 	id = nid
 	def = Dados.npcs.moradores[nid]
+	reacao = Reacao.new(self)
+	altura = float(def.visual.get("altura", 1.7))
+	add_to_group("gente")
 	_vestir()
 	Jogo.contratados_mudaram.connect(_mudou_de_vida)
 	inter = Interagivel.criar(self, Vector3.ZERO, func() -> String: return "Falar com " + str(def.nome), falar, 2.4)
@@ -103,6 +110,8 @@ func falar() -> void:
 	if contratado() and not Encomendas.prontas(def.contrato).is_empty():
 		Jogo.ui.abrir_entrega(Encomendas.prontas(def.contrato)[0])
 		return
+	if reacao.ativa(): return
+	if Gente.relacao(id) <= -60.0 and randf() < 0.5: dizer("Não tenho nada pra falar com você.", "raiva"); 
 	_ouvindo = 5.0
 	var e := estado(id)
 	e.conhece = true
@@ -111,6 +120,8 @@ func falar() -> void:
 	e.falas = int(e.falas) + 1
 	if contratado() and int(e.falas) % 2 == 1: t = Encomendas.fala(def.contrato)
 	Caderno.anotar("gente", "conheci_" + id, "%s, de %s." % [def.nome, Dados.mundos[def.mundo].nome], false)
+	if Gente.relacao(id) <= -25.0: t = ["Você de novo.", "Fala logo o que quer.", "Eu não esqueci."][int(e.falas) % 3]
+	elif Gente.relacao(id) >= 40.0 and int(e.falas) % 3 == 0: t = ["Que bom que você veio.", "Estava falando de você agora mesmo.", "Precisa de alguma coisa? É só dizer."][int(e.falas) % 9 / 3]
 	if def.has("ensina") and int(e.falas) == 3:
 		t = "Você volta sempre. Toma: uma palavra pequena, pra não tropeçar no escuro."
 		Magia.aprender(def.ensina, 2)
@@ -127,6 +138,14 @@ func _process(delta: float) -> void:
 	var tn := _turno() if contratado() else {}
 	if not tn.is_empty() and tn.faz == "dorme": visible = false
 	if not visible: return
+	if reacao.ativa(): reacao.passo(delta); return
+	reacao.t += delta; reacao._medo -= delta; reacao._fala -= delta
+	if reacao.arisco(dj):
+		modelo.animo = "medo"
+		correr((global_position - j.global_position).normalized(), 2.2, delta, "andar")
+		return
+	if _animo_t > 0.0: _animo_t -= delta
+	else: modelo.animo = "raiva" if dj < 6.0 and Gente.relacao(id) <= -25.0 else "alegre" if dj < 4.0 and Gente.relacao(id) >= 40.0 else ""
 	var p := destino()
 	var alvo := Vector3(p.x, 0, p.y) - Vector3(position.x, 0, position.z)
 	var quer := 0.0
@@ -152,6 +171,58 @@ func _process(delta: float) -> void:
 		var bate := fposmod(modelo.animador.tempo / float(modelo.animador.LACO.martelar), 1.0) * 3.0
 		if _batida < 1.7 and bate >= 1.7: Efeitos.estouro(global_position - global_basis.z * 0.8 + Vector3.UP * 0.95, Color("#ffc46a"), 9, 3.4, 0.035, 8.0); Som.em("metal", global_position, 1.15 if _ferreiro else 1.0)
 		_batida = bate
+
+# ---------------------------------------------------------------- reação (ver Reacao)
+func vivo() -> bool: return visible and reacao.modo != "caido"
+func levar_golpe(g: Dictionary) -> void: reacao.apanhou(g)
+func aparado() -> void: reacao.aparado()
+
+var _animo_t := 0.0
+func dizer(texto: String, animo := "", cor := Color("#fff4da")) -> void:
+	for l: Node in get_children(): if l is Label3D: l.queue_free()
+	Efeitos.fala(self, texto, altura + 0.55, 2.4, cor)
+	if animo != "": modelo.animo = animo; _animo_t = 2.6
+
+func angulo(d: Vector3) -> float: return absf(angle_difference(rotation.y, atan2(-d.x, -d.z)))
+func virar(d: Vector3, delta: float, k: float) -> void:
+	if d.length() > 0.05: rotation.y = lerp_angle(rotation.y, atan2(-d.x, -d.z), 1.0 - exp(-k * delta))
+
+func andar_empurrado(delta: float) -> void:
+	if empurra.length() < 0.05: return
+	_por(position + empurra * delta)
+	empurra = empurra.lerp(Vector3.ZERO, 1.0 - exp(-7.0 * delta))
+
+func _por(p: Vector3) -> void:
+	position = Vector3(p.x, Jogo.mundo.altura(p.x, p.z), p.z)
+
+var _desvio := 0.0
+var _olhou := 0.0
+## Corre para um lado desviando de parede, árvore e água.
+func correr(dir: Vector3, v: float, delta: float, gesto: String) -> void:
+	_olhou -= delta
+	if _olhou <= 0.0:
+		_olhou = 0.18
+		for a: float in [_desvio * 0.5, 0.0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6]:
+			_desvio = a
+			if _passa(dir.rotated(Vector3.UP, a), 1.6): break
+	var d := dir.rotated(Vector3.UP, _desvio)
+	virar(d, delta, 9.0)
+	_vel = lerpf(_vel, v, 1.0 - exp(-7.0 * delta))
+	_por(position - global_basis.z * _vel * delta)
+	modelo.animar(gesto, _vel, delta)
+
+func _passa(d: Vector3, longe: float) -> bool:
+	var de := global_position + Vector3.UP * 0.7
+	var q := PhysicsRayQueryParameters3D.create(de, de + d * longe)
+	if Jogo.jogador: q.exclude = [Jogo.jogador.get_rid()]
+	if not get_world_3d().direct_space_state.intersect_ray(q).is_empty(): return false
+	var f := global_position + d * longe
+	return not Jogo.mundo.em_perigo(f) and absf(Jogo.mundo.altura(f.x, f.z) - global_position.y) < 1.5
+
+## Guarda, ferreiro e quem mais briga trocam o jeito de segurar; no resto do tempo volta ao de sempre.
+func armar(luta: bool) -> void:
+	preparar(modelo, def.visual)
+	if luta and reacao.tipo in ["martelo", "punho"]: modelo.animador.empunha = "martelo"; modelo.animador.segura = ""
 
 ## Parado no lugar: trabalha no ofício ou alterna gestos. Com alguém perto, para e dá atenção.
 func _fazer(delta: float, dj: float) -> String:

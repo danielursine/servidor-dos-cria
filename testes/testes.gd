@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["dados", "sombreadores", "relogio", "vigia", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "save", "prontos", "lendas", "criativo"]:
+	for f: String in ["dados", "sombreadores", "relogio", "vigia", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "reacao", "save", "prontos", "lendas", "criativo"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -941,6 +941,32 @@ func _escorrega_clipe(b: ModeloHumano, v: float) -> float:
 				ant[k] = q
 			else: ant[k] = Vector3.INF
 	return soma / n if n > 20 else 9.0
+
+## Morador sente, lembra e perdoa; criança nunca é ferida; ninguém morre.
+func t_reacao() -> void:
+	Jogo.nova_partida(-1, "Teste", {})
+	Jogo.d.ouro = 500
+	for nid: String in Dados.npcs.moradores:
+		var f := Gente.perfil(nid)
+		ok(f.has_all(["traco", "coragem", "paciencia", "desejo", "medo", "inventario", "relacoes", "reage", "gritos", "perdoa"]), nid + ": personalidade completa")
+		ok((f.reage == "crianca") == (Dados.npcs.moradores[nid].visual.idade == "crianca"), nid + ": só criança reage como criança")
+		ok(f.reage in Reacao.LUTAM or Reacao.CORRE.has(f.reage), nid + ": reação conhecida", f.reage)
+	Gente.lembrar("marta", "bateu"); Gente.lembrar("marta", "bateu")
+	ok(Gente.relacao("marta") == -36.0 and Gente.estado("marta").memoria.size() == 1 and Gente.contar("marta", "bateu") == 2, "memória soma no mesmo dia")
+	ok("magoada" in Gente.sentimento("marta") and Gente.desconto("marta") < 0.0, "magoada cobra mais")
+	var ouro := int(Jogo.d.ouro); var custo := Gente.preco_desculpa("marta")
+	ok(Gente.pedir_desculpa("marta") and int(Jogo.d.ouro) == ouro - custo and Gente.relacao("marta") > -5.0, "desculpa custa e cura")
+	ok(Gente.presente("marta") == "", "sem presente na bolsa")
+	Jogo.dar("fibra", 1, true)
+	Gente.dar_presente("marta", Gente.presente("marta"))
+	ok(Gente.relacao("marta") > 15.0 and Gente.presente("marta") == "" and Jogo.qtd("fibra") == 0, "presente querido, um por dia")
+	Gente.estado("dona_cora").fechada_ate = Gente.agora() + 10.0
+	ok(Gente.fechada("dona_cora"), "loja fechada")
+	Gente.estado("bran").relacao = -50.0
+	Gente.virar_o_dia()
+	ok(Gente.relacao("bran") > -50.0 and Gente.relacao("bran") < -40.0, "a mágoa esfria aos poucos", Gente.relacao("bran"))
+	for i in 30: Gente.lembrar("bran", "bateu"); Jogo.d.dia = int(Jogo.d.dia) + 1
+	ok(Gente.relacao("bran") == -100.0 and Gente.estado("bran").memoria.size() <= 12, "limites da relação e da memória")
 
 func t_save() -> void:
 	Jogo.nova_partida(2, "Teste", {"cabelo": 2})

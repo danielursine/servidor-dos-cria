@@ -2166,6 +2166,83 @@ func c_v4() -> void:
 		if bebeu > 3: gosto += 1.0 / 60.0
 		if int(t * 60.0) % 60 == 0: print("%.0f %s dist %.1f alto %.1f vida %.0f bebeu %d" % [t, Morcego.M.keys()[m.modo], d.length(), alto, Jogo.d.vida, bebeu])
 
+func morador(nid: String) -> Npc:
+	for n: Npc in Jogo.mundo.find_children("*", "Npc", false, false): if n.id == nid: return n
+	return null
+
+func por_ali(nid: String, x: float, z: float) -> Npc:
+	var n := morador(nid)
+	n.fixo = Vector2(x, z); n.position = Jogo.mundo.no_chao(n.fixo); n.rotation.y = PI
+	return n
+
+## Reações dos moradores: vassoura, criança, comerciante, guarda.
+func c_w1() -> void:
+	await comecar("gaia", 10.0)
+	Jogo.d.ouro = 300
+	var j: Jogador = Jogo.jogador
+	Jogo.equipar(item("adaga", "minerio_ferro"))
+	for x: Node in get_tree().get_nodes_in_group("alvo"): x.queue_free()
+	var cam := Camera3D.new(); Jogo.mundo.add_child(cam); cam.fov = 50; cam.make_current()
+	Jogo.ui.visible = false
+	var o := Vector2(41, -17)
+	for q: Array in [["baltar", 70, 30], ["salvia", 72, 30], ["nilo", 74, 30], ["dora", 76, 30], ["petra", 70, 34], ["tico", 72, 34], ["dona_cora", 74, 34], ["marta", 76, 34]]: por_ali(q[0], q[1], q[2])
+	var cenas: Array = [["marta", "Vassoura contra ferreiro", 6.5], ["tico", "Criança não luta: grita e corre", 3.6], ["dona_cora", "Comerciante fecha a loja", 4.2], ["baltar", "Mais velho pede ajuda; quem gosta dele vem", 5.5], ["petra", "Guarda responde com a lança", 7.0]]
+	for c: Array in cenas:
+		for nid: String in Dados.gente: 
+			if morador(nid): morador(nid).reacao._acabar(); morador(nid).reacao._medo = 0.0; morador(nid).reacao._fala = 0.0; if nid != c[0] and not (c[0] == "baltar" and nid == "petra"): por_ali(nid, 70, 34)
+		if c[0] == "baltar": por_ali("petra", o.x + 9, o.y - 4)
+		var n := por_ali(c[0], o.x, o.y)
+		Jogo.d.vida = Evolucao.vida_max()
+		await levar(o.x, o.y + 1.5, 0.0)
+		n.rotation.y = PI
+		var foco := (n.global_position + j.global_position) * 0.5 + Vector3.UP * 1.0
+		cam.look_at_from_position(foco + Vector3(4.6, 0.9, 1.6), foco)
+		if not _grava: _corta()
+		_dizer(c[1]); await seg(0.7)
+		if quer("fotos"): await foto(c[0] + "_antes")
+		await acao("atacar")
+		var t := 0.0; var fotos := 0
+		while t < float(c[2]):
+			await get_tree().physics_frame
+			t += 1.0 / 60.0
+			var d := n.global_position - j.global_position; d.y = 0
+			if n.reacao.modo in ["susto", "lutar"]: j.rotation.y = lerp_angle(j.rotation.y, atan2(-d.x, -d.z), 0.1)
+			foco = foco.lerp(j.global_position.lerp(n.global_position, 0.5 if d.length() < 7.0 else 0.62) + Vector3.UP, 0.08)
+			var longe := clampf(d.length() * 0.8, 4.6, 6.0)
+			cam.look_at_from_position(foco + Vector3(longe, 0.9 + longe * 0.08, longe * 0.35), foco)
+			if fotos < 3 and t > [0.35, 1.25, 2.6][fotos] and quer("fotos"): await foto(c[0] + str(fotos)); fotos += 1
+		print(c[0], " modo ", n.reacao.modo, " relação ", Gente.relacao(c[0]), " vida ", Jogo.d.vida, " lições ", n.reacao.licoes, " dist ", n.global_position.distance_to(j.global_position))
+
+## Passarinhos pousados, revoada e borboletas.
+func c_w2() -> void:
+	await comecar("gaia", 9.5)
+	var j: Jogador = Jogo.jogador
+	await levar(24, -4)
+	var bs: Bichinhos = Jogo.mundo.find_children("*", "Bichinhos", false, false)[0]
+	var o: Vector3 = Jogo.mundo.no_chao(Vector2(24, -10))
+	bs._bandos[0][0] = o
+	for a: Dictionary in bs.aves: if a.bando == 0: a.p = Jogo.mundo.no_chao(Vector2(o.x, o.z) + Vector2.from_angle(a.fase * 30.0) * (0.5 + a.fase)); a.k = 1.0
+	for i in 6: bs.borb[i].p = o + Vector3(cos(i) * 1.4, 0.7 + 0.12 * i, 1.0 + sin(i) * 1.2); bs.borb[i].alvo = bs.borb[i].p
+	Jogo.ui.visible = false
+	var cam := Camera3D.new(); Jogo.mundo.add_child(cam); cam.fov = 40; cam.make_current()
+	cam.look_at_from_position(o + Vector3(2.6, 0.8, 2.6), o + Vector3(0, 0.35, 0.3))
+	await seg(0.3); _corta(); _dizer("Passarinhos ciscam"); await seg(0.4); await foto("pousado"); await seg(2.6)
+	_dizer("Chegou perto: revoada")
+	Input.action_press("mover_frente", 0.8)
+	var t := 0.0; var f := 0
+	while t < 3.2:
+		await get_tree().process_frame; t += 1.0 / 60.0
+		if t > 1.1: Input.action_release("mover_frente")
+		var m := Vector3.ZERO; var n := 0
+		for a: Dictionary in bs.aves: if a.bando == 0: m += a.p; n += 1
+		cam.look_at(cam.global_position + (-cam.global_basis.z).lerp((m / n + Vector3.UP * 0.2 - cam.global_position).normalized(), 0.12), Vector3.UP)
+		if f < 3 and t > [0.75, 1.15, 1.6][f]: await foto("voo%d" % f); f += 1
+	Input.action_release("mover_frente")
+	_dizer("Borboletas")
+	for i in 7: bs.borb[i].p = o + Vector3(cos(i) * 1.2, 0.6 + 0.12 * i, 2.4 + sin(i)); bs.borb[i].alvo = bs.borb[i].p; bs.borb[i].voa = 1.0
+	j.global_position = Jogo.mundo.no_chao(Vector2(o.x + 6, o.z + 8))
+	cam.look_at_from_position(o + Vector3(1.8, 1.1, 4.8), o + Vector3(0, 0.8, 2.2)); await seg(0.5); await foto("borboletas"); await seg(3.4)
+
 func c_v5() -> void:
 	await comecar("gaia", 8.0)
 	Jogo.d.reputacao = 30.0; Jogo.d.ouro = 600

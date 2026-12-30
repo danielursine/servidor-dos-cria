@@ -80,6 +80,11 @@ func _physics_process(delta: float) -> void:
 				a.levar_golpe(golpe)
 				_fim(a)
 				return
+		if golpe.get("autor") is Jogador:
+			for a: Npc in Gente.por_perto(global_position, 2.2):
+				if a.vivo() and not _ja.has(a) and Vector2(a.global_position.x - global_position.x, a.global_position.z - global_position.z).length() < raio + a.raio and global_position.y < a.global_position.y + a.altura:
+					_ja.append(a); a.levar_golpe(golpe); _fim(a)
+					return
 	if vida <= 0.0 or global_position.y < Jogo.mundo.altura(global_position.x, global_position.z) + 0.02:
 		_fim(null)
 

@@ -71,6 +71,9 @@ func montar(mid: String) -> void:
 			var n: Npc = load("res://cenas/npc.tscn").instantiate()
 			add_child(n)
 			n.montar(nid)
+	var bs := Bichinhos.new()
+	add_child(bs)
+	bs.montar(mid)
 	Caderno.anotar("lugar", mid, "%s. %s" % [def.nome, def.tema], false)
 
 # ---------------------------------------------------------------- relevo

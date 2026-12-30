@@ -9,6 +9,7 @@ var naturezas: Dictionary
 var mundos: Dictionary
 var mobs: Dictionary
 var npcs: Dictionary
+var gente: Dictionary        ## personalidade, desejo, medo, relações e reação de cada morador
 var coleta: Dictionary
 var magia: Dictionary
 var movimentos: Dictionary
@@ -27,6 +28,7 @@ func _init() -> void:
 	mundos = ler("mundos")
 	mobs = ler("mobs")
 	npcs = ler("npcs")
+	gente = ler("gente")
 	coleta = ler("coleta")
 	magia = ler("magia")
 	movimentos = ler("movimentos")

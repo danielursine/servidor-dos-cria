@@ -349,6 +349,9 @@ func _calcular(estado: String, delta: float, prog: float, anim: String) -> Packe
 				if k == "D" and empunha != "" : continue
 				for i in g[k].size(): r[int(GRUPOS[k]) + i] = g[k][i]
 			return r
+		"implorar":   # encolhido, mãos na frente do rosto
+			var tr := sin(tempo * 21.0) * 1.5
+			return pose({"Q": [0, -0.15, 0.05], "QR": [6, 0, 0], "T": [16 + tr, 8, 0], "P": [12, 6, 0], "H": [-14, tr * 2.0, 0], "D": [70 + tr, -6, 20, 104, 0, 0.1], "E": [64 - tr, -4, 20, 112, 0, 0.1], "PD": [0.05, 0, -0.10, 6, 12], "PE": [0.05, 0, 0.12, 0, 12]})
 		"brincar":   # criança: pulinhos com os braços soltos
 			var u := fposmod(tempo * 1.7, 1.0)
 			var alto := maxf(0.0, sin(u * TAU)) ; var baixo := maxf(0.0, -sin(u * TAU))

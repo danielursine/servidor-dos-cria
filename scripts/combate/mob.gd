@@ -273,4 +273,5 @@ func _ferir(d: float) -> void:
 		Evolucao.praticar("lutador", 4.0)
 		Caderno.anotar("bicho", id, "%s. Deixa: %s." % [def.nome, ", ".join(def.queda.map(func(q: Array) -> String: return Dados.material(q[0]).nome))])
 		Efeitos.estouro(global_position + Vector3.UP * 0.7, Color(def.cores[1]), 18, 5.0, 0.13, 6.0)
+		Gente.bicho_caiu(global_position, _bravo > 0.0 and def.comportamento != "medroso")
 		morreu.emit()

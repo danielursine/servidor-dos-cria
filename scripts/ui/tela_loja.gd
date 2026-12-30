@@ -10,11 +10,12 @@ func atualizar() -> void:
 	botao(esq, "Quero comprar" if vender else "Quero vender", func() -> void: vender = not vender; _foco = 0; refazer())
 	if not vender:
 		for id: String in Dados.npcs.moradores[nid].loja:
-			var p := Loja.preco_compra(id)
+			var p := maxi(1, int(ceil(Loja.preco_compra(id) * (1.0 - Gente.desconto(nid)))))
 			botao(esq, "%s   %d" % [Dados.material(id).nome, p], func() -> void:
 				if int(Jogo.d.ouro) < p: return
 				Jogo.ganhar_ouro(-p)
 				Jogo.dar(id, 1, true)
+				Gente.lembrar(nid, "negocio")
 				Som.tocar("moeda")
 				refazer(), int(Jogo.d.ouro) >= p, ficha_material.bind(id))
 		return
