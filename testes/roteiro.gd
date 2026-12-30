@@ -3994,3 +3994,38 @@ func c_malhas_p19() -> void:
 			l.append([t, str(Jogo.mundo.get_path_to(n)).left(70), n.cast_shadow, n.visibility_range_begin, n.visibility_range_end, mt != null and mt.next_pass != null])
 		l.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 		for q: Array in l.slice(0, 26): print("MALHA %s %s" % [m, q])
+
+## HUD redonda: parado, em combate, fôlego acabando e voltando, roda aberta. so=video corre tudo numa tomada.
+func c_hud19() -> void:
+	if not so.has("estreita"): get_window().size = Vector2i(1600, 720)
+	await comecar("gaia", 13.0); Acoes.trocar("toque")
+	item("espada", "minerio_ferro", 4); item("arco", "madeira_carvalho", 3); item("machado", "minerio_ferro", 2); item("picareta", "minerio_ferro", 3)
+	for q: Array in [["cura", 3], ["mana", 2], ["oleo_ardente", 2], ["veneno", 1]]: Jogo.dar_consumivel(q[0], 2, q[1])
+	Jogo.dar_consumivel("bumerangue", 1); Jogo.dar_consumivel("glandula", 1, 2)
+	var m := Minimapa.mascara("gaia")
+	for y in 64: for x in 64: if Vector2(x - 33, y - 33).length() < 20: m[y * 64 + x] = 255
+	await levar(4, 20, 0.0); var j: Jogador = Jogo.jogador
+	if so.has("video"):
+		_dizer("HUD parada"); await seg(1.6)
+		_dizer("Fôlego: gastar até zerar"); Input.action_press("correr"); Acoes.direcao_toque = Vector2(0.4, -1).normalized()
+		for i in 12:
+			await seg(0.5); j.folego = maxf(0.0, j.folego - 6.5); j._folego_pausa = 0.8
+			if i % 3 == 2 and j.folego > 12.0: Input.action_press("desviar"); await seg(0.05); Input.action_release("desviar")
+			if j.folego <= 0.0: break
+		Input.action_release("correr"); Acoes.direcao_toque = Vector2.ZERO
+		_dizer("Vazio: fica vermelho e pulsa"); j.folego = 0.0; j._folego_pausa = 1.4; await seg(1.4)
+		_dizer("Recuperando"); await seg(3.6)
+	else:
+		await seg(0.5); await foto("parado")
+		_limpar_bichos()
+		var b: Mob = Jogo.mundo.nascer("javali", j.global_position - j.global_basis.z * 2.6); b._notar(j, 2.0); j.folego = 46.0; await seg(0.4); j.alvo_travado = b
+		var at: Array = Jogo.ui.toque._botoes[0]; dedo(0, at[1], true); await seg(0.12); j.folego = 46.0; await foto("combate"); dedo(0, at[1], false); await seg(0.5)
+		for q: Array in [[14.0, "baixo"], [0.0, "vazio"], [70.0, "voltando"]]: j.folego = q[0]; j._folego_pausa = 0.6 if q[0] < 50 else 0.0; await seg(0.45); await foto(q[1])
+	var bt: Array = Jogo.ui.toque._botoes.filter(func(x: Array) -> bool: return x[0] == "itens")[0]
+	if so.has("video"): _dizer("Segurar a bolsa abre a roda")
+	dedo(0, bt[1], true); await seg(0.6)
+	for q in ([0, 1, 3] if so.has("video") else [0]):
+		var v := Vector2.from_angle((q - 0.5) * TAU / 8 - PI / 2) * 90.0
+		arrasto(0, bt[1] + v, v); await seg(0.7)
+	if not so.has("video"): await foto("roda")
+	dedo(0, bt[1], false); await seg(1.0)

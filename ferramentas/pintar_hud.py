@@ -114,35 +114,6 @@ def oct_d(x, y, R, k=.42):
     """Oito lados: k diz quanto o canto é cortado."""
     a, b = np.abs(x), np.abs(y); return np.minimum(np.minimum(R - a, R - b), (R * (2 - k) - a - b) * .7071)
 
-def ataque_placa(n=256):
-    t = Tela(n); x, y = coords_c(t); R = n / 2 - 7; d = oct_d(x, y, R, .58)
-    noite(t, d, fundo=54)
-    for q in range(4):      # quatro calços de latão nos lados retos
-        a = q * math.pi / 2; u = x * math.cos(a) + y * math.sin(a); v = -x * math.sin(a) + y * math.cos(a)
-        t.relevo(np.minimum(macio(18 - np.abs(v) - (R - u) * .5), macio(R - 1 - u) * macio(u - R + 17)), LATAO, 4, .9, sem=7 + q, contorno=2.4)
-    aro(t, d, 9)
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            for (px, py) in ((R - 6, R * .42 - 5), (R * .42 - 5, R - 6)): rebite(t, x, y, sx * px, sy * py, 6.2)
-    return t.pronto()
-
-def hexa_placa(n=160):
-    """Seis lados, ponta para cima: pular, rolar, mirar e poder."""
-    t = Tela(n); x, y = coords_c(t); R = n / 2 - 5; ax, ay = np.abs(x), np.abs(y)
-    d = np.minimum(R * .93 - ax, (R * 1.02 - ay - ax * .52) * .887)
-    noite(t, d, fundo=34); aro(t, d, 7)
-    for px, py in ((0, -R + 9), (0, R - 9)): t.relevo(macio(losango_d(x, y, px, py, 10)), LATAO, 4, 1.2, sem=13, contorno=2.4)
-    return t.pronto()
-
-def escudo_placa(n=192):
-    t = Tela(n); x, y = coords_c(t); R = n / 2 - 6; ax = np.abs(x)
-    lado = R * .90 - np.clip((y + R * .02) / R, 0, 1.2) ** 1.9 * R * .82
-    d = np.minimum((lado - ax) * .86, np.minimum(y + R * .92 - np.abs(np.sin(ax / R * 2.6)) * 5, R * 1.02 - y))
-    noite(t, d, fundo=40); aro(t, d, 8)
-    for sx in (-1, 1): rebite(t, x, y, sx * (R * .90 - 12), -R * .92 + 17, 5.4)
-    t.relevo(macio(losango_d(x, y, 0, R - 15, 11)), LATAO, 4, 1.2, sem=13, contorno=2.4)
-    return t.pronto()
-
 def quadrada(n=128, larg=5, canto=13, rebites=True, cor=LATAO, fundo=NOITE, alfa=.92, dentro=True):
     """Placa de canto mordido em degraus."""
     t = Tela(n); x, y = coords_c(t); R = n / 2 - 5; ax, ay = np.abs(x), np.abs(y)
@@ -177,15 +148,10 @@ def fatia_peca(n=276, borda=False):
         t.relevo(macio(d) * macio(8 - d), (216, 216, 216), 4, .9, sem=5, contorno=3)
         t.por((255, 255, 255), macio(d - 8) * np.clip(1 - (d - 8) / 26, 0, 1) ** 2 * .34)
         return t.pronto()
-    noite(t, d, (30, 31, 44), .95, 60, sem=9)
-    for px, py in ((22, 334), (22, 172), (222, 252), (112, 138)): rebite(t, x, y, px, py, 6)
-    return t.pronto()
-
-def miolo_roda(n=272):
-    t = Tela(n); x, y = coords_c(t); R = n / 2 - 6; d = np.minimum(oct_d(x, y, R, .58), oct_d((x + y) * .7071, (y - x) * .7071, R * 1.0, .58) + 3)
-    noite(t, d, (34, 32, 40), .97, 70, sem=11); aro(t, d, 9)
-    for q in range(8):
-        g = q * math.tau / 8; rebite(t, x, y, math.cos(g) * (R - 18), math.sin(g) * (R - 18), 4.6)
+    # Pano azul-noite, o mesmo dos discos da HUD; um rebite só, no canto de fora.
+    k = .80 + .42 * np.clip(d / 60, 0, 1) + grao(t.h, t.w, 61, ((40, .4), (9, .3), (3, .3))) * .30
+    t.por(np.clip(np.asarray((24, 30, 46), float) * k[..., None], 0, 255), macio(d) * .95)
+    rebite(t, x, y, 22, 334, 5)
     return t.pronto()
 
 def losango_d(x, y, cx, cy, a, b=None): return (1 - (np.abs(x - cx) / a + np.abs(y - cy) / (b or a))) * a * .7071
@@ -300,18 +266,6 @@ def coracao(n, cor, brilho, aro=LATAO):
     t.relevo(m, cor, 6, brilho, contorno=.8, sujo=.06)
     if brilho > .5:
         t.por((255, 236, 226), nd.gaussian_filter(((((x - c + k * .42) / (k * .24)) ** 2 + ((y - c + k * .42) / (k * .15)) ** 2) < 1).astype(float), S * .8) * .75)
-    return t.pronto()
-
-def analog(n=288):
-    """Rosa dos ventos de oito lados: a beira diz onde começa a corrida."""
-    t = Tela(n); x, y = coords_c(t); R = n / 2 - 6; d = np.minimum(oct_d(x, y, R, .58), oct_d((x + y) * .7071, (y - x) * .7071, R, .58) + 6)
-    t.por((20, 21, 30), macio(d) * .46)
-    t.relevo(macio(d) * macio(6 - d), LATAO, 3, sem=47, contorno=2.6)
-    t.por((150, 120, 74), macio(d - 40) * macio(42.6 - d) * .55)
-    for q in range(4):
-        a = q * math.pi / 2; u = x * math.cos(a) + y * math.sin(a); v = -x * math.sin(a) + y * math.cos(a)
-        t.relevo(np.minimum(macio((R - 14 - u) * .8 - np.abs(v)), macio(u - R + 31)), LATAO, 4, .9, contorno=2.4)
-        a += math.pi / 4; rebite(t, x, y, math.cos(a) * (R - 18), math.sin(a) * (R - 18), 4.4, LATAO_ESC)
     return t.pronto()
 
 def pino(n=128):
@@ -625,14 +579,14 @@ def materiais():
 PAPEL_ACESO = (222, 186, 120)
 def pecas_soltas():
     """nome -> [como pinta, tamanho do ponto]. O ponto é escolhido para dar uns dois pontos de tela no tamanho em que a peça aparece."""
-    return {"botao": [ataque_placa, 3], "botao_p": [hexa_placa, 4], "botao_e": [escudo_placa, 4], "botao_q": [lambda: quadrada(144, 6, 15), 4],
+    return {"botao_q": [lambda: quadrada(144, 6, 15), 4],
         "casa": [lambda: quadrada(128, 4, 10, False, (92, 88, 96), (30, 30, 42), .92, False), 3], "casa_aro": [so_aro, 3], "casa_sel": [cantoneiras, 3],
-        "losango": [lambda: losango(192, 6), 3], "losango_p": [lambda: losango(112, 5, False), 3], "quadro": [lambda: quadrada(128, 5, 12), 3],
-        "fatia": [fatia_peca, 3], "fatia_aro": [lambda: fatia_peca(borda=True), 3], "miolo": [miolo_roda, 3],
+        "losango_p": [lambda: losango(112, 5, False), 3], "quadro": [lambda: quadrada(128, 5, 12), 3],
+        "fatia": [fatia_peca, 0], "fatia_aro": [lambda: fatia_peca(borda=True), 0],
         "placa": [placa, 2], "placa_sel": [lambda: placa(96, 3, PAPEL_ACESO, 1.0, (255, 220, 140), True), 2], "placa_off": [lambda: placa(96, 3, (34, 32, 38), .70, (96, 80, 58)), 2],
         "folha": [lambda: placa(96, 3, (206, 172, 114), 1.0, LATAO_ESC, True), 2], "cova": [lambda: placa(96, 2, (12, 12, 18), .80, (84, 66, 42)), 2],
         "painel": [painel, 2], "mapa": [mapa, 3], "norte": [norte, 2], "mostrador": [mostrador, 3],
-        "analog": [analog, 3], "pino": [pino, 3], "mira": [mira, 3], "brilho": [brilho, 0], "seta": [seta, 2],
+        "pino": [pino, 3], "mira": [mira, 3], "brilho": [brilho, 0], "seta": [seta, 2],
         "estrela": [lambda: estrela("cheia"), 0], "estrela_meia": [lambda: estrela("meia"), 0], "estrela_vazia": [lambda: estrela("vazia"), 0]}
 
 ESTICA = {"placa": 20, "placa_sel": 20, "placa_off": 20, "folha": 20, "cova": 20, "painel": 40}
@@ -642,7 +596,12 @@ def esticavel(im, m):
     a[:, m:w - m] = a[:, m:w - m].mean(1, keepdims=True); a[m:h - m, :] = a[m:h - m, :].mean(0, keepdims=True)
     return Image.fromarray(a, "RGBA")
 
+def redondas():
+    import pintar_hud_redonda
+    return pintar_hud_redonda.pecas()
+
 def fazer(nome):
+    if nome[:2] in ("r_", "s_"): return esticavel(redondas()[nome](), 20) if nome == "r_placa" else redondas()[nome]()
     if nome.startswith("i_"): i = Icone(); desenhos()[nome[2:]](i); return pix(i.pronto(), 3, 16, .5)
     if nome.startswith("m_"): f, c = materiais()[nome]; i = Icone(); f(i, c); return pix(i.pronto(), 3, 16, .5)
     f, p = pecas_soltas()[nome]
@@ -653,9 +612,9 @@ def montar():
     os.makedirs(SAI, exist_ok=True)
     d = desenhos(); vistos = {}; ic = {}
     for nome, f in d.items(): ic[nome] = vistos.setdefault(id(f), nome)
-    nomes = list(pecas_soltas()) + ["i_" + n for n in vistos.values()] + list(materiais())
+    nomes = list(pecas_soltas()) + list(redondas()) + ["i_" + n for n in vistos.values()] + list(materiais())
     with Pool(os.cpu_count()) as p: pecas = dict(zip(nomes, p.map(fazer, nomes, 1)))
-    W = 1536; x = y = h = 0; pos = {}
+    W = 2048; x = y = h = 0; pos = {}
     for nome, im in sorted(pecas.items(), key=lambda p: (-p[1].height, p[0])):
         w, a = im.width + 8, im.height + 8
         if x + w > W: x, y, h = 0, y + h, 0

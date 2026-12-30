@@ -5,6 +5,7 @@ uniform sampler2D explorado : filter_linear, repeat_disable;
 uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
 uniform vec2 centro = vec2(0.5);
 uniform float janela = 0.5;
+uniform float redondo = 0.0;       // 1 = papel recortado em círculo
 uniform vec2 razao = vec2(1.0);   // tela mais larga que alta mostra mais mundo para os lados
 uniform vec4 mato : source_color = vec4(0.42, 0.50, 0.26, 1.0);
 uniform vec4 mata : source_color = vec4(0.27, 0.36, 0.19, 1.0);
@@ -31,6 +32,7 @@ void fragment() {
 	float e = texture(explorado, u).r * b.x * b.y + (f - 0.5) * 0.22;
 	c = mix(p, mix(p * 0.45, c, smoothstep(0.44, 0.58, e)), smoothstep(0.32, 0.46, e));
 	vec2 q = abs(UV - 0.5) * 2.0;
-	c *= 1.0 - 0.30 * smoothstep(0.72, 1.0, max(q.x, q.y));
-	COLOR = vec4(c, 1.0);
+	float raio = mix(max(q.x, q.y), length(q), redondo);
+	c *= 1.0 - 0.30 * smoothstep(0.72, 1.0, raio);
+	COLOR = vec4(c, mix(1.0, 1.0 - smoothstep(0.985, 1.0, raio), redondo));
 }

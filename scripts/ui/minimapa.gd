@@ -1,10 +1,11 @@
 class_name Minimapa
 extends Control
-## Pergaminho com o pedaço do mundo em volta do jogador. O norte fica sempre para cima.
+## Pergaminho redondo com o pedaço do mundo em volta do jogador. O norte fica sempre para cima.
 ## O que nunca foi andado continua papel: a máscara de cada mundo mora no save (d.explorado).
 
-const LADO := 212.0
-const FURO := Rect2(30, 30, 152, 152)      ## miolo da moldura, em pontos da tela
+const LADO := 186.0
+const RAIO := 83.0
+const FURO := Rect2(LADO * 0.5 - RAIO, LADO * 0.5 + 4.4 - RAIO, RAIO * 2, RAIO * 2)      ## miolo da moldura, em pontos da tela
 const N := 64                              ## máscara de N x N casas sobre o mundo inteiro
 const ALCANCE := 74.0                      ## metros que cabem no pergaminho
 const VISTA := 24.0                        ## até onde andar revela
@@ -22,10 +23,11 @@ func _ready() -> void:
 	custom_minimum_size = Vector2.ONE * LADO
 	size = custom_minimum_size
 	_mapa = ColorRect.new()
-	_mapa.position = FURO.position - Vector2.ONE * 3; _mapa.size = FURO.size + Vector2.ONE * 6
+	_mapa.position = FURO.position; _mapa.size = FURO.size
 	_mapa.mouse_filter = MOUSE_FILTER_IGNORE
 	var m := ShaderMaterial.new()
 	m.shader = load("res://recursos/sombreadores/minimapa.gdshader")
+	m.set_shader_parameter("redondo", 1.0)
 	m.set_shader_parameter("ruido", load("res://recursos/texturas/comum/ruido.png"))
 	_mapa.material = m
 	add_child(_mapa)
@@ -111,31 +113,31 @@ static func marca_de_furto(f: CanvasItem, c: Vector2, t: float) -> void:
 
 func _onde(p: Vector2, eu: Vector2) -> Vector2: return FURO.get_center() + (p - eu) / ALCANCE * FURO.size.x
 
+func _cabe(q: Vector2) -> bool: return q.distance_to(FURO.get_center()) < RAIO - 9.0
+## Fora do papel, o sinal fica na beirada, do lado para onde ir.
+func _na_beira(q: Vector2) -> Vector2: return FURO.get_center() + (q - FURO.get_center()).limit_length(RAIO - 12.0)
+
 func _pintar(f: FolhaSolta) -> void:
-	Arte.peca(f, "mapa", Rect2(Vector2.ZERO, Vector2.ONE * LADO))
 	var j: Jogador = Jogo.jogador if is_instance_valid(Jogo.jogador) else null
-	if j and _mundo:
-		var eu := Vector2(j.global_position.x, j.global_position.z)
-		var dentro := FURO.grow(-9)
-		for p in _copas:
-			var q := _onde(p, eu)
-			if dentro.has_point(q) and conhecido(_mundo.id, p, _mundo.tam): Arte.icone(f, "arvore", q, 15)
-		for e: Dictionary in _mundo.def.estruturas:
-			var p := Dados.v2(e.pos)
-			var q := _onde(p, eu)
-			if CASAS.has(e.tipo) and dentro.has_point(q) and conhecido(_mundo.id, p, _mundo.tam): Arte.icone(f, CASAS[e.tipo], q, 25 if e.tipo == "forja" else 21)
-		for e: Dictionary in _mundo.def.passagens:
-			var p := Dados.v2(e.pos)
-			if dentro.has_point(_onde(p, eu)) and conhecido(_mundo.id, p, _mundo.tam): Arte.icone(f, "arco_pedra", _onde(p, eu), 21)
-		# A estrela aponta o próximo arco que ainda não se atravessou: fora do papel, fica na beirada.
-		for e: Dictionary in _mundo.def.passagens:
-			if Jogo.d.mundos_livres.has(e.destino): continue
-			var q := _onde(Dados.v2(e.pos), eu)
-			Arte.icone(f, "estrela", q.clamp(dentro.position, dentro.end), 20)
-			break
-		for p in furtos(_mundo.id): marca_de_furto(f, _onde(p, eu).clamp(dentro.position, dentro.end), 26)
-		f.draw_set_transform(FURO.get_center(), -j.rotation.y)
-		Arte.em(f, "seta", Vector2.ZERO, 25)
-		f.draw_set_transform(Vector2.ZERO)
-	Arte.em(f, "norte", Vector2(LADO - 34, 17), 44)
-	Arte.escrever(f, "N", Vector2(LADO - 34, 17), 21, Arte.CREME, true, null, 0)
+	Arte.peca(f, "r_mapa", Rect2(Vector2.ZERO, Vector2.ONE * LADO))
+	if j == null or _mundo == null: return
+	var eu := Vector2(j.global_position.x, j.global_position.z)
+	for p in _copas:
+		var q := _onde(p, eu)
+		if _cabe(q) and conhecido(_mundo.id, p, _mundo.tam): Arte.icone(f, "arvore", q, 14)
+	for e: Dictionary in _mundo.def.estruturas:
+		var p := Dados.v2(e.pos)
+		var q := _onde(p, eu)
+		if CASAS.has(e.tipo) and _cabe(q) and conhecido(_mundo.id, p, _mundo.tam): Arte.icone(f, CASAS[e.tipo], q, 23 if e.tipo == "forja" else 19)
+	for e: Dictionary in _mundo.def.passagens:
+		var p := Dados.v2(e.pos)
+		if _cabe(_onde(p, eu)) and conhecido(_mundo.id, p, _mundo.tam): Arte.icone(f, "arco_pedra", _onde(p, eu), 20)
+	# A estrela aponta o próximo arco que ainda não se atravessou.
+	for e: Dictionary in _mundo.def.passagens:
+		if Jogo.d.mundos_livres.has(e.destino): continue
+		Arte.em(f, "r_estrela", _na_beira(_onde(Dados.v2(e.pos), eu)), 20)
+		break
+	for p in furtos(_mundo.id): marca_de_furto(f, _na_beira(_onde(p, eu)), 25)
+	f.draw_set_transform(FURO.get_center(), -j.rotation.y)
+	Arte.em(f, "seta", Vector2.ZERO, 24)
+	f.draw_set_transform(Vector2.ZERO)

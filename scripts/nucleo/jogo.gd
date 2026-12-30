@@ -229,6 +229,8 @@ func _ler_opcoes() -> void:
 			if v is bool and opcoes[k] is int: v = 2 if v else 0
 			# Tipo trocado (arquivo mexido ou estragado) fica no padrão.
 			if typeof(v) == typeof(opcoes[k]) or (v is int and opcoes[k] is float) or (v is float and opcoes[k] is int): opcoes[k] = v
+		# Os botões mudaram de lugar na HUD redonda: o que foi arrastado na antiga não serve nesta.
+		if not c.has_section_key("opcoes", "toque_jeito"): opcoes.toque_pos = {}
 		if not c.has_section_key("opcoes", "qualidade"):
 			# Versão antiga: quem mexeu na qualidade à mão continua com o que escolheu.
 			opcoes.grama = int(opcoes.efeitos); opcoes.particulas = int(opcoes.efeitos)

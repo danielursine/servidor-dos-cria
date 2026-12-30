@@ -1,17 +1,19 @@
 class_name ControlesToque
 extends Control
-## Os botões de latão, cada um com a sua silhueta: oito lados bate, escudo apara, seis lados move, quadrado guarda e usa.
-## No toque recebem o dedo; no controle e no teclado encolhem e mostram a tecla.
+## Discos azul-noite com fio de latão, um desenho em marfim em cada e uma rama ligando todos: espada bate, lâminas
+## cruzadas aparam, pena pula, vento desvia, olho mira, bolsa guarda. No toque recebem o dedo; no controle mostram a tecla.
 ## Só apertam AÇÕES; o resto do jogo nem sabe que existe vidro.
 
 const RAIO_ANALOG := 88.0
 const SEGURAR := 0.17          ## acima disto, segurar item abre a roda
-const PLACA := {"atacar": "botao", "aparar": "botao_e", "pular": "botao_p", "desviar": "botao_p", "habilidade": "botao_p", "travar_mira": "botao_p"}
+const DEDO := 30.0             ## nenhum botão tem alvo menor que isto, por menor que seja o desenho
+const RAMA := ["travar_mira", "pular", "aparar", "desviar", "itens", "atacar"]      ## a ordem em que a rama passa
 var _dedo_andar := -1
 var _origem := Vector2.ZERO
 var _ponta := Vector2.ZERO
 var _dedo_cam := -1
 var _dedo_roda := -1
+var _dedo_nulo := -1
 var _t_roda := 0.0
 var _de_roda := Vector2.ZERO
 var _dedos := {}      ## dedo -> ação
@@ -34,21 +36,21 @@ func _arrumar() -> void:
 	var b := Arte.seguro(self)
 	var c := size - Vector2(b.z, b.w)
 	var p := func(x: float, y: float) -> Vector2: return c + Vector2(x, y) * _k
-	_repouso = lugar("analogico", Vector2(131 + b.x, size.y - b.w - 122), RAIO_ANALOG)
+	_repouso = lugar("analogico", Vector2(151 + b.x, size.y - b.w - 128), RAIO_ANALOG)
 	_folha.modulate.a = float(Jogo.opcoes.opacidade_toque) if no_toque else 1.0
 	_botoes = [
-		["atacar", p.call(-126, -111), 84 * _k, "ataque", "Ataque"], ["aparar", p.call(-86, -275), 54 * _k, "aparar", "Aparar"],
-		["pular", p.call(-277, -177), 44 * _k, "pular", "Pulo"], ["desviar", p.call(-287, -66), 44 * _k, "rolar", "Rolar"],
-		["interagir", p.call(-396, -256), 38 * _k, "usar", "Usar"], ["itens", p.call(-396, -352), 38 * _k, "itens", "Itens"],
-		["ferramenta", p.call(-198, -246), 45 * _k, "", ""],
-		["habilidade", p.call(-292, -300), 38 * _k, "poder", "Poder"], ["travar_mira", p.call(-190, -350), 34 * _k, "travar", "Travar"]]
+		["atacar", p.call(-130, -192), 66 * _k, "ataque", "Ataque"], ["aparar", p.call(-344, -146), 44 * _k, "aparar", "Aparar"],
+		["pular", p.call(-277, -222), 41 * _k, "pular", "Pulo"], ["desviar", p.call(-229, -106), 49 * _k, "desviar", "Rolar"],
+		["interagir", p.call(-376, -254), 36 * _k, "usar", "Usar"], ["itens", p.call(-84, -74), 37 * _k, "itens", "Itens"],
+		["ferramenta", Vector2(92 + b.x, size.y - b.w - 290) if no_toque else Vector2(76, size.y - 84), 56.0 if no_toque else 48.0, "", ""],
+		["habilidade", p.call(-290, -316), 35 * _k, "poder", "Poder"], ["travar_mira", p.call(-194, -276), 33 * _k, "mirar", "Travar"]]
 	if no_toque:
-		var x := size.x - 32 - b.z; var y := 146.0 + b.y
-		_botoes += [["pausar", Vector2(x - 24, y), 27.0, "pausa", ""], ["inventario", Vector2(x - 88, y), 27.0, "diario", ""], ["ver_vida", Vector2(x - 152, y), 27.0, "relogio", ""]]
-		var h: Hud = Jogo.ui.hud if Jogo.ui else null
+		var x := 32 + b.x + Minimapa.LADO + 14; var y := 42.0 + b.y
+		_botoes += [["pausar", Vector2(x, y), 20.0, "pausa", ""], ["ver_vida", Vector2(x, y + 50), 20.0, "vida", ""]]
 		for bt: Array in _botoes: bt[1] = lugar(bt[0], bt[1], bt[2])
-		_botoes.append(["mapa", Vector2(26 + b.x, 12 + b.y) + Vector2.ONE * Minimapa.LADO * 0.5, Minimapa.LADO * 0.46, "", ""])     # o próprio minimapa abre o grande
-		if h and h.is_inside_tree(): _botoes += [["usar_pocao", h.centro_frasco(), 46.0, "", ""], ["trocar_magia", h.centro_especial(), 30.0, "", ""]]
+		_botoes.append(["mapa", Vector2(26 + b.x, 12 + b.y) + Minimapa.FURO.get_center(), Minimapa.RAIO, "", ""])     # o próprio minimapa abre o grande
+		var h: Hud = Jogo.ui.hud if Jogo.ui else null
+		if h and h.is_inside_tree(): for i in 6: _botoes.append(["bolso", h.centro_bolso(i), 25.0, "", i])
 	_folha.queue_redraw()
 
 ## Onde o jogador pôs este botão, sem nunca sair da tela.
@@ -61,8 +63,7 @@ func _visivel(acao: String) -> bool:
 	if j == null: return false
 	match acao:
 		"habilidade": return not j.habilidades().is_empty()
-		"trocar_magia": return j.especial() != "" or j.habilidades().size() > 1
-		"travar_mira": return is_instance_valid(j.alvo_travado) or is_instance_valid(j.alvo_perto)
+		"interagir": return is_instance_valid(j.interagivel)
 	return true
 
 var _mira_presa := false     ## um toque curto em Mirar deixa a arma erguida até o próximo toque
@@ -80,10 +81,12 @@ func _process(delta: float) -> void:
 		_t_roda += delta
 		if _t_roda > SEGURAR: Jogo.ui.roda.abrir(_de_roda)
 	var est: Array = [_dedos.values(), _dedo_roda >= 0, Vector2i(_origem) if _dedo_andar >= 0 else Vector2i.ZERO, Vector2i(_ponta) if _dedo_andar >= 0 else Vector2i.ZERO, Jogo.d.equipado.get("arma"), Retrato.versao, Acoes.dispositivo, is_instance_valid(Jogo.jogador.interagivel), Jogo.jogador.carga_visivel(), _de_longe(), _mira_presa]
-	for a: String in ["habilidade", "travar_mira"]: est.append(_visivel(a))
+	est.append(_visivel("habilidade")); est.append(_tem_alvo())
 	if Acoes.dispositivo != "toque":
 		for b: Array in _botoes: est.append(InputMap.has_action(b[0]) and Input.is_action_pressed(b[0]))
 	_folha.conferir(est)
+
+func _tem_alvo() -> bool: return is_instance_valid(Jogo.jogador.alvo_travado) or is_instance_valid(Jogo.jogador.alvo_perto)
 
 func _jogando() -> bool:
 	return is_instance_valid(Jogo.jogador) and not Jogo.jogador.congelado and not get_tree().paused and Jogo.jogador.estado != "relogio"
@@ -105,7 +108,10 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
 		if e.pressed:
 			for b: Array in _botoes:
-				if not _visivel(b[0]) or e.position.distance_to(b[1]) >= float(b[2]) * 1.15: continue
+				if not _visivel(b[0]) or e.position.distance_to(b[1]) >= maxf(float(b[2]) * 1.15, DEDO if b[0] != "bolso" else 0.0): continue
+				if b[0] == "bolso":
+					Jogo.ui.hud.usar_bolso(b[4]); _dedo_nulo = e.index
+					return
 				if b[0] in ["itens", "ferramenta"]:
 					if _dedo_roda < 0: _dedo_roda = e.index; _t_roda = 0.0; _de_roda = e.position; set_meta("roda_de", b[0])
 				else:
@@ -137,6 +143,7 @@ func _input(e: InputEvent) -> void:
 				Acoes.direcao_toque = Vector2.ZERO
 				Input.action_release("correr")
 			if e.index == _dedo_cam: _dedo_cam = -1
+			if e.index == _dedo_nulo: _dedo_nulo = -1
 	elif e is InputEventScreenDrag:
 		if e.index == _dedo_roda:
 			if not Jogo.ui.roda.aberta and e.position.distance_to(_de_roda) > 22.0: Jogo.ui.roda.abrir(_de_roda)
@@ -159,36 +166,63 @@ func _pintar(f: FolhaSolta) -> void:
 	var no_toque := Acoes.dispositivo == "toque"
 	if no_toque:
 		var o := _origem if _dedo_andar >= 0 else _repouso
-		Arte.em(f, "analog", o, 196)
-		Arte.em(f, "pino", o + ((_ponta - _origem).limit_length(RAIO_ANALOG * 0.8) if _dedo_andar >= 0 else Vector2.ZERO), 78)
+		Arte.em(f, "r_andar", o, 190, Color(1, 1, 1, 1.0 if _dedo_andar >= 0 else 0.72))
+		Arte.em(f, "r_seixo", o + ((_ponta - _origem).limit_length(RAIO_ANALOG * 0.8) if _dedo_andar >= 0 else Vector2.ZERO), 64)
+	rama(f, _botoes, _k)
 	for b: Array in _botoes:
-		var c: Vector2 = b[1]; var r: float = b[2]
-		if not _visivel(b[0]) or b[0] in ["usar_pocao", "trocar_magia", "mapa"]: continue
-		var ap: bool = _dedos.values().has(b[0]) if no_toque else InputMap.has_action(b[0]) and Input.is_action_pressed(b[0])
-		if b[0] in ["itens", "ferramenta"]: ap = _dedo_roda >= 0 and get_meta("roda_de", "") == b[0]
-		if ap: Arte.em(f, "brilho", c, r * 3.2, Color(1.0, 0.72, 0.30, 0.55))
-		var tinta := Color(1.25, 1.12, 0.95) if ap else Color.WHITE
-		if b[0] == "ferramenta":
-			var a := Jogo.equipado("arma")
-			if a.is_empty(): Arte.em(f, "quadro", c, r * 2.0, tinta)
-			else: Arte.casa(f, Arte.ficha(a).merged({"uso": false}, true), c, r * 2.0, false, tinta)
-			if not no_toque: Arte.escrever(f, Acoes.icone("trocar_arma"), c + Vector2(0, r + 11), 19, Arte.LATAO)
-			continue
-		if b[0] == "itens" and not no_toque: continue       # no controle, a roda é a própria casa da ferramenta
-		if b[0] == "interagir" and not is_instance_valid(j.interagivel): tinta = Color(0.75, 0.72, 0.70, 0.62)
-		Arte.em(f, PLACA.get(b[0], "botao_q"), c, r * 2.0, tinta)
-		if b[0] == "atacar" and j.carga_visivel() > 0.0:        # segurar enche o aro
-			_carga(f, c, r * 0.80, j.carga_visivel())
-		var tem_nome: bool = b[4] != ""
-		var mira_: bool = b[0] == "aparar" and j.de_longe()
-		if mira_ and _mira_presa: f.draw_arc(c, r * 0.92, 0, TAU, 40, Color("#ffe27a"), 4.0, true)
-		Arte.icone(f, "travar" if mira_ else b[3], c + Vector2(0, -r * 0.17 if tem_nome else 0.0), r * (1.12 if r > 60 else 1.0), tinta)
-		if tem_nome: Arte.escrever(f, ("Mirar" if mira_ else b[4]) if no_toque else Acoes.icone(b[0]), c + Vector2(0, r * (0.50 if b[0] == "aparar" else 0.56)), int(maxf(r * 0.38, 17.0)) if no_toque else 17, Arte.CREME, true, null, 4)
+		var c: Vector2 = b[1]; var r: float = b[2]; var acao: String = b[0]
+		if acao in ["bolso", "mapa"] or not _visivel(acao): continue
+		var ap: bool = _dedos.values().has(acao) if no_toque else InputMap.has_action(acao) and Input.is_action_pressed(acao)
+		if acao in ["itens", "ferramenta"]: ap = _dedo_roda >= 0 and get_meta("roda_de", "") == acao
+		if acao == "itens" and not no_toque: ap = Input.is_action_pressed("inventario")
+		var tinta := Color.WHITE
+		if acao == "travar_mira" and not _tem_alvo(): tinta = Color(0.72, 0.72, 0.76, 0.72)
+		disco(f, acao, c, r, ap, tinta)
+		if acao == "ferramenta": medalha(f, Jogo.equipado("arma"), c, r)
+		else:
+			if acao == "atacar" and j.carga_visivel() > 0.0: _carga(f, c, r * 0.86, j.carga_visivel())
+			var mira_: bool = acao == "aparar" and j.de_longe()
+			if mira_ and _mira_presa: f.draw_arc(c, r * 0.90, 0, TAU, 40, Color("#ffe27a"), 3.0, true)
+			Arte.em(f, "r_" + ("mirar" if mira_ else str(b[3])), c, r * tamanho(acao) * (1.10 if ap else 1.0), tinta)
+		if not no_toque:
+			var tecla: String = Acoes.icone({"ferramenta": "trocar_arma", "itens": "inventario"}.get(acao, acao))
+			Arte.escrever(f, tecla, c + Vector2(0, r + (6 if acao == "ferramenta" else 1)), 18, Color("#ffe2a0"))
 
-## O golpe forte enche os oito lados do botão, um pedaço de cada vez.
+## O disco de um botão. O de ataque é maior, com dois fios; os miúdos não têm nó.
+static func disco(f: FolhaSolta, acao: String, c: Vector2, r: float, ap := false, tinta := Color.WHITE) -> void:
+	if ap: Arte.em(f, "brilho", c, r * 3.3, Color(1.0, 0.76, 0.36, 0.62))
+	Arte.em(f, "r_disco_g" if acao == "atacar" else "r_disco_p" if r < 24.0 else "r_disco", c, r * 2.12, tinta * (Color(1.35, 1.22, 1.05) if ap else Color.WHITE))
+
+static func tamanho(acao: String) -> float: return {"atacar": 1.56, "aparar": 1.62, "desviar": 1.34, "pular": 1.36, "travar_mira": 1.46, "itens": 1.24, "pausar": 1.3, "ver_vida": 1.3}.get(acao, 1.3)
+
+## A arma na mão, com as estrelas da raridade embaixo.
+static func medalha(f: FolhaSolta, a: Dictionary, c: Vector2, r: float) -> void:
+	if a.is_empty(): Arte.em(f, "r_usar", c, r * 1.1, Color(1, 1, 1, 0.35)); return
+	var fi := Arte.ficha(a)
+	f.draw_arc(c, r * 0.86, 0, TAU, 48, Color(fi.cor, 0.55), 1.6, true)
+	Arte.retrato(f, fi, c + Vector2(0, -r * 0.10), r * 1.42)
+	for i in 5: Arte.em(f, "r_estrela" if float(fi.estrelas) >= i + 0.75 else "r_estrela_vazia", c + Vector2((i - 2) * r * 0.25, r * (0.70 - 0.045 * (i - 2) * (i - 2))), r * 0.29)
+
+## Rama de latão por trás dos discos: um arco para fora entre cada dois vizinhos, com uma folha no meio.
+static func rama(f: FolhaSolta, botoes: Array, k: float) -> void:
+	var p := []; var meio := Vector2.ZERO
+	for n: String in RAMA: for b: Array in botoes: if b[0] == n: p.append(b); meio += b[1] / RAMA.size()
+	for i in p.size():
+		var a: Vector2 = p[i][1]; var b: Vector2 = p[(i + 1) % p.size()][1]
+		if a.distance_to(b) > 260.0 * k: continue                     # quem mudou um botão de lugar não ganha um risco atravessado
+		var fora := ((a + b) * 0.5 - meio).normalized(); var dobra := a.distance_to(b) * 0.24
+		for lado: float in [1.0, 0.72]:
+			var l := PackedVector2Array()
+			for q in 17: l.append(a.lerp(b, q / 16.0) + fora * sin(q / 16.0 * PI) * dobra * lado)
+			f.draw_polyline(l, Color(0.05, 0.04, 0.05, 0.55 * lado), 4.2 * maxf(k, 0.7), true)
+			f.draw_polyline(l, Color(Arte.LATAO, 0.95 if lado == 1.0 else 0.5), 1.7 if lado == 1.0 else 1.1, true)
+		var g := (b - a).angle(); var m := (a + b) * 0.5 + fora * dobra
+		f.draw_set_transform(m, g - 0.45)
+		Arte.em(f, "r_folha", Vector2(9, -3) * k, 27 * k)
+		f.draw_set_transform(Vector2.ZERO)
+
+## O golpe forte acende o aro do botão conforme o dedo segura.
 func _carga(f: FolhaSolta, c: Vector2, r: float, q: float) -> void:
-	var pts := PackedVector2Array()
-	for i in 9: pts.append(c + Vector2.from_angle(-PI / 2 + PI / 8 + i * TAU / 8) * r * 1.08)
-	var n := q * 8.0
 	var cor := Color("#ffcf6a") if q < 1.0 else Color("#fff3c4")
-	for i in ceili(n): f.draw_line(pts[i], pts[i].lerp(pts[i + 1], minf(1.0, n - i)), cor, 6.0 * _k)
+	f.draw_arc(c, r, -PI / 2, -PI / 2 + TAU * q, 48, Color(cor, 0.35), 11.0 * _k, true)
+	f.draw_arc(c, r, -PI / 2, -PI / 2 + TAU * q, 48, cor, 4.5 * _k, true)

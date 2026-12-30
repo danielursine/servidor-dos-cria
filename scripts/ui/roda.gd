@@ -26,7 +26,7 @@ func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	visible = false
 	_folha = FolhaSolta.nova(self, _pintar)
-	_barra = Arte.caixa("placa", 20, 8)
+	_barra = Arte.caixa("r_placa", 20, 8)
 
 ## O que está em cada casa agora: {nome, icone, tem, qtd, cor, item | chave, quantos}.
 static func casas() -> Array:
@@ -153,7 +153,7 @@ func _pintar(f: FolhaSolta) -> void:
 		if d.has("chave") and Alquimia.gasta(d.chave) or d.quantos > 1:
 			Arte.escrever(f, "×%d" % d.qtd, p + Vector2(58, 18) * k, 23, Color(Arte.CREME, _a))
 	# Miolo: nome inteiro, letra, estrelas e nível do que vai para a mão.
-	Arte.em(f, "miolo", c, 300 * k, Color(1, 1, 1, _a))
+	Arte.em(f, "r_miolo", c, 312 * k, Color(1, 1, 1, _a))
 	var d: Dictionary = _dados[escolha] if escolha >= 0 else {}
 	var t: String = "Escolha" if d.is_empty() else d.nome if d.tem else CASAS[escolha][0]
 	var linhas: Array[String] = [""]
