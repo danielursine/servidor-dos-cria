@@ -39,6 +39,10 @@ static func ler(slot: int) -> Dictionary:
 ## Completa campos que não existiam quando o save foi feito.
 static func migrar(d: Dictionary) -> Dictionary:
 	var base := Jogo.estado_novo()
+	# Antes a casa mudava de cara pelo número de melhorias; agora é obra comprada. Quem já tinha, ganha.
+	if not d.has("baus") and d.has("upgrades"):
+		if d.upgrades.size() >= 2: d.upgrades.append("oficina")
+		if d.upgrades.size() >= 6: d.upgrades.append("grande_forja")
 	for k: String in base:
 		if not d.has(k):
 			d[k] = base[k]

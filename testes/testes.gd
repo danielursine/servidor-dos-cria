@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["dados", "sombreadores", "relogio", "vigia", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "save", "prontos", "lendas", "criativo"]:
+	for f: String in ["dados", "sombreadores", "relogio", "vigia", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "casa", "save", "prontos", "lendas", "criativo"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -1144,6 +1144,76 @@ func t_colar() -> void:
 		ok(ModeloArma.vitrine(e).get_surface_count() == 1 and float(e.atributos.defesa) > 0.0, "elmo tem corpo e defesa", e.nome)
 	ok(Dados.tipos.elmo.espaco == "cabeca" and Marcenaria.projetos().has("elmo") and Marcenaria.projetos().has("capuz"), "elmo e capuz têm projeto")
 	Jogo.d.criativo = {"vida": true}; Jogo.equipar(colar); ok(not Vampiro.ativo(), "no criativo o colar sai"); Jogo.d.criativo = {}
+
+func _dar_peca(tipo: String, parte: String, mat: String) -> Dictionary:
+	var it := FabricaItem.novo_item(tipo, {parte: FabricaItem.parte_crua(tipo, parte, mat)})
+	Jogo.d.itens.append(it)
+	return it
+
+func t_bau() -> void:
+	var faca := _dar_peca("adaga", "lamina", "minerio_ferro")
+	Jogo.equipar(faca)
+	var na_bolsa := func(it: Dictionary) -> bool: return not Jogo.item(it.uid).is_empty()
+	ok(Bau.guardar(0, Arte.ficha(faca)) == "" and not na_bolsa.call(faca) and not Jogo.esta_equipado(faca.uid), "guardar tira da bolsa e do corpo")
+	ok(Bau.usadas(0) == 1 and Goblin.levaveis().is_empty(), "goblin não alcança o baú")
+	ok(Bau.retirar(0, Bau.fichas(0)[0]) == "" and is_same(Jogo.item(faca.uid), faca) and Bau.usadas(0) == 0, "retirar devolve a mesma peça")
+	ok(Bau.retirar(0, Arte.ficha(faca)) != "" and Jogo.d.itens.filter(func(i: Dictionary) -> bool: return i.uid == faca.uid).size() == 1, "não duplica")
+	Jogo.dar("pedra", 9, true)
+	ok(Bau.guardar(0, {"mat": "pedra"}, 4) == "" and Jogo.qtd("pedra") == 5 and Bau.de(0).mat.pedra == 4, "guarda só parte da pilha")
+	ok(Bau.guardar(0, {"mat": "pedra"}, 99) == "" and Jogo.qtd("pedra") == 0 and Bau.de(0).mat.pedra == 9 and Bau.usadas(0) == 1, "nunca guarda mais do que tem, e empilha")
+	ok(Bau.guardar(0, {"mat": "pedra"}, 1) != "" and Bau.guardar(0, {"mat": "pedra"}, -3) != "" and Bau.de(0).mat.pedra == 9, "quantia ruim não faz nada")
+	ok(Bau.retirar(0, {"mat": "pedra"}, 100) == "" and Jogo.qtd("pedra") == 9 and not Bau.de(0).mat.has("pedra"), "retirar tudo esvazia a casa")
+	var fr: String = Dados.alquimia.resultados.keys()[0]
+	Jogo.dar_consumivel(fr, 1, 3)
+	var k := fr + ":1"
+	Jogo.d.na_mao = k
+	Bau.guardar(0, {"chave": k}, 2)
+	ok(Jogo.d.consumiveis[k] == 1 and Jogo.d.na_mao == k, "sobrou um: continua à mão")
+	Bau.guardar(0, {"chave": k}, 1)
+	ok(not Jogo.d.consumiveis.has(k) and Jogo.d.na_mao == "" and Bau.de(0).frascos[k] == 3, "acabou: sai da mão")
+	var h := _dar_peca("martelo", Dados.tipos.martelo.partes[0].id, "minerio_ferro"); h["origem"] = "martelo_hefesto"
+	ok(Bau.guardar(0, Arte.ficha(h)) != "" and na_bolsa.call(h), "o martelo de Hefesto não entra")
+	Jogo.d.vitrine.append({"item": faca.uid, "preco": 10, "valor": 5})
+	ok(Bau.guardar(0, Arte.ficha(faca)) != "" and na_bolsa.call(faca), "o que está na vitrine não entra")
+	Jogo.d.vitrine.clear()
+	while Bau.usadas(1) < Bau.CASAS: Bau.guardar(1, Arte.ficha(_dar_peca("adaga", "lamina", "pedra")))
+	ok(Bau.guardar(1, Arte.ficha(faca)) != "" and na_bolsa.call(faca) and Bau.usadas(1) == Bau.CASAS, "cheio recusa e não some com a peça")
+	Bau.guardar(0, Arte.ficha(faca)); Jogo.dar("couro_javali", 2, true); Jogo.dar("madeira_carvalho", 5, true)
+	ok(Bau.guardar_materiais(0) == 16 and Jogo.d.materiais.is_empty(), "guardar materiais leva tudo", Bau.de(0).mat)
+	ok(Bau.fichas(0, "arma").size() == 1 and Bau.fichas(0, "mat").size() == 3 and Bau.fichas(0, "frasco").size() == 1, "filtro por tipo")
+	ok(Bau.fichas(0, "", "CARVÁLHO").size() == 1 and Bau.fichas(0, "", "xyz").is_empty(), "busca sem ligar para acento nem maiúscula")
+	var nomes: Array = Bau.fichas(0, "", "", 2).map(func(f: Dictionary) -> String: return f.nome)
+	var certo := nomes.duplicate(); certo.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
+	ok(nomes == certo, "ordem por nome")
+	Jogo.slot = 2; Jogo.salvar()
+	var antes := var_to_str(Jogo.d.baus)
+	Jogo.d = Jogo.estado_novo()
+	ok(Jogo.carregar(2) and var_to_str(Jogo.d.baus) == antes and Jogo.d.baus.size() == 2, "o baú volta igual do save")
+	SaveSistema.apagar(2); Jogo.slot = -1
+
+func t_casa() -> void:
+	ok(ForjaCasa.nivel() == 0 and ForjaCasa.n_baus() == 1, "começa barraco, um baú")
+	var ant := 0.0
+	for u: String in ["", "oficina", "grande_forja"]:
+		if u != "": Jogo.d.upgrades.append(u)
+		var n := ForjaCasa.nivel(); var p: Array = ForjaCasa.PLANTA[n]; var area: float = p[0] * 2.0 * (ForjaCasa.FRENTE - p[1])
+		ok(area > ant * 1.3, "nível %d cresce de verdade" % n, area); ant = area
+		ok(ForjaCasa.baus().size() == p[4] and ForjaCasa.n_baus() == n + 1, "nível %d: %d baús" % [n, p[4]])
+		for q: Vector3 in [ForjaCasa.fogo(), ForjaCasa.bigorna(), ForjaCasa.bancada(), ForjaCasa.camas()[0]] + ForjaCasa.baus().map(func(b: Array) -> Vector3: return b[0]):
+			ok(absf(q.x) < p[0] - 0.3 and q.z > p[1] + 0.4 and q.z < ForjaCasa.FRENTE - 0.2, "nível %d: dentro das paredes" % n, q)
+	ok(Dados.upgrades.grande_forja.requer == "oficina", "grande forja pede a oficina antes")
+	Jogo.d.ouro = 9999; Jogo.d.upgrades.clear()
+	for m: String in Dados.upgrades.grande_forja.materiais: Jogo.dar(m, 99, true)
+	var t := TelaBancada.new()
+	t._comprar("grande_forja")
+	ok(not Jogo.tem_upgrade("grande_forja") and Jogo.d.ouro == 9999, "não pula etapa nem cobra")
+	t.free()
+	for q: Array in [[0, 0], [1, 0], [2, 1], [4, 1], [5, 2], [7, 2]]:
+		var d := Jogo.estado_novo(); d.erase("baus"); d.upgrades = ["fornalha", "bigorna", "bancada", "encantamento", "laboratorio", "vitrine", "quartos"].slice(0, q[0])
+		Jogo.d = SaveSistema.migrar(d)
+		ok(ForjaCasa.nivel() == q[1] and Jogo.d.has("baus"), "save antigo com %d melhorias vira nível %d" % q, ForjaCasa.nivel())
+		var antes: int = Jogo.d.upgrades.size(); SaveSistema.migrar(Jogo.d)
+		ok(Jogo.d.upgrades.size() == antes, "migrar de novo não muda nada")
 
 func t_save() -> void:
 	Jogo.nova_partida(2, "Teste", {"cabelo": 2})

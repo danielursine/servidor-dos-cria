@@ -77,30 +77,6 @@ static func casca(pl: Array[Plane], d: Vector3) -> float:
 		if k > 0.001: s = minf(s, p.d / k)
 	return s
 
-## Veio de minério: fita saltada que risca a pedra de fora a fora, seguindo a superfície.
-static func veio(m: Malha, pos: Vector3, tam: Vector3, semente: int, cortes: int, giro: float, tomba: float, larg: float, cor: Color, claro: Color) -> void:
-	var pl := planos(semente, cortes)
-	m.em(pos, Vector3(0, semente * 57 % 360, 0), tam)
-	var b := Basis.from_euler(Vector3(tomba, giro, 0))
-	var antes: Array = []
-	for i in 19:
-		var a := lerpf(-0.25, PI + 0.25, i / 18.0)
-		var w := larg * (0.55 + 0.45 * sin(i * 1.9 + semente)) * smoothstep(0.0, 0.2, minf(i, 18 - i) / 18.0 + 0.04)
-		var torto := 0.10 * sin(i * 1.3 + semente * 2.0)
-		var ds: Array[Vector3] = []
-		for s: float in [-1.0, 0.0, 1.0]:
-			var d := (b * Vector3(cos(a), sin(a), torto + s * w)).normalized()
-			ds.append(d * casca(pl, d) * (1.055 if s == 0.0 else 0.995))
-		if not antes.is_empty():
-			m.quad(antes[0], ds[0], ds[1], antes[1], cor, Vector3.ZERO)
-			m.quad(antes[1], ds[1], ds[2], antes[2], claro, Vector3.ZERO)
-		antes = ds
-
-## Ponto na casca, para encostar pepita e cristal.
-static func na_casca(m: Malha, pos: Vector3, tam: Vector3, semente: int, cortes: int, d: Vector3) -> Vector3:
-	m.em(pos, Vector3(0, semente * 57 % 360, 0), tam)
-	return m.t * (d.normalized() * casca(planos(semente, cortes), d.normalized()))
-
 # ---------------------------------------------------------------- árvore
 static func _eixo(v: int, k: float) -> Vector3: return Vector3(sin(k * 2.6 + v) * 0.16 * k, k * (2.35 + v * 0.22), cos(k * 2.1 + v * 2) * 0.13 * k)
 
@@ -318,63 +294,6 @@ static func _flor_venus(m: Malha, v: int, c: Array) -> void:
 				m.pano2(Vector3(-0.018, 0, 0.01), Vector3(0.018, 0, 0.01), Vector3(0.062, y, 0.10) * e, Vector3(-0.062, y, 0.10) * e, x)
 				for l: float in [1.0, -1.0]: m.pano2(Vector3(0, y, 0.10) * Vector3(1, 1, g), Vector3(0.062 * l, y, 0.10) * e, Vector3(0.050 * l, y + 0.03, 0.155) * e, Vector3(0.016 * l, y + 0.03, 0.150) * e, x.lightened(0.15))
 		m.brasa().em(onde + Vector3(0, alt + 0.04, 0)).bola(0.032, 6, 4, Color("#ffd873")); m.tex()
-
-# ---------------------------------------------------------------- pedra e minério
-## Devolve [malha, cantos da pedra maior].
-static func rocha(v: int, forma: String, c: Array, prata: bool) -> Array:
-	var m := Malha.new()
-	m.varia = 0.03
-	m.tex()
-	m.varia = 0.045
-	var musgo := Color("#d08a3c", 0.45) if prata else Color("#6f9440", 0.62)
-	var s := v * 5 + forma.length() + (3 if prata else 0)
-	# Quatro jeitos: bloco, laje deitada, dente em pé, par de pedras.
-	var tam: Vector3 = [Vector3(1.0, 0.92, 0.9), Vector3(1.35, 0.62, 1.05), Vector3(0.78, 1.42, 0.74), Vector3(0.98, 1.04, 0.86)][v % 4]
-	m.sombras = [[-0.1, 0.45, 0.42]]
-	var pos := Vector3(0, tam.y * 0.22, 0)
-	var cortes := 13
-	var cantos: PackedVector3Array
-	match forma:
-		"cristal":
-			tam = Vector3(1.0, 0.45, 0.9); pos.y = 0.08
-			cantos = pedra(m, pos, tam, c[0], s, cortes, musgo)
-			m.tex("comum_metal_prata", 0.95)
-			for i in 7:
-				var a := i * 2.4 + v
-				var alt: float = [1.25, 0.95, 0.8, 0.7, 0.55, 0.5, 0.4][i]
-				m.em(Vector3(cos(a), 0, sin(a)) * 0.13 * sqrt(i) * 1.2 + Vector3(0, 0.12, 0), Vector3(sin(a) * 9 * i, i * 33, -cos(a) * 9 * i))
-				var l: float = 0.15 - i * 0.010
-				var cc: Color = Color(c[1]).lerp(Color("#8fd0e8"), 0.25 * (i % 3))
-				m.cilindro(l * 0.8, l, alt * 0.75, 6, cc.darkened(0.12))
-				m.t = m.t * Transform3D(Basis.IDENTITY, Vector3(0, alt * 0.75, 0))
-				m.cilindro(l, 0.0, alt * 0.28, 6, cc.lightened(0.25))
-		_:
-			cantos = pedra(m, pos, tam, c[0], s, cortes, musgo if forma == "rocha" else Color(0, 0, 0, 0))
-			for i in (3 if v % 4 == 3 else 2):
-				var a := i * 2.3 + v * 1.1
-				var l := 0.48 - i * 0.10 if v % 4 != 3 else 0.62 - i * 0.16
-				pedra(m, Vector3(cos(a) * tam.x * 0.98, l * 0.12, sin(a) * tam.z * 1.02), Vector3(l * 1.15, l * 0.9, l), Color(c[0]).lightened(0.04), s + 11 + i, 10, musgo if forma == "rocha" else Color(0, 0, 0, 0), 0.12)
-	if forma == "minerio":
-		m.sombras = []
-		var cor: Color = c[1]
-		if prata: m.tex("comum_metal_prata", 0.7)      # a prata reflete o céu: o veio parece molhado
-		else: m.tex("comum_metal_latao", 0.8)
-		veio(m, pos, tam, s, cortes, 0.5 + v, 0.35, 0.115, cor.darkened(0.06), cor.lightened(0.2))
-		veio(m, pos, tam, s, cortes, 2.0 + v, -0.5, 0.075, cor.darkened(0.12), cor.lightened(0.12))
-		veio(m, pos, tam, s, cortes, 3.3 + v, 0.85, 0.055, cor.darkened(0.12), cor.lightened(0.08))
-		for i in 7:
-			var a := i * 0.9 + 0.3
-			var b := Basis.from_euler(Vector3(0.35, 0.5 + v, 0))
-			var p := na_casca(m, pos, tam, s, cortes, b * Vector3(cos(a * 0.55 + 0.3), sin(a * 0.55 + 0.3), 0.12 * (1 if i % 2 else -1)))
-			if prata: m.em(p, Vector3(0, i * 50, 0), Vector3(1, 0.8, 1)).bola(0.09 + 0.035 * (i % 3), 7, 4, cor.lightened(0.15))
-			else: m.em(p, Vector3(i * 40, i * 60, 0)).caixa(Vector3.ONE * (0.13 + 0.05 * (i % 3)), cor.lightened(0.05 * (i % 3)), 0.7)
-	# Cascalho no pé.
-	m.tex().em(Vector3.ZERO)
-	m.sombras = []
-	for i in 5:
-		var a := i * 1.26 + v
-		m.em(Vector3(cos(a) * tam.x * 1.25, 0.02, sin(a) * tam.z * 1.25), Vector3(0, i * 70, 0), Vector3(1.2, 0.8, 1)).bola(0.10 + 0.03 * (i % 3), 5, 2, Color(c[0]).darkened(0.05 * i), 0.15, i)
-	return [m.pronta(), cantos]
 
 # ---------------------------------------------------------------- planta e cogumelo
 static func planta(v: int, tipo: String, c: Array) -> Mesh:

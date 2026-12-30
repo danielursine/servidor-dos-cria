@@ -60,7 +60,13 @@ func refazer() -> void:
 	_estacoes()
 	_por_expostos()
 	_por_secando()
+	_limpar_piso.call_deferred()
 	if antes >= 0 and antes != _nivel: _inaugurar()
+
+func _limpar_piso() -> void:
+	if not is_inside_tree() or not Jogo.mundo.chao: return
+	var c := to_global(Vector3(0, 0, (fundo + FRENTE) * 0.5))
+	Jogo.mundo.chao.piso(Vector4(c.x, c.z, hx + 0.45, (FRENTE - fundo) * 0.5 + 0.45))
 
 ## A obra acabou: poeira, clarão e ninguém preso dentro da parede nova.
 func _inaugurar() -> void:

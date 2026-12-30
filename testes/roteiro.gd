@@ -3719,3 +3719,30 @@ func c_mvl0() -> void:
 		var no := m.no(Jogo.mundo); no.global_position = o
 		Jogo.jogador.global_position = o + Vector3(7.6, 0, 0.5); await seg(0.4)
 		cam.look_at_from_position(o + Vector3(0, 4.6, 11.5), o + Vector3(0, 0.3, 0)); await foto("p%d" % p); no.queue_free()
+
+## Baú: tampa na dobradiça, tela com bolsa e baú, e a obra subindo com o jogador dentro.
+func c_bau0() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos(); Jogo.d.marcas["bau_inicial"] = true
+	for u: String in ["fornalha", "bancada", "oficina"]: Jogo.d.upgrades.append(u)
+	Jogo.upgrades_mudaram.emit(); await seg(0.5)
+	var casa: ForjaCasa = Jogo.mundo.find_children("*", "ForjaCasa", true, false)[0]
+	for q: Array in [["madeira_carvalho", 37], ["pedra", 22], ["minerio_ferro", 14], ["couro_javali", 6], ["ambar_eletrico", 3]]: if Dados.materiais.has(q[0]): Jogo.dar(q[0], q[1], true)
+	for q: Array in [["espada", "minerio_ferro"], ["adaga", "pedra"], ["machado", "minerio_ferro"], ["peitoral", "couro_javali"], ["escudo", "madeira_carvalho"]]:
+		if Dados.tipos.has(q[0]): Jogo.d.itens.append(FabricaItem.inicial(q[0], {Dados.tipos[q[0]].partes[0].id: q[1]}) if false else FabricaItem.novo_item(q[0], {Dados.tipos[q[0]].partes[0].id: FabricaItem.parte_crua(q[0], Dados.tipos[q[0]].partes[0].id, q[1])}))
+	Bau.guardar(0, {"mat": "pedra"}, 12); Bau.guardar(0, Bau.fichas(-1, "arma")[1])
+	var b: Vector3 = casa.to_global(casa.baus()[0][0])
+	Jogo.jogador.global_position = b + Vector3(-1.2, 0.1, 0); await seg(0.6)
+	var cam := _camera(50.0); cam.look_at_from_position(b + Vector3(-2.4, 1.9, 1.9), b + Vector3(0, 0.4, 0)); Jogo.ui.visible = false
+	await foto("fechado"); casa.mexer_tampa(0, true); await seg(0.8); await foto("aberto"); casa.mexer_tampa(0, false); await seg(0.5)
+	cam.queue_free(); Jogo.ui.visible = true
+	casa._bau(0); await seg(1.2); await foto("tela")
+	var t: TelaBau = Jogo.ui.find_children("*", "TelaBau", true, false)[0]
+	t._mostrar(Bau.fichas(-1, "mat")[0], false); await seg(0.3); await foto("pilha")
+	var n := Bau.usadas(0); t._mandar(5); await seg(0.3); print("OK casas %d -> %d" % [n, Bau.usadas(0)])
+	t._tudo_que_e_material(); await seg(0.3); await foto("guardado")
+	t._mostrar(Bau.fichas(-1, "arma")[0], false); t._mandar(1); t._trocar(1); await seg(0.3); await foto("dois")
+	t.fechar(); await seg(0.8)
+	# Obra com o jogador encostado no fundo: não pode ficar preso.
+	Jogo.jogador.global_position = casa.to_global(Vector3(-5.9, 0.2, -4.0)); await seg(0.3)
+	Jogo.d.upgrades.append("grande_forja"); Jogo.upgrades_mudaram.emit(); await seg(0.25); await foto("obra"); await seg(1.0); await foto("depois")
+	print("OK jogador em ", casa.to_local(Jogo.jogador.global_position), " tampas ", casa._tampas.size())

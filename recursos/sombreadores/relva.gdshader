@@ -11,6 +11,7 @@ uniform sampler2D alturas : filter_nearest, repeat_disable;
 uniform float cel = 72.0;
 uniform vec2 centro;             // meio da grade no mundo
 uniform float lado = 24.0;       // tamanho da grade em metros
+uniform vec4 piso = vec4(0.0);     // casa que cresceu depois do mapa pintado
 uniform bool grama = true;
 uniform bool prata = false;
 uniform float densidade = 1.0;
@@ -49,6 +50,7 @@ void vertex() {
 	float fora = max(abs(p.x - centro.x), abs(p.y - centro.y)) / (lado * 0.5);
 	float some = (1.0 - smoothstep(0.72, 1.0, fora));
 	float livre = (1.0 - smoothstep(0.30, 0.42, m.r)) * (1.0 - smoothstep(0.20, 0.30, m.b)) * (1.0 - smoothstep(0.70, 0.86, m.a));
+	livre *= max(step(piso.z, abs(p.x - piso.x)), step(piso.w, abs(p.y - piso.y)));
 	float nua = terra_nua(p, m);
 	float tam = 0.0;
 	float peso = 0.0;
@@ -72,6 +74,7 @@ void vertex() {
 		if (quer < 0.3) tam = livre * (1.0 - smoothstep(0.3, 0.55, m.g)) * (0.8 + 0.5 * s2);
 		else if (quer > 0.7) tam = step(s2, 0.30 + m.g * 0.5 + smoothstep(0.25, 0.5, m.r) * 0.6) * (1.0 - smoothstep(0.15, 0.30, m.b)) * (0.5 + 1.1 * s3 * s3) * (1.0 - smoothstep(0.62, 0.8, m.r)) * (1.0 - smoothstep(0.8, 0.95, m.a));
 		else tam = step(s2, 0.18 + 1.4 * m.a) * (1.0 - smoothstep(0.2, 0.30, m.b)) * (1.0 - smoothstep(0.7, 0.9, m.a)) * 0.9;
+		tam *= max(step(piso.z, abs(p.x - piso.x)), step(piso.w, abs(p.y - piso.y)));
 		tam *= step(abs(COLOR.a - quer), 0.1) * step(s3, densidade + 0.35);
 		bool miolo = COLOR.g > 0.9;
 		vec3 pet = s3 < 0.5 ? petala_a : petala_b;

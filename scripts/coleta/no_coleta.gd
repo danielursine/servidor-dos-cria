@@ -27,7 +27,10 @@ var _tw: Tween
 var _traco: MeshInstance3D
 var _ferida: MeshInstance3D
 var _toco: MeshInstance3D
-var _fendas: Array[MeshInstance3D] = []
+var _fenda: MeshInstance3D
+var _rocha := {}               ## o que Rocha.erguer devolveu
+var _golpe := Vector3.ZERO     ## primeira picaretada, na conta da pedra: a rachadura nasce ali
+var _sem := 0                  ## nacos que já caíram
 
 func montar(tipo: String, semente: int) -> void:
 	id = tipo
@@ -62,10 +65,10 @@ func montar(tipo: String, semente: int) -> void:
 		_malha.add_child(_longe)
 		raio = 0.42 * tam
 	elif solido:
-		var par: Array = Malha.guardado(chave + "p", func() -> Array: return Natureza.rocha(v, def.forma, def.cores.map(func(x: String) -> Color: return Color(x)), prata))
-		_malha.mesh = par[0]
+		_rocha = Malha.guardado(chave + "p", func() -> Dictionary: return Rocha.erguer(v, def.forma, def.cores.map(func(x: String) -> Color: return Color(x)), prata))
+		_malha.mesh = _rocha.malhas[0]
 		raio = 0.9 * tam
-		_cantos = par[1]
+		_cantos = _rocha.cantos
 	else:
 		_malha.mesh = Malha.guardada(chave, func() -> Mesh: return Natureza.planta(v, def.forma, def.cores))
 		_malha.material_override = Malha.guardado("vento_planta", func() -> Material: return Malha.material_novo(0.0, {"vento": 0.12}))
@@ -153,6 +156,8 @@ func ponto_mira() -> Vector3:
 		p += d.normalized() * raio * (0.8 if def.forma == "arvore" else 0.7)
 	return p
 
+func _so_pedra() -> Mesh: return _rocha.pedras[_sem] if not _rocha.is_empty() else _malha.mesh
+
 ## Contorno dourado de quem está na mira.
 func realcar(sim: bool) -> void:
 	if not sim or vida <= 0.0:
@@ -161,7 +166,7 @@ func realcar(sim: bool) -> void:
 	if not is_instance_valid(_traco):
 		_traco = MeshInstance3D.new()
 		var arvore: bool = def.forma == "arvore"
-		_traco.mesh = Malha.guardada("traco_murta", func() -> Mesh: return Natureza.traco_murta(0.045)) if def.get("coracao", false) else Malha.guardada("traco_%d" % variante, func() -> Mesh: return Natureza.traco_tronco(variante, 0.045)) if arvore else Malha.guardada("traco_m%d" % _malha.mesh.get_instance_id(), func() -> Mesh: return Natureza.engordar(_malha.mesh, 0.045))
+		_traco.mesh = Malha.guardada("traco_murta", func() -> Mesh: return Natureza.traco_murta(0.045)) if def.get("coracao", false) else Malha.guardada("traco_%d" % variante, func() -> Mesh: return Natureza.traco_tronco(variante, 0.045)) if arvore else Malha.guardada("traco_m%d" % _so_pedra().get_instance_id(), func() -> Mesh: return Natureza.engordar(_so_pedra(), 0.035))
 		_traco.material_override = Malha.guardado("traco_ouro", func() -> Material:
 			var m := ShaderMaterial.new()
 			m.shader = load("res://recursos/sombreadores/traco.gdshader")
@@ -203,7 +208,9 @@ func bater(ferr: String, forca: float) -> bool:
 		"picareta":
 			Som.tocar("picareta" if certa else "errado", 1.0 + 0.1 * (1.0 - vida / float(def.vida)))
 			Som.tocar("pedra", 0.9)
-			Efeitos.estouro(onde, Color("#ffd98a"), 9 if certa else 4, 5.5, 0.05, 8.0)
+			Efeitos.estouro(onde, Color("#ffd98a"), 12 if certa else 4, 6.0, 0.045, 8.0)
+			Efeitos.estouro(onde, Color("#fff4d0"), 5 if certa else 2, 3.0, 0.07, 3.0)
+			if certa and def.forma == "minerio": Som.tocar("metal", 1.7 + randf() * 0.2, 0.35)
 			for i in 3: Efeitos.naco(_lasca(Color(def.cores[i % 2])), onde, (longe * -1.0 + Vector3(randf_range(-1, 1), randf_range(0.8, 1.9), randf_range(-1, 1))) * 1.8, 0.7, randf_range(0.7, 1.3))
 			_rachar(onde, longe)
 		_: Efeitos.estouro(onde, Color(def.cores[1]), 6, 3.0, 0.08)
@@ -243,27 +250,41 @@ func _talhar(onde: Vector3, longe: Vector3) -> void:
 	_ferida.global_position = Vector3(onde.x, global_position.y + 1.05, onde.z) + longe * 0.10
 	_ferida.global_basis = Basis.looking_at(longe, Vector3.UP).scaled_local(Vector3(0.20, 0.05 + 0.13 * k, 0.05 + 0.10 * k) * tamanho)
 
-## Fendas escuras na pedra e um naco que salta a cada terço.
+## A rachadura nasce na primeira pancada e anda pela casca a cada golpe; a um terço e a dois terços cai um naco.
 func _rachar(onde: Vector3, longe: Vector3) -> void:
-	var f := int((1.0 - clampf(vida / float(def.vida), 0.0, 1.0)) * 4.0)
-	while _fendas.size() < mini(f + 1, 4):
-		var mi := MeshInstance3D.new()
-		mi.mesh = Malha.guardada("fenda", func() -> Mesh:
-			var m := Malha.new()
-			for i in 4: m.em(Vector3((i % 2) * 0.05 - 0.025, 0.12 * i - 0.2, 0), Vector3(0, 0, 28 if i % 2 else -28)).caixa(Vector3(0.035 - i * 0.006, 0.16, 0.05), Color("#1c1614"))
-			return m.pronta())
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mi)
-		var n := _fendas.size()
-		var lado := longe.cross(Vector3.UP)
-		mi.global_position = onde - longe * 0.06 * tamanho + lado * [0.0, 0.26, -0.24, 0.08][n] * tamanho + Vector3.UP * [0.05, 0.16, -0.02, 0.32][n] * tamanho
-		mi.global_basis = (Basis.looking_at(longe, Vector3.UP) * Basis(Vector3.FORWARD, [0.3, -0.8, 1.0, -0.2][n])).scaled_local(Vector3.ONE * tamanho * 1.15)
-		_fendas.append(mi)
+	var gasto := 1.0 - clampf(vida / float(def.vida), 0.0, 1.0)
+	var dentro := _malha.global_transform.affine_inverse()
+	if not is_instance_valid(_fenda):
+		_fenda = MeshInstance3D.new()
+		_fenda.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_malha.add_child(_fenda)
+	if _golpe == Vector3.ZERO: _golpe = dentro * onde
+	var quer := 0 if gasto < 0.32 else 1 if gasto < 0.65 else 2
+	while _sem < quer and vida > 0.0:
+		var q: Array = _rocha.nacos[_sem]
+		_sem += 1
+		_malha.mesh = _rocha.malhas[_sem]
+		if is_instance_valid(_traco):
+			_traco.queue_free(); _traco = null
+			realcar(true)
+		var p := _malha.global_transform * (q[1] as Vector3)
+		var fora := (p - global_position) * Vector3(1, 0, 1)
+		Efeitos.naco(q[0], p, fora.normalized() * 2.1 + Vector3.UP * 2.4, 1.5, tamanho)
+		Efeitos.estouro(p, Color(def.cores[0]).lightened(0.3), 10, 2.6, 0.13, 4.0)
+		if def.forma != "rocha": Efeitos.estouro(p, Rocha._aceso(Color(def.cores[1])), 9, 4.5, 0.05, 6.0)
+		Som.tocar("racha", 1.25, 0.8)
+		Som.tocar("metal" if def.forma == "minerio" else "pedra", 1.5, 0.5)
+		Jogo.principal.tremer(0.07)
+	_fenda.mesh = Rocha.rachadura(_rocha.malhas[_sem], _rocha.centro, _golpe, clampf(gasto * 1.25, 0.25, 1.0), hash(position) & 0xffff, Rocha._aceso(Color(def.cores[1])) if def.forma != "rocha" else Color(0, 0, 0, 0))
 
 func _limpar_marcas() -> void:
 	if is_instance_valid(_ferida): _ferida.visible = false
-	for f in _fendas: f.queue_free()
-	_fendas.clear()
+	if is_instance_valid(_fenda): _fenda.queue_free()
+	_golpe = Vector3.ZERO
+	if _sem > 0:
+		_sem = 0
+		_malha.mesh = _rocha.malhas[0]
+		if is_instance_valid(_traco): _traco.queue_free(); _traco = null
 
 func _colhido(certa: bool) -> void:
 	var extra := 0
@@ -301,8 +322,8 @@ func _colhido(certa: bool) -> void:
 
 static func _naco_pedra(cor: Color) -> Mesh:
 	return Malha.guardada("naco" + cor.to_html(), func() -> Mesh:
-		var m := Malha.new()
-		Natureza.pedra(m, Vector3.ZERO, Vector3(0.17, 0.14, 0.15), cor, 5, 14, Color(0, 0, 0, 0))
+		var m := Malha.new().tex(Rocha.TEX, 0.9)
+		Rocha.massa(m, Vector3.ZERO, Vector3(0.17, 0.14, 0.15), cor, 5, 1, Color(0, 0, 0, 0), Vector3.ZERO, -1.0)
 		return m.pronta())
 
 ## Cai para longe de quem cortou, bate no chão e vira toras; o toco fica até ela voltar a crescer.

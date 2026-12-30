@@ -94,6 +94,7 @@ func _ficha_up(u: String) -> void:
 	cabeca(dir, d.nome)
 	texto(dir, d.texto)
 	if Jogo.tem_upgrade(u): return
+	if d.has("requer") and not Jogo.tem_upgrade(d.requer): texto(dir, "Antes: %s." % Dados.upgrades[d.requer].nome, 22, Color("#ff8a74"))
 	var l := PackedStringArray(["%d de ouro" % int(d.ouro)])
 	for m: String in d.materiais: l.append("%d %s (tem %d)" % [int(d.materiais[m]), Dados.material(m).nome, Jogo.qtd(m)])
 	texto(dir, "\n".join(l), 22)
@@ -101,7 +102,7 @@ func _ficha_up(u: String) -> void:
 func _comprar(u: String) -> void:
 	if Jogo.tem_upgrade(u): return
 	var d: Dictionary = Dados.upgrades[u]
-	var pode := int(Jogo.d.ouro) >= int(d.ouro)
+	var pode := int(Jogo.d.ouro) >= int(d.ouro) and (not d.has("requer") or Jogo.tem_upgrade(d.requer))
 	for m: String in d.materiais: pode = pode and Jogo.qtd(m) >= int(d.materiais[m])
 	if not pode:
 		Som.tocar("nao")

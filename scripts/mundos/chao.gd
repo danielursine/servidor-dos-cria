@@ -151,6 +151,10 @@ func detalhe(q: int) -> void:
 		mi.multimesh.visible_instance_count = -1
 		mi.material_override.set_shader_parameter("densidade", [0.35, 0.75, 1.0][q])
 
+## Piso de casa: dentro desta caixa (meio x z, metade x z) não nasce nada.
+func piso(q: Vector4) -> void:
+	for mi in relva: mi.material_override.set_shader_parameter("piso", q)
+
 ## Leva a relva para a frente da câmera, onde ela é vista.
 func seguir(cam: Camera3D) -> void:
 	var f := -cam.global_basis.z

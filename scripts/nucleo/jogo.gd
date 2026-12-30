@@ -38,7 +38,7 @@ func estado_novo() -> Dictionary:
 		"mundos_livres": ["gaia"], "bosses": [], "marcas": {},
 		"npcs": {}, "pares": [], "companhia": "", "contratados": {}, "encomendas": [], "entregas": [], "pedidos": [], "vitrine": [], "loja_aberta": false,
 		"upgrades": [], "secador": [], "receitas": {}, "runas": {}, "magias": [], "magia_atual": 0, "afinidade": {}, "explorado": {}, "especial": "", "criativo": {},
-		"furtos": [], "sede": 0.0,
+		"furtos": [], "sede": 0.0, "baus": [],
 	}
 
 # ---------------------------------------------------------------- partida
