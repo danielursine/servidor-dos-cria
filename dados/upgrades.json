@@ -1,4 +1,6 @@
 {
+ "oficina":{"nome":"Obra: Oficina","texto":"Derruba a parede podre e aumenta a casa: 11 metros de frente, telhado de telha, dois baús, mesa, estante e a carpintaria saindo da chuva.","ouro":320,"materiais":{"madeira_carvalho":18,"pedra":14,"minerio_ferro":4},"efeito":{"casa":1}},
+ "grande_forja":{"nome":"Obra: Grande Forja","texto":"15 metros de frente, pórtico, fornalha um terço maior, três baús e lugar para o caldeirão e a mesa de encantamento do lado de dentro. O vizinho vai reclamar da fumaça.","requer":"oficina","ouro":850,"materiais":{"madeira_carvalho":36,"pedra":34,"minerio_ferro":12},"efeito":{"casa":1}},
  "fornalha":{"nome":"Fornalha de Tijolo","texto":"Aguenta fogo mais alto e segura o calor por mais tempo.","ouro":120,"materiais":{"pedra":10,"minerio_ferro":3},"efeito":{"calor_max":0.2,"calor_perda":0.6}},
  "bigorna":{"nome":"Bigorna de Duas Pontas","texto":"O golpe cai onde você mira, e a peça não foge.","ouro":150,"materiais":{"minerio_ferro":8},"efeito":{"controle":0.35}},
  "bancada":{"nome":"Bancada de Montagem","texto":"Espaço e garras para prender mais uma parte em cada peça.","ouro":200,"materiais":{"madeira_carvalho":12,"minerio_ferro":4},"efeito":{"quarta_parte":1}},

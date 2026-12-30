@@ -41,7 +41,7 @@ func comecar(origem: Vector3) -> void:
 	set_process(true)
 	if modelo:
 		position = _origem + Vector3(20, 0, -1)
-		_fila = [_origem + Vector3(12, 0, 2), _origem + Vector3(8.6, 0, 1.0 + randf_range(-0.8, 0.8))]
+		_fila = [_origem + Vector3(12 + ForjaCasa.folga(), 0, 2), _origem + Vector3(8.6 + ForjaCasa.folga(), 0, 1.0 + randf_range(-0.8, 0.8))]
 		return
 	if tipo.is_empty(): tipo = Loja.sortear_cliente()
 	modelo = ModeloHumano.new()
@@ -51,7 +51,7 @@ func comecar(origem: Vector3) -> void:
 	Npc.preparar(modelo, v)
 	modelo.animador.chao = func(x: float, z: float) -> float: return Jogo.mundo.altura(x, z)
 	position = _origem + Vector3(20, 0, -1)
-	_fila = [_origem + Vector3(12, 0, 2), _origem + Vector3(8.6, 0, 1.0 + randf_range(-0.8, 0.8))]
+	_fila = [_origem + Vector3(12 + ForjaCasa.folga(), 0, 2), _origem + Vector3(8.6 + ForjaCasa.folga(), 0, 1.0 + randf_range(-0.8, 0.8))]
 
 ## Sorteia uma pessoa inteira para o tipo de freguês: corpo, idade, rosto, cabelo e roupa.
 static func visual_de(t: Dictionary, semente: int) -> Dictionary:
@@ -84,7 +84,7 @@ func _process(delta: float) -> void:
 		rotation.y = lerp_angle(rotation.y, PI * 0.5, delta * 6.0)
 		if _espera <= 0.0:
 			if _fase == 1: _decidir()
-			elif _fase == 2: _fila = [_origem + Vector3(12, 0, 3), _origem + Vector3(24, 0, -3)]
+			elif _fase == 2: _fila = [_origem + Vector3(12 + ForjaCasa.folga(), 0, 3), _origem + Vector3(24, 0, -3)]
 		return
 	if _fila.is_empty():
 		if _fase == 0:

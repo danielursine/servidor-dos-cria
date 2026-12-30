@@ -2252,13 +2252,13 @@ func c_m1() -> void:
 	await comecar("gaia", 10.0)
 	for m: String in ["madeira_carvalho", "fibra", "couro_javali", "minerio_ferro", "runa_brasa", "pena_dodo", "corrente", "presa_javali", "gema_lua", "madeira_prateada"]: Jogo.dar(m, 12, true)
 	var casa: Node3D = Jogo.mundo.find_children("*", "ForjaCasa", true, false)[0]
-	var c := casa.global_transform * ForjaCasa.MESA
+	var c := casa.global_transform * (ForjaCasa.mesa()[0] as Vector3)
 	if quer("mesa"):
 		Jogo.ui.visible = false
 		var cam := Camera3D.new(); Jogo.mundo.add_child(cam); cam.fov = 50; cam.make_current()
-		cam.look_at_from_position(casa.global_transform * (ForjaCasa.MESA + Vector3(1.6, 1.9, 4.6)), c + Vector3(0, 0.9, 0))
+		cam.look_at_from_position(casa.global_transform * ((ForjaCasa.mesa()[0] as Vector3) + Vector3(1.6, 1.9, 4.6)), c + Vector3(0, 0.9, 0))
 		await seg(0.5); await foto("mesa")
-		cam.look_at_from_position(casa.global_transform * (ForjaCasa.MESA + Vector3(5.5, 4.0, 13.0)), c + Vector3(3, 1.2, 0)); await seg(0.3); await foto("mesa_longe")
+		cam.look_at_from_position(casa.global_transform * ((ForjaCasa.mesa()[0] as Vector3) + Vector3(5.5, 4.0, 13.0)), c + Vector3(3, 1.2, 0)); await seg(0.3); await foto("mesa_longe")
 		Jogo.ui.visible = true; cam.queue_free()
 	if quer("tela"):
 		await seg(0.4)
@@ -3671,7 +3671,7 @@ func c_esc0() -> void:
 
 ## A forja por dentro e por fora em cada tamanho. so=0,1,2 escolhe os níveis; so=noite.
 func _forja_nivel(n: int) -> Node3D:
-	Jogo.d.upgrades = [[], ["fornalha", "bigorna", "bancada"], ["fornalha", "bigorna", "bancada", "encantamento", "laboratorio", "vitrine", "quartos"]][n].duplicate()
+	Jogo.d.upgrades = [[], ["fornalha", "bigorna", "bancada", "laboratorio"], ["fornalha", "bigorna", "bancada", "encantamento", "laboratorio", "vitrine", "quartos"]][n].duplicate()
 	if Dados.upgrades.has("oficina"): Jogo.d.upgrades.append_array([[], ["oficina"], ["oficina", "grande_forja"]][n])
 	Jogo.upgrades_mudaram.emit(); await seg(0.3)
 	return Jogo.mundo.find_children("*", "ForjaCasa", true, false)[0]
@@ -3680,9 +3680,9 @@ func c_forn0() -> void:
 	await levar(0, 1.6, 0.0); var cam := _camera(60.0); cam.far = 400
 	for n in 3:
 		if not so.has(str(n)): continue
-		var casa := await _forja_nivel(n); var zb: float = casa.get("fundo") if casa.get("fundo") != null else -3.7
+		var casa := await _forja_nivel(n); var zb: float = casa.fundo; var lx: float = casa.hx
 		await levar(0.6, 1.2, 0.0)
-		for v: Array in [["fora", Vector3(9.5, 5.2, 14.5), Vector3(0.6, 1.8, -1)], ["frente", Vector3(0.3, 2.3, 6.4), Vector3(0.3, 1.2, -2)], ["dir", Vector3(-1.4, 2.0, 1.6), Vector3(4.6, 0.6, zb + 2.2)], ["esq", Vector3(2.2, 2.0, 1.6), Vector3(-3.8, 0.7, zb + 2.0)], ["tras", Vector3(-9, 5, zb - 7), Vector3(0, 2, 0)]]:
+		for v: Array in [["fora", Vector3(9.5, 5.2, 14.5), Vector3(0.6, 1.8, -1)], ["frente", Vector3(0.3, 2.3, 6.4), Vector3(0.3, 1.2, -2)], ["dir", Vector3(-1.6, 2.4, 1.9), Vector3(lx - 0.8, 0.5, zb + 3.0)], ["esq", Vector3(2.4, 2.4, 2.2), Vector3(-lx + 0.6, 0.6, zb + 2.6)], ["cama", Vector3(0.4, 2.3, -1.4), Vector3(lx - 0.6, 0.3, 1.5)], ["tras", Vector3(-11, 6, zb - 8), Vector3(0, 2, 0)]]:
 			cam.look_at_from_position(casa.global_transform * v[1], casa.global_transform * v[2]); await seg(0.1); await foto("%d%s" % [n, v[0]])
 			if v[0] in ["fora", "frente"]: medir("nivel %d %s" % [n, v[0]])
 
@@ -3704,3 +3704,18 @@ func c_min0() -> void:
 	for k in 3:
 		if not alvo.vivo(): break
 		alvo.bater("picareta", 11.0); await seg(0.12); await foto("b%dfaisca" % (k + 1)); await seg(0.9); await foto("b%d" % (k + 1))
+
+## Vitrine de móveis: cada um ao lado do aprendiz, para ver cor, tamanho e pé no chão. so=0,1,2 escolhe a página.
+func c_mvl0() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos(); Jogo.ui.visible = false
+	await levar(-14, 16, 0.6); var cam := _camera(45.0); var o: Vector3 = Jogo.mundo.no_chao(Vector2(-14, 12)) + Vector3.UP * 0.35
+	var ns := DirAccess.get_files_at("res://recursos/moveis/"); var pag := 0
+	for p in ceili(ns.size() / 16.0):
+		if not (so.is_empty() or so.has(str(p))): continue
+		var m := Malha.new(); m.em(Vector3(0, -0.6, 0)).caixa(Vector3(16, 1.2, 5), Color("#8a8f86"))
+		for i in 16:
+			if p * 16 + i >= ns.size(): break
+			Moveis.por(m, ns[p * 16 + i].get_basename(), Vector3(-6.6 + (i % 8) * 1.9, 0, -1.2 + (i / 8) * 2.4), 25.0)
+		var no := m.no(Jogo.mundo); no.global_position = o
+		Jogo.jogador.global_position = o + Vector3(7.6, 0, 0.5); await seg(0.4)
+		cam.look_at_from_position(o + Vector3(0, 4.6, 11.5), o + Vector3(0, 0.3, 0)); await foto("p%d" % p); no.queue_free()

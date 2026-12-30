@@ -39,7 +39,7 @@ func montar(mid: String) -> void:
 	ambiente.montar(def)
 	for e: Dictionary in def.estruturas:
 		Estruturas.erguer(self, e)
-		_ocupado.append([Dados.v2(e.pos), {"forja": 11.0, "toca_serpente": 22.0, "torre_prata": 6.0, "ruina": 7.0, "gruta": 10.0, "templo": 16.5, "stoa": 9.0, "terraco": 9.5, "fonte_afrodite": 6.0, "arvore_gigante": 17.0, "coluna": 1.6, "vaso": 1.2}.get(e.tipo, 4.5)])
+		_ocupado.append([Dados.v2(e.pos), {"forja": 13.0, "toca_serpente": 22.0, "torre_prata": 6.0, "ruina": 7.0, "gruta": 10.0, "templo": 16.5, "stoa": 9.0, "terraco": 9.5, "fonte_afrodite": 6.0, "arvore_gigante": 17.0, "coluna": 1.6, "vaso": 1.2}.get(e.tipo, 4.5)])
 	for p: Dictionary in def.passagens: _passagem(p)
 	for i in def.runas.size(): _runa(def.runas[i], i)
 	if canteiros:
