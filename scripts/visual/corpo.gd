@@ -29,6 +29,8 @@ var _w := PackedFloat32Array()
 var _i := PackedInt32Array()
 var _perf: Array = []        ## contorno de fora do tronco: [y, rx, rz, cz], de baixo para cima
 var _ruido := 0
+var _tec := 40                ## pintura das próximas peças: 40 pano, 41 saia, 42 cabelo, 43 pele, 44 couro, 255 lisa
+const REPETE := {40: 0.40, 41: 0.55, 42: 0.15, 43: 0.5, 44: 0.30, 25: 0.7}
 var _cb := 1.0               ## escala da cabeça
 var _cabeca0 := Vector3.ZERO
 var pele: Color; var roupa: Color; var roupa2: Color; var calca: Color; var bota: Color; var cab: Color
@@ -43,18 +45,48 @@ func _init(visual: Dictionary) -> void:
 	cri = ap.get("idade", "adulto") == "crianca"; velho = ap.get("idade", "adulto") == "velho"
 	peso = float(ap.get("peso", 1.0))
 	esc = float(ap.get("altura", 1.18 if cri else (1.68 if fem else 1.78))) / 1.80
-	_cb = 1.18 * pow(esc, 0.36)
+	_cb = 1.25 * pow(esc, 0.42)
+	_ler()
+
+## O esqueleto é o do aprendiz (mesmos movimentos); as mãos e as botas também são as dele.
+const CRANIO := Vector3(0, -0.047, -0.030)     ## da junta da cabeça dele à base do nosso crânio
+static var INFO := {}
+static var PECAS := {}
+static var REPOUSO := {}
+static func _ler() -> void:
+	if not INFO.is_empty(): return
+	INFO = JSON.parse_string(FileAccess.get_file_as_string("res://recursos/personagem/aprendiz_juntas.json"))
+	PECAS = JSON.parse_string(FileAccess.get_file_as_string("res://recursos/personagem/aldeao_pecas.json"))
+	for n: String in INFO.juntas: REPOUSO[n] = ModeloHumano._v(INFO.juntas[n]) + (REPOUSO[INFO.pai[n]] if INFO.pai[n] != "" else Vector3.ZERO)
 
 ## Posição das juntas em relação à junta mãe, já na escala da pessoa.
 func juntas() -> Dictionary:
-	var l := 0.158 if fem else 0.182
-	if cri: l = 0.160
-	var d := {"quadril": Vector3(0, 0.872, 0), "tronco": Vector3(0, 0.152, 0), "peito": Vector3(0, 0.152, 0), "cabeca": Vector3(0, 0.268, 0.008)}
-	for q: Array in [["e", -1.0], ["d", 1.0]]:
-		d["braco_" + q[0]] = Vector3(l * q[1], 0.182, 0.012); d["ante_" + q[0]] = Vector3(0, -0.255, 0); d["mao_" + q[0]] = Vector3(0, -0.215, 0); d["dedos_" + q[0]] = Vector3(0, -0.085, 0)
-		d["coxa_" + q[0]] = Vector3((0.094 if fem else 0.092) * q[1], -0.03, 0); d["canela_" + q[0]] = Vector3(0, -0.37, 0); d["pe_" + q[0]] = Vector3(0, -0.372, 0)
+	var d := {}
+	for n: String in INFO.juntas: d[n] = ModeloHumano._v(INFO.juntas[n])
+	var est := 0.020 if fem else 0.026 if cri else 0.0          # ombro mais estreito
+	d.braco_d.x -= est; d.braco_e.x += est
 	for k: String in d: d[k] *= esc
+	d.palpebra = CRANIO * esc + Vector3(0, OLHO_Y + 0.0155, 0) * _cb
+	d.boca = CRANIO * esc + Vector3(0, BOCA_Y - 0.001, 0) * _cb
+	for l: Array in [["sob_e", -1.0], ["sob_d", 1.0]]: d[l[0]] = CRANIO * esc + Vector3(0.037 * l[1], OLHO_Y + 0.030, -0.10) * _cb
 	return d
+
+## Peça do aprendiz (mão, bota) assentada na junta desta pessoa.
+func _do_aprendiz(nome: String, junta: String, tam: Vector3, cor_pele: Color, cor_couro: Color) -> void:
+	var q: Dictionary = PECAS[nome]
+	var o: Vector3 = jp[junta] / esc; var r: Vector3 = REPOUSO[junta]
+	var um := _v.size()
+	for i in q.pele.size():
+		var p := Vector3(q.v[i * 3], q.v[i * 3 + 1], q.v[i * 3 + 2]) - r
+		var n := Vector3(q.n[i * 3], q.n[i * 3 + 1], q.n[i * 3 + 2])
+		var w: Array = []
+		for k in 4:
+			if q.w[i * 4 + k] > 0.0: w.append([q.ossos[int(q.o[i * 4 + k])], q.w[i * 4 + k]])
+		var eh: bool = int(q.pele[i]) == 1
+		var c := cor_pele if eh else cor_couro
+		_vert(o + p * tam, n, Color(c, (50.0 if eh else 51.0) / 255.0), n, w, Vector2(q.uv[i * 2], q.uv[i * 2 + 1]))
+	for i in range(0, q.i.size(), 3):       # o glTF enrola ao contrário
+		for k: int in [0, 2, 1]: _i.append(um + int(q.i[i + k]))
 
 # ---------------------------------------------------------------- costura
 ## Malha de pontos em linhas. cores: uma por faixa entre linhas. pesos: por linha (lista de [osso, peso])
@@ -76,14 +108,22 @@ func grade(linhas: Array, cores: Array, pesos: Variant, meio: Array, fecha := tr
 		fn.append(f)
 	var sinal := 1.0 if fora >= 0.0 else -1.0
 	if avesso: sinal = -sinal
+	var passo := 0.0; var u0 := fposmod(_ruido * 0.37, 1.0); var alto := 0.0
+	for i in faces: passo += ((linhas[nl / 2][(i + 1) % nc] - linhas[nl / 2][i]) as Vector3).length()
+	passo /= faces
 	for r in nl - 1:
+		var desce := 0.0
+		for i in nc: desce += ((linhas[r + 1][i] - linhas[r][i]) as Vector3).length() / nc
 		for i in faces:
 			var k := (i + 1) % nc
 			var nf: Vector3 = fn[r][i]
 			if nf == Vector3.ZERO: continue
 			_ruido += 1
 			var cor: Color = cores[mini(r, cores.size() - 1)]
-			cor = cor.lightened(0.05 * fposmod(sin(_ruido * 12.9) * 437.5, 1.0))
+			var tec: int = 43 if cor == pele else _tec
+			var rep: float = REPETE.get(tec, 1.0)
+			if tec == 255: cor = cor.lightened(0.05 * fposmod(sin(_ruido * 12.9) * 437.5, 1.0))
+			cor.a = tec / 255.0
 			var ps: Array = []; var ns: Array = []; var ts: Array = []; var ws: Array = []
 			for q: Array in [[r, i], [r, k], [r + 1, k], [r + 1, i]]:
 				var p: Vector3 = linhas[q[0]][q[1]]
@@ -98,13 +138,14 @@ func grade(linhas: Array, cores: Array, pesos: Variant, meio: Array, fecha := tr
 				ps.append(p); ns.append(s.normalized() * sinal); ts.append((tudo.normalized() if tudo.length() > 0.01 else nf) * sinal)
 				ws.append(pesos.call(p) if pesos is Callable else pesos[q[0]])
 			var um := _v.size()
-			for x in 4: _vert(ps[x], ns[x], cor, ts[x], ws[x])
+			for x in 4: _vert(ps[x], ns[x], cor, ts[x], ws[x], Vector2(u0 + (i + (1 if x in [1, 2] else 0)) * passo / rep, (alto + (desce if x > 1 else 0.0)) / rep))
 			for tri: Array in [[0, 1, 2], [0, 2, 3]]:
 				var a: Vector3 = ps[tri[0]]; var b: Vector3 = ps[tri[1]]; var d: Vector3 = ps[tri[2]]
 				var g := (b - a).cross(d - a)
 				if g.length_squared() < 1e-14: continue
 				var ordem: Array = tri if g.dot(nf * sinal) < 0.0 else [tri[0], tri[2], tri[1]]
 				for x: int in ordem: _i.append(um + x)
+		alto += desce
 
 func _vert(p: Vector3, n: Vector3, cor: Color, t: Vector3, w: Array, uv := Vector2.ZERO) -> void:
 	_v.append(p * esc); _n.append(n); _c.append(cor); _uv.append(uv)
@@ -167,6 +208,8 @@ func mecha(a: Vector3, b: Vector3, c: Vector3, r: float, cor: Color, pesos: Vari
 ## Peça rígida feita com Malha, presa a um osso (coordenadas do osso).
 func peca(m: Malha, osso: String, base := Transform3D.IDENTITY) -> void:
 	var o: Vector3 = jp[osso]
+	if osso == "cabeca": o += CRANIO * esc
+	if osso.begins_with("punho"): base = Transform3D(AnimadorClipes.PEGADA) * base
 	for i in m._v.size():
 		var p: Vector3 = base * m._v[i]; var n: Vector3 = base.basis * m._n[i]
 		_i.append(_v.size()); _vert((o + p) / esc, n, m._c[i], (n + p.normalized() * 0.4).normalized(), [[osso, 1.0]], m._uv[i])
@@ -198,8 +241,12 @@ func _w_capa(p: Vector3) -> Array:
 ## Só faz contas (nada de cena nem de placa de vídeo): pode rodar fora da linha principal.
 func esculpir(ossos: Dictionary, repouso: Dictionary) -> Array:
 	_ix = ossos; jp = repouso
-	_cabeca0 = jp.cabeca / esc
-	_tronco(); _pernas(); _bracos(); _cabeca(); _rosto(); _penteado(); _barba(); _enfeites()
+	_cabeca0 = jp.cabeca / esc + CRANIO
+	_tec = 40; _tronco(); _pernas(); _bracos()
+	_tec = 43; _cabeca()
+	_tec = 255; _rosto()
+	_tec = 42; _penteado(); _barba()
+	_tec = 40; _enfeites()
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = _v; arr[Mesh.ARRAY_NORMAL] = _n; arr[Mesh.ARRAY_COLOR] = _c; arr[Mesh.ARRAY_TEX_UV] = _uv
@@ -225,6 +272,8 @@ func _tronco() -> void:
 	for q: Array in f:
 		var onde := exp(-pow((float(q[0]) - 1.0) / 0.17, 2.0))    # a barriga cresce mais que o ombro
 		q[1] *= 1.0 + g * (0.35 + 0.65 * onde); q[2] *= 1.0 + g * (0.30 + 1.25 * onde); q[3] -= g * 0.075 * onde
+		q[1] *= 1.07; q[2] *= 1.17
+		q[3] += 0.012 * smoothstep(1.0, 1.18, float(q[0])) + 0.030 * smoothstep(1.16, 1.38, float(q[0]))
 	_perf = f
 	var corpo := roupa
 	if traje == "colete": corpo = roupa2
@@ -241,9 +290,12 @@ func _tronco() -> void:
 	tubo(an, 14)
 	# Gola em pé e pescoço.
 	var gola: Color = roupa2 if traje != "colete" else roupa2.darkened(0.12)
-	tubo([[Vector3(0, 1.402, 0.010), 0.094, 0.072, gola, _w_tronco(1.5)], [Vector3(0, 1.432, 0.010), 0.073, 0.066, gola, _w_tronco(1.5)], [Vector3(0, 1.436, 0.010), 0.060, 0.056, gola.darkened(0.2), _w_tronco(1.5)], [Vector3(0, 1.425, 0.010), 0.050, 0.05, gola, _w_tronco(1.5)]])
-	var pr := 0.046 if fem or cri else 0.054
-	tubo([[Vector3(0, 1.40, 0.012), pr * 1.1, pr * 1.1, pele.darkened(0.10), [["peito", 1.0]]], [Vector3(0, 1.45, 0.010), pr, pr, pele.darkened(0.10), [["peito", 0.5], ["cabeca", 0.5]]], [Vector3(0, 1.54, 0.004), pr, pr, pele, [["cabeca", 1.0]]]], 8)
+	var gz := 0.050
+	tubo([[Vector3(0, 1.398, gz), 0.106, 0.088, gola, _w_tronco(1.5)], [Vector3(0, 1.440, gz), 0.088, 0.080, gola, _w_tronco(1.5)], [Vector3(0, 1.446, gz), 0.074, 0.068, gola.darkened(0.2), _w_tronco(1.5)], [Vector3(0, 1.428, gz), 0.060, 0.06, gola, _w_tronco(1.5)]])
+	var pr := 0.053 if fem or cri else 0.066 * (1.0 + g * 0.4)
+	_tec = 43
+	tubo([[Vector3(0, 1.38, gz), pr * 1.1, pr * 1.1, pele.darkened(0.14), [["peito", 1.0]]], [Vector3(0, 1.46, gz - 0.004), pr, pr, pele.darkened(0.14), [["peito", 0.2], ["pescoco", 0.8]]], [Vector3(0, 1.56, gz - 0.018), pr, pr, pele.darkened(0.08), [["cabeca", 1.0]]]], 8)
+	_tec = 40
 	match traje:
 		"camisa":
 			_cinto(0.945, bota.darkened(0.2))
@@ -258,7 +310,9 @@ func _tronco() -> void:
 		"manto": _saia(0.07, 0.275, 0.265, roupa, roupa2); _cinto(0.99, roupa2, 0.010); _faixa_frente(roupa2)
 		"couraca":
 			_saia(0.62, 0.190, 0.170, roupa.darkened(0.1), roupa2)
+			_tec = 25
 			_casca(1.0, 1.385, -PI, PI, 0.016, Color(ap.get("metal", "#b4bcc8")), false)
+			_tec = 40
 			_cinto(0.985, bota.darkened(0.2), 0.02)
 			for s: float in [-1.0, 1.0]:
 				var m := _nova()
@@ -267,10 +321,12 @@ func _tronco() -> void:
 				peca(m, "braco_d" if s > 0 else "braco_e")
 
 func _cinto(y: float, cor: Color, off := 0.010) -> void:
+	_tec = 44
 	var r := _raio(y); var a: Array = []
 	for q: Array in [[-0.026, -0.004], [-0.022, off], [0.022, off], [0.026, -0.004]]:
 		a.append([Vector3(0, y + q[0], r[2]), r[0] + q[1], r[1] + q[1], cor, _w_tronco(y)])
 	tubo(a, 14)
+	_tec = 40
 	var m := _nova()
 	m.varia = 0.0
 	m.em(Vector3(0, 0, 0)).caixa(Vector3(0.056, 0.05, 0.014) * esc, Color("#d8a83a"))
@@ -317,6 +373,7 @@ func _faixa_frente(cor: Color) -> void:
 	_casca(0.10, 1.39, -0.16, 0.16, 0.008, cor, false, _w_saia)
 
 func _saia(y0: float, rx: float, rz: float, cor: Color, barra: Color) -> void:
+	_tec = 41
 	var cima := _raio(0.98); var a: Array = []
 	var novo: Array = []
 	var n := 7
@@ -340,6 +397,7 @@ func _saia(y0: float, rx: float, rz: float, cor: Color, barra: Color) -> void:
 	for q: Array in _perf:
 		if q[0] > 0.99: novo.append(q)
 	_perf = novo
+	_tec = 40
 
 func _pernas() -> void:
 	var g := 1.0 + (peso - 1.0) * 0.55
@@ -351,9 +409,12 @@ func _pernas() -> void:
 		var x: float = jp["coxa_" + l].x / esc
 		var q := "quadril"; var c := "coxa_" + l; var k := "canela_" + l; var p := "pe_" + l
 		var e := g * fina
-		tubo([[Vector3(x * 0.90, 0.87, 0), 0.074 * e, 0.090 * e, cima, [[q, 0.7], [c, 0.3]]], [Vector3(x, 0.79, 0), 0.084 * e, 0.094 * e, cima, [[q, 0.25], [c, 0.75]]], [Vector3(x, 0.68, 0), 0.081 * e, 0.088 * e, calca, [[c, 1.0]]],
-			[Vector3(x, 0.55, 0), 0.071 * e, 0.075 * e, calca, [[c, 0.92], [k, 0.08]]], [Vector3(x, 0.472, -0.004), 0.064 * e, 0.068 * e, calca, [[c, 0.5], [k, 0.5]]], [Vector3(x, 0.40, 0.004), 0.061 * e, 0.066 * e, calca, [[c, 0.08], [k, 0.92]]],
-			[Vector3(x, 0.28, 0.008), 0.056 * e, 0.062 * e, calca.darkened(0.05), [[k, 1.0]]], [Vector3(x, 0.15, 0.004), 0.046 * e, 0.05 * e, calca.darkened(0.12), [[k, 1.0]]]], 10)
+		tubo([[Vector3(x * 0.92, 0.87, 0), 0.084 * e, 0.106 * e, cima, [[q, 0.7], [c, 0.3]]], [Vector3(x, 0.79, 0), 0.099 * e, 0.116 * e, cima, [[q, 0.25], [c, 0.75]]], [Vector3(x, 0.68, 0), 0.097 * e, 0.110 * e, calca, [[c, 1.0]]],
+			[Vector3(x, 0.57, 0), 0.087 * e, 0.095 * e, calca, [[c, 0.92], [k, 0.08]]], [Vector3(x, 0.492, -0.006), 0.079 * e, 0.086 * e, calca, [[c, 0.5], [k, 0.5]]], [Vector3(x, 0.42, 0.004), 0.081 * e, 0.090 * e, calca, [[c, 0.08], [k, 0.92]]],
+			[Vector3(x, 0.365, 0.010), 0.088 * e, 0.098 * e, calca.darkened(0.05), [[k, 1.0]]], [Vector3(x, 0.335, 0.010), 0.080 * e, 0.088 * e, calca.darkened(0.2), [[k, 1.0]]], [Vector3(x, 0.325, 0.008), 0.045, 0.05, calca.darkened(0.4), [[k, 1.0]]]], 10)
+		if not longe:
+			_do_aprendiz("bota_" + l, "pe_" + l, Vector3(0.94 * fina, 1.0, 0.88 * fina if fem or cri else 0.94), bota.lightened(0.12), bota)
+			continue
 		# Bota: cano com dobra, tornozelo, sola.
 		var w := [[k, 1.0]]
 		var ba: Array = []
@@ -383,21 +444,27 @@ func _bracos() -> void:
 		var y1 := y0 - 0.255; var y2 := y1 - 0.215
 		var curta := manga == "curta"
 		var c2 := pele if curta else cor
-		var an := [[Vector3(x - s * 0.050, y0 + 0.036, z), 0.030, 0.036, cor, [["peito", 0.8], ["braco_" + l, 0.2]]], [Vector3(x - s * 0.016, y0 + 0.030, z), 0.056 * e, 0.058 * e, cor, [["peito", 0.45], ["braco_" + l, 0.55]]],
-			[Vector3(x + s * 0.002, y0 - 0.020, z), 0.066 * e, 0.070 * e, cor, [["peito", 0.12], ["braco_" + l, 0.88]]], [Vector3(x + s * 0.004, y0 - 0.085, z), 0.060 * e, 0.064 * e, cor, b]]
-		if curta: an.append_array([[Vector3(x + s * 0.004, y0 - 0.135, z), 0.066 * e, 0.069 * e, cor.darkened(0.14), b], [Vector3(x + s * 0.004, y0 - 0.155, z), 0.064 * e, 0.067 * e, cor.darkened(0.3), b], [Vector3(x + s * 0.004, y0 - 0.156, z), 0.048 * e, 0.051 * e, pele, b]])
-		an.append_array([[Vector3(x + s * 0.002, y0 - 0.185, z), 0.049 * e, 0.052 * e, c2, b], [Vector3(x, y1, z), 0.043 * e, 0.046 * e, c2, meio], [Vector3(x, y1 - 0.055, z), 0.047 * e, 0.049 * e, c2, a]])
+		var an := [[Vector3(x - s * 0.060, y0 + 0.030, z - 0.012), 0.036, 0.046, cor, [["peito", 0.8], ["braco_" + l, 0.2]]], [Vector3(x - s * 0.018, y0 + 0.032, z - 0.008), 0.066 * e, 0.074 * e, cor, [["peito", 0.45], ["braco_" + l, 0.55]]],
+			[Vector3(x + s * 0.004, y0 - 0.020, z), 0.078 * e, 0.086 * e, cor, [["peito", 0.12], ["braco_" + l, 0.88]]], [Vector3(x + s * 0.004, y0 - 0.085, z), 0.073 * e, 0.080 * e, cor, b]]
+		if curta: an.append_array([[Vector3(x + s * 0.004, y0 - 0.128, z), 0.077 * e, 0.084 * e, cor.lightened(0.05), b], [Vector3(x + s * 0.004, y0 - 0.132, z), 0.084 * e, 0.090 * e, cor.lightened(0.05), b], [Vector3(x + s * 0.004, y0 - 0.168, z), 0.081 * e, 0.087 * e, cor.darkened(0.35), b], [Vector3(x + s * 0.004, y0 - 0.166, z), 0.056 * e, 0.062 * e, pele, b]])
+		an.append_array([[Vector3(x + s * 0.002, y0 - 0.195, z), 0.059 * e, 0.065 * e, c2, b], [Vector3(x, y1, z), 0.053 * e, 0.057 * e, c2, meio], [Vector3(x, y1 - 0.055, z), 0.058 * e, 0.062 * e, c2, a]])
 		if manga == "larga":
-			an.append_array([[Vector3(x, y2 + 0.07, z), 0.066, 0.074, c2, a], [Vector3(x, y2 + 0.022, z), 0.078, 0.090, roupa2, a], [Vector3(x, y2 + 0.002, z), 0.080, 0.092, roupa2.darkened(0.5), a], [Vector3(x, y2 + 0.02, z), 0.028, 0.030, pele, a]])
+			an.append_array([[Vector3(x, y2 + 0.07, z), 0.078, 0.088, c2, a], [Vector3(x, y2 + 0.012, z), 0.092, 0.106, roupa2, a], [Vector3(x, y2 - 0.014, z), 0.095, 0.108, roupa2.darkened(0.5), a], [Vector3(x, y2 + 0.01, z), 0.034, 0.040, pele, a]])
 		else:
-			an.append([Vector3(x, y2 + 0.055, z), 0.035 * e, 0.037 * e, c2, a])
-			if not curta: an.append_array([[Vector3(x, y2 + 0.054, z), 0.041 * e, 0.043 * e, roupa2 if traje != "colete" else cor.darkened(0.16), a], [Vector3(x, y2 + 0.014, z), 0.038 * e, 0.040 * e, cor.darkened(0.3), a], [Vector3(x, y2 + 0.013, z), 0.027, 0.029, pele, a]])
-		an.append([Vector3(x, y2 - 0.002, z), 0.025 * maxf(e, 0.92), 0.028 * maxf(e, 0.92), pele, [["ante_" + l, 0.5], ["mao_" + l, 0.5]]])
+			an.append([Vector3(x, y2 + 0.045, z), 0.044 * e, 0.050 * e, c2, a])
+			if not curta: an.append_array([[Vector3(x, y2 + 0.044, z), 0.052 * e, 0.058 * e, roupa2 if traje != "colete" else cor.darkened(0.16), a], [Vector3(x, y2 - 0.006, z), 0.049 * e, 0.055 * e, cor.darkened(0.3), a], [Vector3(x, y2 - 0.008, z), 0.030, 0.038, pele, a]])
+		# O pulso cobre a boca da mão, que é cortada em viés.
+		var pu := [["ante_" + l, 0.25], ["mao_" + l, 0.75]]; var tm := 0.90 if fem or cri else 1.0
+		for q: Array in [[0.016, 0.036, 0.047], [0.052, 0.031, 0.056], [0.084, 0.029, 0.060], [0.090, 0.012, 0.03]]: an.append([Vector3(x - s * 0.006, y2 - q[0] * tm, z), q[1] * tm, q[2] * tm, pele, pu])
 		tubo(an, 10)
-		# Mão: palma, quatro dedos juntos que fecham, polegar à parte.
-		var d := [["dedos_" + l, 1.0]]
+		if not longe:
+			var gm := 0.90 if fem or cri else 1.0 + (e - 1.0) * 0.5
+			_do_aprendiz("mao_" + l, "mao_" + l, Vector3.ONE * gm, pele, pele)
+			continue
+		# De longe, mão simples: palma, quatro dedos juntos que fecham, polegar à parte.
+		var d := [["medio1_" + l, 1.0]]
 		var h := 0.94 if fem or cri else 1.06
-		tubo([[Vector3(x, y2 + 0.008, z), 0.021 * h, 0.026 * h, pele, m], [Vector3(x, y2 - 0.032, z - 0.002), 0.024 * h, 0.040 * h, pele, m], [Vector3(x, y2 - 0.075, z - 0.002), 0.023 * h, 0.043 * h, pele, [["mao_" + l, 0.75], ["dedos_" + l, 0.25]]], [Vector3(x, y2 - 0.092, z - 0.002), 0.020 * h, 0.042 * h, pele, [["mao_" + l, 0.3], ["dedos_" + l, 0.7]]],
+		tubo([[Vector3(x, y2 - 0.040, z), 0.021 * h, 0.026 * h, pele, m], [Vector3(x, y2 - 0.032, z - 0.002), 0.024 * h, 0.040 * h, pele, m], [Vector3(x, y2 - 0.075, z - 0.002), 0.023 * h, 0.043 * h, pele, [["mao_" + l, 0.75], ["medio1_" + l, 0.25]]], [Vector3(x, y2 - 0.092, z - 0.002), 0.020 * h, 0.042 * h, pele, [["mao_" + l, 0.3], ["medio1_" + l, 0.7]]],
 			[Vector3(x, y2 - 0.128, z - 0.001), 0.018 * h, 0.038 * h, pele, d], [Vector3(x, y2 - 0.160, z), 0.013 * h, 0.030 * h, pele, d], [Vector3(x, y2 - 0.170, z), 0.004, 0.012, pele, d]], 8, {"q": 2.8})
 		mecha(Vector3(x - s * 0.004, y2 - 0.022, z - 0.034 * h), Vector3(x - s * 0.014, y2 - 0.050, z - 0.066 * h), Vector3(x - s * 0.022, y2 - 0.092, z - 0.058 * h), 0.0145 * h, pele, m, [0.9, 1.05, 0.9, 0.35], 1.0, 6)
 
@@ -406,9 +473,8 @@ func _bracos() -> void:
 func _crânio() -> Array:
 	var qx := 0.93 if fem else 1.0       # queixo
 	var f := [[0.052, 0.022 * qx, 0.034, -0.044], [0.060, 0.044 * qx, 0.062, -0.034], [0.080, 0.064 * qx, 0.082, -0.022], [0.105, 0.077 * qx, 0.094, -0.012], [0.135, 0.085, 0.100, -0.006], [0.165, 0.088, 0.103, -0.002], [0.195, 0.089, 0.105, 0.002], [0.225, 0.084, 0.100, 0.006], [0.252, 0.070, 0.084, 0.008], [0.270, 0.048, 0.060, 0.008], [0.280, 0.016, 0.022, 0.008]]
-	if cri:
-		for q: Array in f:
-			if q[0] < 0.14: q[1] *= 1.04
+	for q: Array in f:
+		if q[0] < 0.16: q[1] *= 1.07 if cri else 1.05 if fem else 1.02
 	if peso > 1.1:
 		for q: Array in f:
 			if q[0] < 0.15: q[1] *= 1.0 + (peso - 1.0) * 0.35
@@ -490,44 +556,52 @@ static func _traco(pts: Array, larg: Array) -> Array:
 const OLHO_Y := 0.151
 const BOCA_Y := 0.0835
 func _rosto() -> void:
-	var g := 1.30 if cri else 1.20 if fem else 1.14
+	var g := 1.34 if cri else 1.20 if fem else 1.08
 	var iris := Color(ap.get("olhos", "#5a3a1c"))
-	var escuro := Color("#20140f")
-	var sob: Color = cab.darkened(0.25) if not velho else cab.darkened(0.08)
-	if cab.get_luminance() > 0.75 and not velho: sob = cab.darkened(0.4)
+	var escuro := Color("#1c110e")
+	var sob: Color = cab.darkened(0.30) if not velho else cab.darkened(0.12)
+	if cab.get_luminance() > 0.7 and not velho: sob = cab.darkened(0.45)
 	for s: float in [-1.0, 1.0]:
 		var c := Vector2(0.0375 * s, OLHO_Y)
-		var by := OLHO_Y + 0.0300 * (1.05 if cri else 1.0)
-		var w := 0.0205 * g; var h := 0.0150 * g * (0.82 if velho else 1.0)
-		_adesivo([c + Vector2(-w, -0.001), c + Vector2(-w * 0.55, h * 0.80), c + Vector2(0, h), c + Vector2(w * 0.55, h * 0.84), c + Vector2(w, 0.001), c + Vector2(w * 0.6, -h * 0.72), c + Vector2(0, -h * 0.92), c + Vector2(-w * 0.6, -h * 0.72)], Color("#fffaf0"), 0.0030)
-		var o := c + Vector2(0, h * 0.04)
+		var by := OLHO_Y + (0.0300 if cri else 0.0265 if fem else 0.0230)
+		var w := 0.0212 * g; var h := (0.0150 if cri else 0.0135 if fem else 0.0112) * g * (0.85 if velho else 1.0)
+		var p := func(x: float, y: float) -> Vector2: return c + Vector2(x * w * s, y * h)       # x positivo = canto de fora
+		var alto: Array = [p.call(-1.0, -0.20), p.call(-0.62, 0.62), p.call(0.0, 1.0), p.call(0.60, 0.86), p.call(1.06, 0.28 if not velho else -0.10)]
+		_adesivo(alto + [p.call(0.70, -0.62), p.call(0.05, -0.92), p.call(-0.60, -0.70)], Color("#f4ece0"), 0.0030)
+		var o: Vector2 = p.call(-0.02, 0.10)
 		if longe:
-			_adesivo(_oval(o, 0.0098 * g, h * 0.86, 6), iris.darkened(0.45), 0.0050)
-			_adesivo([Vector2(0.0145 * s, by - 0.006), Vector2(0.0145 * s, by + 0.004), Vector2(0.050 * s, by + 0.009), Vector2(0.062 * s, by - 0.005), Vector2(0.050 * s, by - 0.002)], sob, 0.0050)
+			_adesivo(_oval(o, 0.0110 * g, h * 0.86, 6), iris.darkened(0.45), 0.0050)
+			_adesivo([Vector2(0.0145 * s, by - 0.006), Vector2(0.0145 * s, by + 0.004), Vector2(0.050 * s, by + 0.008), Vector2(0.062 * s, by - 0.003), Vector2(0.050 * s, by - 0.003)], sob, 0.0050)
 			continue
-		_adesivo(_oval(o, 0.0108 * g, h * 0.90, 12), iris, 0.0040)
-		_adesivo(_oval(o, 0.0062 * g, h * 0.56, 10), escuro, 0.0048)
-		_adesivo(_oval(o + Vector2(0.0040, h * 0.36), 0.0034 * g, 0.0036 * g, 7), Color.WHITE, 0.0056)
-		var fora := s     # canto de fora do olho
-		var ci := 0.0062 if fem or cri else 0.0046
-		_adesivo(_traco([c + Vector2(-w * 1.08 * fora, -0.0005), c + Vector2(-w * 0.5 * fora, h * 0.88), c + Vector2(w * 0.15 * fora, h * 1.08), c + Vector2(w * 0.7 * fora, h * 0.78), c + Vector2(w * 1.22 * fora, h * (0.42 if fem else 0.05))], [0.002, ci * 0.8, ci, ci, 0.0012]), escuro, 0.0062)
-		# Sobrancelha: o desenho muda o humor.
-		var hu: float = {"bravo": 0.007, "triste": -0.006, "alegre": -0.002}.get(ap.get("humor", ""), 0.001)
-		var gr := (0.0070 if fem or cri else 0.0108) * (1.25 if velho else 1.0)
-		_adesivo(_traco([Vector2(0.0145 * s, by - 0.002 - hu), Vector2(0.032 * s, by + 0.0055 - hu * 0.2), Vector2(0.050 * s, by + 0.0035 + hu * 0.4), Vector2(0.063 * s, by - 0.005 + hu * 0.6)], [gr * 0.75, gr, gr * 0.85, 0.0015]), sob, 0.0040)
+		# Sombra da pálpebra no branco do olho, íris em dois tons, pupila e um brilho só.
+		_adesivo([p.call(-1.0, -0.20), p.call(-0.62, 0.62), p.call(0.0, 1.0), p.call(0.60, 0.86), p.call(1.06, 0.28), p.call(0.55, 0.42), p.call(0.0, 0.52), p.call(-0.55, 0.24)], Color("#b9a79c"), 0.0034)
+		var ri := 0.0118 * g
+		_adesivo(_oval(o, ri, h * 0.93, 12), iris.darkened(0.42), 0.0040)
+		_adesivo(_oval(o - Vector2(0, h * 0.26), ri * 0.74, h * 0.56, 10), iris.lightened(0.12), 0.0045)
+		_adesivo(_oval(o + Vector2(0, h * 0.10), ri * 0.46, h * 0.48, 10), escuro, 0.0050)
+		_adesivo(_oval(o + Vector2(-0.30 * ri, h * 0.44), 0.0029 * g, 0.0032 * g, 7), Color.WHITE, 0.0058)
+		var ci := 0.0074 if fem or cri else 0.0062
+		var rabo := Vector2(0.30, 0.55) if fem else Vector2(0.14, 0.05)
+		_adesivo(_traco([p.call(-1.10, -0.34), alto[1], alto[2], alto[3], (alto[4] as Vector2) + Vector2(rabo.x * w * s, rabo.y * h)], [0.0020, ci * 0.80, ci, ci, 0.0014]), escuro, 0.0062)
+		_adesivo(_traco([p.call(-0.30, -0.93), p.call(0.35, -0.90), p.call(0.92, -0.30)], [0.0008, 0.0022, 0.0010]), escuro.lerp(pele, 0.35), 0.0036)
+		# Sobrancelha presa ao próprio osso: raiva, medo e alegria saem dela.
+		var hu: float = {"bravo": 0.005, "triste": -0.007, "alegre": -0.003}.get(ap.get("humor", ""), -0.0015)
+		var gr := (0.0076 if fem or cri else 0.0122) * (1.25 if velho else 1.0)
+		_adesivo(_traco([Vector2(0.0125 * s, by - 0.003 - hu), Vector2(0.030 * s, by + 0.0040 - hu * 0.2), Vector2(0.050 * s, by + 0.0050 + hu * 0.4), Vector2(0.066 * s, by - 0.0030 + hu * 0.6)], [gr * 0.80, gr, gr * 0.75, 0.0012]), sob, 0.0066, "sob_d" if s > 0 else "sob_e")
 		# Pálpebra: pende do alto do olho; o osso a encolhe quando o olho está aberto.
 		_adesivo([c + Vector2(-w * 1.05, h * 1.05), c + Vector2(w * 1.05, h * 1.05), c + Vector2(w * 1.05, -h * 0.35), c + Vector2(w * 0.5, -h * 0.95), c + Vector2(-w * 0.5, -h * 0.95), c + Vector2(-w * 1.05, -h * 0.35)], pele.darkened(0.07), 0.0072, "palpebra")
-		_adesivo(_oval(Vector2(0.054 * s, 0.112), 0.0165, 0.0105, 10), pele.lerp(Color("#e0583c"), 0.30 if fem or cri else 0.17), 0.0022)
+		_adesivo(_oval(Vector2(0.056 * s, 0.110), 0.0175, 0.0100, 10), pele.lerp(Color("#d8503a"), 0.20 if fem or cri else 0.08), 0.0032)
 		if velho:
 			_adesivo(_traco([Vector2(0.024 * s, 0.119), Vector2(0.036 * s, 0.106), Vector2(0.040 * s, 0.090)], [0.0012, 0.0030, 0.0012]), pele.darkened(0.24), 0.0026)
-			_adesivo(_traco([Vector2(0.062 * s, 0.150), Vector2(0.071 * s, 0.144)], [0.0024, 0.001]), pele.darkened(0.24), 0.0026)
+			_adesivo(_traco([Vector2(0.018 * s, 0.128), Vector2(0.034 * s, 0.124), Vector2(0.050 * s, 0.130)], [0.0008, 0.0022, 0.0008]), pele.darkened(0.22), 0.0026)
+			_adesivo(_traco([Vector2(0.066 * s, 0.150), Vector2(0.075 * s, 0.144)], [0.0024, 0.001]), pele.darkened(0.24), 0.0026)
 	# Boca: linha com os cantos marcados e lábio de baixo.
-	var larg := 0.0255 if fem or cri else 0.0295
-	var riso: float = {"bravo": -0.004, "triste": -0.004, "alegre": 0.0065}.get(ap.get("humor", ""), 0.0030)
-	var labio := pele.lerp(Color("#c8352c"), 0.62) if fem else pele.lerp(Color("#a8402c"), 0.38)
-	_adesivo([Vector2(-larg * 0.72, BOCA_Y + riso * 0.2), Vector2(0, BOCA_Y - 0.001), Vector2(larg * 0.72, BOCA_Y + riso * 0.2), Vector2(larg * 0.42, BOCA_Y - 0.0085), Vector2(-larg * 0.42, BOCA_Y - 0.0085)], labio, 0.0026)
-	if fem: _adesivo([Vector2(-larg * 0.8, BOCA_Y + riso * 0.4), Vector2(-larg * 0.25, BOCA_Y + 0.0062), Vector2(0, BOCA_Y + 0.0046), Vector2(larg * 0.25, BOCA_Y + 0.0062), Vector2(larg * 0.8, BOCA_Y + riso * 0.4), Vector2(0, BOCA_Y - 0.001)], labio.darkened(0.12), 0.0028)
-	_adesivo(_traco([Vector2(-larg, BOCA_Y + riso), Vector2(-larg * 0.5, BOCA_Y - 0.0005), Vector2(0, BOCA_Y - 0.001), Vector2(larg * 0.5, BOCA_Y - 0.0005), Vector2(larg, BOCA_Y + riso)], [0.0030, 0.0052, 0.0046, 0.0052, 0.0030]), Color("#4a1c16"), 0.0036)
+	var larg := 0.0225 if fem or cri else 0.0270
+	var riso: float = {"bravo": -0.004, "triste": -0.004, "alegre": 0.0060}.get(ap.get("humor", ""), 0.0024)
+	var labio := pele.lerp(Color("#b83c34"), 0.45) if fem else pele.darkened(0.16)
+	_adesivo([Vector2(-larg * 0.66, BOCA_Y + riso * 0.2), Vector2(0, BOCA_Y - 0.001), Vector2(larg * 0.66, BOCA_Y + riso * 0.2), Vector2(larg * 0.38, BOCA_Y - 0.0075), Vector2(-larg * 0.38, BOCA_Y - 0.0075)], labio, 0.0026)
+	if fem: _adesivo([Vector2(-larg * 0.75, BOCA_Y + riso * 0.4), Vector2(-larg * 0.22, BOCA_Y + 0.0052), Vector2(0, BOCA_Y + 0.0038), Vector2(larg * 0.22, BOCA_Y + 0.0052), Vector2(larg * 0.75, BOCA_Y + riso * 0.4), Vector2(0, BOCA_Y - 0.001)], labio.darkened(0.12), 0.0028)
+	_adesivo(_traco([Vector2(-larg, BOCA_Y + riso), Vector2(-larg * 0.5, BOCA_Y - 0.0005), Vector2(0, BOCA_Y - 0.001), Vector2(larg * 0.5, BOCA_Y - 0.0005), Vector2(larg, BOCA_Y + riso)], [0.0026, 0.0044, 0.0040, 0.0044, 0.0026]), Color("#4a1c16"), 0.0036)
 	if longe: return
 	# Boca aberta: o osso "boca" a estica quando a pessoa fala.
 	_adesivo(_oval(Vector2(0, BOCA_Y - 0.0045), larg * 0.62, 0.0105, 12), Color("#4a1614"), 0.0046, "boca")
@@ -536,6 +610,7 @@ func _rosto() -> void:
 # ---------------------------------------------------------------- cabelo
 ## Capa de cabelo colada ao crânio. borda(ang) dá a altura onde começa; ang 0 é a testa.
 func _capa(borda: Callable, vol: float, cor: Color, fios := 0.07, ate := 0.281) -> void:
+	if str(ap.get("chapeu", "")) in ["elmo", "mineiro"]: vol *= 0.25      # o fio não fura o elmo
 	var cols := 12 if longe else 24; var ls: Array = []; var ms: Array = []; var ws: Array = []
 	var n := 4 if longe else 7
 	for r in n + 1:
@@ -579,11 +654,13 @@ func _penteado() -> void:
 			if alto:
 				for i in 6: _m(Vector3(-0.058 + i * 0.023, 0.268, -0.045), Vector3(-0.062 + i * 0.026, 0.292, -0.100), Vector3(-0.044 + i * 0.024, 0.222 + 0.006 * (i % 2), -0.112), 0.023, claro if i % 2 == 0 else cab)
 		"topete":
-			_capa(_borda(0.222, 0.140, 0.060), 0.012, cab)
+			_capa(_borda(0.216, 0.128, 0.052), 0.020, cab)
 			if alto:
-				for i in 7:
-					var x := (i - 3) * 0.021; var g := absf(i - 3)
-					_m(Vector3(x, 0.232 + 0.004 * g, -0.098 + 0.005 * g), Vector3(x * 1.15, 0.330 - g * 0.010, -0.112 + 0.008 * g), Vector3(x * 1.1 + 0.006, 0.288 - g * 0.006, 0.050), 0.027, claro if i % 2 == 0 else cab, [0.6, 1.1, 0.9, 0.1], 0.9)
+				for i in 13:
+					var a := i * 2.39996; var r := 0.012 + 0.0058 * i
+					var d := Vector3(sin(a), 0, -cos(a))
+					_m(Vector3(0, 0.270 - r * 0.5, 0.006) + d * r, Vector3(0, 0.330 - r * 0.4, -0.010) + d * r * 1.3, Vector3(0, 0.352 - r * 0.9, -0.030) + d * (r * 1.5 + 0.018), 0.028, claro if i % 3 == 0 else cab)
+				for i in 5: _m(Vector3(-0.050 + i * 0.025, 0.250, -0.070), Vector3(-0.056 + i * 0.028, 0.300, -0.128), Vector3(-0.046 + i * 0.026, 0.312 + 0.010 * (i % 2), -0.090), 0.024, cab if i % 2 == 0 else claro)
 		"bagunca":
 			_capa(_borda(0.214, 0.122, 0.045), 0.020, cab)
 			if alto:
@@ -642,7 +719,7 @@ func _penteado() -> void:
 func _risca() -> void:
 	if not str(ap.get("chapeu", "")) in ["", "coroa"]: return     # a aba já esconde a testa
 	for s: float in [-1.0, 1.0]:
-		_m(Vector3(0.010 * s, 0.284, -0.050), Vector3(0.036 * s, 0.262, -0.128), Vector3(0.086 * s, 0.172, -0.070), 0.026, cab.lightened(0.08 if s > 0 else 0.03), [0.6, 1.0, 0.9, 0.5, 0.1])
+		_m(Vector3(0.004 * s, 0.276, -0.030), Vector3(0.036 * s, 0.262, -0.128), Vector3(0.086 * s, 0.172, -0.070), 0.026, cab.lightened(0.08 if s > 0 else 0.03), [0.12, 1.0, 0.9, 0.5, 0.1])
 
 func _coroa_calva() -> void:
 	# Só a faixa dos lados e da nuca.
@@ -698,6 +775,7 @@ func _enfeites() -> void:
 	for i: String in ap.get("itens", []): _item(i)
 
 func _avental(cor: Color) -> void:
+	_tec = 44 if cor.v < 0.62 else 41
 	var baixo := 0.50
 	if _perf[0][0] > 0.70:   # sem saia: o avental pende reto à frente das pernas
 		var h := _raio(0.84)
@@ -709,21 +787,23 @@ func _avental(cor: Color) -> void:
 	for s: float in [-1.0, 1.0]: mecha(_na_frente(0.62 * s, 1.28, 0.022), Vector3(0.11 * s, 1.45, -0.05), Vector3(0.055 * s, 1.425, 0.075), 0.012, c, [["peito", 1.0]], [1, 1, 1, 1])
 	# Bolso.
 	_casca(0.74, 0.88, -0.42, 0.42, 0.028, cor.darkened(0.12), false, _w_saia)
+	_tec = 40
 
 func _capa_costas(cor: Color) -> void:
+	_tec = 41
 	var a: Array = []
-	for q: Array in [[0.30, 0.27, 0.27, 0.05], [0.33, 0.265, 0.265, 0.05], [0.60, 0.245, 0.235, 0.04], [0.90, 0.225, 0.195, 0.028], [1.15, 0.215, 0.165, 0.018], [1.32, 0.212, 0.142, 0.012], [1.40, 0.140, 0.100, 0.012], [1.435, 0.085, 0.078, 0.012]]:
+	for q: Array in [[0.30, 0.27, 0.27, 0.05], [0.33, 0.265, 0.265, 0.05], [0.60, 0.245, 0.235, 0.04], [0.90, 0.232, 0.205, 0.040], [1.15, 0.232, 0.180, 0.044], [1.30, 0.246, 0.158, 0.052], [1.375, 0.200, 0.128, 0.056], [1.425, 0.112, 0.100, 0.052], [1.452, 0.094, 0.086, 0.050]]:
 		a.append([Vector3(0, q[0], q[3]), q[1] * (1.0 + (peso - 1.0) * 0.5), q[2] * (1.0 + (peso - 1.0) * 0.5), cor.darkened(0.12 * (1.4 - q[0])) if q[0] > 0.31 else Color(ap.get("roupa2", "#e8c060")), []])
 	tubo(a, 13, {"de": 1.28, "ate": TAU - 1.28, "dupla": true, "pesos": _w_capa})
-	for s: float in [-1.0, 1.0]: mecha(Vector3(0.10 * s, 1.41, -0.045), Vector3(0.05 * s, 1.40, -0.100), Vector3(0.0, 1.385, -0.098), 0.020, cor.lightened(0.05), [["peito", 1.0]], [0.8, 1, 0.9, 0.7])
+	for s: float in [-1.0, 1.0]: mecha(Vector3(0.12 * s, 1.41, 0.0), Vector3(0.06 * s, 1.40, -0.080), Vector3(0.0, 1.370, -0.092), 0.020, cor.lightened(0.05), [["peito", 1.0]], [0.8, 1, 0.9, 0.7])
 	var m := _nova()
 	m.em(Vector3(0, 0.212, -0.106) * esc).bola(0.022 * esc, 8, 5, Color("#e0b040"))
 	peca(m, "peito")
 
 func _cachecol(cor: Color) -> void:
-	var w := [["peito", 1.0]]
-	tubo([[Vector3(0, 1.398, 0.004), 0.085, 0.078, cor.darkened(0.2), w], [Vector3(0, 1.408, 0.0), 0.108, 0.098, cor, w], [Vector3(0, 1.440, 0.0), 0.106, 0.096, cor.lightened(0.08), w], [Vector3(0, 1.470, 0.004), 0.084, 0.080, cor.darkened(0.15), w], [Vector3(0, 1.462, 0.004), 0.055, 0.055, cor.darkened(0.3), w]], 12)
-	mecha(Vector3(0.05, 1.42, -0.085), Vector3(0.075, 1.34, -0.150), Vector3(0.070, 1.20, -0.138), 0.034, cor, w, [0.8, 1.0, 1.1, 1.15], 0.35, 6)
+	var w := [["peito", 1.0]]; var z := 0.044
+	tubo([[Vector3(0, 1.398, z), 0.098, 0.088, cor.darkened(0.2), w], [Vector3(0, 1.410, z), 0.126, 0.112, cor, w], [Vector3(0, 1.448, z), 0.124, 0.110, cor.lightened(0.08), w], [Vector3(0, 1.482, z), 0.098, 0.090, cor.darkened(0.15), w], [Vector3(0, 1.472, z), 0.062, 0.060, cor.darkened(0.3), w]], 12)
+	mecha(Vector3(0.05, 1.42, z - 0.10), Vector3(0.075, 1.34, -0.150), Vector3(0.070, 1.18, -0.142), 0.038, cor, w, [0.8, 1.0, 1.1, 1.15], 0.35, 6)
 
 func _chapeu(q: String) -> void:
 	var m := _nova()
@@ -755,7 +835,7 @@ func _chapeu(q: String) -> void:
 				var g := absf(rad_to_deg(a))
 				return lerpf(0.236, 0.02, smoothstep(30.0, 78.0, g)) if g < 78.0 else 0.0, 0.034, cor, 0.03)
 			_m(Vector3(0, 0.27, 0.075), Vector3(0, 0.26, 0.155), Vector3(0, 0.17, 0.175), 0.06, cor, [0.9, 1, 0.7, 0.1], 1.0)
-			tubo([[Vector3(0, 1.36, 0.006), 0.175, 0.128, cor.darkened(0.1), [["peito", 1.0]]], [Vector3(0, 1.41, 0.006), 0.132, 0.105, cor, [["peito", 1.0]]], [Vector3(0, 1.47, 0.008), 0.092, 0.092, cor.darkened(0.05), [["peito", 0.4], ["cabeca", 0.6]]], [Vector3(0, 1.50, 0.010), 0.078, 0.080, cor.darkened(0.2), [["cabeca", 1.0]]]], 14)
+			tubo([[Vector3(0, 1.34, 0.040), 0.205, 0.158, cor.darkened(0.1), [["peito", 1.0]]], [Vector3(0, 1.41, 0.046), 0.156, 0.128, cor, [["peito", 1.0]]], [Vector3(0, 1.47, 0.046), 0.110, 0.108, cor.darkened(0.05), [["peito", 0.4], ["cabeca", 0.6]]], [Vector3(0, 1.51, 0.040), 0.086, 0.088, cor.darkened(0.2), [["cabeca", 1.0]]]], 14)
 			return
 		"boina":
 			m.em(Vector3(0.012, 0.246, 0.012) * k, Vector3(-6, 0, -10), Vector3(1, 0.42, 1.06)).bola(0.138 * k, 12, 6, cor)

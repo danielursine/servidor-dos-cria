@@ -23,6 +23,7 @@ const PEGADA := Basis(Vector3(0, -1, 0), Vector3(0, 0, -1), Vector3(1, 0, 0))   
 const SOLTO_NO_AR := ["ar", "pular", "voar", "rolar", "caido", "derrubado", "dormir"]   ## no resto os pés pisam
 
 var mov: Movimentos
+var escala := 1.0                  ## tamanho da pessoa em relação ao aprendiz
 var vis := {}                      ## juntas de verdade (as do ModeloHumano)
 var pega := [0.0, 0.0]             ## dedos: 0 solta, 1 fechada (direita, esquerda)
 
@@ -71,8 +72,17 @@ func passar(estado: String, vel: float, delta: float, prog: float, anim: String)
 	var h := _h
 	var com_clipe := _escolher(estado, delta, prog, anim)
 	if com_clipe:
+		# Com cesta, caixa ou haste as mãos já têm serviço: os braços vêm da pose que as segura.
+		if (segura != "" or empunha == "haste") and estado in ["parado", "andar", "conversar"] and _vel < 2.6:
+			var corpo := _alvo.duplicate(); var hc := _hq; var tp := tempo; var fa := fase; var ve := _vel
+			_emprestar(estado, vel, delta, prog, anim)
+			for n: String in ["braco_e", "ante_e", "mao_e", "braco_d", "ante_d", "mao_d"]: corpo[_ix[n]] = _alvo[_ix[n]]
+			_alvo.assign(corpo); _hq = hc; tempo = tp; fase = fa; _vel = ve
 		tempo += delta
-		h = _hq
+		h = _hq * escala
+		if curvado > 0.0 and estado != "caido" and estado != "derrubado":
+			_alvo[_ix.tronco] = _alvo[_ix.tronco] * Quaternion(Vector3.RIGHT, deg_to_rad(-curvado))
+			_alvo[_ix.pescoco] = _alvo[_ix.pescoco] * Quaternion(Vector3.RIGHT, deg_to_rad(curvado * 0.8))
 	else: h = _emprestar(estado, vel, delta, prog, anim)
 	# Passagem: parte da pose exata em que estava.
 	_k = minf(1.0, _k + delta / maxf(_dur_k, 0.01))
@@ -95,7 +105,7 @@ func _vel_l(vel: float, delta: float) -> void: _vel = lerpf(_vel, vel, 1.0 - exp
 
 func _toca(nome: String, t: float) -> void:
 	_hq = mov.ler(nome, t, _alvo)
-	if _clipe == nome and _tc >= 0.0 and t >= _tc: passo = mov.avanco(nome, _tc, t)
+	if _clipe == nome and _tc >= 0.0 and t >= _tc: passo = mov.avanco(nome, _tc, t) * escala
 	elif _clipe != nome: passo = 0.0
 	_clipe = nome; _tc = t
 
@@ -157,6 +167,11 @@ func _escolher(estado: String, delta: float, prog: float, anim: String) -> bool:
 		"aparar":
 			var t := minf(_te * 1.5, 0.30) + 0.10 * (0.5 - 0.5 * cos(maxf(_te - 0.2, 0.0) * 2.6))
 			_toca("Sword_Block", t); passo = -1.0; return luta
+		"correr_medo":
+			_mistura("Idle_Loop", tempo, 1.0); _toca("Idle_Loop", tempo); _andar(delta, 1.0); passo = -1.0
+			# Mãos para cima, correndo sem olhar para trás.
+			for l: Array in [["braco_d", 1.0], ["braco_e", -1.0]]: _alvo[_ix[l[0]]] = Quaternion.from_euler(Vector3(deg_to_rad(148.0 + 10.0 * sin(tempo * 13.0 + float(l[1]))), 0, deg_to_rad(18.0 * float(l[1])))) 
+			return true
 		"dano":
 			_toca("Hit_Chest", minf(_te * 0.85, 0.33)); passo = -1.0
 			# O clipe é discreto demais para a câmera do jogo: o tranco dobra o tronco para trás e afunda o joelho.
@@ -187,7 +202,7 @@ func _andar(delta: float, a: float) -> void:
 	var i := 0 if _vel < PASSOS[1][1] * 0.72 else 1
 	var k := smoothstep(1.0, 2.9, _vel) if i == 0 else smoothstep(PASSOS[1][1], PASSOS[2][1], _vel)
 	var c0: String = PASSOS[i][0]; var c1: String = PASSOS[i + 1][0]
-	var metros: float = lerpf(mov.avanco(c0, 0.0, mov.duracao(c0) * 0.9999), mov.avanco(c1, 0.0, mov.duracao(c1) * 0.9999), k)
+	var metros: float = lerpf(mov.avanco(c0, 0.0, mov.duracao(c0) * 0.9999), mov.avanco(c1, 0.0, mov.duracao(c1) * 0.9999), k) * escala
 	var ant := fase
 	fase = fposmod(fase + _vel * delta / metros, 1.0)
 	if ant < 0.05 and fase >= 0.05: pisou.emit("e")
@@ -246,9 +261,13 @@ func _escrever(estado: String, delta: float) -> void:
 			hq.y -= fundo
 	vis.quadril.position = hq
 	var m := 1.0 - exp(-34.0 * delta)
+	if escala != 1.0: _dedos_e_arma(estado, delta); return
 	vis.martelo.quaternion = vis.martelo.quaternion.slerp(_martelo_livre(), m)
 	var ce := _nos[_ix.coxa_e].quaternion * Vector3.DOWN
 	vis.relogio.quaternion = vis.relogio.quaternion.slerp(Quaternion(Vector3.RIGHT, maxf(0.0, asin(clampf(-ce.z, -1.0, 1.0))) * 0.72), m)
+	_dedos_e_arma(estado, delta)
+
+func _dedos_e_arma(estado: String, delta: float) -> void:
 	var armado := empunha in ["martelo", "lamina", "haste", "arco"]
 	pega[0] = lerpf(pega[0], 1.0 if armado else (0.55 if _vel > 2.0 or estado in ["golpe", "rolar"] else 0.0), 1.0 - exp(-20.0 * delta)) if not armado else 1.0
 	pega[1] = lerpf(pega[1], 0.75 if _vel > 2.0 or estado in ["golpe", "aparar"] or alerta > 0.0 and luta_pronta() else 0.12, 1.0 - exp(-14.0 * delta))
@@ -286,8 +305,8 @@ func _pe_da(pose: Array[Quaternion], h: Vector3, l: String) -> Transform3D:
 ## Ponto mais baixo da sola, a partir do tornozelo: calcanhar, bola do pé ou ponta (que dobra).
 func _sola(b: Basis, dobra := Quaternion.IDENTITY) -> Vector3:
 	var calc := b * Vector3(0, -float(med.altura), float(med.calcanhar))
-	var bola := b * Vector3(0, -float(med.altura), -0.145)
-	var ponta := b * (Vector3(0, 0.035 - float(med.altura), -0.145) + dobra * Vector3(0, -0.035, 0.145 - float(med.ponta) * 0.96))
+	var bola := b * Vector3(0, -float(med.altura), -0.145 * escala)
+	var ponta := b * (Vector3(0, 0.035 * escala - float(med.altura), -0.145 * escala) + dobra * Vector3(0, -0.035 * escala, 0.145 * escala - float(med.ponta) * 0.96))
 	var r := calc if calc.y < bola.y else bola
 	return ponta if ponta.y < r.y else r
 
@@ -368,6 +387,11 @@ func _perna_ik(l: String, q0: Quaternion, hq: Vector3, alvo: Vector3) -> void:
 ## Em descanso a arma pende para o chão; nunca risca o piso.
 func _mao_da_arma(estado: String) -> void:
 	var m: Node3D = vis.mao_d
+	if empunha == "haste" and escala != 1.0 and estado in ["parado", "andar", "conversar"]:
+		# Lança, vassoura e cajado em pé, com a ponta para fora do rosto.
+		var gh := _no_corpo_vis(m).basis.orthonormalized()
+		var reta := Quaternion((gh * PEGADA.y).normalized(), Vector3(0.13, 1.0, -0.05).normalized())
+		m.quaternion = (m.quaternion * (gh.inverse() * Basis(reta) * gh).get_rotation_quaternion()).normalized()
 	if estado in ["parado", "andar"] and empunha != "arco":
 		# Correndo, a arma vai baixa e para trás; em guarda, fica como o clipe pede.
 		var corre := smoothstep(1.2, 3.4, _vel)

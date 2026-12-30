@@ -103,10 +103,10 @@ static func _hermes(m: Malha, pe: Vector3, longe: bool) -> void:
 		"cabelo": "cacheado", "traje": "tunica", "manga": "curta", "capa": "#b2bac8", "chapeu": "elmo", "metal": "#cfd6e0"})
 	c.longe = longe
 	var pos := c.juntas()
-	pos.palpebra = Vector3(0, Corpo.OLHO_Y + 0.0155, 0) * c._cb; pos.boca = Vector3(0, Corpo.BOCA_Y - 0.001, 0) * c._cb
-	var pais := ModeloHumano.PAIS.duplicate()
-	pais.punho_d = "mao_d"; pais.punho_e = "mao_e"; pais.palpebra = "cabeca"; pais.boca = "cabeca"
-	pos.punho_d = Vector3(-0.028, -0.085, -0.004); pos.punho_e = Vector3(0.028, -0.085, -0.004)
+	var pais: Dictionary = Corpo.INFO.pai.duplicate()
+	pais.punho_d = "mao_d"; pais.punho_e = "mao_e"
+	for k: String in ["palpebra", "boca", "sob_e", "sob_d"]: pais[k] = "cabeca"
+	for l: String in ["d", "e"]: pos["punho_" + l] = ModeloHumano._v(Corpo.INFO.pegada["centro_" + l]) * c.esc
 	var ix := {}; var rep := {}; var g: Array[Transform3D] = []; var onde := {}
 	for k: String in pais:
 		var pai: String = pais[k]
@@ -137,7 +137,7 @@ static func _hermes(m: Malha, pe: Vector3, longe: bool) -> void:
 		m._uv.append((Vector2(p.x, p.y) if absf(q.z) > absf(q.x) else Vector2(p.z, p.y)) * 0.9)
 	# Asas no elmo e nos calcanhares.
 	for s: float in [-1.0, 1.0]:
-		_asa(m, base * onde.cabeca * Vector3(0.135 * s, 0.24, 0.02), base.basis * onde.cabeca.basis, s, 0.40)
+		_asa(m, base * onde.cabeca * (Corpo.CRANIO * c.esc + Vector3(0.135 * s, 0.25, 0.02)), base.basis * onde.cabeca.basis, s, 0.40)
 		for l: String in ["pe_e", "pe_d"]: _asa(m, base * onde[l] * Vector3(0.05 * s, 0.02, 0.05), base.basis * onde[l].basis, s, 0.27)
 	# Caduceu na mão esquerda: haste, duas serpentes em hélice e asas.
 	var mao: Vector3 = base * onde.punho_e.origin

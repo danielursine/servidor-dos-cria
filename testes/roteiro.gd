@@ -922,8 +922,23 @@ func c_gente() -> void:
 	var lista: Array = []
 	for id: String in Dados.npcs.moradores: lista.append([id, Dados.npcs.moradores[id].visual])
 	for t: Dictionary in Dados.pedidos.clientes: lista.append([t.nome, Cliente.visual_de(t, 11 + lista.size() * 37)])
+	if quer("grupo"):
+		# O player no meio, para comparar.
+		var j := ModeloHumano.new(); add_child(j); j.montar(Jogo.d.aparencia); j.position = o; j.rotation.y = PI
+		for q in 40: j.animar("parado", 0.0, 1 / 60.0)
+		var ks: Array = [["dona_cora", -2.4], ["baltar", -1.6], ["marta", -0.85], ["dora", 0.9], ["petra", 1.7], ["tico", 2.4]]
+		for k: Array in ks:
+			var b := _boneco(Dados.npcs.moradores[k[0]].visual, o + Vector3(k[1], 0, 0), PI); b.name = str(k[0])
+		await seg(0.2)
+		c.look_at_from_position(o + Vector3(0, 1.25, 6.4), o + Vector3(0, 0.95, 0)); await seg(0.1); await foto("grupo")
+		c.look_at_from_position(o + Vector3(-0.8, 1.55, 3.0), o + Vector3(-0.8, 1.3, 0)); await seg(0.1); await foto("grupo_e")
+		c.look_at_from_position(o + Vector3(1.3, 1.55, 3.0), o + Vector3(1.3, 1.25, 0)); await seg(0.1); await foto("grupo_d")
+		c.look_at_from_position(o + Vector3(0, 1.25, -6.4), o + Vector3(0, 0.95, 0)); await seg(0.1); await foto("grupo_costas")
+		for k: Array in ks:
+			c.look_at_from_position(o + Vector3(float(k[1]) + 0.35, 1.55, 1.55), o + Vector3(k[1], 1.25 if k[0] != "tico" else 0.9, 0)); await seg(0.05); await foto("perto_" + str(k[0]))
+		for b: Node in find_children("*", "", false, false): if b is ModeloHumano: b.queue_free()
 	var i := 0
-	while i < lista.size():
+	while i < lista.size() and quer("filas"):
 		var bs: Array = []
 		for k in mini(5, lista.size() - i):
 			var b := ModeloHumano.new()
