@@ -76,6 +76,41 @@ func leve(arr: Array, alvo: int, extra := 0) -> ArrayMesh:
 	print("   %d -> %d triângulos, %d níveis" % [antes, ni.size() / 3, l2.size()])
 	return m
 
+## Malha de longe e de sombra: junta os vértices vizinhos numa grade, cada vez mais grossa, até caber em `alvo`.
+func tosca(arr: Array, alvo: int) -> ArrayMesh:
+	var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]; var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]; var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var cx := AABB(vs[ix[0]], Vector3.ZERO)
+	for i in ix: cx = cx.expand(vs[i])
+	var lado := cx.get_longest_axis_size(); var ni := PackedInt32Array(); var grupo := {}
+	for passo in 40:
+		var cel := lado / (64.0 * pow(0.92, passo)); var dono := {}; grupo = {}; ni = PackedInt32Array(); var visto := {}
+		for t in range(0, ix.size(), 3):
+			var q := [0, 0, 0]
+			for k in 3:
+				var i := ix[t + k]; var n := ns[i]
+				var c := Vector4i(roundi(vs[i].x / cel), roundi(vs[i].y / cel), roundi(vs[i].z / cel), int(n.x > 0.0) + 2 * int(n.y > 0.0) + 4 * int(n.z > 0.0))
+				if not dono.has(c): dono[c] = i; grupo[i] = {}
+				grupo[dono[c]][i] = true
+				q[k] = dono[c]
+			if vs[q[0]] == vs[q[1]] or vs[q[1]] == vs[q[2]] or vs[q[0]] == vs[q[2]]: continue
+			var ch := [q[0], q[1], q[2]]; ch.sort()
+			if visto.has(ch): continue
+			visto[ch] = true; ni.append_array(q)
+		if ni.size() / 3 <= alvo: break
+	# Cada vértice que ficou vale pela média do grupo: sem isso a cara vira cacos.
+	var a := arr.duplicate(); a[Mesh.ARRAY_INDEX] = ni
+	var v2 := vs.duplicate(); var n2 := ns.duplicate(); var cs: Variant = arr[Mesh.ARRAY_COLOR]; var c2: Variant = cs.duplicate() if cs else null
+	for i: int in grupo:
+		var p := Vector3.ZERO; var n := Vector3.ZERO; var c := Color(0, 0, 0, 0); var q := float(grupo[i].size())
+		for w: int in grupo[i]:
+			p += vs[w]; n += ns[w]
+			if cs: c += cs[w]
+		v2[i] = p / q; n2[i] = n.normalized() if n.length() > 0.01 else ns[i]
+		if cs: c2[i] = c / q
+	a[Mesh.ARRAY_VERTEX] = v2; a[Mesh.ARRAY_NORMAL] = n2
+	if cs: a[Mesh.ARRAY_COLOR] = c2
+	return leve(a, 99999)
+
 ## Junta várias malhas num só conjunto de arrays (cor por vértice no lugar de material).
 func juntar(partes: Array) -> Array:
 	var r := []; r.resize(Mesh.ARRAY_MAX)
@@ -121,7 +156,8 @@ func goblin() -> void:
 			var r: Array = PELES[v] + [0.92, 1.25, 0.42] if nome == "body" else PANOS[v].slice(3) + [0.95, 2.6, 0.35] if nome.contains("sash") or nome.contains("cap") else PANOS[v].slice(0, 3) + [0.9, 2.6, 0.35]
 			partes.append({"arr": a, "osso": bases[k], "cor": func(i: int) -> Color: return rampa(cor[i], Color(r[0]), Color(r[1]), Color(r[2]), r[3], r[4], r[5])})
 			k += 1
-		gravar(leve(juntar(partes), 5000), "goblin_%d.res" % v)
+		var todas := juntar(partes)
+		gravar(leve(todas, 5000), "goblin_%d.res" % v); gravar(tosca(todas, 1700), "goblin_%d_longe.res" % v)
 	var mi: Array = malhas(n)
 	for m: MeshInstance3D in mi.slice(1): m.free()
 	mi[0].name = "Corpo"; mi[0].mesh = null; mi[0].skin = pele
@@ -136,7 +172,7 @@ func empacotar(n: Node, nome: String) -> void:
 func javali() -> void:
 	var n := abrir("javali.fbx"); var m: MeshInstance3D = malhas(n)[0]
 	var a := m.mesh.surface_get_arrays(0)
-	gravar(leve(a, 4600), "javali_0.res")
+	gravar(leve(a, 4600), "javali_0.res"); gravar(tosca(a, 1700), "javali_0_longe.res")
 	gravar(imagem("T_Boar_Diffuse_Blue.png", 512), "javali_tinta.res")
 	m.name = "Corpo"; m.mesh = null; m.material_override = null
 	empacotar(n, "javali.scn")
@@ -217,7 +253,7 @@ func bichos() -> void:
 				return rampa(o, Color(r[1]), Color(r[2]), Color(r[3]), r[4], r[5], r[6])})
 		var arr := juntar(partes)
 		if b == "cordeiro": _la(arr, m, n.find_children("*", "Skeleton3D", true, false)[0])
-		gravar(leve(arr, 9999), b + "_0.res")
+		gravar(leve(arr, 9999), b + "_0.res"); gravar(tosca(arr, {"cordeiro": 1700, "lebre": 900}.get(b, 600)), b + "_0_longe.res")
 		m.name = "Corpo"; m.mesh = null; m.material_override = null
 		empacotar(n, b + ".scn")
 

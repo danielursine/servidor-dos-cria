@@ -13,14 +13,15 @@ static func soltar(mat: String, n: int, pos: Vector3) -> void:
 	var q := Queda.new()
 	q.id = mat
 	q.qtd = n
-	var mi := MeshInstance3D.new()
-	mi.mesh = Malha.guardada("queda_" + mat, func() -> Mesh:
-		var m := Dados.material(mat)
-		var pol := Materiais.poligono(m, 5)
-		var k := 0.42 / maxf(float(m.forma.comp), float(m.forma.larg))
-		for i in pol.size(): pol[i] *= k
-		return Malha.new().chapa(pol, 0.09, Color(m.cor)).pronta())
-	q.add_child(mi)
+	# O mesmo desenho da bolsa, de pé e virado para a câmera: dá para saber o que caiu.
+	var s := Sprite3D.new()
+	s.texture = Arte.tex("m_" + mat if Arte.tem("m_" + mat) else "i_material")
+	s.pixel_size = 0.52 / s.texture.get_width()
+	s.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	s.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	s.modulate = Color(0.92, 0.9, 0.88)
+	q.add_child(s)
 	Jogo.mundo.add_child(q)
 	q.global_position = pos + Vector3.UP * 0.5
 	q._vh = Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * 2.2
@@ -34,7 +35,7 @@ static func sortear(lista: Array, pos: Vector3, extra := 0) -> void:
 
 func _physics_process(delta: float) -> void:
 	_t += delta
-	get_child(0).rotation.y += delta * 2.0
+	get_child(0).position.y = 0.10 + sin(_t * 3.2) * 0.05
 	var chao: float = Jogo.mundo.altura(global_position.x, global_position.z) + 0.2
 	if is_instance_valid(Jogo.jogador) and _t > 0.5:
 		var dif: Vector3 = Jogo.jogador.global_position + Vector3.UP * 0.8 - global_position

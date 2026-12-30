@@ -340,6 +340,7 @@ func _achar_graca(g: Dictionary) -> void:
 	_vmolda -= 6.5
 	_tomba = de.normalized() * 0.4
 	_empurra = de.normalized() * 2.0
+	if estado == E.PASSEAR: _dir = -de.normalized(); _vel = 0.0; _t = 2.6      # vira para quem fez cócega
 	Som.em("respingo", global_position, 1.5)
 	Efeitos.coracoes(global_position + Vector3.UP * altura, 5)
 	Efeitos.numero(global_position + Vector3.UP * (altura + 0.35), maxf(q, 1.0), false, Color("#ff9ac0"))
@@ -357,6 +358,7 @@ func fazer_amigo(j: Jogador, forca: float) -> void:
 	vida = float(def.vida)
 	_bravo = 0.0; _alt_voo = 0.0; _presa = null
 	_mudar(E.PASSEAR, 1.0)
+	_dir = ((j.global_position - global_position) * Vector3(1, 0, 1)).normalized()
 	_vmolda += 7.0
 	_coracao = Efeitos.coracao(self, altura + 0.55, 0.30)
 	Efeitos.coracoes(global_position + Vector3.UP * altura, 12)

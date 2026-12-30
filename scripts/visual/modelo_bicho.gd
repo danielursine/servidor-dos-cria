@@ -41,21 +41,8 @@ func _costurar(chave: String) -> void:
 		_esq.add_bone(nomes[i])
 		pele.add_bind(i, Transform3D.IDENTITY)
 	if not _prontas.has(chave):
-		var v := PackedVector3Array(); var n := PackedVector3Array(); var c := PackedColorArray(); var uv := PackedVector2Array()
-		var o := PackedInt32Array(); var w := PackedFloat32Array()
-		for p: Array in _pecas:
-			var m: Malha = p[0]
-			v.append_array(m._v); n.append_array(m._n); c.append_array(m._c); uv.append_array(m._uv)
-			var osso := nomes.find(j.find_key(p[1]))
-			for i in m._v.size():
-				o.append_array([osso, 0, 0, 0]); w.append_array([1.0, 0.0, 0.0, 0.0])
-		var arr := []
-		arr.resize(Mesh.ARRAY_MAX)
-		arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_NORMAL] = n; arr[Mesh.ARRAY_COLOR] = c; arr[Mesh.ARRAY_TEX_UV] = uv
-		arr[Mesh.ARRAY_BONES] = o; arr[Mesh.ARRAY_WEIGHTS] = w
-		var am := ArrayMesh.new()
-		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-		_prontas[chave] = am
+		_prontas[chave] = _emendar(_pecas)
+		if tipo == "fofuo": _prontas[chave + "l"] = _emendar([[Fofuo.malha(variacao, true), _pecas[0][1]]])
 	_pecas.clear()
 	var mi := MeshInstance3D.new()
 	mi.mesh = _prontas[chave]
@@ -64,7 +51,32 @@ func _costurar(chave: String) -> void:
 	mi.custom_aabb = AABB(Vector3(-1.4, -0.6, -1.8), Vector3(2.8, 3.0, 3.6)) if tipo != "morcego" else AABB(Vector3.ONE * -2.8, Vector3.ONE * 5.6)
 	_esq.add_child(mi)
 	mi.skeleton = NodePath("..")
+	if _prontas.has(chave + "l"):
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_end = ModeloPronto.PERTO
+		for so_sombra: bool in [true, false]:
+			var l: MeshInstance3D = mi.duplicate(); l.mesh = _prontas[chave + "l"]
+			l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if so_sombra else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			if not so_sombra: l.visibility_range_begin = ModeloPronto.PERTO; l.visibility_range_end = 0.0
+			_esq.add_child(l)
 	_posar()
+
+func _emendar(pecas: Array) -> ArrayMesh:
+	var nomes := j.keys()
+	var v := PackedVector3Array(); var n := PackedVector3Array(); var c := PackedColorArray(); var uv := PackedVector2Array()
+	var o := PackedInt32Array(); var w := PackedFloat32Array()
+	for p: Array in pecas:
+		var m: Malha = p[0]
+		v.append_array(m._v); n.append_array(m._n); c.append_array(m._c); uv.append_array(m._uv)
+		var osso := nomes.find(j.find_key(p[1]))
+		for i in m._v.size():
+			o.append_array([osso, 0, 0, 0]); w.append_array([1.0, 0.0, 0.0, 0.0])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_NORMAL] = n; arr[Mesh.ARRAY_COLOR] = c; arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_BONES] = o; arr[Mesh.ARRAY_WEIGHTS] = w
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return am
 
 func _posar() -> void:
 	var i := 0

@@ -42,6 +42,24 @@ func montar(def: Dictionary) -> void:
 	if not _medida.has(tipo): _medida[tipo] = _medir()
 	_raiz.transform = _medida[tipo]
 	mi.extra_cull_margin = 2.0 / _raiz.scale.x
+	_por_longe(mi)
+
+## Perto: a malha toda. De longe e na sombra: a mesma malha com um quarto dos triângulos.
+const PERTO := 13.0
+const PERTO_GRANDE := 22.0        ## javali, goblin e ovelha têm cara e lã que se leem de mais longe
+func _por_longe(mi: MeshInstance3D) -> void:
+	var n := "%s_%d_longe.res" % [tipo, variacao if tipo == "goblin" else 0]
+	if not Modelos.tem(n): return
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var ate := PERTO if tipo in ["lebre", "pomba"] else PERTO_GRANDE
+	mi.visibility_range_end = ate
+	var liso: ShaderMaterial = material.duplicate(); liso.next_pass = null
+	for so_sombra: bool in [true, false]:
+		var l := MeshInstance3D.new()
+		l.mesh = Modelos.pegar(n); l.skin = mi.skin; l.material_override = liso; l.transform = mi.transform; l.extra_cull_margin = mi.extra_cull_margin
+		if so_sombra: l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; l.visibility_range_end = ate
+		else: l.visibility_range_begin = ate
+		_esq.add_child(l); l.skeleton = NodePath("..")
 
 ## Tamanho, chão e frente, tirados dos ossos na pose parada.
 func _medir() -> Transform3D:

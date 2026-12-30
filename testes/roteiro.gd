@@ -3089,17 +3089,19 @@ func c_x6() -> void:
 	Jogo.equipar(item("arco", "madeira_carvalho", 4)); Jogo.d.equipado.municao = ""; Jogo.d.vida = 60.0
 	await levar(42, -13, -PI / 2)
 	var mac: Bananarangue = Jogo.mundo.find_children("*", "Bananarangue", true, false)[0]
+	Jogo.ui.visible = false; var cam := _camera(42); var frente := (j.global_position - mac.global_position) * Vector3(1, 0, 1); frente = frente.normalized() * 5.6 + Vector3(0, -0.6, 0) + frente.normalized().rotated(Vector3.UP, PI / 2) * 1.8
 	mac.galho = 3; mac.global_position = mac._lugar(3); await seg(0.3)
 	_corta(); _dizer("O dono da árvore velha joga e ri"); var n := 0
-	while mac._fora < 1 and n < 400: n += 1; await get_tree().process_frame
-	await seg(1.6)
-	mac._saltar(); _dizer("Pula de galho. Só apanha de longe"); await seg(1.4)
-	mac._rir(true); await seg(1.0)
+	while mac._fora < 1 and n < 400: n += 1; await _cena(cam, mac, frente, 0.02, 0.8)
+	await _cena(cam, mac, frente, 1.6, 0.8)
+	mac._saltar(); _dizer("Pula de galho. Só apanha de longe"); await _cena(cam, mac, frente * 1.25, 1.4, 0.8)
+	mac._rir(true); await _cena(cam, mac, frente, 1.2, 0.8)
 	for i in 5:
 		if not mac.vivo(): break
-		mac.levar_golpe({"dano": 20.0, "naturezas": {}, "origem": j.global_position, "autor": j, "longe": true}); await seg(0.3)
+		mac.levar_golpe({"dano": 20.0, "naturezas": {}, "origem": j.global_position, "autor": j, "longe": true}); await _cena(cam, mac, frente * 1.2, 0.35, 0.8)
 	if mac.vivo(): mac._ferir(999.0)
-	_dizer("Caiu: o projeto do bananarangue é seu"); await seg(2.2)
+	_dizer("Caiu: o projeto do bananarangue é seu"); await _cena(cam, mac, frente * 0.9 + Vector3.UP * 1.6, 2.2, 0.5)
+	cam.queue_free(); j.camera.cam.make_current(); Jogo.ui.visible = true
 	Jogo.equipar(item("bumerangue", "bananarangue", 4))
 	_limpar_bichos()
 	await levar(30, 20, 2.6); j.camera.guinada = j.rotation.y
@@ -3208,3 +3210,45 @@ func c_ag7() -> void:
 	Poca.criar(o + Vector3(-1.2, 0, 0), 2.1, 5.0, 1.0, Jogo.jogador)
 	var b: Vector3 = Jogo.mundo.no_chao(Vector2(25, -9.5)); Poca.criar(b, 1.2, 4.0, 1.0, Jogo.jogador, {"veneno": 0.5}, Color("#7ac83a"))
 	await seg(0.9); await foto("poca"); await seg(3.4); await foto("poca_fria")
+
+## Quem pesa: esconde um tipo de coisa por vez e vê quanto cai.
+func c_quem_pesa() -> void:
+	await comecar("venus", 11.0)
+	await levar(0, -8)
+	Jogo.jogador.camera.guinada = PI
+	await seg(0.5); await foto("peso")
+	var conta := func() -> Array: return [Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)]
+	var base: Array = conta.call()
+	print("PESO tudo ", base)
+	var g := {}
+	for n: Node in Jogo.mundo.find_children("*", "GeometryInstance3D", true, false):
+		var v := n as GeometryInstance3D
+		if not v.is_visible_in_tree(): continue
+		var p: Node = v
+		while p.get_parent() != Jogo.mundo and p.get_parent().get_parent() != Jogo.mundo: p = p.get_parent()
+		var nome := "%s/%s%s" % [p.get_parent().name.rstrip("0123456789@_"), p.name.rstrip("0123456789@_"), p.get_script().get_global_name() if p.get_script() else p.get_class()]
+		var tri := 0
+		var ma: Mesh = v.mesh if v is MeshInstance3D else v.multimesh.mesh if v is MultiMeshInstance3D and v.multimesh else null
+		if ma:
+			for s in ma.get_surface_count():
+				if ma is ArrayMesh: var k: int = ma.surface_get_array_index_len(s); tri += (k if k > 0 else ma.surface_get_array_len(s)) / 3
+		if v is MultiMeshInstance3D and v.multimesh: tri *= v.multimesh.visible_instance_count if v.multimesh.visible_instance_count >= 0 else v.multimesh.instance_count
+		if not g.has(nome): g[nome] = [[], 0]
+		g[nome][0].append(v); g[nome][1] += tri
+	var nomes := g.keys(); nomes.sort_custom(func(a, b) -> bool: return g[a][1] > g[b][1])
+	for nome: String in nomes.slice(0, 22):
+		for v: GeometryInstance3D in g[nome][0]: v.layers = 0
+		await foto("peso")
+		var c: Array = conta.call()
+		for v: GeometryInstance3D in g[nome][0]: v.layers = 1
+		print("PESO %-44s malhas %4d  guardados %7d  tira %7d triângulos e %3d chamadas" % [nome, g[nome][0].size(), g[nome][1], base[0] - c[0], base[1] - c[1]])
+
+## Troca de malha por distância: a 11 m (toda) e a 14 m (leve), com lente fechada para aparecer a diferença.
+func c_longe() -> void:
+	await comecar("venus", 11.0); _limpar_bichos(); await levar(-20, 40, 0.0)
+	var j: Jogador = Jogo.jogador; var i := 0; Jogo.ui.visible = false
+	for id: String in ["fofuo", "cordeiro", "lebre", "pomba", "javali", "goblin"]:
+		var m: Mob = Jogo.mundo.nascer(id, j.global_position + Vector3(-5.0 + i * 2.0, 0, -1.5)); m.rotation.y = PI - 0.5; m.process_mode = PROCESS_MODE_DISABLED; i += 1
+	for d: float in [11.0, 25.0]:
+		var c := _camera(rad_to_deg(2.0 * atan(3.4 / d))); var f := j.global_position + Vector3(0, 0.7, -1.5)
+		c.look_at_from_position(f + Vector3(0, 1.2, d), f); await seg(0.3); await foto("d%d" % int(d))

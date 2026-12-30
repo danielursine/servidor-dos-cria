@@ -2,8 +2,10 @@ class_name Fofuo
 ## Bicho de Vênus. O 1 (orelha caída, cor de pêssego) é o comum; 0 e 2 aparecem de vez em quando.
 
 ## Fofúo em três silhuetas: 0 pompom de orelha de gato, 1 gota de orelha comprida caída, 2 urso baixo de topete.
-static func malha(v: int) -> Malha:
+## longe: a mesma forma com um terço dos triângulos, para a distância e para a sombra.
+static func malha(v: int, longe := false) -> Malha:
 	var m := Malha.new(); m.varia = 0.02
+	if longe: m.grosso = 0.5
 	var cima: Color = [Color("#ff9cc4"), Color("#ffb79f"), Color("#e889d8")][v]
 	var baixo: Color = [Color("#fff1ea"), Color("#fff3df"), Color("#ffe9f6")][v]
 	var fundo: Color = [Color("#d65f94"), Color("#d9775f"), Color("#a94fa0")][v]
@@ -18,16 +20,16 @@ static func malha(v: int) -> Malha:
 	m.em(meio, Vector3.ZERO, eixo * 0.97 * (Vector3(0.93, 1, 0.93) if v == 1 else Vector3.ONE)).bola(1.0, 18, 12, cima.darkened(0.08))
 	m.em(Vector3.ZERO)
 	# Pelo deitado, em fileiras que se cobrem: a de cima tampa a raiz da de baixo.
-	var fil := 15
+	var fil := 8 if longe else 15
 	for j in fil:
-		var y := 0.97 - 1.80 * j / (fil - 1.0); var h := sqrt(maxf(0.0, 1.0 - y * y)); var q := maxi(5, int(40 * h))
+		var y := 0.97 - 1.80 * j / (fil - 1.0); var h := sqrt(maxf(0.0, 1.0 - y * y)); var q := maxi(5, int((20 if longe else 40) * h))
 		for i in q:
 			var a := TAU * (i + 0.5 * (j % 2)) / q + sin(i * 7.1 + j) * 0.04
 			var d := Vector3(sin(a) * h, y, -cos(a) * h)
 			if d.z < 0.0 and Vector2(d.x / 0.76, (d.y - 0.08) / (0.62 if v == 2 else 0.54)).length() < 1.0: continue
 			var o: Vector3 = pele.call(d); var fora := (d / eixo).normalized()
 			var desce := (Vector3.DOWN - fora * Vector3.DOWN.dot(fora)); desce = desce.normalized() if desce.length() > 0.05 else Vector3(sin(a), 0, -cos(a))
-			var comp := (0.155 + 0.035 * sin(i * 5.7 + j * 2.0)); var u := fora.cross(desce).normalized() * (0.056 + 0.010 * sin(i * 3.3 + j))
+			var comp := (0.155 + 0.035 * sin(i * 5.7 + j * 2.0)) * (1.75 if longe else 1.0); var u := fora.cross(desce).normalized() * (0.056 + 0.010 * sin(i * 3.3 + j)) * (1.9 if longe else 1.0)
 			var p1 := o + desce * comp * 0.55 + fora * 0.045; var p2 := o + desce * comp + fora * (0.050 + 0.02 * sin(i * 2.1 + j))
 			var c: Color = cor_em.call(y); c = c.lightened(0.10 * (0.5 + 0.5 * sin(i * 2.7 + j * 1.9)))
 			o -= fora * 0.02
@@ -48,7 +50,7 @@ static func malha(v: int) -> Malha:
 		m.em(Vector3(0.18 * s, 0.05, -0.27), Vector3.ZERO, Vector3(1.0, 0.62, 1.3)).bola(0.105, 10, 6, fundo.lightened(0.15))
 		m.em(Vector3(0.016 * s, ry - 0.036, rz - 0.032)).bola(0.021, 8, 5, Color("#d93a68"))
 		# Sorriso
-		for i in 5:
+		for i in 0 if longe else 5:
 			var a := lerpf(0.15, 2.4, i / 4.0); m.em(Vector3((0.020 + 0.020 * (1.0 - cos(a))) * s, ry - 0.082 - 0.016 * sin(a), rz - 0.024)).bola(0.0065, 5, 3, Color("#7a2848"))
 		if v == 0:
 			var b: Vector3 = pele.call(Vector3(0.55 * s, 0.80, 0.0))
