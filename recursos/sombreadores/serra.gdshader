@@ -29,7 +29,7 @@ void fragment() {
 	float faixa = 0.5 * smoothstep(-0.05, 0.12, l) + 0.5 * smoothstep(0.30, 0.48, l);
 	vec3 sombra = mix(c * 0.42, g_ceu_alto * lum(c), 0.45);
 	c = mix(sombra, c * 1.15 * mix(vec3(1.0), g_sol, 0.6), faixa);
-	c = matiz(c) * mix(0.16, 1.0, g_dia);
+	c = mix(matiz(c), vec3(lum(c)) * vec3(0.75, 0.55, 1.5), 0.7 * (1.0 - g_dia)) * mix(0.16, 1.0, g_dia);
 	float bruma = mix(0.26, 0.68, ar) + 0.30 * (1.0 - smoothstep(0.0, 0.30, mundo.y / alto));
 	ALBEDO = mix(c, mix(g_ceu_baixo, g_ceu_alto, 0.10 + 0.25 * ar), clamp(bruma, 0.0, 0.94));
 }

@@ -13,7 +13,7 @@ void vertex() {
 void fragment() {
 	vec3 olhar = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	vec3 n;
-	if (COLOR.r > 0.5) ALBEDO = mercurio(mundo.xz * 1.6, olhar, n);
+	if (COLOR.r > 0.5) ALBEDO = agua > 0.5 ? mercurio(mundo.xz * 1.6, olhar, n) : metal_vivo(mundo.xz * 1.5, olhar, n);
 	else {
 		float f = texture(ruido, vec2((mundo.x + mundo.z) * 0.5, mundo.y * 0.22 + TIME * 0.9)).g;
 		vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz + vec3(f - 0.5, 0.3, f - 0.5));

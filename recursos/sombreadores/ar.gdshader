@@ -23,7 +23,7 @@ void vertex() {
 	float some = (1.0 - smoothstep(0.38, 0.5, max(max(abs(r.x), abs(r.z)), abs(r.y))));
 	longe = distance(cam, o);
 	// De noite dois grãos em cada cinco viram vagalume: baixa para o mato, cresce e pisca devagar.
-	float vaga = eh_folha || fract(f * 7.0) > 0.42 ? 0.0 : 1.0 - smoothstep(0.05, 0.35, g_dia);
+	float vaga = eh_folha || fract(f * 7.0) > 0.62 ? 0.0 : 1.0 - smoothstep(0.05, 0.35, g_dia);
 	float pisca = smoothstep(0.1, 0.9, sin(TIME * 1.3 + f * 9.0));
 	o.y -= vaga * (r.y * caixa.y * 0.55 + 1.6);
 	float s = some * (1.0 + vaga * (0.5 + 1.3 * pisca)) * smoothstep(2.2, 4.5, longe) * (eh_folha ? 0.085 : 0.016 + 0.012 * fract(f * 3.0));
@@ -37,7 +37,8 @@ void vertex() {
 	} else {
 		v = (INV_VIEW_MATRIX[0].xyz * VERTEX.x + INV_VIEW_MATRIX[1].xyz * VERTEX.y) * s;
 		cor = cor_po * (0.95 + 0.25 * sin(TIME * 1.7 + f * 3.0)) * mix(0.35, 1.0, g_dia);
-		cor = mix(cor, vec3(0.80, 1.0, 0.30) * (0.35 + 0.85 * pisca), vaga);
+		vec3 bicho = fract(f * 11.0) < 0.55 ? vec3(0.28, 0.92, 1.0) : fract(f * 11.0) < 0.78 ? vec3(0.85, 0.48, 1.0) : vec3(1.0, 0.86, 0.36);
+		cor = mix(cor, bicho * (0.35 + 0.85 * pisca), vaga);
 	}
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(o + v, 1.0);
 }

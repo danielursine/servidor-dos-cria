@@ -4354,3 +4354,40 @@ func c_tela19() -> void:
 			if not n is CanvasItem or not n.visible: continue
 			n.visible = false; var q: Array = await _medir_quadro(); n.visible = true
 			if tudo[1] - q[1] > 1: print("TELA   %s/%s %s: %d" % [pai.name, n.name, n.get_script().get_global_name() if n.get_script() else n.get_class(), tudo[1] - q[1]])
+
+## Os mesmos três lugares de dia e à noite: céu, vila, água. so=antes|depois dá nome ao arquivo.
+const CEU20 := [["gaia", 0, 16, PI, "campo"], ["gaia", -24, -2, PI, "agua"], ["mercurio", 0, 14, PI, "mercurio"]]
+## Perto do que brilha (cogumelo, cristal) e do mercúrio líquido. so=nome do arquivo.
+func c_brilho20() -> void:
+	RenderingServer.render_loop_enabled = false
+	var nome := so[0] if so.size() > 0 else "x"
+	for id: String in ["mercurio", "gaia"]:
+		await comecar(id, 11.0); _limpar_bichos()
+		if id == "mercurio":
+			await levar(-30.0, 31.0, 0.0)
+			for h: Array in [[10.0, "dia"], [21.5, "noite"]]:
+				Jogo.jogador.camera.inclina = -0.34; Jogo.d.hora = h[0]; await seg(1.0)
+				await foto("lago_%s_%s" % [h[1], nome]); RenderingServer.render_loop_enabled = false
+		if nome == "antes": continue
+		var n := 0
+		for s: Array in Jogo.mundo.solidos:
+			if not (s[2] as Node).has_meta("luz_fria"): continue
+			n += 1
+			if n not in [1, 12]: continue
+			var p: Vector2 = s[0]
+			await levar(p.x + 1.6, p.y - 3.4, PI); Jogo.jogador.camera.inclina = -0.10
+			for h: Array in [[10.0, "dia"], [21.5, "noite"]]:
+				Jogo.d.hora = h[0]; await seg(1.0)
+				await foto("%s_%d_%s_%s" % [id, n, h[1], nome]); RenderingServer.render_loop_enabled = false
+
+func c_ceu20() -> void:
+	RenderingServer.render_loop_enabled = false
+	var antes := ""
+	for q: Array in CEU20:
+		if antes != q[0]: await comecar(q[0], 11.0); _limpar_bichos(); antes = q[0]
+		await levar(q[1], q[2], q[3])
+		Jogo.jogador.camera.inclina = -0.02
+		for h: Array in [[10.0, "dia"], [21.5, "noite"]]:
+			Jogo.d.hora = h[0]; await seg(1.0)
+			await foto("%s_%s_%s" % [q[4], h[1], so[0] if so.size() > 0 else "x"])
+			RenderingServer.render_loop_enabled = false

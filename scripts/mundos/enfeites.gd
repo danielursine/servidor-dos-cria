@@ -4,19 +4,20 @@ extends RefCounted
 ## Cada tipo é um MultiMesh: o mapa inteiro custa uma chamada por tipo.
 
 var _nos := {}                 ## tipo -> MultiMeshInstance3D
-const SOLIDOS := ["pedra", "seca", "ruina"]      ## têm colisão: não somem com a qualidade
+const SOLIDOS := ["pedra", "seca", "ruina", "fungo", "cristal"]      ## têm colisão: não somem com a qualidade
 
 func semear(m: Mundo) -> void:
 	var prata: bool = m.id == "mercurio"
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(m.id) + 77
-	var lugares := {"pedra": [], "ruina": [], "seca": [], "flor": [], "raiz": []}
+	var fadas := []
+	var lugares := {"pedra": [], "ruina": [], "seca": [], "flor": [], "raiz": [], "fungo": [], "cristal": []}
 	var por := func(tipo: String, p: Vector2, folga: float, esc: float) -> void:
 		var up := _normal(m, p).lerp(Vector3.UP, 0.4 if tipo in ["seca", "ruina"] else 0.0).normalized()
 		var b := Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, r.randf() * TAU)
 		lugares[tipo].append(Transform3D(b.scaled_local(Vector3.ONE * esc), m.no_chao(p)))
 		if folga > 0.0: m._ocupado.append([p, folga])
-	for q: Array in [["pedra", 16, 15.0, 1.5], ["ruina", 9, 20.0, 2.2], ["seca", 8, 24.0, 1.3]]:
+	for q: Array in [["pedra", 16, 15.0, 1.5], ["ruina", 9, 20.0, 2.2], ["seca", 8, 24.0, 1.3], ["fungo", 11, 17.0, 1.7], ["cristal", 11, 19.0, 1.4]]:
 		if q[0] == "seca" and m.id == "venus": continue
 		for i in q[1]:
 			for tenta in 12:
@@ -31,9 +32,15 @@ func semear(m: Mundo) -> void:
 					no.position = m.no_chao(p)
 					no.rotation.y = lugares[q[0]][-1].basis.get_euler().y
 					for cx: Array in {"pedra": [[Vector3(0, 0.55, 0), Vector3(1.25, 1.5, 1.0), 0]], "seca": [[Vector3(0, 0.8, 0), Vector3(0.6, 1.8, 0.6), 0]],
+						"fungo": [[Vector3(0, 0.8, 0), Vector3(0.5, 1.7, 0.5), 0], [Vector3(0.75, 0.5, 0.35), Vector3(0.36, 1.1, 0.36), 0]], "cristal": [[Vector3(0, 0.6, 0), Vector3(0.95, 1.5, 0.95), 0]],
 						"ruina": [[Vector3(0, 0.6, 0), Vector3(0.85, 1.3, 0.85), 0], [Vector3(1.05, 0.35, 0.85) + Basis(Vector3.UP, deg_to_rad(35)) * Vector3(0, 0, 0.5), Vector3(0.74, 0.8, 1.05), 35], [Vector3(-0.95, 0.25, 0.7), Vector3(0.95, 0.7, 0.5), -30]]}[q[0]]:
 						Estruturas.parede(no, cx[0] * e, cx[1] * e, cx[2])
 					m.solidos.append([p, 0.8 * e, no])
+					if q[0] in ["fungo", "cristal"]:      # é ele que acende a noite
+						no.set_meta("luz_fria", true)
+						var luz: Color = luzes(m.id)[i % 2 if q[0] == "cristal" else 0]
+						m.ambiente.acender(no, Vector3(0, 1.3 * e, 0), luz, 0.05, 1.0, 6.5, 0.0, 3.4)
+						fadas.append([no.position, luzes(m.id)[(i + 1) % 3]])
 				break
 	# Flor estranha gosta de água, ruína e pé de pedra.
 	var ninhos: Array = m.def.pocas.map(func(c: Array) -> Array: return [Vector2(c[0], c[1]), float(c[2]) + 1.4])
@@ -60,6 +67,24 @@ func semear(m: Mundo) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.add_child(mi)
 		_nos[tipo] = mi
+
+	_voar(m, fadas)
+
+## Luz de noite de cada mundo: a do cogumelo, a do cristal e a da fada.
+static func luzes(id: String) -> Array:
+	return {"mercurio": [Color("#ff9a3a"), Color("#b070ff"), Color("#ffd45a")], "venus": [Color("#ff6ab8"), Color("#8f8bff"), Color("#ffd0f0")]}.get(id, [Color("#38c8ff"), Color("#a45cff"), Color("#5affd8")])
+
+## Enxame de fadinhas rodando cada cogumelo e cristal: só à noite, uma chamada para o mapa todo.
+func _voar(m: Mundo, onde: Array) -> void:
+	if onde.is_empty(): return
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true
+	mm.mesh = QuadMesh.new(); mm.instance_count = onde.size() * 9
+	for i in mm.instance_count:
+		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, onde[i / 9][0])); mm.set_instance_color(i, onde[i / 9][1])
+		mm.set_instance_custom_data(i, Color(fposmod(i * 0.377, 1.0), fposmod(i * 0.618, 1.0), fposmod(i * 0.271, 1.0), 0))
+	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = Ambiente._mat("fada")
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.extra_cull_margin = 4.0
+	m.add_child(mi)
 
 func detalhe(q: int) -> void:
 	for tipo: String in _nos:
@@ -145,6 +170,44 @@ static func _raiz(prata: bool) -> Mesh:
 			var an: Array = [c - l * r - Vector3.UP * 0.10, c - l * r * 0.45 + Vector3.UP * r, c + l * r * 0.45 + Vector3.UP * r, c + l * r - Vector3.UP * 0.10]
 			if s > 0: for q in 3: m.quad(antes[q], antes[q + 1], an[q + 1], an[q], cor.lightened(0.12 if q == 1 else 0.0), c - Vector3.UP * 0.15)
 			antes = an
+	return m.pronta()
+
+## Família de cogumelos altos: chapéu escuro pintado, saia e lamelas acesas por baixo.
+static func _fungo(prata: bool) -> Mesh:
+	var m := Malha.new()
+	var casca := Color("#6a3426") if prata else Color("#3b2f78")
+	var pe := Color("#c8b8a4") if prata else Color("#a9a6c8")
+	var luz := Color("#ffa040") if prata else Color("#46d2ff")
+	m.sombras = [[-0.1, 1.0, 0.5]]
+	for q: Array in [[Vector3.ZERO, 1.75, 0.78, 0.20], [Vector3(0.75, 0, 0.35), 1.12, 0.50, -0.26], [Vector3(-0.62, 0, 0.42), 0.72, 0.36, 0.30], [Vector3(0.15, 0, 0.82), 0.42, 0.22, -0.15]]:
+		var h: float = q[1]; var r: float = q[2]; var t: float = q[3]
+		m.em(q[0] + Vector3(0, -h * 0.03, 0), Vector3(0, 0, -t * 40)).cilindro(r * 0.27, r * 0.17, h * 0.50, 7, pe.darkened(0.25), pe)
+		m.em(q[0] + Vector3(t * h * 0.30, h * 0.42, 0), Vector3(0, 0, -t * 25)).cilindro(r * 0.17, r * 0.15, h * 0.48, 7, pe, pe.lightened(0.15))
+		var c: Vector3 = q[0] + Vector3(t * h * 0.50, h * 0.86, 0); var g := Vector3(0, 0, -t * 55)
+		m.brasa().em(c - Basis.from_euler(g * PI / 180.0) * Vector3(0, r * 0.13, 0), g).tubo(r * 0.16, r * 0.86, r * 0.16, 10, luz * 0.55, luz)
+		m.tex()
+		m.em(c, g).tubo(r * 0.90, r * 1.0, r * 0.12, 10, casca.darkened(0.3), casca)
+		m.em(c + Basis.from_euler(g * PI / 180.0) * Vector3(0, r * 0.12, 0), g).tubo(r * 1.0, r * 0.62, r * 0.34, 10, casca, casca.lightened(0.10))
+		m.em(c + Basis.from_euler(g * PI / 180.0) * Vector3(0, r * 0.46, 0), g).tubo(r * 0.62, 0.0, r * 0.24, 10, casca.lightened(0.10), casca.lightened(0.22))
+		var bz := Basis.from_euler(g * PI / 180.0)
+		for i in 7:      # pinta acesa
+			var a := i * 2.4; var k: float = [0.90, 0.55, 0.88, 0.40, 0.86, 0.62, 0.84][i]
+			m.brasa().em(c + bz * Vector3(cos(a) * r * k, r * (0.70 - 0.62 * k), sin(a) * r * k), g, Vector3(1, 0.7, 1)).bola(r * (0.12 if i % 2 else 0.085), 5, 3, luz)
+			m.tex()
+	return m.pronta()
+
+## Druza de cristal: lascas tortas, facetadas, com o miolo aceso na ponta.
+static func _cristal(prata: bool) -> Mesh:
+	var m := Malha.new()
+	var fundo := Color("#5a2c78") if prata else Color("#3a2a86")
+	var claro := Color("#d89aff") if prata else Color("#b48cff")
+	m.sombras = [[-0.1, 0.9, 0.5]]
+	for q: Array in [[Vector3(0, 0, 0), 1.7, 0.27, Vector3(4, 10, -7)], [Vector3(0.34, 0, 0.16), 1.15, 0.20, Vector3(10, 50, -30)], [Vector3(-0.32, 0, 0.12), 1.0, 0.19, Vector3(6, 20, 32)], [Vector3(0.05, 0, -0.34), 0.85, 0.17, Vector3(-32, 0, 5)], [Vector3(0.08, 0, 0.36), 0.62, 0.14, Vector3(36, 30, 0)], [Vector3(-0.40, 0, -0.22), 0.5, 0.12, Vector3(-20, 0, 38)]]:
+		var b := Basis.from_euler(q[3] * PI / 180.0); var h: float = q[1]; var r: float = q[2]
+		m.em(q[0] + b * Vector3(0, h * -0.02, 0), q[3]).tubo(r * 0.72, r, h * 0.76, 6, fundo.darkened(0.35), fundo.lightened(0.18))
+		m.brasa().em(q[0] + b * Vector3(0, h * 0.74, 0), q[3]).tubo(r, 0.0, h * 0.26, 6, claro * 0.42, claro)
+		m.em(q[0] + b * Vector3(0, h * 0.10, 0), q[3]).tubo(r * 0.30, r * 1.03, h * 0.62, 3, fundo * 0.7, claro * 0.55)
+		m.tex()
 	return m.pronta()
 
 ## Flor de caule curvo, sino caído e miolo que acende: nada na vila dá igual.

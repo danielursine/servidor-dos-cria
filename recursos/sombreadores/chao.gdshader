@@ -139,7 +139,7 @@ void fragment() {
 		if (liq > 0.0) {
 			vec3 nm;
 			vec3 olhar = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
-			vec3 merc = mercurio(p, olhar, nm) * mix(0.62, 1.0, smoothstep(0.52, 0.62, beira));
+			vec3 merc = metal_vivo(p, olhar, nm) * mix(0.62, 1.0, smoothstep(0.52, 0.62, beira));
 			brilha = mix(brilha, merc, liq);
 			c *= 1.0 - liq;
 			n = normalize(mix(n, vec3(0.0, 1.0, 0.0), liq));

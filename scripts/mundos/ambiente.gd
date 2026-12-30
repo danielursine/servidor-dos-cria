@@ -64,6 +64,7 @@ func montar(d: Dictionary) -> void:
 	_ceu.set_shader_parameter("ruido", ruido)
 	_ceu.set_shader_parameter("nuvem", Color(a.nuvem))
 	_ceu.set_shader_parameter("cobre", float(a.cobre))
+	for k: String in ["sol", "lua"]: _ceu.set_shader_parameter("face_" + k, load("res://recursos/texturas/ceu/%s.png" % k))
 	_ceu.render_priority = -100
 	var ceu := MeshInstance3D.new()
 	ceu.mesh = esf
@@ -113,6 +114,7 @@ func montar(d: Dictionary) -> void:
 		add_child(l)
 		_lampadas.append([l, -1, 0.0])
 	_serra()
+	if str(def.get("id", "")) != "venus": _burgo()
 	_global("g_vento", Vector4(a.vento[0], a.vento[1], a.vento[2], 0))
 	qualidade()
 
@@ -218,6 +220,47 @@ func _serra() -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 
+## A vila torta no alto da serra, debaixo da lua: só silhueta e janela acesa, uma malha, uma chamada.
+func _burgo() -> void:
+	var v := PackedVector3Array(); var c := PackedColorArray(); var ix := PackedInt32Array()
+	var r := RandomNumberGenerator.new(); r.seed = 7
+	var quadro := func(q: Array, cor: Color) -> void:
+		var n := v.size()
+		for p: Vector3 in q: v.append(p); c.append(cor)
+		ix.append_array([n, n + 1, n + 2, n, n + 2, n + 3])
+	# Cor: r = tom da pedra, g = 1 telhado, b = janela (0 não, 0,5 laranja, 1 roxa).
+	var torre := func(x: float, z: float, y0: float, larg: float, alto: float, torto: float, bico: float) -> void:
+		var ant := []; var eixo := func(u: float) -> Vector3: return Vector3(x + torto * sin(u * 2.6) * alto * 0.16, y0 + alto * u, z)
+		for k in 5:
+			var u := k / 4.0; var e: Vector3 = eixo.call(u); var anel := []
+			for i in 6: var a := TAU * i / 6.0 + 0.3; anel.append(e + Vector3(cos(a), 0, sin(a)) * larg * (1.12 - 0.24 * u + 0.16 * float(k == 4)))
+			if k > 0: for i in 6: quadro.call([ant[i], ant[(i + 1) % 6], anel[(i + 1) % 6], anel[i]], Color(0.35 + 0.3 * (i % 3) / 2.0, 0, 0))
+			ant = anel
+		var topo: Vector3 = eixo.call(1.0); var ponta := topo + Vector3(torto * bico * 0.35, bico, 0)
+		for i in 6:
+			var a: Vector3 = topo + (ant[i] - topo) * 1.35; var b: Vector3 = topo + (ant[(i + 1) % 6] - topo) * 1.35
+			quadro.call([a, b, ponta, ponta], Color(0.25 + 0.2 * (i % 2), 1, 0))
+		for k in int(alto / 3.4):
+			var u := (k + 0.8) / (alto / 3.4); if u > 0.95 or r.randf() < 0.25: continue
+			var e: Vector3 = eixo.call(u) + Vector3(r.randf_range(-0.4, 0.4) * larg, 0, -larg * 1.16)
+			quadro.call([e + Vector3(-0.42, -0.65, 0), e + Vector3(0.42, -0.65, 0), e + Vector3(0.42, 0.65, 0), e + Vector3(-0.42, 0.65, 0)], Color(1, 0, 0.5 if r.randf() < 0.6 else 1.0))
+	# Morro em degraus: as torres altas no meio, a casaria descendo.
+	for i in 34:
+		var x := (i - 16.5) * 2.5 + r.randf_range(-0.9, 0.9); var m := 1.0 - absf(x) / 46.0
+		var forte := i in [11, 14, 17, 19, 23]
+		torre.call(x, r.randf_range(-3.0, 3.0), 15.0 * m * m, r.randf_range(1.5, 2.3), r.randf_range(5.0, 8.0) + (13.0 * m if forte else 2.0 * m), r.randf_range(-1.0, 1.0), r.randf_range(3.2, 5.0) + (3.5 if forte else 0.0))
+	for i in 24:      # o próprio morro
+		var a := (i - 12) * 4.2; var b := a + 4.2; var ha := 17.0 * pow(maxf(0.0, 1.0 - absf(a) / 50.0), 2.0) + 2.0; var hb := 17.0 * pow(maxf(0.0, 1.0 - absf(b) / 50.0), 2.0) + 2.0
+		quadro.call([Vector3(a, -30, -4), Vector3(b, -30, -4), Vector3(b, hb, -1), Vector3(a, ha, -1)], Color(0.15 + 0.12 * (i % 2), 0, 0))
+	var arr := []; arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_COLOR] = c; arr[Mesh.ARRAY_INDEX] = ix
+	var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mi := MeshInstance3D.new(); mi.mesh = am; mi.material_override = _mat("burgo")
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = Vector3(float(def.tamanho) * -0.24, float(def.ambiente.serra[3]) * 0.42, float(def.tamanho) * 0.72)
+	mi.scale = Vector3.ONE * 0.74; mi.extra_cull_margin = 60.0
+	add_child(mi)
+
 # ---------------------------------------------------------------- registro
 ## Algo que ilumina. dia e noite: energia da lâmpada; fogo: quanto treme; halo: metros.
 func acender(dono: Node3D, pos: Vector3, cor: Color, dia: float, noite: float, alcance: float, fogo := 0.0, halo := 1.0) -> void:
@@ -281,9 +324,7 @@ func qualidade() -> void:
 		_sombra_antes = s
 		RenderingServer.directional_shadow_atlas_set_size(1024 if s < 2 else 2048, true)
 		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_HARD if s < 2 else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
-	var tinta: Array = def.ambiente.matiz
 	var k := Ajustes.tela("nevoa")
-	_global("g_matiz", Vector4(1, 1, 1, 1).lerp(Vector4(tinta[0], tinta[1], tinta[2], tinta[3]), k))
 	amb.fog_density = float(def.ambiente.nevoa[3]) * k
 	_veu.get_child(0).material.set_shader_parameter("forca", Ajustes.tela("vinheta"))
 	_global("g_relevo", 0.0 if _q == 0 else 1.0)
@@ -326,7 +367,7 @@ func pintar() -> void:
 	_global("g_vento", Vector4(a.vento[0], a.vento[1], float(a.vento[2]) * (1.0 + 0.9 * _sopro), 0))
 	amb.background_color = hor
 	amb.fog_light_color = nev
-	amb.ambient_light_color = Color("#6a60b0").lerp(Color(a.sombra), _dia)
+	amb.ambient_light_color = Color("#75609f").lerp(Color(a.sombra), _dia)
 	amb.ambient_light_energy = lerpf(0.17, 0.20, _dia) + crep * 0.05
 	# De dia o Sol, à noite a Lua: a mesma luz troca de papel no horizonte.
 	var ang := (h - 6.0) / 12.0 * PI if s >= 0.0 else fposmod(h - 18.0, 24.0) / 12.0 * PI
@@ -348,9 +389,13 @@ func pintar() -> void:
 		_global("g_dia", 0.0)
 	_ceu.set_shader_parameter("cor_astro", cor.lightened(0.15))
 	_ceu.set_shader_parameter("crepusculo", crep)
-	# A lua se desenha mais baixa que a luz dela: grande, rente à serra, à vista de quem anda.
+	# Sol e lua se desenham mais baixos que a luz deles: grandes, rentes à serra, à vista de quem anda.
 	_ceu.set_shader_parameter("lua", 1.0 if s < 0.0 else 0.0)
-	_ceu.set_shader_parameter("lua_dir", Vector3(dir.x * 0.9, 0.36, 0.62).normalized())
+	_ceu.set_shader_parameter("lua_dir", Vector3(dir.x * 0.42, 0.30, 0.80).normalized())
+	# À noite tudo puxa para o roxo e perde o verde: o que fica colorido é o que brilha.
+	var tinta: Array = a.matiz
+	var mz := Vector4(tinta[0], tinta[1], tinta[2], tinta[3]).lerp(Vector4(0.86, 0.70, 1.02, 0.50), 1.0 - _dia)
+	_global("g_matiz", Vector4(1, 1, 1, 1).lerp(mz, maxf(Ajustes.tela("nevoa"), 1.0 - _dia)))
 
 func _process(delta: float) -> void:
 	_t -= delta
@@ -399,7 +444,7 @@ func _escolher() -> void:
 func claridade(p: Vector3) -> float:
 	var r := 0.0
 	for f: Array in _fontes:
-		if f[4] <= 0.0 or f[0] is NoColeta or f[0] in Jogo.mundo.grutas: continue
+		if f[4] <= 0.0 or f[0] is NoColeta or f[0].has_meta("luz_fria") or f[0] in Jogo.mundo.grutas: continue
 		r = maxf(r, lerpf(f[4], f[3], _dia) * (1.0 - p.distance_to(f[1]) / float(f[5])))
 	return r
 
