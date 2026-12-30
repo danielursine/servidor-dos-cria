@@ -82,7 +82,7 @@ static func guardar(i: int, f: Dictionary, n := 1) -> String:
 		_mexer(Jogo.d.consumiveis, f.chave, -n)
 		_mexer(b.frascos, f.chave, n)
 		if not Jogo.d.consumiveis.has(f.chave):
-			for q: String in ["na_mao", "especial"]: if Jogo.d[q] == f.chave: Jogo.d[q] = ""
+			if Jogo.d.na_mao == f.chave: Jogo.d.na_mao = ""
 	return ""
 
 static func retirar(i: int, f: Dictionary, n := 1) -> String:

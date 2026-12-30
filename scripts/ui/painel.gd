@@ -204,7 +204,7 @@ func fechar() -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not is_visible_in_tree() or get_parent().get_child(-1) != self: return
-	if e.is_action_pressed("ui_cancel") or e.is_action_pressed("pausar") or e.is_action_pressed("inventario"):
+	if Acoes.fecha(e):
 		get_viewport().set_input_as_handled()
 		fechar()
 

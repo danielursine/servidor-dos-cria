@@ -1,9 +1,8 @@
 class_name Hud
 extends Control
-## A HUD: mapa e relógio redondos, a meia-lua do que se leva à mão, o arco do fôlego, a mira e a placa do que dá para fazer.
+## A HUD: mapa e hora no alto à esquerda, relógio da vida no alto à direita, arco do fôlego, mira e a placa do que dá para fazer.
+## Consumível mora na GavetaDeFrascos e a vida do chefe na BarraDeChefe.
 ## Botões, inclusive os do toque, moram em ControlesToque. O que não muda não é redesenhado.
-
-const VIDA_POR_CORACAO := 10.0
 
 var _avisos: VBoxContainer
 var _conq: VBoxContainer
@@ -19,6 +18,10 @@ var _mana_a := 0.0
 var _mapa: Minimapa
 var _hora: FolhaSolta
 var _vida: FolhaSolta
+var _brilho: FolhaSolta
+var _coracao: FolhaSolta
+var _luz := 1.0
+var _bate := 0.0
 var _barras: FolhaSolta
 var _sangue: FolhaSolta
 var _alvo: FolhaSolta
@@ -37,7 +40,10 @@ func _ready() -> void:
 	_mapa = Minimapa.new()
 	add_child(_mapa)
 	_hora = FolhaSolta.nova(self, _pintar_hora)
-	_vida = FolhaSolta.nova(self, _pintar_bolso)
+	_vida = FolhaSolta.nova(self, _pintar_caixa)
+	_brilho = FolhaSolta.nova(self, _pintar_brilho)
+	_coracao = FolhaSolta.nova(self, _pintar_coracao)
+	for f: FolhaSolta in [_brilho, _coracao]: f.set_anchors_preset(PRESET_TOP_LEFT)
 	_sangue = FolhaSolta.nova(self, _pintar_sangue)
 	_barras = FolhaSolta.nova(self, _pintar_barras)
 	_alvo = FolhaSolta.nova(self, _pintar_alvo)
@@ -110,7 +116,8 @@ func _process(delta: float) -> void:
 		_conq_t = 6.0
 		Som.tocar("conquista")
 	_hora.conferir([int(float(Jogo.d.hora) * 12.0), int(Jogo.d.dia), Jogo.clima()])
-	_vida.conferir([bolso(), Jogo.d.consumiveis.values(), j.frasco(), j.especial(), Acoes.dispositivo])
+	_vida.conferir([Acoes.dispositivo])
+	_bater_coracao(j, delta)
 	_sangue.conferir([Vampiro.ativo(), int(Vampiro.sede() * 40.0), j.vampiro.ao_sol > 0.0, int(j.vampiro.voando * 4.0), Vampiro.forte(), Acoes.dispositivo])
 	_barras.conferir([roundi(_fol * 240.0), roundi(_gasto * 240.0), roundi(_cheio_t * 20.0), roundi(_vazio_t * 20.0), int(Time.get_ticks_msec() / 40) if _fol < 0.25 else 0, _sobe, j.estado == "rolar" or Input.is_action_pressed("correr"), int(Jogo.d.mana), _mana_a, Acoes.dispositivo])
 	_mirar(j)
@@ -123,56 +130,43 @@ func _process(delta: float) -> void:
 const ESTACAO_COR := {"primavera": Color("#8fd06a"), "verao": Color("#4fa04a"), "outono": Color("#e0903a"), "inverno": Color("#b8dcec")}
 
 func _pintar_hora(f: FolhaSolta) -> void:
-	var c := Vector2(size.x - 89.0 - _borda.z, 88.0 + _borda.y)
-	Arte.em(f, "r_relogio", c + Vector2(0, 7), 144)
-	# Uma volta por dia: a prumo ao meio-dia, para baixo à meia-noite.
+	# Pequeno, junto do mapa e do menu: o disco do dia gira e o que está em cima é a hora.
+	var c := Vector2(26 + Minimapa.LADO + 25 + _borda.x, 101 + _borda.y)
 	f.draw_set_transform(c, (float(Jogo.d.hora) - 12.0) / 24.0 * TAU)
-	Arte.em(f, "r_ponteiro", Vector2.ZERO, 103)
+	Arte.em(f, "r_tempo", Vector2.ZERO, 52)
 	f.draw_set_transform(Vector2.ZERO)
-	var q := c + Vector2(-94, -14)
+	f.draw_colored_polygon(PackedVector2Array([c + Vector2(-6, -31), c + Vector2(6, -31), c + Vector2(0, -21)]), Color(0.05, 0.03, 0.05)); f.draw_colored_polygon(PackedVector2Array([c + Vector2(-3.6, -29.5), c + Vector2(3.6, -29.5), c + Vector2(0, -23)]), Color("#ffe2a0"))
 	var cl := Jogo.clima()
-	Arte.em(f, "s_" + ("noite" if cl[0] == "limpo" and Jogo.de_noite() else str(cl[0])), q, 46)
-	Arte.peca(f, "r_ramo", Rect2(q + Vector2(-32, 20), Vector2(64, 31)), ESTACAO_COR.get(Jogo.estacao()[0], Color.WHITE))
-	Arte.escrever(f, "Dia %d" % int(Jogo.d.dia), q + Vector2(0, 59), 18, Arte.CREME)
+	Arte.em(f, "s_" + ("noite" if cl[0] == "limpo" and Jogo.de_noite() else str(cl[0])), c + Vector2(48, -9), 32)
+	Arte.peca(f, "r_ramo", Rect2(c + Vector2(28, 4), Vector2(40, 19)), ESTACAO_COR.get(Jogo.estacao()[0], Color.WHITE))
+	Arte.escrever(f, "Dia %d" % int(Jogo.d.dia), c + Vector2(4, 39), 18, Arte.CREME)
 
-# ---------------------------------------------------------------- a meia-lua: o que se usa com um toque
-const CASAS_LUA := [Vector2(-50, -84), Vector2(-83, -54), Vector2(-100, -13), Vector2(-98, 32), Vector2(-73, 71), Vector2(-31, 95)]
-const ORDEM := ["cura", "mana", "oleo_ardente", "explosivo", "veneno", "bumerangue", "glandula"]
+# ---------------------------------------------------------------- o relógio da vida: o brilho do coração é a vida
+const LADO_VIDA := 148.0
+func centro_vida() -> Vector2: return Vector2(size.x - 84.0 - _borda.z, 84.0 + _borda.y)
 
-func _trilho() -> Vector2: return Vector2(size.x - 40.0 - _borda.z, 309.0 + _borda.y)
-func centro_bolso(i: int) -> Vector2: return _trilho() + CASAS_LUA[i]
+func _pintar_caixa(f: FolhaSolta) -> void:
+	Arte.em(f, "r_vida_caixa", centro_vida(), LADO_VIDA)
+	if Acoes.dispositivo != "toque": Arte.escrever(f, Acoes.icone("ver_vida"), centro_vida() + Vector2(0, 84), 18, Color("#ffe2a0"))
 
-## Até seis coisas de usar, sempre na mesma ordem. O que está à mão nunca fica de fora.
-static func bolso() -> Array:
-	var l: Array = Jogo.d.consumiveis.keys().filter(func(k: String) -> bool: return int(Jogo.d.consumiveis[k]) > 0)
-	var peso := func(k: String) -> int: var i := ORDEM.find(k.get_slice(":", 0)); return i if i >= 0 else 5
-	l.sort_custom(func(a: String, b: String) -> bool: return peso.call(a) < peso.call(b) or peso.call(a) == peso.call(b) and a < b)
-	if l.size() > 6 and Jogo.d.na_mao in l and l.find(Jogo.d.na_mao) > 5: l[5] = Jogo.d.na_mao
-	return l.slice(0, 6)
+func _pintar_brilho(f: FolhaSolta) -> void: Arte.em(f, "brilho", f.size * 0.5, f.size.x, Color(1.0, 0.24, 0.18))
+func _pintar_coracao(f: FolhaSolta) -> void: Arte.em(f, "r_coracao", f.size * 0.5, f.size.x)
 
-func usar_bolso(i: int) -> void:
-	var l := bolso()
-	if i >= l.size(): Som.tocar("nao", 1.0, 0.5); return
-	var k: String = l[i]
-	if k.get_slice(":", 0) in Jogador.ESPECIAIS: Jogo.d.especial = k
-	else: Jogo.d.na_mao = k
-	Jogo.jogador.pedir({"usar": k})
-	Acoes.vibrar(0.15, 0.02)
-
-func _pintar_bolso(f: FolhaSolta) -> void:
-	var j: Jogador = Jogo.jogador
-	var t := _trilho(); var e := 0.63
-	Arte.peca(f, "r_lua", Rect2(t - Vector2(205, 240) * e, Vector2(230, 480) * e))
-	var l := bolso(); var a := j.frasco(); var b := j.especial()
-	for i in 6:
-		var c := centro_bolso(i)
-		var k: String = l[i] if i < l.size() else ""
-		var viva := k != "" and k in [a, b]
-		Arte.em(f, "r_casa_sel" if viva else "r_casa", c, 54, Color.WHITE if k != "" else Color(1, 1, 1, 0.55))
-		if k == "": continue
-		Arte.em(f, "s_" + Arte.de_frasco(k), c + Vector2(0, -1), 32)
-		if Alquimia.gasta(k): Arte.escrever(f, str(int(Jogo.d.consumiveis[k])), c + Vector2(17, 13), 18, Arte.CREME)
-		if viva and Acoes.dispositivo != "toque": Arte.escrever(f, Acoes.icone("usar_pocao" if k == a else "trocar_magia"), c + Vector2(-34, -10), 16, Color("#ffe2a0"))
+## Redesenhar custa; mudar tamanho e luz de uma folha pronta, não. O coração bate assim a cada quadro.
+func _bater_coracao(j: Jogador, delta: float) -> void:
+	var q := clampf(float(Jogo.d.vida) / Evolucao.vida_max(), 0.0, 1.0)
+	_luz = lerpf(_luz, q, 1.0 - exp(-6.0 * delta))
+	var fraco: bool = q < 0.25
+	_bate = fposmod(_bate + delta * (0.85 if fraco else 1.0), 1.0) if not j.morto else 0.5
+	# Duas pancadas curtas e um descanso, como coração de verdade.
+	var b := exp(-pow((_bate - 0.12) * 13.0, 2.0)) + 0.55 * exp(-pow((_bate - 0.34) * 13.0, 2.0))
+	var luz := _luz * (1.0 + 0.06 * b) if not fraco else 0.10 + _luz * 0.6 + 0.34 * b
+	var c := centro_vida() + Vector2(0, 5)
+	for x: Array in [[_brilho, 128.0, 1.0 + 0.10 * b], [_coracao, 62.0, 1.0 + (0.12 if fraco else 0.055) * b]]:
+		var f: FolhaSolta = x[0]
+		f.size = Vector2.ONE * float(x[1]); f.position = c - f.size * 0.5; f.pivot_offset = f.size * 0.5; f.scale = Vector2.ONE * float(x[2])
+	_brilho.modulate.a = clampf(luz * 1.05, 0.0, 1.0)
+	_coracao.modulate = Color(0.30, 0.22, 0.27).lerp(Color(1.12, 1.08, 1.05), clampf(luz * 0.95 + 0.05, 0.0, 1.0))
 
 ## Gota do colar vampírico, ao lado do frasco: esvazia com a sede, vira brasa no Sol, vira asa no voo.
 func _pintar_sangue(f: FolhaSolta) -> void:
@@ -314,7 +308,7 @@ func _pintar_alvo(f: FolhaSolta) -> void:
 	var j: Jogador = Jogo.jogador if is_instance_valid(Jogo.jogador) else null
 	if j == null: return
 	var ini := _inimigo(j)
-	if ini: _pintar_nome(f, ini)
+	if ini and not ini.is_in_group("chefe"): _pintar_nome(f, ini)
 	if j.mirando > 0.05:
 		# Mira da corda: quatro cunhas de latão que fecham conforme a tensão.
 		var c := mira_em if is_instance_valid(j.alvo_travado) and mira_em != Vector2.INF else size * 0.5

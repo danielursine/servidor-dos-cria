@@ -110,7 +110,7 @@ static func ficha(it: Dictionary, qtd := 1) -> Dictionary:
 static func ficha_frasco(k: String) -> Dictionary:
 	var par := Alquimia.partir(k)
 	var q := clampi(1 + int(par[1]), 1, 5)
-	return {"chave": k, "nome": Alquimia.nome(par[0], par[1]), "icone": de_frasco(k), "cor": Raridade.cor(q), "letra": Raridade.letra(q), "estrelas": clampf(float(q), 1, 5), "qtd": int(Jogo.d.consumiveis.get(k, 1)) if Alquimia.gasta(k) else 1, "uso": k in [Jogo.d.na_mao, Jogo.d.especial]}
+	return {"chave": k, "nome": Alquimia.nome(par[0], par[1]), "icone": de_frasco(k), "cor": Raridade.cor(q), "letra": Raridade.letra(q), "estrelas": clampf(float(q), 1, 5), "qtd": int(Jogo.d.consumiveis.get(k, 1)) if Alquimia.gasta(k) else 1, "uso": k == Jogo.d.na_mao}
 
 static func ficha_material(id: String) -> Dictionary:
 	return {"mat": id, "nome": Dados.material(id).nome, "cor": Color(Dados.material(id).cor).lerp(Color("#8a8690"), 0.55), "qtd": Jogo.qtd(id)}

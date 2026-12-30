@@ -51,8 +51,8 @@ func _mudar(i: int) -> void:
 	refazer()
 
 func _unhandled_input(e: InputEvent) -> void:
-	if is_visible_in_tree() and get_parent().get_child(-1) == self and (e.is_action_pressed("aparar") or e.is_action_pressed("correr")):
-		_mudar(posmod(aba + (1 if e.is_action_pressed("correr") else -1), ABAS.size()))
+	if is_visible_in_tree() and get_parent().get_child(-1) == self and Acoes.pagina(e) != 0:
+		_mudar(posmod(aba + Acoes.pagina(e), ABAS.size()))
 		get_viewport().set_input_as_handled()
 	else: super(e)
 

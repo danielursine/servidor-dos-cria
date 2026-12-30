@@ -20,7 +20,7 @@ const GOLPES := {
 }
 const PASSOS := [["Walk_Loop", 0.84], ["Jog_Fwd_Loop", 4.60], ["Sprint_Loop", 7.08]]   ## clipe e velocidade natural, m/s
 const PEGADA := Basis(Vector3(0, -1, 0), Vector3(0, 0, -1), Vector3(1, 0, 0))   ## arma no quadro da mão: +Y sai pelo polegar, o fio segue os nós dos dedos
-const SOLTO_NO_AR := ["ar", "pular", "voar", "rolar", "caido", "derrubado", "dormir"]   ## no resto os pés pisam
+const SOLTO_NO_AR := ["ar", "pular", "voar", "rolar", "caido", "derrubado", "dormir", "deslizar"]   ## no resto os pés pisam
 
 var mov: Movimentos
 var escala := 1.0                  ## tamanho da pessoa em relação ao aprendiz
@@ -161,6 +161,20 @@ func _escolher(estado: String, delta: float, prog: float, anim: String) -> bool:
 				for i in _alvo.size():
 					if i == 0 or mov.ossos[i].begins_with("coxa") or mov.ossos[i].begins_with("canela") or mov.ossos[i].begins_with("pe_") or mov.ossos[i].begins_with("ponta"): _alvo[i] = _aux[i]
 				passo = -1.0
+			return true
+		"agachado":
+			_toca("Crouch_Idle_Loop", fposmod(tempo, 2.93))
+			var a := smoothstep(0.10, 0.7, _vel)
+			var metros := mov.avanco("Crouch_Fwd_Loop", 0.0, 1.9999) * escala
+			fase = fposmod(fase + _vel * delta / metros, 1.0)
+			_mistura("Crouch_Fwd_Loop", fase * 2.0, a)
+			passo = -1.0
+			return true
+		"deslizar":
+			if prog < 0.58: _toca("Slide_Start", lerpf(0.06, 0.83, prog / 0.58))
+			elif prog < 0.72: _toca("Slide_Loop", (prog - 0.58) * 2.0)
+			else: _toca("Slide_Exit", lerpf(0.0, 0.42, (prog - 0.72) / 0.28))
+			passo = -1.0
 			return true
 		"cravar": _toca("Sword_Attack", lerpf(0.50, 1.15, prog)); passo = 0.0; return true
 		"rolar": _toca("Roll", lerpf(0.16, 1.08, prog)); return true

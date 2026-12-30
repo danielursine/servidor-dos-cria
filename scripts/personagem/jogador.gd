@@ -9,7 +9,8 @@ const PASSO_FREIA := 5.0      ## acima disto, soltar o direcional derrapa
 const CARGA_NO_PONTO := 0.22  ## logo depois de encher: soltar aqui dá o golpe perfeito
 const CARGA_CHEIA := 0.70     ## segundos segurando até o golpe pesado completo
 const CARGA_MINIMA := 0.22
-const ESPECIAIS := ["bumerangue", "glandula"]
+const VEL_AGACHADO := 1.8
+const TEMPO_DESLIZAR := 0.78
 
 var modelo: ModeloHumano
 var camera: CameraJogador
@@ -80,6 +81,10 @@ var vampiro: Vampiro
 var _t_desvio := 0.0       ## pausa entre dois desvios automáticos
 var _quem: Node           ## quem bateu por último
 var _flutua := 0.0         ## quanto ainda plana neste pulo
+var agachado := false      ## anda baixo e quieto: bicho só nota de perto
+var _corpo: CollisionShape3D
+var _baixo := false
+var _t_poder := -1.0       ## há quanto tempo o botão de poder está apertado
 var congelado := false     ## menus, forja e transições seguram o jogador
 
 func _ready() -> void:
@@ -95,6 +100,7 @@ func _ready() -> void:
 	cs.shape = cap
 	cs.position.y = 0.8
 	add_child(cs)
+	_corpo = cs
 	modelo = ModeloHumano.new()
 	add_child(modelo)
 	modelo.montar(Jogo.d.aparencia)
@@ -235,8 +241,35 @@ func _resistencias() -> Dictionary:
 		if estados.tem("resistir_" + n): r[n] = float(r.get(n, 0.0)) + 0.7
 	return r
 
-func agachado_no_mato() -> bool:
-	return velocity.length() < 2.0
+## Quanto da vista dos bichos este passo gasta: agachado some, devagar passa quase batido.
+func discreto() -> float: return 0.38 if agachado else 0.6 if velocity.length() < 2.0 else 1.0
+
+## Encolhe a cápsula junto com o corpo. Só levanta se couber de pé.
+func _abaixar(quer: bool) -> void:
+	if quer == _baixo: return
+	if not quer and test_move(global_transform, Vector3.UP * 0.55):
+		if estado == "livre": agachado = true
+		return
+	_baixo = quer
+	(_corpo.shape as CapsuleShape3D).height = 1.05 if quer else 1.6
+	_corpo.position.y = 0.525 if quer else 0.8
+
+func _agachar(dir: Vector3) -> void:
+	if agachado: agachado = false; return
+	if Vector2(velocity.x, velocity.z).length() > 4.6 and dir.length() > 0.3: _deslizar(dir); return
+	agachado = true
+	Som.tocar("passo", 0.8, 0.7)
+
+func _deslizar(dir: Vector3) -> void:
+	if folego < 8.0: Som.tocar("nao", 0.7, 0.5); return
+	_dir_rolar = dir.normalized()
+	rotation.y = atan2(-_dir_rolar.x, -_dir_rolar.z)
+	_gastar(14.0)
+	_iframes = maxf(_iframes, 0.22)
+	_ir("deslizar", TEMPO_DESLIZAR)
+	Som.tocar("rolar", 0.85)
+	Evolucao.praticar("desvio", 0.4)
+	_poeira(8, 3.4)
 
 func invulneravel() -> bool:
 	return _iframes > 0.0 or congelado or morto
@@ -348,7 +381,8 @@ func _physics_process(delta: float) -> void:
 	match estado:
 		"livre":
 			var correndo := Input.is_action_pressed("correr") and folego > 1.0 and dir.length() > 0.3
-			var v := (Evolucao.vel_correr() if correndo else VEL_ANDAR) * agil
+			if correndo: agachado = false
+			var v := (Evolucao.vel_correr() if correndo else VEL_AGACHADO if agachado else VEL_ANDAR) * agil
 			vel_alvo = dir * v
 			if correndo and is_on_floor():
 				_gastar(Evolucao.gasto_correr() * delta, 0.3)
@@ -358,8 +392,18 @@ func _physics_process(delta: float) -> void:
 			if is_on_floor() and _pulo <= 0.0 and anda.length() > PASSO_FREIA and (dir.length() < 0.15 or anda.normalized().dot(dir.normalized()) < -0.45): _frear(dir.length() >= 0.15)
 			if dir.length() > 0.1: _virar(dir, delta, 12.0)
 			elif is_instance_valid(alvo_travado): _virar(alvo_travado.global_position - global_position, delta, 10.0)
-			anim = "andar" if Vector2(velocity.x, velocity.z).length() > 0.4 else "parado"
+			anim = "agachado" if agachado else "andar" if Vector2(velocity.x, velocity.z).length() > 0.4 else "parado"
 			_agir()
+		"deslizar":
+			# Joga as pernas na frente: sai no embalo da corrida, raspa o chão e levanta andando.
+			anim = "deslizar"
+			vel_alvo = _dir_rolar * lerpf(Evolucao.vel_correr() * 1.28, 2.6, prog * prog) * agil
+			if fmod(_t, 0.09) < delta and prog < 0.75: _poeira(3, 2.2)
+			if _t > 0.14 and _t_buffer > 0.0 and _buffer in ["atacar", "atacar_forte"]: _investir(_buffer == "atacar_forte")
+			elif _t > 0.22 and _t_buffer > 0.0 and _buffer in ["pular", "desviar"]: _ir("livre"); _agir()
+			elif _t >= _dur:
+				_ir("livre")
+				agachado = Input.is_action_pressed("agachar")
 		"freio":
 			# Derrapa um passo: o corpo senta para trás, levanta poeira e só então para ou vira.
 			anim = "freio"
@@ -544,7 +588,9 @@ func _physics_process(delta: float) -> void:
 			Evolucao.praticar("salto")
 			Conquistas.contar("saltos")
 			_poeira(5, 2.4)
-	if estado in ["rolar", "golpe", "derrubado"]: acel = 160.0
+	if agachado and (estado != "livre" or not is_on_floor() or _pulo > 0.0): agachado = false
+	_abaixar(agachado or estado == "deslizar")
+	if estado in ["rolar", "golpe", "derrubado", "deslizar"]: acel = 160.0
 	vel_alvo += _empurra
 	velocity.x = move_toward(velocity.x, vel_alvo.x, acel * delta)
 	velocity.z = move_toward(velocity.z, vel_alvo.z, acel * delta)
@@ -602,15 +648,23 @@ func _virar(d: Vector3, delta: float, k: float) -> void:
 	if Vector2(d.x, d.z).length() > 0.01: rotation.y = lerp_angle(rotation.y, atan2(-d.x, -d.z), 1.0 - exp(-k * delta))
 
 func _ler_acoes() -> void:
-	for a: String in ["pular", "desviar", "atacar", "atacar_forte", "aparar", "interagir", "habilidade", "ver_vida", "usar_pocao"]:
+	for a: String in ["pular", "desviar", "atacar", "atacar_forte", "aparar", "interagir", "ver_vida", "agachar"]:
 		if Input.is_action_just_pressed(a): _guardar(a)
-	if Input.is_action_just_pressed("trocar_magia"):
-		if habilidades().size() > 1 or especial() == "": _trocar_habilidade()
-		else: pedir({"usar": especial()})
+	_ler_poder()
 	if Input.is_action_just_pressed("travar_mira"): _travar()
 	if is_instance_valid(alvo_travado) and (not alvo_travado.vivo() or alvo_travado.global_position.distance_to(global_position) > 32.0):
 		# Caiu? A mira passa para o mais perto que ainda está de pé.
 		alvo_travado = Combate.mais_perto(global_position, camera.frente(), 11.0, 100.0)
+
+## Um poder só sai na hora. Com dois ou mais, toque curto usa e segurar passa para o próximo.
+func _ler_poder() -> void:
+	if Input.is_action_just_pressed("habilidade"):
+		if habilidades().size() < 2 or estado == "morcego": _guardar("habilidade")
+		else: _t_poder = 0.0
+	elif _t_poder >= 0.0:
+		_t_poder += get_physics_process_delta_time()
+		if not Input.is_action_pressed("habilidade"): _guardar("habilidade"); _t_poder = -1.0
+		elif _t_poder > 0.38: _trocar_habilidade(); _t_poder = -1.0; Acoes.vibrar(0.2, 0.03)
 
 ## Decide o que o botão guardado faz agora.
 func _agir() -> void:
@@ -643,7 +697,8 @@ func _agir() -> void:
 		"habilidade": _buffer = ""; _habilidade()
 		"ver_vida":
 			if chao: _buffer = ""; ver_relogio(true)
-		"usar_pocao": _buffer = ""; usar_consumivel(frasco())
+		"agachar":
+			if chao: _buffer = ""; _agachar(_direcao())
 
 func _gastar(q: float, pausa := 0.8) -> void:
 	folego = maxf(0.0, folego - q)
@@ -665,7 +720,7 @@ func _rolar(dir: Vector3) -> void:
 	_poeira(6, 3.0)
 
 func _poeira(n: int, vel: float) -> void:
-	Efeitos.estouro(global_position + Vector3.UP * 0.06, Color(Jogo.mundo.def.chao[1]).lightened(0.2), n, vel, 0.1, 3.0)
+	Efeitos.estouro(global_position + Vector3.UP * 0.06, Color(Jogo.mundo.def.chao[1]).lerp(Color("#8a7458"), 0.7), n, vel, 0.1, 3.0)
 
 func _frear(vira: bool) -> void:
 	_ir("freio", 0.20 if vira else 0.30)
@@ -1043,7 +1098,7 @@ func _mostrar_bume() -> void:
 	if Jogo.equipado("arma").get("tipo", "") != "bumerangue": return
 	var l := bumes_na_mao()
 	_arma_no_ar = l.is_empty()
-	if not l.is_empty(): _arma_malha.mesh = ModeloArma.malha(l[0])
+	if not l.is_empty(): _arma_malha.mesh = ModeloArma.malha(l[0]); _arma_malha.transform = ModeloArma.assento(l[0])
 
 ## Onde a mão direita está agora: é para lá que adaga e bumerangue voltam.
 func mao_que_pega() -> Vector3: return modelo.mao_d.global_position
@@ -1056,7 +1111,7 @@ func _pegou() -> void:
 var _t_pega := 0.0
 var _arma_no_ar := false
 
-# ---------------------------------------------------------------- poderes (LT)
+# ---------------------------------------------------------------- poderes
 func habilidades() -> Array:
 	var a := Jogo.equipado("arma")
 	var r: Array = []
@@ -1365,7 +1420,7 @@ func _por_na_mao(it: Dictionary) -> void:
 	corda.montar(it, _arma_malha)
 	corda.por_flecha(_flecha())
 	modelo.animador.assento = _arma_malha.basis
-	_comprimento = _arma_malha.mesh.get_aabb().end.y if _arma_malha.mesh else 0.25
+	_comprimento = (_arma_malha.transform * _arma_malha.mesh.get_aabb()).end.y if _arma_malha.mesh else 0.25
 	modelo.animador.comp = _comprimento if _arma_malha.mesh else 0.0
 	modelo.animador.folga = clampf(_arma_malha.mesh.get_aabb().size.x * 0.45, 0.02, 0.15) if _arma_malha.mesh else 0.03
 	modelo.animador.empunha = _empunhadura(it)
@@ -1393,19 +1448,12 @@ func _bater_coleta() -> void:
 	Acoes.vibrar(0.3, 0.06)
 	Jogo.principal.congelar_impacto(0.035)
 
-## Frasco que o botão de poção usa agora; "" se não houver nenhum.
+## O que o botão único de consumível usa agora; "" se não houver nenhum.
 func frasco() -> String:
 	var k: String = Jogo.d.get("na_mao", "")
-	if int(Jogo.d.consumiveis.get(k, 0)) > 0 and not k.get_slice(":", 0) in ESPECIAIS: return k
-	for q: String in Jogo.d.consumiveis: if q.begins_with("cura"): return q
-	for q: String in Jogo.d.consumiveis: if not q.get_slice(":", 0) in ESPECIAIS: return q
-	return ""
-
-## Item especial do losango pequeno.
-func especial() -> String:
-	var k: String = Jogo.d.get("especial", "")
 	if int(Jogo.d.consumiveis.get(k, 0)) > 0: return k
-	for q: String in Jogo.d.consumiveis: if q.get_slice(":", 0) in ESPECIAIS: return q
+	for q: String in Jogo.d.consumiveis: if q.begins_with("cura"): return q
+	for q: String in Jogo.d.consumiveis: if int(Jogo.d.consumiveis[q]) > 0: return q
 	return ""
 
 ## A roda pede; o corpo atende assim que as mãos estiverem livres.

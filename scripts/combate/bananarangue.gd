@@ -6,6 +6,7 @@ extends Mob
 enum B {ESPERAR, ARMAR, LANCAR, SALTAR, RIR, CAIR}
 
 const ARENA := 34.0
+const FURIA := 0.45           ## daqui para baixo joga mais e espera menos
 const PROVOCA := ["Uh-uh! Errou!", "Sobe aqui, ferreirinho!", "Essa é minha!", "Banana na testa!", "Ha! Martelo não voa!"]
 
 var galho := 0
@@ -30,7 +31,13 @@ func empoleirar(arvore: Vector3, giro: float) -> void:
 	_na_mao.material_override = Malha.material()
 	add_child(_na_mao)
 	add_to_group("empoleirado")
+	add_to_group("chefe")
 	_na_mao.visible = false
+
+func placa() -> Dictionary:
+	var j: Jogador = Jogo.jogador
+	if estado == E.MORTO or not is_instance_valid(j) or j.global_position.distance_to(centro) > ARENA: return {}
+	return {"nome": def.nome, "titulo": "Dono da árvore velha", "nivel": nivel, "fase": 2 if vida < float(def.vida) * FURIA else 1, "total": 2, "fases": [FURIA], "trechos": [[maxf(vida, 0.0), float(def.vida)]]}
 
 func _lugar(i: int) -> Vector3: return centro + Venus.poleiro(i)
 
@@ -61,7 +68,7 @@ func _physics_process(delta: float) -> void:
 	if not briga: vida = minf(float(def.vida), vida + delta * 4.0)
 	var anim := "parado"
 	if passo != B.SALTAR and dif.length() > 0.5: rotation.y = lerp_angle(rotation.y, atan2(-dif.x, -dif.z), 1.0 - exp(-7.0 * delta))
-	var furia := vida < float(def.vida) * 0.45
+	var furia := vida < float(def.vida) * FURIA
 	match passo:
 		B.ESPERAR:
 			if _tb <= 0.0 and briga:
@@ -210,7 +217,7 @@ func _deixar() -> void:
 		Jogo.avisar("Projeto liberado na mesa de madeira: Bumerangue", Color("#ffe27a"))
 		if not Jogo.d.marcas.has("bau_bumerangue"):      # quem já tinha o do baú antigo não ganha outro
 			Jogo.d.marcas["bau_bumerangue"] = true
-			Jogo.dar_consumivel("bumerangue", 1); Jogo.d.especial = "bumerangue:1"
+			Jogo.dar_consumivel("bumerangue", 1); Jogo.d.na_mao = "bumerangue:1"
 			Jogo.avisar("Você pegou: Bumerangue de Banana", Color("#ffd98a"))
 		Som.tocar("conquista")
 	morreu.emit()

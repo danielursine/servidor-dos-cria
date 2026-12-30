@@ -4,7 +4,7 @@ extends Control
 
 signal saiu
 
-const NOMES := {"analogico": "Andar", "ferramenta": "Arma", "pausar": "Pausa", "ver_vida": "Relógio"}
+const NOMES := {"analogico": "Andar", "ferramenta": "Arma", "pausar": "Pausa", "inventario": "Bolsa"}
 var _t: ControlesToque
 var _folha: FolhaSolta
 var _pega := ""
@@ -53,7 +53,7 @@ func _exit_tree() -> void: Acoes.dispositivo = _antes
 ## [nome, centro, raio, ícone, rótulo] de tudo que dá para mudar de lugar.
 func pecas() -> Array:
 	_t._arrumar()
-	var l: Array = _t._botoes.filter(func(b: Array) -> bool: return not b[0] in ["bolso", "mapa"])
+	var l: Array = _t._botoes.filter(func(b: Array) -> bool: return not b[0] in ["usar_pocao", "ver_vida", "mapa"])
 	l.append(["analogico", _t._repouso, ControlesToque.RAIO_ANALOG, "", ""])
 	return l
 

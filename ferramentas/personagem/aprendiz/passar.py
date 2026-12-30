@@ -7,8 +7,9 @@ from gltf_pecas import ler
 FPS=30.
 MAPA={'quadril':'pelvis','tronco':'spine_02','peito':'spine_03','pescoco':'neck_01','cabeca':'Head'}
 for a,b in (('e','l'),('d','r')): MAPA.update({f'{m}_{a}':f'{u}_{b}' for m,u in (('ombro','clavicle'),('braco','upperarm'),('ante','lowerarm'),('mao','hand'),('coxa','thigh'),('canela','calf'),('pe','foot'),('ponta','ball'))})
-CL={'u1':['Idle_Loop','Sword_Idle','Walk_Loop','Jog_Fwd_Loop','Sprint_Loop','Jump_Start','Jump_Loop','Jump_Land','Roll','Sword_Attack','Hit_Chest','Hit_Head','Death01','PickUp_Table','Interact','Sitting_Idle_Loop','Idle_Talking_Loop'],
-    'u2':['Sword_Regular_Combo','Sword_Heavy_Combo','Sword_Dash','Sword_Block','Idle_Shield_Loop','Hit_Knockback','LayToIdle','TreeChopping_Loop','OverhandThrow','NinjaJump_Start','NinjaJump_Idle_Loop','NinjaJump_Land','Sword_Regular_A_Rec','Sword_Regular_B_Rec','Shield_OneShot','Consume']}
+CL={'u1':['Idle_Loop','Sword_Idle','Walk_Loop','Jog_Fwd_Loop','Sprint_Loop','Jump_Start','Jump_Loop','Jump_Land','Roll','Sword_Attack','Hit_Chest','Hit_Head','Death01','PickUp_Table','Interact','Sitting_Idle_Loop','Idle_Talking_Loop','Crouch_Idle_Loop','Crouch_Fwd_Loop'],
+    'u2':['Sword_Regular_Combo','Sword_Heavy_Combo','Sword_Dash','Sword_Block','Idle_Shield_Loop','Hit_Knockback','LayToIdle','TreeChopping_Loop','OverhandThrow','NinjaJump_Start','NinjaJump_Idle_Loop','NinjaJump_Land','Sword_Regular_A_Rec','Sword_Regular_B_Rec','Shield_OneShot','Consume','Slide_Start','Slide_Loop','Slide_Exit']}
+if os.environ.get('SO'): CL={f:[c for c in l if c in os.environ['SO'].split(',')] for f,l in CL.items()}   # só alguns clipes; guardar_movimentos.gd soma aos que já existem
 e=ler(S+'rig/aprendiz.glb'); info=json.load(open(S+'rig/aprendiz_juntas.json')); J=list(info['juntas']); LOC={k:np.array(v) for k,v in info['juntas'].items()}; PAI=info['pai']; pe=info['pe']
 Y=R.from_euler('y',180,degrees=True); Ym=Y.as_matrix()
 def ali(a,b):
@@ -68,7 +69,7 @@ for f,cs in CL.items():
                 else: dl=np.where(np.abs(dl)>np.abs(falta*vn[:,1]),dl,falta*vn[:,1])
                 bc=g['coxa_'+s].apply([0,-1.,0]); ba=g['canela_'+s].apply([0,-1.,0])
                 if volta==2: g['coxa_'+s]=ali_n(bc,K)*g['coxa_'+s]; g['canela_'+s]=ali_n(ba,fim-K)*g['canela_'+s]
-            if volta<2 and c not in ('Roll',): quad[:,1]+=np.minimum(dl,0)
+            if volta<2 and c not in ('Roll','Slide_Start','Slide_Loop','Slide_Exit'): quad[:,1]+=np.minimum(dl,0)
         # corpo solto: nada além do pé entra no piso
         M=montar(quad,{**{j:g.get(j,None) for j in J},**{j:g['cabeca'] for j in ()}}) if 0 else None
         gg={}

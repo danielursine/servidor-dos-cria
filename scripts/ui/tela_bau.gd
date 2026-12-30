@@ -261,7 +261,7 @@ func fechar() -> void:
 	super()
 
 func _unhandled_input(e: InputEvent) -> void:
-	if e.is_action_pressed("aparar") or e.is_action_pressed("correr"):
-		if ForjaCasa.n_baus() > 1: _trocar(posmod(qual + (1 if e.is_action_pressed("correr") else -1), ForjaCasa.n_baus()))
+	if Acoes.pagina(e) != 0:
+		if ForjaCasa.n_baus() > 1: _trocar(posmod(qual + Acoes.pagina(e), ForjaCasa.n_baus()))
 		get_viewport().set_input_as_handled()
 	else: super(e)

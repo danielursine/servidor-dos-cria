@@ -5,6 +5,8 @@ extends CanvasLayer
 var hud: Hud
 var toque: ControlesToque
 var roda: RodaDeItens
+var gaveta: GavetaDeFrascos
+var chefe: BarraDeChefe
 var telas: Control
 var tela: EfeitosTela           ## o que mexe na imagem do mundo, sempre por baixo do HUD
 var medidor: Medidor
@@ -23,6 +25,11 @@ func _ready() -> void:
 	add_child(hud)
 	toque = ControlesToque.new()
 	add_child(toque)
+	gaveta = GavetaDeFrascos.new()
+	add_child(gaveta)
+	move_child(gaveta, toque.get_index())
+	chefe = BarraDeChefe.new()
+	add_child(chefe)
 	roda = RodaDeItens.new()
 	add_child(roda)
 	telas = Control.new()

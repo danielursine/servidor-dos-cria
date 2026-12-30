@@ -224,7 +224,7 @@ func _trombou() -> bool:
 
 func _notar(j: Jogador, dist: float) -> void:
 	if j.morto: return
-	var v := float(def.visao) * (0.6 if j.agachado_no_mato() else 1.0)
+	var v := float(def.visao) * j.discreto()
 	match str(def.comportamento):
 		"territorial":
 			if dist < v * 0.75: _acordar_bravo(8.0)

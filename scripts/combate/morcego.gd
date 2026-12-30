@@ -78,7 +78,7 @@ func _physics_process(delta: float) -> void:
 		M.PENDURADO:
 			anim = "pendurado"
 			if j.morto or estados.tem("calmar"): pass
-			elif dist < float(def.visao) * (0.55 if not noite() else 1.0) * (0.6 if j.agachado_no_mato() else 1.0) and (gruta == null or perto or dist < 6.0): acordar()
+			elif dist < float(def.visao) * (0.55 if not noite() else 1.0) * j.discreto() and (gruta == null or perto or dist < 6.0): acordar()
 		M.VOAR:
 			var r := 3.0 if perto else 6.5
 			_ang += _sentido * delta * float(def.vel) / r

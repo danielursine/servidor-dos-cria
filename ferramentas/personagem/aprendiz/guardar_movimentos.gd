@@ -2,7 +2,8 @@ extends SceneTree
 ## godot --headless --script ferramentas/personagem/guardar_movimentos.gd -- /caminho/movimentos.json
 func _init() -> void:
 	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))
-	var m := Movimentos.new()
+	var velho := "res://recursos/personagem/movimentos.res"
+	var m: Movimentos = load(velho) if "somar" in OS.get_cmdline_user_args() else Movimentos.new()
 	m.ossos = PackedStringArray(j.ossos); m.fps = j.fps
 	for nome: String in j.clipes:
 		var c: Dictionary = j.clipes[nome]

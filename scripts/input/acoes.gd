@@ -19,19 +19,19 @@ const MAPA := {
 	"camera_direita": {"eixo": [[JOY_AXIS_RIGHT_X, 1.0]], "tecla": [KEY_RIGHT]},
 	"pular": {"pad": [JOY_BUTTON_A], "tecla": [KEY_SPACE], "nome": ["A", "Espaço", "Pular"]},
 	"desviar": {"pad": [JOY_BUTTON_B], "tecla": [KEY_CTRL, KEY_C], "nome": ["B", "C", "Rolar"]},
-	"atacar": {"pad": [JOY_BUTTON_X], "mouse": [MOUSE_BUTTON_LEFT], "tecla": [KEY_J], "nome": ["X", "Clique", "Ataque"]},
+	"atacar": {"eixo": [[JOY_AXIS_TRIGGER_RIGHT, 1.0]], "mouse": [MOUSE_BUTTON_LEFT], "tecla": [KEY_J], "nome": ["RT", "Clique", "Ataque"]},
+	"atacar_forte": {"pad": [JOY_BUTTON_X], "mouse": [MOUSE_BUTTON_RIGHT], "tecla": [KEY_K], "nome": ["X", "Clique dir.", "Forte"]},
 	"interagir": {"pad": [JOY_BUTTON_Y], "tecla": [KEY_E], "nome": ["Y", "E", "Usar"]},
+	"aparar": {"eixo": [[JOY_AXIS_TRIGGER_LEFT, 1.0]], "tecla": [KEY_Q], "nome": ["LT", "Q", "Mirar ou aparar"]},
+	"habilidade": {"pad": [JOY_BUTTON_LEFT_SHOULDER], "tecla": [KEY_F], "nome": ["LB", "F", "Poder (segure: trocar)"]},
 	"correr": {"pad": [JOY_BUTTON_RIGHT_SHOULDER], "tecla": [KEY_SHIFT], "nome": ["RB", "Shift", "Correr"]},
-	"aparar": {"pad": [JOY_BUTTON_LEFT_SHOULDER], "tecla": [KEY_Q], "nome": ["LB", "Q", "Aparar"]},
-	"atacar_forte": {"eixo": [[JOY_AXIS_TRIGGER_RIGHT, 1.0]], "mouse": [MOUSE_BUTTON_RIGHT], "tecla": [KEY_K], "nome": ["RT", "Clique dir.", "Forte"]},
-	"habilidade": {"eixo": [[JOY_AXIS_TRIGGER_LEFT, 1.0]], "tecla": [KEY_F], "nome": ["LT", "F", "Poder"]},
-	"ver_vida": {"pad": [JOY_BUTTON_DPAD_UP], "tecla": [KEY_R], "nome": ["↑", "R", "Relógio"]},
-	"trocar_arma": {"pad": [JOY_BUTTON_DPAD_LEFT], "tecla": [KEY_1], "nome": ["←", "1", "Itens (segure)"]},
-	"trocar_magia": {"pad": [JOY_BUTTON_DPAD_RIGHT], "tecla": [KEY_2], "nome": ["→", "2", "Especial"]},
-	"usar_pocao": {"pad": [JOY_BUTTON_DPAD_DOWN], "tecla": [KEY_3], "nome": ["↓", "3", "Poção"]},
+	"agachar": {"pad": [JOY_BUTTON_LEFT_STICK], "tecla": [KEY_Z], "nome": ["L3", "Z", "Agachar (correndo: deslizar)"]},
+	"ver_vida": {"pad": [JOY_BUTTON_DPAD_UP], "tecla": [KEY_R], "nome": ["↑", "R", "Relógio da vida"]},
+	"trocar_arma": {"pad": [JOY_BUTTON_DPAD_DOWN], "tecla": [KEY_1], "nome": ["↓", "1", "Armas (segure: roda)"]},
+	"usar_pocao": {"pad": [JOY_BUTTON_DPAD_RIGHT], "tecla": [KEY_2], "nome": ["→", "2", "Consumível (segure: trocar)"]},
+	"inventario": {"pad": [JOY_BUTTON_DPAD_LEFT], "tecla": [KEY_TAB, KEY_I], "nome": ["←", "Tab", "Bolsa"]},
 	"travar_mira": {"pad": [JOY_BUTTON_RIGHT_STICK], "mouse": [MOUSE_BUTTON_MIDDLE], "tecla": [KEY_T], "nome": ["R3", "T", "Mirar"]},
-	"inventario": {"pad": [JOY_BUTTON_BACK], "tecla": [KEY_TAB, KEY_I], "nome": ["Select", "Tab", "Diário"]},
-	"mapa": {"pad": [JOY_BUTTON_LEFT_STICK], "tecla": [KEY_M], "nome": ["L3", "M", "Mapa"]},
+	"mapa": {"pad": [JOY_BUTTON_BACK], "tecla": [KEY_M], "nome": ["Select", "M", "Mapa"]},
 	"pausar": {"pad": [JOY_BUTTON_START], "tecla": [KEY_ESCAPE], "nome": ["Start", "Esc", "Pausa"]},
 }
 
@@ -52,6 +52,9 @@ const MENU := {
 
 ## O que o jogador trocou: {ação: {"pad": [], "eixo": [], "tecla": [], "mouse": []}}. Só o que mudou.
 var trocas := {}
+var _gatilho := {}      ## o gatilho manda um evento a cada tremida: aqui fica de que lado ele estava
+var _evento := 0
+var _borda := 0         ## 1 desceu neste evento, -1 soltou, 0 só tremeu
 
 const NOME_PAD := {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y", JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB",
 	JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3", JOY_BUTTON_BACK: "Select", JOY_BUTTON_START: "Start", JOY_BUTTON_GUIDE: "Home",
@@ -107,6 +110,28 @@ func _ready() -> void:
 	if not Input.get_connected_joypads().is_empty():
 		dispositivo = "controle"
 
+## Apertou agora? Botão, tecla e mouse valem uma vez; gatilho só na descida.
+func apertou(e: InputEvent, acao: String) -> bool: return not e.is_echo() and e.is_action_pressed(acao) and (not e is InputEventJoypadMotion or _tremida(e) == 1)
+func soltou(e: InputEvent, acao: String) -> bool: return e.is_action_released(acao) and (not e is InputEventJoypadMotion or _tremida(e) == -1)
+
+func _tremida(e: InputEventJoypadMotion) -> int:
+	if e.get_instance_id() != _evento:
+		_evento = e.get_instance_id()
+		var antes: bool = _gatilho.get(e.axis, false)
+		var agora := absf(e.axis_value) > (0.25 if antes else 0.40)
+		_gatilho[e.axis] = agora
+		_borda = int(agora) - int(antes)
+	return _borda
+
+## Trocar de página nos menus: LB e RB, ou Q e Shift. -1, 0 ou 1.
+func pagina(e: InputEvent) -> int:
+	if e is InputEventJoypadButton: return 0 if not e.pressed else -1 if e.button_index == JOY_BUTTON_LEFT_SHOULDER else 1 if e.button_index == JOY_BUTTON_RIGHT_SHOULDER else 0
+	return 0 if not e is InputEventKey or e.is_echo() else -1 if e.is_action_pressed("aparar") else 1 if e.is_action_pressed("correr") else 0
+func nome_pagina(lado: int) -> String: return (["LB", "RB"] if dispositivo == "controle" else [icone("aparar"), icone("correr")])[0 if lado < 0 else 1]
+
+## Fecha um menu. O direcional anda nos menus, então a bolsa no direcional não os fecha.
+func fecha(e: InputEvent) -> bool: return e.is_action_pressed("ui_cancel") or e.is_action_pressed("pausar") or e.is_action_pressed("inventario") and not e is InputEventJoypadButton
+
 func _por(acao: String, e: InputEvent) -> void:
 	if not InputMap.action_has_event(acao, e):
 		InputMap.action_add_event(acao, e)
@@ -135,6 +160,7 @@ func _registrar(acao: String, m: Dictionary) -> void:
 		_por(acao, e)
 
 func _input(e: InputEvent) -> void:
+	if e is InputEventJoypadMotion: _tremida(e)
 	var novo := dispositivo
 	if e is InputEventJoypadButton or (e is InputEventJoypadMotion and absf(e.axis_value) > 0.4):
 		novo = "controle"

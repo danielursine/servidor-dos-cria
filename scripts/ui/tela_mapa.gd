@@ -95,7 +95,7 @@ func _process(d: float) -> void:
 	if Acoes.dispositivo == "controle":
 		var v := Input.get_vector("camera_esquerda", "camera_direita", "camera_cima", "camera_baixo", 0.25)
 		if v != Vector2.ZERO: centro += v * alcance * real * 0.8; _ajeitar()
-		var z := Input.get_action_strength("atacar_forte") - Input.get_action_strength("habilidade")
+		var z := Input.get_action_strength("atacar") - Input.get_action_strength("aparar")
 		if absf(z) > 0.1: aproximar(1.0 - z * real * 1.2)
 	_folha.queue_redraw()       # o viajante pulsa
 

@@ -4,7 +4,14 @@ class_name ModeloArma
 
 ## Como a peça assenta na mão fechada. No arco, a madeira fica dentro do punho e a corda do lado do arqueiro.
 static func assento(it: Dictionary) -> Transform3D:
-	return Transform3D.IDENTITY
+	if it.get("tipo", "") != "bumerangue": return Transform3D.IDENTITY
+	# Segura pela ponta de um braço, como quem vai lançar: o cabo cruza a palma e a dobra fica para a frente.
+	return assento_bume(float(it.partes.corpo.molde.comp) * 0.012 * 0.62 * 0.62)
+
+const PEGA_BUME := -0.68          ## ângulo do arco onde a mão fecha
+static func assento_bume(r: float) -> Transform3D:
+	var b := Basis(Vector3.BACK, -PEGA_BUME)      # a tangente do braço vira o "para cima" da mão
+	return Transform3D(b, b * -Vector3(sin(PEGA_BUME) * r, (cos(PEGA_BUME) - 0.62) * r, 0.0))
 
 ## A peça como se mostra na bolsa: a mesma do corpo, com ombreiras no peitoral e o par das botas.
 static func vitrine(it: Dictionary) -> ArrayMesh:
@@ -397,8 +404,8 @@ static func _bumerangue(m: Malha, it: Dictionary, k: float) -> void:
 	var tira := Color(it.partes.empunhadura.props.cor) if it.partes.has("empunhadura") else Color("#6a4a30")
 	m.tex()
 	for i in 4:
-		var a := (i - 1.5) * 0.13
-		m.em(Vector3(sin(a) * c * 0.62, (cos(a) - 0.62) * c * 0.62, 0), Vector3(0, 0, -rad_to_deg(a))).caixa(Vector3(0.030, _larg(x, 0.5, k) * 2.9, 0.055), tira.darkened(0.08 * (i % 2)))
+		var a := PEGA_BUME + (i - 1.5) * 0.085      # a tira fica onde a mão fecha
+		m.em(Vector3(sin(a) * c * 0.62, (cos(a) - 0.62) * c * 0.62, 0), Vector3(0, 0, -rad_to_deg(a))).caixa(Vector3(0.030, _larg(x, 0.14, k) * 2.9, 0.045), tira.darkened(0.08 * (i % 2)))
 	m.em(Vector3.ZERO)
 
 static func _curva_arco(u: float, c: float, rec := 1.0) -> float: return c * (0.20 * u * u - 0.085 * rec * smoothstep(0.72, 1.0, u))

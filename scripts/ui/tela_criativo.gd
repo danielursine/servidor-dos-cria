@@ -191,8 +191,7 @@ func _pegar_material(id: String, n: int) -> void:
 func _pegar_frasco(k: String) -> void:
 	var par := Alquimia.partir(k)
 	Jogo.dar_consumivel(par[0], par[1], 5)
-	if par[0] in Jogador.ESPECIAIS: Jogo.d.especial = k
-	else: Jogo.d.na_mao = k
+	Jogo.d.na_mao = k
 	Som.tocar("pegar")
 	_dizer("Na bolsa e à mão: %s" % Alquimia.nome(par[0], par[1]))
 

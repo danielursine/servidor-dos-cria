@@ -320,13 +320,13 @@ func t_ajustes() -> void:
 	for k: String in Ajustes.PADRAO: ok(k in Ajustes.DE_GRAFICO + Ajustes.DE_CONTROLES + Ajustes.DE_TOQUE + Ajustes.DE_TELA + ["volume", "atraso_ritmo", "forja_leve", "dicas", "criativo"], "ajuste com página: " + k)
 	# Remapear.
 	Acoes.aplicar_mapa({})
-	ok(Acoes.mapear("desviar", "pad", JOY_BUTTON_X) == "atacar", "botão ocupado troca")
-	ok(Acoes.entradas("desviar").pad == [JOY_BUTTON_X] and Acoes.entradas("atacar").pad == [JOY_BUTTON_B], "os dois trocam de botão")
-	ok(Acoes.nome_em("desviar", "controle") == "X" and Acoes.nome_em("atacar", "controle") == "B", "o nome na tela acompanha")
+	ok(Acoes.mapear("desviar", "pad", JOY_BUTTON_X) == "atacar_forte", "botão ocupado troca")
+	ok(Acoes.entradas("desviar").pad == [JOY_BUTTON_X] and Acoes.entradas("atacar_forte").pad == [JOY_BUTTON_B], "os dois trocam de botão")
+	ok(Acoes.nome_em("desviar", "controle") == "X" and Acoes.nome_em("atacar_forte", "controle") == "B", "o nome na tela acompanha")
 	ok(Acoes.entradas("atacar").tecla == [KEY_J], "trocar o controle não mexe no teclado")
-	ok(Acoes.mapear("pular", "eixo", [JOY_AXIS_TRIGGER_RIGHT, 1.0]) == "atacar_forte" and Acoes.entradas("atacar_forte").pad == [JOY_BUTTON_A], "gatilho e botão trocam entre si")
+	ok(Acoes.mapear("pular", "eixo", [JOY_AXIS_TRIGGER_RIGHT, 1.0]) == "atacar" and Acoes.entradas("atacar").pad == [JOY_BUTTON_A], "gatilho e botão trocam entre si")
 	var e := InputEventJoypadButton.new(); e.button_index = JOY_BUTTON_X; e.pressed = true
-	ok(e.is_action("desviar") and not e.is_action("atacar"), "a ação nova responde ao botão")
+	ok(e.is_action("desviar") and not e.is_action("atacar_forte"), "a ação nova responde ao botão")
 	var r := RandomNumberGenerator.new(); r.seed = 5
 	for i in 300:
 		var acoes: Array = Acoes.MAPA.keys().filter(func(a: String) -> bool: return not a.begins_with("mover") and not a.begins_with("camera"))
@@ -345,7 +345,7 @@ func t_ajustes() -> void:
 				usados[[g, x]] = a
 	ok(ruim.is_empty(), "300 trocas ao acaso: ninguém órfão nem repetido", ruim)
 	Acoes.aplicar_mapa({})
-	ok(Acoes.nome_em("atacar", "controle") == "X", "restaurar os botões")
+	ok(Acoes.nome_em("atacar", "controle") == "RT", "restaurar os botões")
 	# Automático: aparelho que só aguenta o degrau 3.
 	var m := Medidor.new()
 	var d := 0; var trocas := 0; var caminho := []

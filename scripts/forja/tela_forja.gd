@@ -60,7 +60,6 @@ var _martelo: Node3D
 var _queda := 9.0                ## segundos desde a última pancada
 var _segura := -1                ## índice do material sendo posicionado
 var _arrasta := false
-var _forte_baixo := false
 var _pesada := false             ## no toque: mão leve ou pesada
 var _folego := 0.0               ## o fole acabou de soprar
 var _mao := {}                   ## materiais ainda na mão durante a montagem
@@ -418,11 +417,11 @@ func _ir(f: F) -> void:
 		F.MONTAR:
 			_dizer("Ponha na bigorna o que quiser. Quanto e como, é com você." if s.livre else Dados.parte(tipo, parte).nome, 99)
 			_listar_materiais()
-			_bt(_barra, "⟲ %s" % _so_ctrl("aparar"), func() -> void: _girar(-1), false)
-			_bt(_barra, "⟳ %s" % _so_ctrl("correr"), func() -> void: _girar(1), false)
+			_bt(_barra, "⟲ %s" % _so_pag(-1), func() -> void: _girar(-1), false)
+			_bt(_barra, "⟳ %s" % _so_pag(1), func() -> void: _girar(1), false)
 			_bt(_barra, "Tirar %s" % _so_ctrl("atacar_forte"), _tirar, false)
 			_bt(_barra, "Levar ao fogo %s" % _so_ctrl("interagir"), _ao_fogo, false)
-			if not Jogo.d.receitas.is_empty(): _bt(_barra, "Lembrar %s" % _so_ctrl("trocar_magia"), _lembrar, false)
+			if not Jogo.d.receitas.is_empty(): _bt(_barra, "Lembrar %s" % _so_ctrl("usar_pocao"), _lembrar, false)
 			_bt(_barra, "Sair %s" % _so_ctrl("desviar"), sair, false)
 		F.LEMBRAR:
 			_dizer("O que a mão já sabe fazer.", 99)
@@ -514,6 +513,7 @@ func _letra(t: String, tam: int) -> Label:
 
 func _ic(a: String) -> String: return Acoes.icone(a)
 
+func _so_pag(l: int) -> String: return "" if Acoes.dispositivo == "toque" else "(%s)" % Acoes.nome_pagina(l)
 func _so_ctrl(a: String) -> String: return "" if Acoes.dispositivo == "toque" else "(%s)" % Acoes.icone(a)
 
 func sair() -> void:
@@ -1017,8 +1017,8 @@ func _unhandled_input(e: InputEvent) -> void:
 
 ## No toque o dedo chega como botão esquerdo, que ali não é "atacar".
 func _dedo(e: InputEvent) -> bool: return e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT
-func _aperta(e: InputEvent) -> bool: return not e.is_echo() and (_dedo(e) and e.is_pressed() or e.is_action_pressed("atacar") or e.is_action_pressed("ui_accept") and not e is InputEventMouse)
-func _solta(e: InputEvent) -> bool: return _dedo(e) and not e.is_pressed() or e.is_action_released("atacar") or e.is_action_released("ui_accept")
+func _aperta(e: InputEvent) -> bool: return not e.is_echo() and (_dedo(e) and e.is_pressed() or Acoes.apertou(e, "atacar") or e.is_action_pressed("ui_accept") and not e is InputEventMouse)
+func _solta(e: InputEvent) -> bool: return _dedo(e) and not e.is_pressed() or Acoes.soltou(e, "atacar") or e.is_action_released("ui_accept")
 
 func _entrada_montar(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
@@ -1044,12 +1044,11 @@ func _entrada_montar(e: InputEvent) -> void:
 		_atualizar_material(_segura)
 		_seq += 1
 		if _seq % 5 == 0: _medir()
-	elif e.is_action_pressed("aparar"): _girar(-1)
-	elif e.is_action_pressed("correr"): _girar(1)
+	elif Acoes.pagina(e) != 0: _girar(Acoes.pagina(e))
 	elif e.is_action_pressed("atacar_forte") and not e is InputEventMouse: _tirar()
 	elif e.is_action_pressed("interagir"): _ao_fogo()
-	elif e.is_action_pressed("trocar_magia") and _segura < 0 and not Jogo.d.receitas.is_empty(): _lembrar()
-	elif _segura >= 0 and (e.is_action_pressed("ui_accept") or e.is_action_pressed("atacar")) and not e is InputEventMouse:
+	elif e.is_action_pressed("usar_pocao") and _segura < 0 and not Jogo.d.receitas.is_empty(): _lembrar()
+	elif _segura >= 0 and (e.is_action_pressed("ui_accept") or Acoes.apertou(e, "atacar")) and not e is InputEventMouse:
 		get_viewport().set_input_as_handled()
 		_soltar_material()
 
@@ -1083,13 +1082,9 @@ func _entrada_martelo(e: InputEvent) -> void:
 		else:
 			_solto = true
 			_cursor = onde
-	if e.is_action_pressed("aparar"): _ir(F.FOGO); return
+	if Acoes.apertou(e, "aparar"): _ir(F.FOGO); return
 	if e.is_action_pressed("interagir"): _ir(F.TEMPERA); return
-	if e.is_action("atacar_forte"):
-		# O gatilho manda um evento a cada tremida: só vale a descida.
-		var desce := e.is_pressed()
-		if desce and not _forte_baixo: _bater(PESADA)
-		_forte_baixo = desce
+	if Acoes.apertou(e, "atacar_forte"): _bater(PESADA)
 	elif _aperta(e): _bater(PESADA if _pesada else LEVE)
 
 func _bater(f: float) -> void:

@@ -86,7 +86,7 @@ func fechar(vale: bool) -> void:
 		return
 	if d.has("item"): Jogo.jogador.pedir({"arma": int(d.item.uid)})
 	elif CASAS[escolha][2] == "frasco": Jogo.d.na_mao = d.chave; Jogo.jogador.pedir({"usar": d.chave})
-	else: Jogo.d.especial = d.chave; Jogo.jogador.pedir({"usar": d.chave})
+	else: Jogo.d.na_mao = d.chave; Jogo.jogador.pedir({"usar": d.chave})
 	Som.tocar("menu", 1.2)
 
 func _process(delta: float) -> void:

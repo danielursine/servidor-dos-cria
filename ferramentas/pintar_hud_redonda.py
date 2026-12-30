@@ -180,24 +180,98 @@ def espada(i, ang=45, c=(50, 50), k=1.0, larg=1.0):
     i.m(i.pol(v([(50, 60), (54.5, 65), (50, 70), (45.5, 65)])), OURO, 1.6)
     i.m(i.eli(*v([(50, 88)])[0], 4.6 * k), CREME, 2)
 
-def pena(i):
-    e = curva([(20, 82), (26, 60), (40, 38), (62, 20), (88, 8), (84, 28), (72, 46), (56, 62), (38, 74)])
-    i.m(i.pol(e), CREME, 3)
-    i.por(TERRA, i.pol(curva([(24, 79), (46, 54), (87, 10), (82, 30), (70, 48), (54, 62), (38, 73)])) * .55)
-    for a, b in (((30, 70), (17, 62)), ((44, 53), (34, 38)), ((56, 60), (66, 66)), ((68, 48), (80, 50)), ((57, 40), (52, 24))):    # falhas da barba
-        i.a = i.a * (1 - i.fita([a, tuple((np.array(a) + b) / 2), b], 3.2, .1))
-    for q in range(9):
-        p = np.array([28 + q * 6.4, 72 - q * 7.2]); i.por((110, 90, 66), i.fio([tuple(p), tuple(p + (-6, -7))], .7) * .55); i.por((92, 74, 54), i.fio([tuple(p), tuple(p + (9, 1))], .7) * .55)
-    i.m(i.fita([(10, 94), (24, 78), (46, 54), (66, 32), (86, 10)], 3.4, .12), (250, 240, 216), 1.2, .3, .9)
+def salto(i):
+    """Pular: três setas de marfim que sobem e se abrem, com a poeira do impulso embaixo."""
+    for y, l, w, f in ((8, 30, 12, 1), (31, 25, 10, .9), (52, 19, 8, .78)):
+        c = tuple(int(q * f) for q in CREME)
+        i.m(i.pol([(50, y), (50 + l, y + l * .80), (50 + l * .86, y + l * .80 + w), (50, y + w * 1.35), (50 - l * .86, y + l * .80 + w), (50 - l, y + l * .80)]), c, 2.6, .4, 1.4)
+        i.por(TERRA, i.pol([(50, y + 2), (50 + l - 3, y + l * .80), (50 + l * .86 - 1, y + l * .80 + w - 2), (50, y + w * 1.35 - 2)]) * .42)
+    for l in ([(14, 88), (30, 93), (47, 91)], [(86, 88), (70, 93), (53, 91)]): i.m(i.fita(l, 6.5, .1), CREME, 1.6, .3, 1.2)
 
-def cruzadas(i):
-    i.por((255, 196, 96), np.clip(1 - np.hypot(*(np.array(coords(i)) - np.array([50, 47])[:, None, None] * i.k / S)) / (i.w / S * .46), 0, 1) ** 2 * .55)
-    espada(i, -45, (60, 53), .84, .86); espada(i, 45, (40, 53), .84, .86)
-    x, y = coords(i); q = i.k / S; x = x / q - 50; y = y / q - 44
-    for g, L, w in ((0, 34, 3.0), (45, 17, 2.2)):
-        a = math.radians(g); u = x * math.cos(a) + y * math.sin(a); v = -x * math.sin(a) + y * math.cos(a)
-        for s, l in ((u, v), (v, u)): i.por((255, 246, 214), np.clip((w * (1 - np.abs(s) / L) - np.abs(l)) * q * 1.2, 0, 1) * (np.abs(s) < L))
-    i.por((255, 255, 250), np.clip(1 - np.hypot(x, y) / 11, 0, 1) ** 1.4)
+def _corpo(i, cab, l, r=9.5):
+    for pts, w in l: i.m(i.fio(pts, w), CREME, 3, .3, 1.3)
+    i.m(i.eli(*cab, r, r), CREME, 4, .35, 1.3)
+
+def agachado(i):
+    _corpo(i, (62, 27), [([(46, 66), (74, 62), (66, 88), (80, 88)], 11), ([(44, 66), (30, 74), (24, 90), (37, 90)], 11), ([(56, 42), (42, 66)], 17), ([(56, 44), (72, 52), (84, 44)], 8.5)], 12)
+
+def deslizando(i):
+    _corpo(i, (30, 34), [([(44, 72), (66, 78), (92, 82)], 11.5), ([(46, 72), (62, 60), (76, 72)], 10.5), ([(34, 50), (44, 72)], 17), ([(32, 52), (18, 66), (14, 80)], 8.5)], 12)
+    for l in ([(4, 92), (30, 94), (60, 92)], [(20, 21), (8, 22), (1, 21)], [(12, 44), (5, 46), (0, 45)]): i.m(i.fita(l, 4.5, .1), CREME, 1.2, .3, 1)
+
+def faisca(i):
+    """Aparar: o clarão de aço no aço. Oito pontas tortas, miolo quente e fagulhas soltas."""
+    x, y = coords(i); q = i.k / S; x = x / q; y = y / q
+    i.por((255, 176, 70), np.clip(1 - np.hypot(x - 50, y - 50) / 47, 0, 1) ** 1.6 * .75)
+    v = []
+    for n, (g, L) in enumerate(((-90, 47), (-52, 27), (-12, 45), (30, 25), (84, 44), (132, 29), (172, 46), (218, 26))):
+        a = math.radians(g); b = math.radians(g + 21); v += [(50 + math.cos(a) * L, 50 + math.sin(a) * L), (50 + math.cos(b) * 11.5, 50 + math.sin(b) * 11.5)]
+    i.m(i.pol(v), CREME, 5, .5, 1.6)
+    d = [((px - 50) * .56 + 50, (py - 50) * .56 + 50) for px, py in v]; i.por((255, 198, 92), i.pol(d) * .95)
+    i.por((255, 255, 246), np.clip(1 - np.hypot(x - 50, y - 50) / 13, 0, 1) ** .8)
+    for px, py, r, g in ((84, 21, 4.6, 40), (19, 20, 3.8, -35), (83, 80, 4, 15), (17, 80, 4.8, 50)): i.m(i.pol(giro([(px, py - r * 1.9), (px + r * .75, py), (px, py + r * 1.9), (px - r * .75, py)], g, (px, py))), (255, 214, 132), 1.6, .6, 1.2)
+
+def coracao(n=136):
+    """O coração do relógio da vida. Pintado claro: a HUD escurece conforme a vida cai."""
+    i = Marfim(n)
+    f = lambda k, dy=0: curva([(50 + (x - 50) * k, 50 + (y - 50) * k + dy) for x, y in ((50, 26), (62, 13), (80, 13), (92, 28), (88, 48), (72, 68), (50, 90), (28, 68), (12, 48), (8, 28), (20, 13), (38, 13))], 8)
+    i.m(i.pol(f(1)), (226, 40, 52), 13, .55, 1.8)
+    i.por((255, 120, 104), i.pol(f(.62, -3)) * .42); i.por((255, 214, 190), i.pol(f(.30, -4)) * .55)
+    i.por((255, 255, 255), i.fita([(20, 36), (24, 24), (36, 20)], 6, .1) * .85)
+    return i.pronto()
+
+def relogio_vida(n=288):
+    """Caixa de relógio lavrada: doze riscos, coroa em cima e folhas nos lados. O miolo fica para o coração."""
+    t = Tela(n); x, y = coords_c(t); y = y - 6; r = np.hypot(x, y); R = n / 2 - 30
+    # Coroa e argola.
+    t.relevo(macio(3.6 - np.abs(np.hypot(x, y + R + 19) - 9.5)), OURO, 3, 1.1, contorno=2)
+    t.relevo(macio(np.minimum(9 - np.abs(x), 7 - np.abs(y + R + 6))), OURO, 4, 1, contorno=2)
+    # Volutas nos lados e pingente embaixo.
+    for sx in (-1, 1):
+        for g, L, w in ((8, 25, 7.4), (-16, 20, 6.2), (32, 20, 6.2)):
+            a = math.radians(g); px, py = sx * math.cos(a) * (R + 1), math.sin(a) * (R + 1)
+            u = (x - px) * sx * math.cos(a) + (y - py) * math.sin(a); v = -(x - px) * sx * math.sin(a) + (y - py) * math.cos(a)
+            t.relevo(macio(np.minimum(w * np.sin(np.clip(u / L, 0, 1) * math.pi) ** .7 - np.abs(v), np.minimum(u, L - u))), OURO, 3, 1, contorno=1.8)
+    t.relevo(macio(losango_d(x, y, 0, R + 9, 8, 14)), OURO, 3, 1.1, contorno=2)
+    tecido(t, macio(R - r), r, R, .97)
+    t.por((70, 14, 24), macio(R - r) * np.clip(1 - r / (R * .85), 0, 1) ** 1.2 * .75)
+    for h in range(60):
+        g = h * math.tau / 60; f = h % 5 == 0; u = x * math.cos(g) + y * math.sin(g); v = -x * math.sin(g) + y * math.cos(g)
+        t.por((236, 208, 150) if f else (132, 118, 92), macio((2.2 if f else .7) - np.abs(v)) * macio(u - R * (.76 if f else .82)) * macio(R * .89 - u) * .95)
+    anel(t, r, R + 3, 11, OURO, 2.4); anel(t, r, R - 9.5, 1.9, LATAO_ESC, .7)
+    for q in range(16):
+        g = q * math.tau / 16; t.relevo(macio(2.3 - np.hypot(x - math.cos(g) * (R - 2.4), y - math.sin(g) * (R - 2.4))), (120, 84, 42), 1, .4, contorno=0)
+    return t.pronto()
+
+def tempo(n=144):
+    """Disco do dia: metade céu com sol, metade noite roxa com lua. Gira atrás do pino; o que está em cima é a hora."""
+    t = Tela(n); x, y = coords_c(t); r = np.hypot(x, y); R = n / 2 - 5
+    k = np.clip(.5 - y / 26, 0, 1)[..., None]; g = (1 - .35 * (r / R) ** 2)[..., None]
+    t.por((np.array([66, 40, 104]) * (1 - k) + np.array([112, 168, 206]) * k) * g, macio(R - r))
+    for q in range(8):
+        a = q * math.tau / 8; u = x * math.cos(a) + (y + R * .5) * math.sin(a); v = -x * math.sin(a) + (y + R * .5) * math.cos(a)
+        t.relevo(macio(np.minimum(3.2 * (1 - (u - 15) / 11) - np.abs(v), np.minimum(u - 15, 26 - u))), (255, 206, 96), 2, .5, contorno=1)
+    t.relevo(macio(14 - np.hypot(x, y + R * .5)), (255, 214, 104), 6, .5, contorno=1.4)
+    t.relevo(macio(np.minimum(16 - np.hypot(x, y - R * .5), np.hypot(x - 9, y - R * .5 - 4) - 13)), (226, 226, 246), 4, .5, contorno=1.4)
+    for px, py, q in ((-34, 14, 2), (32, 20, 2.4), (22, 48, 1.7), (-24, 46, 1.8)): t.por((240, 230, 255), macio(q - np.hypot(x - px, y - py)))
+    anel(t, r, R + 2, 6, OURO, 2)
+    return t.pronto()
+
+def barra_chefe(w=680, h=84):
+    """Moldura da vida do chefe: trilho de latão com pontas de espinho e um losango no meio. O miolo é furado."""
+    t = Tela(w, h); x, y = coords_c(t); L = w / 2 - 62; H = 11
+    d = np.minimum(L + (H - np.abs(y)) * .8 - np.abs(x), H - np.abs(y))
+    t.por((6, 5, 9), macio(d + 5) * (1 - macio(d)) * .92)
+    t.relevo(macio(d + 5) * (1 - macio(d + .4)), OURO, 2.6, 1, contorno=2)
+    for sx in (-1, 1):
+        u = x * sx - L
+        for a, c, e in ((0, 54, 9), (24, 34, 6.5), (-24, 34, 6.5)):
+            g = math.radians(a); p = u * math.cos(g) + y * math.sin(g); q = -u * math.sin(g) + y * math.cos(g)
+            t.relevo(macio(np.minimum(e * (1 - p / c) - np.abs(q), p)), OURO, 3, 1.1, contorno=2)
+        t.relevo(macio(losango_d(x, y, sx * (L + 6), 0, 14, 19)), OURO, 4, 1.1, contorno=2)
+        t.relevo(macio(losango_d(x, y, sx * (L + 6), 0, 7, 10)), (196, 40, 52), 3, 1.2, contorno=1)
+    for q in np.linspace(-.5, .5, 3)[1:2]: t.relevo(macio(losango_d(x, y, 0, H + 7, 12, 8)), OURO, 3, 1.1, contorno=2)
+    return t.pronto()
 
 def vento(i):
     """Três rajadas que nascem finas, engrossam e se enrolam na ponta."""
@@ -247,8 +321,9 @@ def pecas():
     r = {"r_miolo": lambda: disco(272, 6.4, True, False), "r_disco": lambda: disco(176), "r_disco_g": lambda: disco(272, 6.4, True), "r_disco_p": lambda: disco(104, 3.4, False, False), "r_mapa": mapa_aro, "r_relogio": relogio, "r_ponteiro": ponteiro,
         "r_lua": meia_lua, "r_casa": casa_losango, "r_casa_sel": lambda: casa_losango(sel=True), "r_gema": gema, "r_gema_a": lambda: gema(cor=(246, 178, 62), base=(96, 56, 14)), "r_gema_r": lambda: gema(cor=(232, 66, 48), base=(88, 16, 14)),
         "r_folha": folhinha, "r_ramo": ramo, "r_andar": aro_andar, "r_seixo": seixo, "r_estrela": estrela, "r_estrela_vazia": lambda: estrela(False), "r_placa": P.placa,
-        "r_ataque": lambda: desenho(espada, 208), "r_pular": lambda: desenho(pena, 128), "r_aparar": lambda: desenho(cruzadas, 160), "r_desviar": lambda: desenho(vento, 152), "r_correr": lambda: desenho(vento, 56),
-        "r_mirar": lambda: desenho(olho, 112), "r_itens": lambda: desenho(bolsa, 120), "r_usar": lambda: desenho(mao, 120), "r_poder": lambda: desenho(chama, 104), "r_vida": lambda: desenho(corda, 72), "r_pausa": lambda: desenho(pausa, 72)}
+        "r_ataque": lambda: desenho(espada, 208), "r_pular": lambda: desenho(salto, 128), "r_aparar": lambda: desenho(faisca, 160), "r_desviar": lambda: desenho(vento, 152), "r_correr": lambda: desenho(vento, 56),
+        "r_mirar": lambda: desenho(olho, 112), "r_itens": lambda: desenho(bolsa, 120), "r_usar": lambda: desenho(mao, 120), "r_poder": lambda: desenho(chama, 104), "r_vida": lambda: desenho(corda, 72), "r_pausa": lambda: desenho(pausa, 72),
+        "r_agachar": lambda: desenho(agachado, 120), "r_deslizar": lambda: desenho(deslizando, 120), "r_coracao": coracao, "r_vida_caixa": relogio_vida, "r_tempo": tempo, "r_chefe": barra_chefe}
     for n in LISOS + VERBOS: r["s_" + n] = lambda n=n: liso(n)
     return r
 

@@ -269,7 +269,7 @@ func c_forja() -> void:
 	print("receitas ", Jogo.d.receitas.keys())
 	f._nova_peca()
 	await seg(0.6)
-	await evento("trocar_magia")
+	await evento("usar_pocao")
 	await seg(0.4)
 	await foto("c_lembrar")
 	f.sair()
@@ -4380,6 +4380,19 @@ func c_brilho20() -> void:
 				Jogo.d.hora = h[0]; await seg(1.0)
 				await foto("%s_%d_%s_%s" % [id, n, h[1], nome]); RenderingServer.render_loop_enabled = false
 
+## Bumerangue na mão, de perto e por todos os lados. so=nome
+func c_bume20() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos(); await levar(-14, 16, 0.6)
+	var j: Jogador = Jogo.jogador; _vestir_so(""); Jogo.ui.visible = false
+	for mt: String in ["madeira_carvalho", "bananarangue"]:
+		Jogo.equipar(item("bumerangue", mt, 4)); await seg(0.5)
+		RenderingServer.render_loop_enabled = false
+		for v: Array in [["frente", Vector3(0.5, 1.2, -2.6)], ["lado", Vector3(2.6, 1.1, 0.0)], ["costas", Vector3(0.6, 1.5, 2.6)], ["mao", Vector3(1.0, 1.0, -0.8)]]:
+			var c := _camera(34.0 if v[0] == "mao" else 40.0); var foco: Vector3 = j.modelo.mao_d.global_position if v[0] == "mao" else j.global_position + Vector3.UP * 0.85
+			c.look_at_from_position(j.global_position + j.global_basis * v[1], foco)
+			await foto("%s_%s_%s" % [mt.left(4), v[0], so[0] if so.size() > 0 else "x"])
+			RenderingServer.render_loop_enabled = false
+
 func c_ceu20() -> void:
 	RenderingServer.render_loop_enabled = false
 	var antes := ""
@@ -4391,3 +4404,50 @@ func c_ceu20() -> void:
 			Jogo.d.hora = h[0]; await seg(1.0)
 			await foto("%s_%s_%s" % [q[4], h[1], so[0] if so.size() > 0 else "x"])
 			RenderingServer.render_loop_enabled = false
+
+## HUD v2: parada, meia-lua aberta, vida baixa, agachado, no controle e barra de chefe. so=toque|controle|chefe|estreita
+func c_hud20() -> void:
+	RenderingServer.render_loop_enabled = false
+	if not so.has("estreita"): get_window().size = Vector2i(1600, 720)
+	if quer("toque") or quer("controle"):
+		await comecar("gaia", 13.0); _limpar_bichos()
+		item("espada", "minerio_ferro", 4); item("arco", "madeira_carvalho", 3)
+		for q: Array in [["cura", 3], ["mana", 2], ["oleo_ardente", 4], ["veneno", 1]]: Jogo.dar_consumivel(q[0], 2, q[1])
+		Jogo.dar_consumivel("bumerangue", 1)
+		await levar(4, 20, 0.0)
+		var j: Jogador = Jogo.jogador; var g: GavetaDeFrascos = Jogo.ui.gaveta
+		if quer("toque"):
+			Acoes.trocar("toque"); await seg(0.6); await foto("a_parada")
+			dedo(3, g.centro(), true); await seg(0.5); arrasto(3, g.casa(2), g.casa(2) - g.centro()); await seg(0.3); await foto("b_gaveta")
+			dedo(3, g.casa(2), false); await seg(0.4); await foto("c_trocou"); print("à mão ", j.frasco())
+			j.agachado = true; Jogo.d.vida = Evolucao.vida_max() * 0.18; await seg(0.7); await foto("d_fraco_agachado")
+			Jogo.d.vida = Evolucao.vida_max() * 0.55; j.agachado = false
+		if quer("controle"): Acoes.trocar("controle"); await seg(0.7); await foto("e_controle")
+	if quer("chefe"):
+		await comecar("mercurio", 21.0); Acoes.trocar("toque")
+		var p: Vector2 = Dados.v2(Jogo.mundo.def.boss.pos)
+		await levar(p.x, p.y + 13.0, 0.0); await seg(2.2)
+		var s: Serpente = Jogo.get_tree().get_nodes_in_group("chefe")[0]
+		s.cabecas[0].vida *= 0.8; await seg(0.6); await foto("f_chefe_inteiro")
+		s.cabecas[1].vida = s.cabecas[1].vida_max * 0.44; await seg(0.15); await foto("g_chefe_pancada")
+		await seg(0.9); await foto("h_chefe_fase2")
+		await levar(0, 0, 0.0); await seg(1.4); await foto("i_fora")
+
+## Agachar e deslizar de lado e de costas. so=parado|deslizar
+func c_corpo20() -> void:
+	RenderingServer.render_loop_enabled = false
+	await comecar("gaia", 12.0); _limpar_bichos(); Jogo.ui.visible = false
+	var j: Jogador = Jogo.jogador
+	Jogo.equipar(item("espada", "minerio_ferro", 4))
+	await levar(4, 20, 0.0)
+	j.camera.guinada = PI / 2
+	Input.action_press("agachar"); await seg(0.1); Input.action_release("agachar"); await seg(0.6); await foto("a_agachado")
+	Acoes.direcao_toque = Vector2(1, 0)
+	for i in 3: await seg(0.23); await foto("b_anda%d" % i)
+	print("agachado ", j.agachado, " vel ", Jogador.v2_de(j.velocity), " capsula ", (j._corpo.shape as CapsuleShape3D).height)
+	Input.action_press("correr"); await seg(0.9)
+	var de := j.global_position
+	Input.action_press("agachar"); await seg(0.05); Input.action_release("agachar")
+	for i in 6: await foto("c_desliza%d" % i); await seg(0.13)
+	print("deslizou ", de.distance_to(j.global_position), " estado ", j.estado)
+	Input.action_release("correr"); Acoes.direcao_toque = Vector2.ZERO

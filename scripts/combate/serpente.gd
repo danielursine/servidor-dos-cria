@@ -20,6 +20,7 @@ func montar(bid: String, pos: Vector3) -> void:
 		for k: String in def[q].partes: def[q].partes[k].vida = roundf(float(def[q].partes[k].vida) * 1.4)
 	centro = pos
 	position = pos
+	add_to_group("chefe")
 	for q: Array in [["veloz", Color("#dfe6ee"), Color("#8f9ba8"), 0.9], ["hipnotica", Color("#f58220"), Color("#c9d2dc"), -0.9]]:
 		var c := CabecaSerpente.new()
 		add_child(c)
@@ -54,6 +55,11 @@ func _physics_process(delta: float) -> void:
 	var c: CabecaSerpente = livres[_vez % livres.size()]
 	c.atacar(j)
 	_pausa = (1.5 if fase() == 1 else 0.9) if vivas.size() == 2 else 0.55
+
+func placa() -> Dictionary:
+	if not ativa or derrotada: return {}
+	var n: PackedStringArray = str(def.nome).split(", ")
+	return {"nome": n[0], "titulo": n[-1].left(1).to_upper() + n[-1].substr(1), "nivel": Nivel.PISO.mercurio + 3, "fase": fase(), "total": 3, "fases": [0.5], "trechos": cabecas.map(func(c: CabecaSerpente) -> Array: return [maxf(c.vida, 0.0), c.vida_max])}
 
 func fase() -> int:
 	for c in cabecas:

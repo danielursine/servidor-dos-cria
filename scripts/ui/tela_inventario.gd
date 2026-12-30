@@ -143,10 +143,10 @@ func _ready() -> void:
 	refazer()
 
 func _unhandled_input(e: InputEvent) -> void:
-	if e.is_action_pressed("aparar") or e.is_action_pressed("correr"):
-		_mudar(posmod(aba + (1 if e.is_action_pressed("correr") else -1), nomes.size()))
+	if Acoes.pagina(e) != 0:
+		_mudar(posmod(aba + Acoes.pagina(e), nomes.size()))
 		get_viewport().set_input_as_handled()
-	elif e.is_action_pressed("atacar") and _sel.has("item") and not e is InputEventMouse:
+	elif e.is_action_pressed("atacar_forte") and _sel.has("item") and not e is InputEventMouse:
 		_detalhar()
 		get_viewport().set_input_as_handled()
 	else: super(e)
@@ -245,8 +245,7 @@ func _frascos() -> void:
 	_vazias()
 
 func _a_mao(k: String) -> void:
-	if k.get_slice(":", 0) in Jogador.ESPECIAIS: Jogo.d.especial = k
-	else: Jogo.d.na_mao = k
+	Jogo.d.na_mao = k
 	Som.tocar("menu", 1.2)
 	refazer()
 
