@@ -3643,8 +3643,8 @@ func c_b3() -> void:
 	var c := _camera(36.0); _corta(); _dizer("Faca nova, de perto")
 	var j: Jogador = Jogo.jogador
 	for i in 100:
-		var f := j.global_position + Vector3(0, 0.85, 0) + j.global_basis * Vector3(0.25, 0, -0.25); var a := lerpf(-1.9, -0.5, i / 100.0)
-		c.look_at_from_position(f + j.global_basis * Vector3(sin(a), 0.35, -cos(a)) * 1.15, f); await get_tree().process_frame
+		var f := j.global_position + Vector3(0, 0.85, 0) + j.global_basis * Vector3(0.30, 0, -0.42); var a := lerpf(0.5, 2.3, i / 100.0)
+		c.look_at_from_position(f + j.global_basis * Vector3(sin(a), 0.45, -cos(a)) * 1.0, f); await get_tree().process_frame
 	_dizer("Combo com a faca")
 	var d: Vector3 = Basis(Vector3.UP, j.rotation.y - 0.9) * Vector3(0, 0.3, -3.0)
 	for i in 4: Input.action_press("atacar"); await _cena(c, j, d, 0.06); Input.action_release("atacar"); await _cena(c, j, d, 0.36)
