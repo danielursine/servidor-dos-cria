@@ -5,7 +5,7 @@ Pedido: `PROMPT_16_MUNDO_ABERTO.md`. Cada parte termina com vídeo e APK.
 | Parte | O que é | Situação |
 |---|---|---|
 | A | equipamento preso no corpo, arco, besta, mira, adaga e bumerangue | animação, adaga que volta e bumerangue aprovados na 0.7 |
-| A2 | armadura de ferro nova, pose do arco, faca | na 0.8, esperando aprovação do Daniel |
+| A2 | armadura de ferro nova, pose do arco, faca | aprovada na 0.8 |
 | B | móveis, baú que guarda, forja que cresce, minério | a fazer |
 | C | mundo aberto conectado, streaming, gráfico | a fazer |
 | D | missões por vila, goblin e cogumelo à noite em todo bioma | a fazer |

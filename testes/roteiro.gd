@@ -3649,3 +3649,58 @@ func c_b3() -> void:
 	var d: Vector3 = Basis(Vector3.UP, j.rotation.y - 0.9) * Vector3(0, 0.3, -3.0)
 	for i in 4: Input.action_press("atacar"); await _cena(c, j, d, 0.06); Input.action_release("atacar"); await _cena(c, j, d, 0.36)
 	await _cena(c, j, d, 0.6)
+
+## Escudo no braço: frente, lado e costas, parado e aparando; e solto, de frente, de lado e por trás.
+func c_esc0() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos(); await levar(-14, 16, 0.6); Jogo.ui.visible = false
+	_vestir_so(""); _conj("metal"); await seg(0.6)
+	var c := Vector3(0, 0.98, 0); var L := [0.0, 90.0, 180.0, -90.0]
+	await _tres("1parado", c, 2.7, L); await _tres("2perto", Vector3(-0.25, 0.95, 0), 1.5, L)
+	Input.action_press("aparar"); await seg(0.12); await _tres("3apara", c, 2.7, L); await seg(0.5); await _tres("4segura", Vector3(0, 1.2, 0), 1.9, L); Input.action_release("aparar")
+	var i := 0
+	for m: String in ["madeira_carvalho", "minerio_ferro", "osso_pequeno", "couro_javali"]:
+		if not Dados.materiais.has(m): continue
+		var it := item("escudo", m, 3); var pe := Jogo.jogador.global_position + Jogo.jogador.global_basis * Vector3(-1.2 + i * 0.8, 1.0, 2.2); i += 1
+		for g: Array in [[0.0, 0.0], [90.0, -1.0], [180.0, 1.0]]:
+			var mi := MeshInstance3D.new(); mi.mesh = ModeloArma.malha(it); Jogo.mundo.add_child(mi)
+			mi.global_position = pe + Vector3(0, float(g[1]) * 0.0 + (0.9 if g[0] == 180.0 else -0.0 if g[0] == 0.0 else -0.0), 0) + Jogo.jogador.global_basis * Vector3(0.36 if g[0] == 90.0 else 0.0, 0, 0); mi.rotation = Jogo.jogador.rotation + Vector3(0, deg_to_rad(g[0]), 0)
+			if g[0] == 0.0: print("escudo ", m, " tri ", mi.mesh.surface_get_array_len(0) / 3, " caixa ", mi.mesh.get_aabb().size)
+	var cam := _camera(40.0); var f: Vector3 = Jogo.jogador.global_position + Jogo.jogador.global_basis * Vector3(-0.3, 1.45, 2.2)
+	cam.look_at_from_position(f + Jogo.jogador.global_basis * Vector3(0, 0.1, 2.9), f); await foto("5solto")
+	cam.look_at_from_position(f + Jogo.jogador.global_basis * Vector3(-0.2, 0.45, 1.1), f + Jogo.jogador.global_basis * Vector3(-0.3, 0.42, 0)); await foto("6avesso")
+
+## A forja por dentro e por fora em cada tamanho. so=0,1,2 escolhe os níveis; so=noite.
+func _forja_nivel(n: int) -> Node3D:
+	Jogo.d.upgrades = [[], ["fornalha", "bigorna", "bancada"], ["fornalha", "bigorna", "bancada", "encantamento", "laboratorio", "vitrine", "quartos"]][n].duplicate()
+	if Dados.upgrades.has("oficina"): Jogo.d.upgrades.append_array([[], ["oficina"], ["oficina", "grande_forja"]][n])
+	Jogo.upgrades_mudaram.emit(); await seg(0.3)
+	return Jogo.mundo.find_children("*", "ForjaCasa", true, false)[0]
+func c_forn0() -> void:
+	await comecar("gaia", 21.5 if so.has("noite") else 10.0); _limpar_bichos(); Jogo.ui.visible = false
+	await levar(0, 1.6, 0.0); var cam := _camera(60.0); cam.far = 400
+	for n in 3:
+		if not so.has(str(n)): continue
+		var casa := await _forja_nivel(n); var zb: float = casa.get("fundo") if casa.get("fundo") != null else -3.7
+		await levar(0.6, 1.2, 0.0)
+		for v: Array in [["fora", Vector3(9.5, 5.2, 14.5), Vector3(0.6, 1.8, -1)], ["frente", Vector3(0.3, 2.3, 6.4), Vector3(0.3, 1.2, -2)], ["dir", Vector3(-1.4, 2.0, 1.6), Vector3(4.6, 0.6, zb + 2.2)], ["esq", Vector3(2.2, 2.0, 1.6), Vector3(-3.8, 0.7, zb + 2.0)], ["tras", Vector3(-9, 5, zb - 7), Vector3(0, 2, 0)]]:
+			cam.look_at_from_position(casa.global_transform * v[1], casa.global_transform * v[2]); await seg(0.1); await foto("%d%s" % [n, v[0]])
+			if v[0] in ["fora", "frente"]: medir("nivel %d %s" % [n, v[0]])
+
+## Minérios de perto, inteiros e batidos.
+func c_min0() -> void:
+	await comecar("mercurio" if so.has("mercurio") else "gaia", 21.5 if so.has("noite") else 10.0); _limpar_bichos(); Jogo.ui.visible = false
+	var tipos := ["veio_mercurio", "rocha_laranja"] if so.has("mercurio") else ["veio_ferro", "pedregulho", "quartzo"]
+	var pe := Vector3(-14, 0, 16); await levar(pe.x, pe.z + 5.5, 0.0); var cam := _camera(42.0); var i := 0; var nos := []
+	for t: String in tipos:
+		for v in 2:
+			var n := NoColeta.new(); Jogo.mundo.add_child(n); var x := pe.x + (i - (tipos.size() * 2 - 1) * 0.5) * 2.5
+			n.position = Vector3(x, Jogo.mundo.altura(x, pe.z), pe.z); n.montar(t, 3 + v + i * 4); nos.append(n); i += 1
+			print("%s %d tri %d" % [t, v, n._malha.mesh.surface_get_array_len(0) / 3])
+	await seg(0.3); var o := Jogo.mundo.no_chao(Vector2(pe.x, pe.z)) as Vector3
+	cam.look_at_from_position(o + Vector3(0, 3.0, 10.5 * tipos.size() / 3.0 + 2.0), o + Vector3(0, 0.5, 0)); await foto("a_fila")
+	await levar(nos[0].position.x + 0.3, pe.z + 2.0, 0.0)
+	var alvo: NoColeta = nos[0]; var c2 := func() -> void: cam.look_at_from_position(alvo.position + Vector3(1.7, 1.5, 3.0), alvo.position + Vector3(0, 0.55, 0))
+	c2.call(); Jogo.jogador.visible = false; await foto("b0")
+	for k in 3:
+		if not alvo.vivo(): break
+		alvo.bater("picareta", 11.0); await seg(0.12); await foto("b%dfaisca" % (k + 1)); await seg(0.9); await foto("b%d" % (k + 1))

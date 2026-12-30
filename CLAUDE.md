@@ -1,7 +1,7 @@
 # Aprendiz de Hefesto
 
 Antes de cada etapa e de cada entrega, leia `docs/MANUAL_PERMANENTE.md` e `docs/REFERENCIAS.md`.
-Em andamento agora: `docs/PROMPT_17_A2_ARMADURA.md` (armadura de ferro, pose do arco e faca; parar e esperar aprovação antes dos outros conjuntos e da etapa B). Antes de qualquer armadura, use a skill `armadura-bonita`.
+Em andamento agora: `docs/PROMPT_18_ETAPA_B.md` (escudo fino, móveis, baú que guarda, forja que cresce, minério). A A2 (`docs/PROMPT_17_A2_ARMADURA.md`: ferro, arco, facas) foi aprovada; não refazer a armadura de ferro nem trocar o protagonista. Antes de qualquer armadura, use a skill `armadura-bonita`.
 O pedido geral é `docs/PROMPT_16_MUNDO_ABERTO.md` (etapas A a E, vídeo e APK no fim de cada uma; andamento em `docs/ETAPA_4.md`): vale acima dos anteriores. Antes dele: `docs/PROMPT_15_ETAPA_3_APROVADA.md`, com o detalhe dos itens em `docs/PROMPT_14_ETAPA_3.md` (criativo, NPC vivo, HUD e mapa, arco, Vênus, bananarangue, goblin, vampiro): vale acima dos anteriores. O andamento e o plano ficam em `docs/ETAPA_3.md`. A etapa 2 (`docs/PROMPT_13_ETAPA_2.md`) foi entregue na 0.5; ver `docs/ETAPA_2.md`.
 O plano geral que vale é `docs/PROMPT_11_PLANO_DEFINITIVO.md` (papéis, regra de ouro, etapas e critérios); a regra de trabalho veio de `docs/PROMPT_9_METODO.md`; a etapa 1 (aprovada, "não troca player") está em `docs/ETAPA_1_PLAYER.md`.
 Pedidos anteriores do Daniel: `docs/PROMPT_*.md`. Vale o mais novo quando discordarem.

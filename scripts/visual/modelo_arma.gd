@@ -504,35 +504,124 @@ static func _cajado(m: Malha, it: Dictionary, p: Dictionary, haste: Dictionary) 
 		m.em(Vector3(-0.030, 0.92 * e + 0.035, -0.060)).bola(0.026, 6, 4, cor.lightened(0.6))
 	m.em(Vector3.ZERO)
 
-## Escudo pronto (KayKit, Avramania) no tamanho que a mesa cortou, com braçadeira e alça por dentro.
+## Escudo forjado na casa: placa fina de curva leve, borda chanfrada, umbo discreto e o avesso limpo.
 ## Sai com a frente em +Z e o alto em +Y; quem prende no braço é "no_braco".
+const GROSSURA := 0.011
 static func _escudo(m: Malha, it: Dictionary, x: Dictionary, k: float) -> void:
 	var mat := str(Dados.material(str(x.props.get("principal", ""))).get("tipo", ""))
-	var nome: String = {"madeira": "escudo_madeira", "osso": "escudo_espinho", "pele": "escudo_metal", "couro": "escudo_metal"}.get(mat, "escudo_cruz")
-	var cx := (load(Equipo.PASTA + nome + ".res") as ArrayMesh).get_aabb()
-	var alt := clampf(float(x.molde.comp) * k * 0.92, 0.46, 0.86); var larg := clampf(_larg(x, 0.6, k) * 2.0, alt * 0.62, alt * 1.02)
-	var e := Vector3(larg / cx.size.x, alt / cx.size.y, minf(alt / cx.size.y, 0.75))
-	var cor := _cor(x); var aro := Color("#cfa04c") if int(it.get("qualidade", 0)) >= 3 else (cor.lightened(0.25) if mat != "madeira" else Color("#8d8f98"))
+	m.varia = 0.012
+	var tabua := mat == "madeira"; var metal := mat in ["minerio", "metal"]
+	var alt := clampf(float(x.molde.comp) * k * 0.92, 0.50, 0.80)
+	var h := alt * 0.5; var w := clampf(_larg(x, 0.6, k), alt * 0.36, alt * 0.44)
+	if not metal: h = clampf(alt * 0.46, 0.25, 0.33); w = h
+	var cor := _cor(x); var fino := int(it.get("qualidade", 0)) >= 3
+	if metal: cor = cor.lerp(Color("#434d5f"), 0.55)          # o mesmo aço da armadura
+	var aro := Color("#b98d45") if fino else Color("#7d828c")
 	var couro := Color(it.partes.correia.props.cor) if it.partes.has("correia") else Color("#6b4329")
-	var c := {Equipo.METAL: [cor, ""], Equipo.BORDA: [aro, ""], Equipo.COURO: [couro, ""], Equipo.MADEIRA: [cor, "gaia_madeira_casa"], Equipo.PANO: [cor.darkened(0.42), ""], Equipo.GEMA: [_cor(it.partes.nucleo) if it.partes.has("nucleo") else aro, ""], Equipo.CLARO: [aro.lightened(0.2), ""], Equipo.LATAO: [aro, ""]}
-	if mat != "madeira": aro = Color("#cfa04c"); c[Equipo.METAL] = [cor.darkened(0.10), ""]; c[Equipo.BORDA] = [cor.lightened(0.22), ""]; c[Equipo.PANO] = [couro.lerp(Color("#27405f"), 0.75), ""]
-	if mat == "madeira": c[Equipo.PANO] = [cor, "gaia_madeira_casa"]; c[Equipo.COURO] = [cor.darkened(0.25), "gaia_madeira_casa"]; c[Equipo.METAL] = [aro, ""]
-	m.t = Transform3D(Basis.from_scale(e), -cx.get_center() * e - Vector3(0, 0, cx.position.z * e.z - cx.get_center().z * e.z))
-	Equipo.por_em(m, nome, c)
+	couro = couro.lerp(Color("#5a3a26"), 0.35)
+	var fundo := 0.050 if metal else 0.042
+	# Contorno por coluna: alto e baixo da placa em cada x.
+	var cima := func(px: float) -> float: return h * (1.0 - 0.055 * (1.0 - cos(px / w * PI)) ) if metal else sqrt(maxf(0.0, 1.0 - px * px / (w * w))) * h
+	var baixo := func(px: float) -> float:
+		if not metal: return -sqrt(maxf(0.0, 1.0 - px * px / (w * w))) * h
+		return -h + h * 1.42 * (0.42 * absf(px / w) + 0.58 * absf(px / w) ** 3.2)
+	var z := func(px: float, py: float) -> float:
+		var u := px / w; var v := py / h
+		return fundo * (1.0 - u * u * 0.95 - v * v * (0.30 if metal else 0.75)) + (0.010 * (1.0 - minf(1.0, absf(u) * 3.2)) if metal else 0.0) - 0.022
+	var normal := func(px: float, py: float) -> Vector3:
+		var e := 0.004
+		return Vector3(z.call(px - e, py) - z.call(px + e, py), z.call(px, py - e) - z.call(px, py + e), e * 2.0).normalized()
+	var face := func(a: Vector2, b: Vector2, c: Vector2, d: Vector2, desce: float, tom: Color, frente: bool) -> void:
+		for q: Array in [[a, b, c], [a, c, d]]:
+			var p: Array = q.map(func(r: Vector2) -> Vector3: return Vector3(r.x, r.y, z.call(r.x, r.y) - desce))
+			var de := m._n.size()
+			m.tri(p[0], p[1], p[2], tom, (p[0] + p[1] + p[2]) / 3.0 + Vector3(0, 0, -1 if frente else 1))
+			if m._n.size() == de: continue
+			if metal and frente:                     # trecho da pintura de ferro só com riscos de martelo, sem as manchas
+				for i in 3: m._uv[de + i] = Vector2(0.02 + (m._v[de + i].x / w + 1.0) * 0.24, 0.79 + (1.0 - m._v[de + i].y / h) * 0.27)
+			for i in 3: m._n[de + i] = (m.t.basis * normal.call(m._v[de + i].x, m._v[de + i].y)).normalized() * (1.0 if frente else -1.0)
 	m.em(Vector3.ZERO)
-	# O martelo da forja, em relevo no meio.
-	if nome in ["escudo_cruz", "escudo_metal"]:
-		var z := cx.size.z * e.z; var u := alt * 0.5
-		m.em(Vector3(0, -u * 0.10, z * 0.80), Vector3(0, 0, 0)).caixa(Vector3(u * 0.11, u * 0.78, 0.035), aro.darkened(0.12))
-		m.em(Vector3(0, u * 0.30, z * 0.82)).caixa(Vector3(u * 0.62, u * 0.26, 0.050), aro)
-		for s2: float in [-1.0, 1.0]: m.em(Vector3(u * 0.33 * s2, u * 0.30, z * 0.82)).caixa(Vector3(u * 0.09, u * 0.33, 0.058), aro.lightened(0.15))
-	# Atrás: a braçadeira abraça o antebraço e a alça passa dentro da mão.
-	for q in 7:
-		var a := lerpf(0.0, PI, q / 6.0); var b := lerpf(0.0, PI, (q + 1) / 6.0)
-		if q < 6: Obra.viga_de(m, Vector3(ALCA.x + 0.0, cos(a) * 0.062, -0.012 - sin(a) * 0.115), Vector3(ALCA.x, cos(b) * 0.062, -0.012 - sin(b) * 0.115), 0.026, couro)
-	Obra.viga_de(m, Vector3(ALCA.y, 0.075, -0.066), Vector3(ALCA.y, -0.075, -0.066), 0.022, couro.darkened(0.2))
-	for s: float in [-1.0, 1.0]: Obra.viga_de(m, Vector3(ALCA.y, 0.075 * s, -0.066), Vector3(ALCA.y, 0.080 * s, 0.01), 0.020, aro.darkened(0.2))
-	m.em(Vector3.ZERO)
+	# Frente e avesso, coluna por coluna. Na madeira cada tábua tem o seu tom e uma junta escura.
+	var nt := 6 if tabua else 1; var sub := 2 if tabua else 12
+	for i in nt:
+		var x0 := lerpf(-w, w, float(i) / nt); var x1 := lerpf(-w, w, float(i + 1) / nt)
+		var tom: Color = cor.darkened([0.0, 0.13, 0.04, 0.17, 0.02, 0.10][i % 6]) if tabua else cor
+		for s in sub:
+			var a := lerpf(x0, x1, float(s) / sub); var b := lerpf(x0, x1, float(s + 1) / sub)
+			for r in 6:
+				var f0 := r / 6.0; var f1 := (r + 1) / 6.0
+				var pa := Vector2(a, lerpf(baixo.call(a), cima.call(a), f0)); var pb := Vector2(b, lerpf(baixo.call(b), cima.call(b), f0))
+				var pc := Vector2(b, lerpf(baixo.call(b), cima.call(b), f1)); var pd := Vector2(a, lerpf(baixo.call(a), cima.call(a), f1))
+				m.tex("gaia_arvore_tronco" if tabua else "comum_metal_ferro" if metal else "", 0.88)
+				var beira := maxf(absf(a + b) * 0.5 / w, absf(f0 + f1 - 1.0) * 0.8); var luz := lerpf(0.10, -0.20, beira ** 2.5)     # clara no bojo, escura junto da aba
+				face.call(pa, pb, pc, pd, 0.0, tom if tabua else tom.lightened(luz) if luz > 0.0 else tom.darkened(-luz), true)
+				m.tex()
+				face.call(pa, pb, pc, pd, GROSSURA, tom.darkened(0.30) if tabua else couro.darkened(0.12), false)
+		if tabua and i > 0:
+			m.tex()
+			for r in 6:
+				var y0 := lerpf(baixo.call(x0), cima.call(x0), r / 6.0); var y1 := lerpf(baixo.call(x0), cima.call(x0), (r + 1) / 6.0)
+				face.call(Vector2(x0 - 0.0022, y0), Vector2(x0 + 0.0022, y0), Vector2(x0 + 0.0022, y1), Vector2(x0 - 0.0022, y1), -0.0008, cor.darkened(0.62), true)
+	# Borda: aba, chanfro e quina, fina. O contorno roda uma vez.
+	var pts: Array[Vector2] = []
+	if metal:
+		for i in 13: pts.append(Vector2(lerpf(-w, w, i / 12.0), cima.call(lerpf(-w, w, i / 12.0))))
+		for i in range(1, 24):
+			var px := w * cos(PI * i / 24.0); pts.append(Vector2(px, baixo.call(px)))
+		pts.append(Vector2(-w, baixo.call(-w)))
+	else:
+		for i in 32: pts.append(Vector2(cos(TAU * i / 32.0) * w, sin(TAU * i / 32.0) * h))
+	var ca := aro if not metal else cor.lightened(0.34)
+	m.tex()
+	var lg := 0.019 if metal else 0.022
+	var dentro: Array[Vector2] = []
+	for i in pts.size():
+		var tg := (pts[(i + 1) % pts.size()] - pts[i - 1]).normalized(); var nr := Vector2(-tg.y, tg.x)
+		dentro.append(nr if nr.dot(-pts[i]) > 0.0 else -nr)
+	var sec := [[lg, 0.0005], [lg - 0.003, 0.005], [0.004, 0.005], [-0.003, -0.002], [-0.003, -GROSSURA], [0.004, -GROSSURA - 0.003], [lg * 0.7, -GROSSURA - 0.0005]]
+	var pt := func(i: int, s: int) -> Vector3:
+		var q: Vector2 = pts[i % pts.size()] + dentro[i % pts.size()] * float(sec[s][0]); return Vector3(q.x, q.y, z.call(q.x, q.y) + float(sec[s][1]))
+	for i in pts.size():
+		var meio := (pt.call(i, 1) + pt.call(i + 1, 5)) * 0.5 as Vector3
+		for s in sec.size() - 1: m.quad(pt.call(i, s), pt.call(i + 1, s), pt.call(i + 1, s + 1), pt.call(i, s + 1), ca.lightened(0.10) if s in [0, 2] else ca.darkened(0.25) if s > 3 else ca, meio)
+	# Cravos na aba.
+	m.tex()
+	var salto := 3 if metal else 4
+	for i in range(0, pts.size(), salto):
+		var p: Vector3 = pt.call(i, 1).lerp(pt.call(i, 2), 0.45); m.em(p, Vector3.ZERO, Vector3(1, 1, 0.5)).bola(0.0048, 5, 3, ca.lightened(0.25))
+	# Reforço do meio: umbo baixo de ferro, com o martelo gravado pequeno quando a peça é fina.
+	m.tex()
+	var cb := aro if not metal else cor.darkened(0.10); var zb: float = z.call(0.0, 0.0); var rb := 0.052 if metal else 0.066
+	var anel := [[rb, 0.000], [rb * 0.94, 0.005], [rb * 0.72, 0.006], [rb * 0.60, 0.015], [rb * 0.34, 0.023], [0.0, 0.026]]
+	m.em(Vector3(0, 0, zb))
+	for i in 16:
+		var d0 := Vector3(cos(TAU * i / 16), sin(TAU * i / 16), 0); var d1 := Vector3(cos(TAU * (i + 1) / 16), sin(TAU * (i + 1) / 16), 0)
+		for s in anel.size() - 1:
+			var u0 := Vector3(0, 0, anel[s][1]); var u1 := Vector3(0, 0, anel[s + 1][1])
+			m.quad(d0 * anel[s][0] + u0, d1 * anel[s][0] + u0, d1 * anel[s + 1][0] + u1, d0 * anel[s + 1][0] + u1, cb.lightened(0.05 * s), Vector3(0, 0, -0.3))
+	if metal:      # nervura estreita que desce do umbo, no lugar do emblema grande
+		for s: float in [-1.0, 1.0]:
+			var fim: float = (cima.call(0.0) - lg) if s > 0 else (baixo.call(0.0) + lg)
+			for q in 5:
+				var y0 := lerpf(rb * 0.95 * s, fim, q / 5.0); var y1 := lerpf(rb * 0.95 * s, fim, (q + 1) / 5.0); var l0 := lerpf(0.011, 0.005, q / 5.0); var l1 := lerpf(0.011, 0.005, (q + 1) / 5.0)
+				m.em(Vector3.ZERO)
+				for t2: float in [-1.0, 1.0]: m.quad(Vector3(0, y0, z.call(0, y0) + 0.005), Vector3(0, y1, z.call(0, y1) + 0.005), Vector3(l1 * t2, y1, z.call(l1, y1)), Vector3(l0 * t2, y0, z.call(l0, y0)), aro if fino else cor.lightened(0.16), Vector3(0, (y0 + y1) * 0.5, -0.3))
+	# Avesso: braçadeira larga de couro que abraça o antebraço, e punho roliço dentro da mão.
+	m.em(Vector3.ZERO).tex()
+	var zf: float = z.call(ALCA.x, 0.062) - GROSSURA
+	var volta := func(q: int) -> Vector2:
+		var a := PI * q / 8.0; return Vector2(cos(a) * 0.064, lerpf(zf, -0.066, minf(1.0, sin(a) * 1.5)) - sin(a) * 0.058)
+	for q in 8:
+		var a: Vector2 = volta.call(q); var b: Vector2 = volta.call(q + 1)
+		for f: float in [1.0, 0.92]:
+			m.quad(Vector3(ALCA.x - 0.024, a.x * f, a.y * f), Vector3(ALCA.x + 0.024, a.x * f, a.y * f), Vector3(ALCA.x + 0.024, b.x * f, b.y * f), Vector3(ALCA.x - 0.024, b.x * f, b.y * f), couro if f == 1.0 else couro.darkened(0.3), Vector3(ALCA.x, 0, -0.06) if f == 1.0 else Vector3(ALCA.x, (a.x + b.x) * 2.0, (a.y + b.y) * 0.5 - 0.4 * sin(PI * (q + 0.5) / 8.0)))
+	m.tex()
+	for s: float in [-1.0, 1.0]:
+		m.em(Vector3(ALCA.x, 0.068 * s, z.call(ALCA.x, 0.068) - GROSSURA - 0.002), Vector3.ZERO, Vector3(1, 1, 0.5)).bola(0.009, 6, 4, aro)
+		var pe := Vector3(ALCA.y, 0.066 * s, z.call(ALCA.y, 0.066) - GROSSURA); var pu := Vector3(ALCA.y, 0.056 * s, -0.066)
+		Obra.viga_de(m, pe, pu, 0.016, aro.darkened(0.25)); m.em(pe, Vector3.ZERO, Vector3(1, 1, 0.4)).bola(0.016, 7, 4, aro.darkened(0.15))
+	m.em(Vector3(ALCA.y, -0.060, -0.066)).tex().cilindro(0.0125, 0.0125, 0.120, 8, couro.darkened(0.15))
+	m.tex().em(Vector3.ZERO)
 
 const ALCA := Vector2(0.085, -0.170)       ## braçadeira e alça, ao longo do antebraço (x do escudo)
 
