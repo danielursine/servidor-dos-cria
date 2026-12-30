@@ -4455,12 +4455,14 @@ func c_corpo20() -> void:
 	Input.action_release("correr"); Acoes.direcao_toque = Vector2.ZERO
 
 ## Filme da 0.11, em três partes: céu e mercúrio; HUD, corpo e bumerangue; chefe.
-func c_f1() -> void:
-	for q: Array in [["gaia", 0.0, 16.0, "Gaia"], ["mercurio", -30.0, 31.0, "Mercúrio"]]:
+func c_f1() -> void: await _filme_ceu("gaia", 0.0, 16.0, "Gaia")
+func c_f4() -> void: await _filme_ceu("mercurio", -30.0, 31.0, "Mercúrio")
+func _filme_ceu(mundo: String, x: float, z: float, titulo: String) -> void:
+	for q: Array in [[mundo, x, z, titulo]]:
 		_pausa = true; await comecar(q[0], 11.0); _limpar_bichos(); Jogo.ui.visible = false; Acoes.trocar("toque")
 		await levar(q[1], q[2], PI if q[0] == "gaia" else 0.0); var j: Jogador = Jogo.jogador; j.camera.inclina = -0.02
 		await seg(0.8)
-		if q[0] == "gaia": _corta()
+		_corta()
 		_pausa = false; _dizer(q[3] + ": dia vira noite, mesma cena")
 		for i in 420: Jogo.d.hora = lerpf(16.0, 21.6, smoothstep(0.0, 1.0, i / 420.0)); await get_tree().process_frame
 		_dizer(q[3] + ": noite")
@@ -4479,7 +4481,11 @@ func c_f2() -> void:
 	_dizer("O coração apaga com a vida")
 	for i in 150: Jogo.d.vida = lerpf(1.0, 0.14, i / 150.0) * Evolucao.vida_max(); await get_tree().process_frame
 	await seg(1.6); _dizer("Toque usa o frasco"); dedo(3, g.centro(), true); await seg(0.08); dedo(3, g.centro(), false); await seg(2.2)
-	Jogo.d.vida = Evolucao.vida_max(); _dizer("Agachar"); j.camera.guinada = PI / 2
+
+func c_f5() -> void:
+	await comecar("gaia", 13.0); _limpar_bichos(); Acoes.trocar("toque"); Jogo.equipar(item("espada", "minerio_ferro", 4))
+	await levar(4, 20, 0.0); var j: Jogador = Jogo.jogador; await seg(0.6); _corta()
+	_dizer("Agachar"); j.camera.guinada = PI / 2
 	Input.action_press("agachar"); await seg(0.08); Input.action_release("agachar"); await seg(0.7)
 	Acoes.direcao_toque = Vector2(0.6, -0.6); await seg(1.6); Acoes.direcao_toque = Vector2.ZERO
 	Input.action_press("agachar"); await seg(0.08); Input.action_release("agachar"); await seg(0.5)
@@ -4488,6 +4494,10 @@ func c_f2() -> void:
 		Acoes.direcao_toque = Vector2(1, 0) if k == 0 else Vector2(-1, 0); Input.action_press("correr"); await seg(0.9)
 		Input.action_press("agachar"); await seg(0.08); Input.action_release("agachar"); await seg(1.2)
 	Input.action_release("correr"); Acoes.direcao_toque = Vector2.ZERO; await seg(0.4)
+
+func c_f6() -> void:
+	await comecar("gaia", 13.0); _limpar_bichos(); Acoes.trocar("toque"); await levar(4, 20, 0.0)
+	var j: Jogador = Jogo.jogador; j.modelo.martelo_cinto.visible = false; await seg(0.6); _corta()
 	for mt: String in ["madeira_carvalho", "bananarangue"]:
 		Jogo.equipar(item("bumerangue", mt, 4)); await seg(0.4); _dizer("Bumerangue na mão, correndo e lançado" if mt[0] == "m" else "Bananarangue na mão")
 		j.camera.guinada = PI / 2
