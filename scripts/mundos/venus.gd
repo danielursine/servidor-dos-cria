@@ -90,6 +90,7 @@ static func coluna(n: Node3D, quebrada: bool) -> void:
 	mi.material_override = Malha.material()
 	n.add_child(mi)
 	Estruturas.parede(n, Vector3(0, 1.4, 0), Vector3(0.9, 2.8, 0.9))
+	if quebrada: for i in 2: Estruturas.parede(n, Vector3(0.95 + 0.75 * i, 0.35, 0.3 + 0.35 * i) + Basis(Vector3.UP, deg_to_rad(60 + 40 * i)) * Vector3(0, 0, 0.38), Vector3(0.6, 0.75, 0.8), 60 + 40 * i)
 
 ## Moita redonda de rosa: folhas por baixo, botões de duas voltas por cima.
 static func _rosas(m: Malha, p: Vector3, r: float, q: int, sem: int, cores := ["#d8344f", "#ff9cc0", "#fff0f4"]) -> void:
@@ -245,5 +246,5 @@ static func gigante(n: Node3D) -> void:
 	mi.material_override = Malha.guardado("vento_copa", func() -> Material: return Malha.material_novo(0.0, {"vento": 0.016}))
 	n.add_child(mi)
 	var b := StaticBody3D.new(); var cs := CollisionShape3D.new(); var cy := CylinderShape3D.new()
-	cy.radius = 1.7; cy.height = 9.0; cs.shape = cy; cs.position.y = 4.5
+	cy.radius = 2.0; cy.height = 9.0; cs.shape = cy; cs.position.y = 4.5
 	b.add_child(cs); n.add_child(b)

@@ -207,27 +207,68 @@ static func _semente(m: Malha, p: Vector3, eixo: Vector3, cor: Color, forma: Str
 	else: _pele(m, false)
 	lasca(m, p, eixo, r.randf_range(0.17, 0.33) * k, r.randf_range(0.055, 0.095) * k, cor.lightened(r.randf() * 0.12), r.randf() * 6.0)
 
-## Rachadura que nasce no ponto da picareta e anda pela casca. `quanto` de 0 a 1 diz o quanto já abriu.
-static func rachadura(malha: Mesh, centro: Vector3, onde: Vector3, quanto: float, semente: int, aceso: Color) -> Mesh:
+## Um ramo da fenda, rente à casca: beira de pedra partida, sombra e, por dentro, a luz do veio. Cada lado tem a sua
+## largura, então a borda sai torta e quebrada; a ponta morre em fio. `ini` e `fim` são as larguras relativas.
+static func ramo(m: Malha, l: Array, centro: Vector3, larg: float, ini: float, aceso: Color, luz: float, r: RandomNumberGenerator) -> void:
+	m.em(Vector3.ZERO)
+	var antes: Array = []
+	var beira := Color("#4a3a32"); var preto := Color("#120c0a")
+	var brilho := aceso.lerp(Color.WHITE, 0.25)
+	for i in l.size():
+		var p: Vector3 = l[i][0]; var n: Vector3 = l[i][1]
+		var t: Vector3 = (l[mini(i + 1, l.size() - 1)][0] - l[maxi(i - 1, 0)][0]).normalized()
+		var lado := n.cross(t).normalized()
+		var k := i / maxf(l.size() - 1.0, 1.0)
+		var w := larg * lerpf(ini, 0.05, pot(k, 0.8))
+		var a := w * r.randf_range(0.65, 1.5); var b := w * r.randf_range(0.65, 1.5)
+		var f := luz * (1.0 - k * 0.5)
+		var s := [p + lado * a * 1.45 + n * 0.010, p + lado * a + n * 0.013, p + lado * a * f + n * 0.016, p - lado * b * f + n * 0.016, p - lado * b + n * 0.013, p - lado * b * 1.45 + n * 0.010]
+		if not antes.is_empty():
+			m.quad(antes[0], s[0], s[1], antes[1], beira, centro)
+			m.quad(antes[1], s[1], s[2], antes[2], preto, centro)
+			if f > 0.02: m.quad(antes[2], s[2], s[3], antes[3], aceso.lerp(brilho, 1.0 - k), centro)
+			m.quad(antes[3], s[3], s[4], antes[4], preto, centro)
+			m.quad(antes[4], s[4], s[5], antes[5], beira, centro)
+		antes = s
+
+static func pot(x: float, e: float) -> float: return exp(e * log(maxf(x, 0.0001)))
+
+## Rachadura que nasce no ponto da picareta e se ramifica pela casca. `quanto` de 0 a 1 diz o quanto já abriu:
+## primeiro um raio curto, depois os braços correm, soltam galhos e a luz do veio aparece.
+## Devolve também os pontos por onde ela passa, para as lascas saírem de lá.
+static func rachadura(malha: Mesh, centro: Vector3, onde: Vector3, quanto: float, semente: int, aceso: Color, pontos: Array = []) -> Mesh:
 	var tm: TriangleMesh = Malha.guardado("tm%d" % malha.get_instance_id(), func() -> TriangleMesh: return malha.generate_triangle_mesh())
 	var r := RandomNumberGenerator.new(); r.seed = semente
 	var m := Malha.new(); m.brasa()
 	var d := (onde - centro).normalized(); var u := d.cross(Vector3(0.13, 1, 0.2)).normalized(); var w := u.cross(d)
-	for i in 5:
-		var a := i * TAU / 5.0 + r.randf_range(-0.4, 0.4)
-		var rumo := u * cos(a) + w * sin(a)
-		var cheio := r.randi_range(8, 13)
-		var sub := r.randf_range(-1.2, 1.2)
-		var l := caminho(tm, centro, d, rumo, cheio, 0.10, 1.5, r)
-		var n := ceili(cheio * quanto)
-		if l.size() < 2: continue
-		var vis := l.slice(0, n + 1)
-		if vis.size() < 2: continue
-		var larg := 0.011 + 0.017 * quanto
-		fita(m, vis, centro, larg, 0.016, Color("#17110f"), Color("#241a17"), r, 1.0)
-		if quanto > 0.6 and aceso.a > 0.0: fita(m, vis.slice(0, maxi(2, vis.size() - 2)), centro, larg * 0.3, 0.022, aceso, aceso, r, 1.0)
-		if quanto > 0.3 and vis.size() > 3:      # galho
-			var q: Vector3 = vis[vis.size() / 2][0]; var dq := (q - centro).normalized()
-			var g := caminho(tm, centro, dq, rumo.rotated(dq, sub), ceili(5 * quanto), 0.09, 1.4, r)
-			if g.size() > 1: fita(m, g, centro, larg * 0.6, 0.015, Color("#17110f"), Color("#241a17"), r, 1.0)
+	var larg := 0.016 + 0.026 * quanto
+	var luz := clampf((quanto - 0.15) * 0.9, 0.0, 0.55) if aceso.a > 0.0 else 0.0
+	var giro := r.randf() * TAU
+	for i in 4:
+		# Ângulos e tamanhos desiguais: dois braços mandam, os outros são menores.
+		var a: float = giro + [0.0, 1.35, 2.9, 4.5][i] + r.randf_range(-0.35, 0.35)
+		var manda: float = [1.0, 0.55, 0.85, 0.45][i]
+		var passos := r.randi_range(20, 26)
+		var l := caminho(tm, centro, d, u * cos(a) + w * sin(a), passos, 0.062, 1.15, r)
+		var sorte: Array[float] = [r.randf(), r.randf(), r.randf(), r.randf()]
+		var vis := l.slice(0, maxi(3, ceili(passos * manda * quanto)))
+		if vis.size() < 3: continue
+		ramo(m, vis, centro, larg * lerpf(0.7, 1.0, manda), 1.0, aceso, luz, r)
+		pontos.append_array(vis.slice(vis.size() / 3))
+		# Galhos: saem de um lado e do outro, em ângulo fechado, cada um com o seu filho quando a pedra já cedeu.
+		for g in 4:
+			var em := int(passos * manda * [0.16, 0.34, 0.55, 0.74][g])
+			if em >= vis.size() - 2 or em < 1: continue
+			var q: Vector3 = vis[em][0]; var dq := (q - centro).normalized()
+			var reta: Vector3 = (vis[em + 1][0] - vis[em - 1][0]).normalized()
+			var vira: float = (0.55 + 0.5 * sorte[g]) * (1.0 if (g + i) % 2 else -1.0)
+			var cresce := clampf((vis.size() - em) / 7.0, 0.3, 1.0)
+			var lg := caminho(tm, centro, dq, reta.rotated(dq, vira), ceili((6 + 5 * sorte[g]) * cresce), 0.052, 1.2, r)
+			if lg.size() < 3: continue
+			ramo(m, lg, centro, larg * 0.55 * cresce, 0.9, aceso, luz * 0.8, r)
+			if quanto > 0.55 and lg.size() > 5:
+				var meio: Vector3 = lg[lg.size() / 2][0]; var dm := (meio - centro).normalized()
+				var rm: Vector3 = (lg[lg.size() / 2 + 1][0] - lg[lg.size() / 2 - 1][0]).normalized()
+				var lm := caminho(tm, centro, dm, rm.rotated(dm, -vira * 1.1), 4, 0.045, 1.2, r)
+				if lm.size() > 2: ramo(m, lm, centro, larg * 0.30, 0.9, aceso, 0.0, r)
 	return m.pronta()

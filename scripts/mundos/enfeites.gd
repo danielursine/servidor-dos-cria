@@ -4,7 +4,7 @@ extends RefCounted
 ## Cada tipo é um MultiMesh: o mapa inteiro custa uma chamada por tipo.
 
 var _nos := {}                 ## tipo -> MultiMeshInstance3D
-const SOLIDOS := ["pedra", "seca"]      ## têm colisão: não somem com a qualidade
+const SOLIDOS := ["pedra", "seca", "ruina"]      ## têm colisão: não somem com a qualidade
 
 func semear(m: Mundo) -> void:
 	var prata: bool = m.id == "mercurio"
@@ -29,7 +29,10 @@ func semear(m: Mundo) -> void:
 					var no := Node3D.new()
 					m.add_child(no)
 					no.position = m.no_chao(p)
-					Estruturas.parede(no, Vector3(0, 0.6, 0), Vector3(1.0, 1.4, 0.7) * e if q[0] == "pedra" else Vector3(0.5, 1.6, 0.5) * e)
+					no.rotation.y = lugares[q[0]][-1].basis.get_euler().y
+					for cx: Array in {"pedra": [[Vector3(0, 0.55, 0), Vector3(1.25, 1.5, 1.0), 0]], "seca": [[Vector3(0, 0.8, 0), Vector3(0.6, 1.8, 0.6), 0]],
+						"ruina": [[Vector3(0, 0.6, 0), Vector3(0.85, 1.3, 0.85), 0], [Vector3(1.05, 0.35, 0.85) + Basis(Vector3.UP, deg_to_rad(35)) * Vector3(0, 0, 0.5), Vector3(0.74, 0.8, 1.05), 35], [Vector3(-0.95, 0.25, 0.7), Vector3(0.95, 0.7, 0.5), -30]]}[q[0]]:
+						Estruturas.parede(no, cx[0] * e, cx[1] * e, cx[2])
 					m.solidos.append([p, 0.8 * e, no])
 				break
 	# Flor estranha gosta de água, ruína e pé de pedra.

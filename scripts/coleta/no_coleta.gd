@@ -277,7 +277,14 @@ func _rachar(onde: Vector3, longe: Vector3) -> void:
 		Som.tocar("racha", 1.25, 0.8)
 		Som.tocar("metal" if def.forma == "minerio" else "pedra", 1.5, 0.5)
 		Jogo.principal.tremer(0.07)
-	_fenda.mesh = Rocha.rachadura(_rocha.malhas[_sem], _rocha.centro, _golpe, clampf(gasto * 1.25, 0.25, 1.0), hash(position) & 0xffff, Rocha._aceso(Color(def.cores[1])) if def.forma != "rocha" else Color(0, 0, 0, 0))
+	var por: Array = []
+	_fenda.mesh = Rocha.rachadura(_rocha.malhas[_sem], _rocha.centro, _golpe, clampf(gasto * 1.25, 0.25, 1.0), hash(position) & 0xffff, Rocha._aceso(Color(def.cores[1])) if def.forma != "rocha" else Color(0, 0, 0, 0), por)
+	# Lascas pequenas pulam da própria fenda, não do ar.
+	for i in mini(3, por.size()):
+		var q: Array = por[randi() % por.size()]
+		var gt := _malha.global_transform
+		var sai := (gt.basis * (q[1] as Vector3)).normalized()
+		Efeitos.naco(_naco_pedra(Color(def.cores[1 if i == 0 else 0])), gt * (q[0] as Vector3), sai * randf_range(1.2, 2.2) + Vector3.UP * randf_range(1.0, 2.0), 0.8, tamanho * randf_range(0.28, 0.5))
 
 func _limpar_marcas() -> void:
 	if is_instance_valid(_ferida): _ferida.visible = false

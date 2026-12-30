@@ -4029,3 +4029,215 @@ func c_hud19() -> void:
 		arrasto(0, bt[1] + v, v); await seg(0.7)
 	if not so.has("video"): await foto("roda")
 	dedo(0, bt[1], false); await seg(1.0)
+
+## Varre o mundo atrás de coisa que se vê na altura do corpo e não barra: cada sala de 20 cm com malha entre o joelho e
+## o peito é testada com uma bola do tamanho do quadril. so=gaia,1 (mundo e porte da forja).
+func c_colisao19() -> void:
+	var qual := "gaia"
+	for k: String in ["mercurio", "venus"]: if so.has(k): qual = k
+	await comecar(qual, 10.0)
+	if so.has("1") or so.has("2"):
+		for u: String in ["oficina", "bancada", "bigorna", "laboratorio", "encantamento", "quartos"] + (["grande_forja"] if so.has("2") else []):
+			if not Jogo.tem_upgrade(u): Jogo.d.upgrades.append(u)
+		Jogo.upgrades_mudaram.emit()
+		await seg(1.5)
+	RenderingServer.render_loop_enabled = false
+	_limpar_bichos()
+	for i in 4: await get_tree().physics_frame
+	var mu: Mundo = Jogo.mundo
+	var celas := {}
+	var t0 := Time.get_ticks_msec()
+	for no: Node in mu.find_children("*", "", true, false):
+		if not (no is MeshInstance3D or no is MultiMeshInstance3D) or not (no as Node3D).is_visible_in_tree(): continue
+		var dono: Node = no
+		while dono.get_parent() != mu: dono = dono.get_parent()
+		if dono is Npc or dono is Mob or dono is Jogador or dono is Ambiente: continue
+		var cam: String = dono.get_script().get_global_name() if dono.get_script() else ""
+		if cam in ["Bosque", "Canteiro"]: continue
+		if dono is Node3D and mu.grutas.has(dono): continue        # a gruta barra pela própria malha; o oco da parede não se alcança
+		if mu.get("enfeites") is Enfeites:
+			for x: String in mu.enfeites._nos: if mu.enfeites._nos[x] == no: cam = "enfeite " + x
+		if cam == "enfeite flor": continue
+		if dono is NoColeta and (dono.def.forma == "arbusto" or str(dono.def.get("nome", "")).begins_with("Murta")): continue        # folha não barra
+		if cam == "" and dono is Node3D:
+			var perto := 9.0
+			for w: Dictionary in mu.def.estruturas:
+				var dd := Vector2(dono.position.x, dono.position.z).distance_to(Dados.v2(w.pos))
+				if dd < 0.3: cam = w.tipo + " %d" % mu.def.estruturas.find(w)
+		if cam == "": cam = str(dono) + " em " + str(dono.get_meta_list()) + str(dono.get_child_count())
+		if dono is NoColeta: cam = "coleta " + str(dono.def.get("nome", ""))
+		var ma: Mesh = no.mesh if no is MeshInstance3D else no.multimesh.mesh if no.multimesh else null
+		if ma == null: continue
+		var ts: Array = [no.global_transform]
+		if no is MultiMeshInstance3D:
+			if no.multimesh.instance_count > 400: continue       # grama
+			ts = range(no.multimesh.instance_count).map(func(i: int) -> Transform3D: return no.global_transform * no.multimesh.get_instance_transform(i))
+		var cx := ma.get_aabb()
+		if cx.size.y < 0.3 or cx.size.x > 90.0: continue
+		if no is GeometryInstance3D and no.material_override is ShaderMaterial and no.material_override.shader and no.material_override.shader.resource_path.get_file() in ["chao.gdshader", "relva.gdshader"]: continue
+		var f := ma.get_faces()
+		for t: Transform3D in ts:
+			for i in range(0, f.size(), 3):
+				var a: Vector3 = t * f[i]; var b: Vector3 = t * f[i + 1]; var c: Vector3 = t * f[i + 2]
+				var g := mu.no_chao(Vector2(a.x, a.z)).y
+				if maxf(a.y, maxf(b.y, c.y)) < g + 0.45 or minf(a.y, minf(b.y, c.y)) > g + 1.3: continue
+				var n := clampi(ceili(maxf(a.distance_to(b), maxf(b.distance_to(c), c.distance_to(a))) / 0.2), 1, 40)
+				for u in n + 1:
+					for v in n + 1 - u:
+						var p := a + (b - a) * (float(u) / n) + (c - a) * (float(v) / n)
+						g = mu.no_chao(Vector2(p.x, p.z)).y
+						if p.y < g + 0.55 or p.y > g + 1.3: continue
+						var k := Vector2i(floori(p.x * 5.0), floori(p.z * 5.0))
+						if not celas.has(k): celas[k] = [cam, p, dono]
+	var q := PhysicsShapeQueryParameters3D.new(); var bola := SphereShape3D.new(); bola.radius = 0.25; q.shape = bola; q.collision_mask = 1
+	var e := mu.get_world_3d().direct_space_state
+	var furos := {}; var donos := {}
+	for k: Vector2i in celas:
+		var p := Vector2((k.x + 0.5) * 0.2, (k.y + 0.5) * 0.2)
+		var g0 := mu.no_chao(p).y; var rq := PhysicsRayQueryParameters3D.create(Vector3(p.x, g0 + 1.0, p.y), Vector3(p.x, g0, p.y), 1); var ba := e.intersect_ray(rq)
+		if not ba.is_empty() and ba.position.y > g0 + 0.12: continue       # há piso ou móvel sólido embaixo
+		q.transform = Transform3D(Basis(), Vector3(p.x, g0 + 0.85, p.y))
+		if e.intersect_shape(q, 1).is_empty(): furos[k] = celas[k][0]; donos[k] = celas[k][2]
+	# Junta as salas vizinhas num furo só.
+	var casa: Node3D = null
+	for x: Node in mu.find_children("*", "ForjaCasa", true, false): casa = x
+	var linhas := []
+	while not furos.is_empty():
+		var fila := [furos.keys()[0]]; var don: Node3D = donos[fila[0]]; var nome: String = furos[fila[0]]; furos.erase(fila[0]); var soma := Vector2.ZERO; var tot := 0; var cxa := Rect2(Vector2(fila[0]) * 0.2, Vector2.ZERO)
+		while not fila.is_empty():
+			var k: Vector2i = fila.pop_back(); tot += 1; soma += Vector2(k) * 0.2 + Vector2.ONE * 0.1; cxa = cxa.expand(Vector2(k) * 0.2)
+			for dx in range(-1, 2): for dy in range(-1, 2):
+				var w := k + Vector2i(dx, dy)
+				if furos.has(w) and furos[w] == nome: furos.erase(w); fila.append(w)
+		var m := soma / tot; var l := don.to_local(Vector3(m.x, don.global_position.y, m.y))
+		linhas.append([tot, "%3d salas  %-34s (%.1f, %.1f) %s  %.1f x %.1f" % [tot, nome, m.x, m.y, "local(%.2f, %.2f)" % [l.x, l.z], cxa.size.x + 0.2, cxa.size.y + 0.2]])
+	linhas.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	print("COLISAO %s: %d salas com corpo, %d furos, %d ms" % [str(so), celas.size(), linhas.size(), Time.get_ticks_msec() - t0])
+	for l: Array in linhas.slice(0, 70): print("FURO ", l[1])
+
+## Empurra o jogador contra cada corpo sólido da forja, de quatro lados, e confere: não entra, não prende, câmera de fora,
+## e tudo que se usa continua ao alcance de quem vem da rua. so=0|1|2 é o porte da forja.
+func c_empurra19() -> void:
+	await comecar("gaia", 10.0)
+	var n := 2 if so.has("2") else 1 if so.has("1") else 0
+	for u: String in [[], ["oficina", "bancada", "bigorna", "laboratorio", "encantamento", "quartos", "vitrine"], ["oficina", "grande_forja", "bancada", "bigorna", "laboratorio", "encantamento", "quartos", "vitrine"]][n]:
+		if not Jogo.tem_upgrade(u): Jogo.d.upgrades.append(u)
+	Jogo.upgrades_mudaram.emit(); await seg(0.8)
+	RenderingServer.render_loop_enabled = false; _limpar_bichos()
+	var casa: Node3D = Jogo.mundo.find_children("*", "ForjaCasa", true, false)[0]; var j: Jogador = Jogo.jogador
+	var e := casa.get_world_3d().direct_space_state
+	var cap := CapsuleShape3D.new(); cap.radius = 0.33; cap.height = 1.5
+	var q := PhysicsShapeQueryParameters3D.new(); q.shape = cap; q.collision_mask = 1
+	var livre := func(p: Vector2) -> bool:
+		q.transform = Transform3D(Basis(), Jogo.mundo.no_chao(p, 1.05)); return e.intersect_shape(q, 1).is_empty()
+	# Quem vem da rua alcança o quê?
+	var ido := {}; var fila: Array[Vector2i] = [Vector2i(0, 7 * 5)]; ido[fila[0]] = true
+	while not fila.is_empty():
+		var k: Vector2i = fila.pop_back()
+		for d: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			var w := k + d
+			if ido.has(w) or absi(w.x) > 70 or absi(w.y) > 60: continue
+			var g := casa.to_global(Vector3(w.x * 0.2, 0, w.y * 0.2))
+			if livre.call(Vector2(g.x, g.z)): ido[w] = true; fila.append(w)
+	for i: Node in casa.find_children("*", "Interagivel", true, false):
+		var l := casa.to_local(i.global_position); var perto := 99.0
+		for k: Vector2i in ido: perto = minf(perto, Vector2(k.x * 0.2 - l.x, k.y * 0.2 - l.z).length())
+		print("ALCANCE%s %-24s %.2f de %.2f" % ["" if perto < i.raio * 0.8 else " RUIM", i.texto, perto, i.raio])
+	var tot := 0; var ruim := 0
+	for b: Node in casa.find_children("*", "StaticBody3D", true, false):
+		if b.collision_layer != 1 or not (b.get_child(0).shape is BoxShape3D): continue
+		var t: Vector3 = b.get_child(0).shape.size
+		for lado: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+			var fora: Vector3 = b.global_basis * Vector3(lado.x * (t.x * 0.5 + 0.8), 0, lado.y * (t.z * 0.5 + 0.8)); fora.y = 0
+			var ini: Vector3 = b.global_position + fora
+			if not livre.call(Vector2(ini.x, ini.z)): continue
+			tot += 1
+			j.global_position = Jogo.mundo.no_chao(Vector2(ini.x, ini.z), 0.35); j.velocity = Vector3.ZERO; j._ir("livre")
+			var dir := -fora.normalized(); j.camera.guinada = atan2(-dir.x, -dir.z)
+			Acoes.trocar("toque"); Acoes.direcao_toque = Vector2(0, -1)
+			for i in 40: await get_tree().physics_frame
+			var l: Vector3 = b.global_basis.inverse() * (j.global_position - b.global_position)
+			var dentro: bool = absf(l.x) < t.x * 0.5 and absf(l.z) < t.z * 0.5 and j.global_position.y < b.global_position.y + t.y * 0.5 - 0.1
+			var em_cima: bool = absf(l.x) < t.x * 0.5 and absf(l.z) < t.z * 0.5 and not dentro
+			var cam := PhysicsPointQueryParameters3D.new(); cam.position = j.camera.cam.global_position if "cam" in j.camera else j.camera.global_position; cam.collision_mask = 1
+			var cega: bool = not e.intersect_point(cam, 1).is_empty()
+			var p0 := j.global_position; Acoes.direcao_toque = Vector2(0, 1)
+			for i in 30: await get_tree().physics_frame
+			var preso: bool = p0.distance_to(j.global_position) < 0.35
+			Acoes.direcao_toque = Vector2.ZERO
+			if dentro or preso or cega or em_cima:
+				ruim += 1; var c := casa.to_local(b.global_position); print("RUIM (%.2f, %.2f) tam %s lado %s: %s%s%s%s" % [c.x, c.z, t, lado, "entrou " if dentro else "", "preso " if preso else "", "camera dentro " if cega else "", "subiu " if em_cima else ""])
+	print("EMPURRA porte %d: %d empurrões, %d ruins" % [n, tot, ruim])
+
+## Quanto tempo leva para derrubar cada bicho: o jogador só aperta o ataque, vira para ele e, com "esquiva", rola no aviso.
+## so=inicial|boa. Imprime a tabela antes/depois da regra de nível.
+func c_nivel19() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos()
+	var boa := so.has("boa"); var j: Jogador = Jogo.jogador
+	if boa: item("espadao", "minerio_ferro", 5); j.empunhar(int(Jogo.d.itens.back().uid))
+	await levar(-14, 16, 0.0)
+	RenderingServer.render_loop_enabled = false
+	var a := Jogo.equipado("arma"); var dano := float(a.atributos.dano)
+	print("ARMA %s dano %.1f" % [a.tipo, dano])
+	for q: Array in [["slime", 1], ["slime", 2], ["javali", 1], ["javali", 3], ["goblin", 1], ["goblin", 4], ["cobrinha", 5], ["dodo", 5], ["dodo", 7], ["cordeiro", 9], ["cordeiro", 11], ["javali", -3]]:
+		if so.has("um") and int(q[1]) % 2 == 0 or so.has("dois") and int(q[1]) % 2 != 0: continue
+		var ts := []; var gs := []; var ds := []
+		for vez in 3:
+			_limpar_bichos(); await get_tree().physics_frame
+			Jogo.d.vida = 60.0; j.folego = 100.0; Jogo.d.uso.erase("lutador")
+			var m: Mob = Goblin.new() if q[0] == "goblin" else load("res://cenas/mob.tscn").instantiate()
+			m.nivel = absi(q[1]); m.veterano = q[1] < 0
+			Jogo.mundo.add_child(m); m.montar(q[0], j.global_position - j.global_basis.z * 2.2)
+			if so.has("antes"): m.nivel = 1; m.def = Dados.mobs[q[0]]; m.vida = m.def.vida; m._engoliu = -99
+			var t := 0.0; var apanhou := 0.0; var golpes := 0; var v := m.vida
+			while is_instance_valid(m) and m.vivo() and t < 60.0:
+				var d := (m.global_position - j.global_position) * Vector3(1, 0, 1)
+				j.camera.guinada = atan2(-d.x, -d.z)
+				Acoes.direcao_toque = Vector2(0, -1) if d.length() > 1.7 else Vector2.ZERO
+				if d.length() < 2.6 and int(t * 60.0) % 14 == 0: Input.action_press("atacar"); j._buffer = "atacar"
+				elif int(t * 60.0) % 14 == 4: Input.action_release("atacar")
+				var h0 := float(Jogo.d.vida)
+				await get_tree().physics_frame; t += 1.0 / 60.0
+				if float(Jogo.d.vida) < h0: apanhou += h0 - float(Jogo.d.vida); Jogo.d.vida = 60.0
+				if is_instance_valid(m) and m.vida < v: golpes += 1; v = m.vida
+			Input.action_release("atacar"); ts.append(t); gs.append(golpes); ds.append(apanhou)
+			await seg(0.3)
+		var base: Dictionary = Dados.mobs[q[0]]; var nv: Dictionary = Nivel.vestir(base, absi(q[1]), q[1] < 0)
+		print("NIVEL %-9s nv %2d%s vida %3d -> %3d  dano %2d -> %4.1f  golpes %s  tempo %.1f s  levou %.0f" % [q[0], absi(q[1]), " vet" if q[1] < 0 else "", int(base.vida), int(nv.vida), int(base.dano), nv.dano, gs, (ts[0] + ts[1] + ts[2]) / 3.0, (ds[0] + ds[1] + ds[2]) / 3.0])
+
+## Fenda do minério: a mesma pedra com um terço, dois terços e quase caindo. so=veio_ferro|cinabrio|quartzo|pedregulho
+func c_fenda19() -> void:
+	var id: String = so[0] if not so.is_empty() and so[0] != "" else "veio_ferro"
+	await comecar("gaia", 10.0); _limpar_bichos()
+	RenderingServer.render_loop_enabled = false
+	Jogo.ui.hud.visible = false
+	var j: Jogador = Jogo.jogador
+	await levar(-14, 16, 0.0); await seg(0.3)
+	j.visible = false
+	for i in 4:
+		var n := NoColeta.new(); Jogo.mundo.add_child(n); n.position = Jogo.mundo.no_chao(Vector2(-18.0 + i * 2.7, 10)); n.montar(id, 3)
+		await get_tree().process_frame
+		var gasto: float = [0.0, 0.3, 0.6, 0.92][i]
+		if gasto > 0.0:
+			n.vida = float(n.def.vida) * (1.0 - gasto)
+			n._rachar(n.global_position + Vector3(0.1, 0.75, 0.9), Vector3.FORWARD)
+	await seg(2.2)
+	var c := Camera3D.new(); add_child(c); c.fov = 38; c.global_position = Jogo.mundo.no_chao(Vector2(-14, 18.5)) + Vector3.UP * 2.3; c.look_at(Jogo.mundo.no_chao(Vector2(-14, 10)) + Vector3.UP * 0.5); c.current = true
+	RenderingServer.render_loop_enabled = true
+	await foto("fenda19_" + id)
+
+## Placa do bicho: nome, nível e fio de vida; comum, veterano e chefe.
+func c_placa19() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos()
+	RenderingServer.render_loop_enabled = false
+	var j: Jogador = Jogo.jogador
+	await levar(-14, 16, 0.0); await seg(0.3)
+	for q: Array in [["javali", 2, false], ["slime", 1, true]]:
+		_limpar_bichos()
+		var m: Mob = load("res://cenas/mob.tscn").instantiate(); m.nivel = q[1]; m.veterano = q[2]
+		Jogo.mundo.add_child(m); m.montar(q[0], j.global_position - j.global_basis.z * 3.6 + Vector3(0.8, 0, 0))
+		m.vida *= 0.6; m.ferido_em = Time.get_ticks_msec() * 0.001 + 60.0; Mob.ultimo = m
+		await seg(0.4)
+		RenderingServer.render_loop_enabled = true
+		await foto("placa19_" + q[0])
+		RenderingServer.render_loop_enabled = false

@@ -10,6 +10,10 @@ enum E {PASSEAR, FUGIR, PERSEGUIR, AVISO, ATACAR, RECUPERAR, CAIDO, MORTO}
 var id := ""
 var def := {}
 var vida := 20.0
+var nivel := 0            ## 0 = decide ao nascer, pelo mundo e pela distância da vila
+var veterano := false
+var _engoliu := 0         ## pancadas leves seguidas sem responder
+var ferido_em := -99.0    ## segundo da última pancada: a placa com nome fica um pouco
 var raio := 0.8
 var altura := 1.0
 var estados := Estados.new()
@@ -44,6 +48,12 @@ func montar(mid: String, pos: Vector3) -> void:
 	def = Dados.mobs[mid]
 	# Fofúo de orelha caída é o comum; os outros dois são raros.
 	if def.modelo == "fofuo": def = def.duplicate(); def.variacao = 1 if randf() < 0.86 else [0, 2].pick_random()
+	if nivel <= 0:
+		var nasce: Array = Jogo.mundo.def.get("nascer", [0, 0]) if is_instance_valid(Jogo.mundo) else [0, 0]
+		var longe := Vector2(pos.x, pos.z).distance_to(Vector2(nasce[0], nasce[1]))
+		nivel = Nivel.em(Jogo.mundo.id if is_instance_valid(Jogo.mundo) else "gaia", longe)
+		if longe > Nivel.LONGE and def.comportamento in ["calmo", "bobo", "territorial"] and mid != "goblin" and not def.get("chefe", false) and Jogo.rng.randf() < 0.08: veterano = true; nivel += 2
+	def = Nivel.vestir(def, nivel, veterano)
 	vida = def.vida
 	raio = def.raio
 	altura = def.altura
@@ -262,7 +272,8 @@ func levar_golpe(g: Dictionary) -> void:
 	if _desviar(g): return
 	var dano := float(g.dano) * (1.6 if chipre > 0.0 and def.get("de", "") == "ares" else 1.0)
 	if estado == E.CAIDO or estados.parado(): dano *= 1.5
-	dano *= 1.0 + Conquistas.bonus("dano_contra_" + id)
+	dano *= (1.0 + Conquistas.bonus("dano_contra_" + id)) * Nivel.defesa(nivel)
+	ferido_em = Time.get_ticks_msec() * 0.001
 	estados.tirar("dormir")
 	estados.tirar("calmar")
 	var nat: Dictionary = g.get("naturezas", {})
@@ -279,14 +290,21 @@ func levar_golpe(g: Dictionary) -> void:
 	Efeitos.estouro(meio, Color(def.get("sangue", "#b8382c")), 14 if forte else 7, 5.5 if forte else 4.0, 0.10 if forte else 0.08)
 	Efeitos.golpe(meio, g)
 	if forte: Efeitos.clarao(meio, Color(g.get("cor", "#fff1cf")), 1.9, 0.18)
-	Efeitos.numero(global_position + Vector3.UP * (altura + 0.35), dano, forte or critico, Color("#ff8a2a") if critico else Color("#ffc94a") if forte else Color("#ffe2a0") if dano > float(g.dano) * 1.2 else Color("#fff1cf"))
+	Efeitos.numero(global_position + Vector3.UP * (altura + 0.35), dano, forte or critico, Color("#ff8a2a") if critico else Color("#ffc94a") if forte else Color("#ffe2a0") if dano > float(g.dano) * 1.2 * Nivel.defesa(nivel) else Color("#fff1cf"))
 	_vmolda -= 9.0 if forte else 5.5
 	_tomba = de.normalized() * (0.55 if forte else 0.30)
 	var ergue := float(g.get("ergue", 0.0)) / maxf(float(def.get("peso", 1.0)), 0.5)
 	if ergue > 1.0 and not def.get("voa", false): _valto = ergue; _alto = maxf(_alto, 0.02)
 	# Golpe leve só atrasa quem ainda não armou o ataque; o pesado, ou quem foi erguido, perde a vez.
+	if forte or ergue > 1.0: _engoliu = 0
 	if (forte or ergue > 1.0) and estado != E.ATACAR and estado != E.CAIDO: _mudar(E.RECUPERAR, 0.75 if ergue > 1.0 else 0.55)
-	elif estado in [E.PASSEAR, E.PERSEGUIR, E.RECUPERAR]: _mudar(E.RECUPERAR, maxf(0.28, _t if estado == E.RECUPERAR else 0.0))
+	elif estado in [E.PASSEAR, E.PERSEGUIR, E.RECUPERAR]:
+		# Pancada leve sem fim não prende ninguém: depois de engolir umas, ele arma o bote por cima do combo.
+		_engoliu += 1
+		if _engoliu >= Nivel.paciencia(nivel) and def.ataque != "" and def.comportamento != "medroso" and autor is Jogador:
+			_engoliu = 0; _bravo = 14.0; _dir = -de.normalized(); _mudar(E.AVISO, float(def.aviso) * 0.85)
+			Efeitos.fala(self, "!", altura + 0.7, 0.5, Color("#ff6a3a"))
+		else: _mudar(E.RECUPERAR, maxf(0.28, _t if estado == E.RECUPERAR else 0.0))
 	if modelo is ModeloPronto: modelo.tranco()
 	if def.has("bando") and _bravo <= 0.0: _chamar_bando()
 	if def.comportamento == "medroso": _fugir(4.0)
@@ -319,14 +337,15 @@ func _ferir(d: float) -> void:
 	if vida <= 0.0 and estado != E.MORTO:
 		_mudar(E.MORTO, 2.2)
 		remove_from_group("alvo")
-		Queda.sortear(def.queda, global_position)
+		Queda.sortear(def.queda, global_position, Nivel.brinde(nivel, veterano))
+		if veterano: Queda.sortear(def.queda, global_position)
 		Vampiro.encher_frasco(self)
 		if def.has("frasco") and Jogo.rng.randf() < float(def.frasco[1]):
 			var par := Alquimia.partir(def.frasco[0])
 			Jogo.dar_consumivel(par[0], par[1])
 			Jogo.avisar("Você pegou: %s" % Alquimia.nome(par[0], par[1]), Color("#c8f59a"))
 		Conquistas.contar(def.contador)
-		Evolucao.praticar("lutador", 4.0)
+		Evolucao.praticar("lutador", Nivel.treino(nivel, veterano))
 		Caderno.anotar("bicho", id, "%s. Deixa: %s." % [def.nome, ", ".join(def.queda.map(func(q: Array) -> String: return Dados.material(q[0]).nome))])
 		Efeitos.estouro(global_position + Vector3.UP * 0.7, Color(def.cores[1]), 18, 5.0, 0.13, 6.0)
 		Gente.bicho_caiu(global_position, _bravo > 0.0 and def.comportamento != "medroso")

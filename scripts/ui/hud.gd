@@ -114,7 +114,8 @@ func _process(delta: float) -> void:
 	_sangue.conferir([Vampiro.ativo(), int(Vampiro.sede() * 40.0), j.vampiro.ao_sol > 0.0, int(j.vampiro.voando * 4.0), Vampiro.forte(), Acoes.dispositivo])
 	_barras.conferir([roundi(_fol * 240.0), roundi(_gasto * 240.0), roundi(_cheio_t * 20.0), roundi(_vazio_t * 20.0), int(Time.get_ticks_msec() / 40) if _fol < 0.25 else 0, _sobe, j.estado == "rolar" or Input.is_action_pressed("correr"), int(Jogo.d.mana), _mana_a, Acoes.dispositivo])
 	_mirar(j)
-	_alvo.conferir([Vector2i(mira_em) if mira_em != Vector2.INF else Vector2i.ZERO, _rotulo(j), Acoes.dispositivo, j.progresso_no(), placa_em.position])
+	var ini := _inimigo(j)
+	_alvo.conferir([ini, Vector2i(_tela(ini.global_position)) if ini else Vector2i.ZERO, int(ini.vida) if ini else 0, Vector2i(mira_em) if mira_em != Vector2.INF else Vector2i.ZERO, _rotulo(j), Acoes.dispositivo, j.progresso_no(), placa_em.position])
 	var fraco: bool = Jogo.d.vida < Evolucao.vida_max() * 0.25 and not j.morto
 	_moldura.conferir(maxf(_dano * 0.5, (0.16 + 0.10 * Ajustes.tela("flash") * snappedf(sin(Time.get_ticks_msec() * 0.005), 0.1)) if fraco else 0.0))
 
@@ -288,9 +289,32 @@ func _mirar(j: Jogador) -> void:
 	p = p.clamp(Vector2(250, 120), size - Vector2(larg + (445.0 * float(Jogo.opcoes.tamanho_toque) if Acoes.dispositivo == "toque" else 330.0), 260))
 	placa_em = Rect2(p.round(), Vector2(larg, 50))
 
+## De quem é a placa: o travado, senão quem apanhou há pouco, senão quem está perto e na frente.
+func _inimigo(j: Jogador) -> Mob:
+	if j.congelado or j.morto: return null
+	if is_instance_valid(j.alvo_travado) and j.alvo_travado is Mob: return j.alvo_travado
+	if is_instance_valid(Mob.ultimo) and Mob.ultimo.vivo() and Time.get_ticks_msec() * 0.001 - Mob.ultimo.ferido_em < 4.0: return Mob.ultimo
+	if is_instance_valid(j.alvo_perto) and j.alvo_perto is Mob and j.alvo_perto.global_position.distance_to(j.global_position) < 9.0: return j.alvo_perto
+	return null
+
+## Nome, nível e um fio de vida em cima da cabeça. Só de um bicho por vez.
+func _pintar_nome(f: FolhaSolta, m: Mob) -> void:
+	var p := _tela(m.global_position + Vector3.UP * (m.altura * float(m.def.get("escala", 1.0)) + 0.62))
+	if p == Vector2.INF or m.amigo > 0.0: return
+	p = p.clamp(Vector2(330, 60), size - Vector2(330, 200))
+	var cor := Color("#ffcf5a") if m.veterano or m.def.get("chefe", false) else Arte.CREME
+	Arte.escrever(f, "%s%s" % [str(m.def.nome).get_slice(" d", 0), " veterano" if m.veterano else ""], p + Vector2(0, -20), 19, cor)
+	var r := Rect2(p + Vector2(-46, 0), Vector2(92, 5))
+	f.draw_rect(r.grow(1.6), Color(Arte.NOITE, 0.88)); f.draw_rect(r.grow(1.6), Color(Arte.LATAO, 0.8), false, 1.0)
+	f.draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(m.vida / float(m.def.vida), 0.0, 1.0), 5)), Color("#d8503c"))
+	Arte.em(f, "losango_p", p + Vector2(-60, 1), 28)
+	Arte.escrever(f, str(m.nivel), p + Vector2(-60, 1), 16, cor)
+
 func _pintar_alvo(f: FolhaSolta) -> void:
 	var j: Jogador = Jogo.jogador if is_instance_valid(Jogo.jogador) else null
 	if j == null: return
+	var ini := _inimigo(j)
+	if ini: _pintar_nome(f, ini)
 	if j.mirando > 0.05:
 		# Mira da corda: quatro cunhas de latão que fecham conforme a tensão.
 		var c := mira_em if is_instance_valid(j.alvo_travado) and mira_em != Vector2.INF else size * 0.5

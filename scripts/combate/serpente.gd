@@ -14,7 +14,10 @@ var _pausa := 1.5
 var derrotada := false
 
 func montar(bid: String, pos: Vector3) -> void:
-	def = Dados.mobs[bid]
+	def = Dados.mobs[bid].duplicate(true)
+	for q: String in ["veloz", "hipnotica"]:
+		def[q].vida = roundf(float(def[q].vida) * 1.7)
+		for k: String in def[q].partes: def[q].partes[k].vida = roundf(float(def[q].partes[k].vida) * 1.4)
 	centro = pos
 	position = pos
 	for q: Array in [["veloz", Color("#dfe6ee"), Color("#8f9ba8"), 0.9], ["hipnotica", Color("#f58220"), Color("#c9d2dc"), -0.9]]:

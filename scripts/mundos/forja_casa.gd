@@ -22,6 +22,12 @@ var _secando: Node3D
 var _t_cliente := 4.0
 var _luz_t := 0.0
 var _sombra: Malha
+## Móvel miúdo que também barra: [onde, tamanho]. A varredura c_colisao19 do roteiro acusa o que faltar.
+const AVULSOS := [
+	[[Vector3(2.35, Y, -1.0), Vector3(0.42, 0.6, 0.42)], [Vector3(-0.95, Y, -3.1), Vector3(0.55, 0.8, 0.55)]],
+	[[Vector3(0.05, Y, 1.05), Vector3(0.5, 1.0, 0.5)], [Vector3(1.4, Y, 1.7), Vector3(0.5, 1.0, 0.5)], [Vector3(3.0, Y, -2.7), Vector3(0.6, 0.7, 0.6)], [Vector3(3.3, Y, -3.45), Vector3(0.42, 0.6, 0.42)], [Vector3(5.1, Y, -2.15), Vector3(0.55, 0.8, 0.55)], [Vector3(4.25, Y, 0.95), Vector3(0.35, 1.7, 0.35)]],
+	[[Vector3(1.6, Y, -0.45), Vector3(0.5, 1.0, 0.5)], [Vector3(2.6, Y, -0.45), Vector3(0.5, 1.0, 0.5)], [Vector3(1.6, Y, 1.08), Vector3(0.5, 1.0, 0.5)], [Vector3(2.6, Y, 1.08), Vector3(0.5, 1.0, 0.5)], [Vector3(0.95, Y, -4.6), Vector3(0.6, 0.7, 0.6)], [Vector3(3.0, Y, -4.75), Vector3(0.42, 0.6, 0.42)],
+		[Vector3(-5.0, Y, 2.5), Vector3(0.6, 1.2, 0.6)], [Vector3(3.9, Y, 2.55), Vector3(0.6, 1.2, 0.6)], [Vector3(6.75, Y, 0.95), Vector3(0.35, 1.7, 0.35)]]]
 var _brasa: StandardMaterial3D
 var _tampas: Array[Node3D] = []
 
@@ -223,6 +229,7 @@ func _predio() -> void:
 	Estruturas.parede(self, Vector3(0, 1.5, fundo - 0.1), Vector3(hx * 2 + 0.6, 3, 0.3))
 	var f := fogo(); var ef := _porte()
 	Estruturas.parede(self, f + Vector3(0, 0.9, 0.05) * ef, Vector3(2.0, 2, 1.7) * ef)
+	if _nivel == 2: Estruturas.parede(self, f + Vector3(0, 0.9, 1.35), Vector3(2.7, 2, 0.5))
 	Estruturas.parede(self, bancada() + Vector3(0, 0.4, 0.05), Vector3(2.4, 1, 1.0))
 	Estruturas.parede(self, bigorna() + Vector3(0, 0.4, 0), Vector3(0.9, 1, 0.5))
 	Estruturas.parede(self, Vector3(7.0 + vx, 0.6, 1.0), Vector3(0.9, 1.2, lv))
@@ -230,9 +237,14 @@ func _predio() -> void:
 	if _nivel > 0:
 		var meio := FRENTE - 0.6 if _nivel == 2 else 0.6
 		for x: float in [-hx, hx]: Estruturas.parede(self, Vector3(x, 0.8, (fundo + meio) * 0.5), Vector3(0.34, 1.7, meio - fundo))
-		var cm: Vector3 = me[0]; Estruturas.parede(self, cm + Vector3(0, 0.5, -0.3), Vector3(1.0, 1.0, 4.0))
-	else: Estruturas.parede(self, (me[0] as Vector3) + Vector3(0, 0.45, 0), Vector3(2.4, 0.9, 0.9))
-	if Jogo.tem_upgrade("laboratorio"): Estruturas.parede(self, caldeirao() + Vector3(0, 0.5, 0), Vector3(0.95, 1.0, 0.95))
+	# Carpintaria: tampo, painel dos arcos, cavalete com a tora e as tábuas em pé, cada um com o seu corpo.
+	var bm := Basis(Vector3.UP, deg_to_rad(me[1]))
+	for q: Array in [[Vector3(0, 0.45, 0.04), Vector3(2.55, 1.05, 1.05)], [Vector3(0, 1.0, -0.62), Vector3(2.7, 2.4, 0.18)], [Vector3(2.35, 0.45, 0), Vector3(1.65, 1.15, 0.95)], [Vector3(-1.62, 0.7, -0.2), Vector3(0.35, 1.7, 0.75)], [Vector3(-0.92, 0.45, 0.72), Vector3(0.45, 1.05, 0.4)]]:
+		Estruturas.parede(self, (me[0] as Vector3) + bm * (q[0] as Vector3), q[1], me[1])
+	Estruturas.parede(self, fogo() + Vector3(-1.3, 0.6, 1.4) + Vector3(-0.35, 0, 0.1) * _nivel, Vector3(0.8, 1.3, 1.25), 28)      # fole
+	Estruturas.parede(self, Vector3(-6.6 - folga(), 0.9, -0.6), Vector3(2.2, 2.3, 0.8))        # secador
+	for q: Array in AVULSOS[_nivel]: Estruturas.parede(self, (q[0] as Vector3) + Vector3(0, (q[1] as Vector3).y * 0.5, 0), q[1])
+	if Jogo.tem_upgrade("laboratorio"): Estruturas.parede(self, caldeirao() + Vector3(0, 0.5, 0), Vector3(0.95, 1.0, 0.95)); Estruturas.parede(self, caldeirao() + (Vector3(1.4, 0.85, -0.4) if _nivel < 2 else Vector3(0.4, 0.85, -1.25)), Vector3(1.05, 1.8, 0.5))
 	if Jogo.tem_upgrade("encantamento"): Estruturas.parede(self, encantamento() + Vector3(0, 0.6, 0), Vector3(0.7, 1.2, 0.7))
 
 ## Pórtico da grande forja: água menor de frente para a rua, com dois esteios e degrau.
@@ -482,7 +494,7 @@ func _estacoes() -> void:
 	var lst := baus()
 	for i in lst.size(): Interagivel.criar(self, (lst[i][0] as Vector3) * Vector3(1, 0, 1) + Vector3(-0.65, 0, 0), "Abrir o baú" if lst.size() == 1 else "Abrir o baú %d" % (i + 1), _bau.bind(i), 1.1)
 	var cm: Vector3 = camas()[0]
-	Interagivel.criar(self, cm * Vector3(1, 0, 1) + Vector3(-0.7, 0, 0.1), "Dormir até de manhã", _dormir, 1.3)
+	Interagivel.criar(self, cm * Vector3(1, 0, 1) + Vector3(-0.7, 0, 0.1), "Dormir até de manhã", _dormir, 1.8)
 	Interagivel.criar(self, Vector3(-6.6 - vx, 0, -0.2), "Secador de couro", func() -> void: Jogo.ui.abrir_secador(), 1.9)
 	Interagivel.criar(self, Vector3(6.0 + vx, 0, 1.0), "Cuidar da vitrine", func() -> void: Jogo.ui.abrir_vitrine(), 1.8)
 	if Jogo.tem_upgrade("encantamento"):

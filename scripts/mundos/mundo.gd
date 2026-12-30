@@ -138,6 +138,7 @@ func _estradas_e_liquidos() -> void:
 
 ## Beira de pedra, estaca com pano laranja e vapor: o perigo se lê de longe, antes de pisar.
 func _margens() -> void:
+	(func() -> void: for e in _estacas: Estruturas.parede(self, e + Vector3(0, 0.8, 0), Vector3(0.3, 1.8, 0.3))).call_deferred()
 	for pc: Array in def.pocas:
 		var c := Vector2(pc[0], pc[1]); var raio := float(pc[2])
 		var fora := func(ang: float) -> float:
@@ -171,6 +172,7 @@ func _margens() -> void:
 				q += 1.15
 			_margem(no_chao((a + b) * 0.5), pts, [], int(a.x + b.y))
 
+var _estacas: Array[Vector3] = []
 func _margem(centro: Vector3, pedras: Array[Vector2], avisos: Array[Vector2], semente: int) -> void:
 	var limpo := func(p: Vector2) -> bool:
 		if _na_estrada(p): return false
@@ -193,6 +195,7 @@ func _margem(centro: Vector3, pedras: Array[Vector2], avisos: Array[Vector2], se
 		m.em(o + Vector3(0, -0.2, 0), Vector3(4, i * 70, -5)).cilindro(0.07, 0.05, 1.9, 6, Color("#7a5a44"))
 		m.tex().em(o + Vector3(0, 1.32, 0), Vector3(0, i * 70, 0))
 		for f: float in [-1.0, 1.0]:      # losango laranja com gota escura
+			if f < 0.0: _estacas.append(no_chao(p))
 			m.quad(Vector3(0, 0.34, 0.08 * f), Vector3(0.34, 0, 0.08 * f), Vector3(0, -0.34, 0.08 * f), Vector3(-0.34, 0, 0.08 * f), Color("#ff7a1c"), Vector3(0, 0, -9 * f))
 			m.quad(Vector3(0, 0.19, 0.095 * f), Vector3(0.10, -0.06, 0.095 * f), Vector3(0, -0.17, 0.095 * f), Vector3(-0.10, -0.06, 0.095 * f), Color("#2a1c24"), Vector3(0, 0, -9 * f))
 	var mi := m.no(self)
@@ -351,6 +354,7 @@ func _runa(r: Dictionary, i: int) -> void:
 	m.tex("mercurio_pedra_marco-gravado", 0.5)
 	m.em(Vector3(0, 0.7, 0), Vector3(-6, 0, 4)).caixa(Vector3(1.0, 1.7, 0.35), Color("#b8ae9c"), 0.8)
 	m.no(n)
+	Estruturas.parede(n, Vector3(0, 0.7, 0), Vector3(1.05, 1.7, 0.45))
 	# Meia runa: glifo cortado ao meio, gerado do próprio nome da palavra.
 	var g := Malha.new()
 	var h := absi(hash(r.runa))

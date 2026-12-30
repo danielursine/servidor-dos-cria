@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["dados", "sombreadores", "relogio", "vigia", "serrilhado", "sono", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "save", "prontos", "lendas", "criativo"]:
+	for f: String in ["dados", "sombreadores", "relogio", "vigia", "serrilhado", "sono", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "nivel", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "save", "prontos", "lendas", "criativo"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -1090,6 +1090,24 @@ func t_sorte() -> void:
 	Jogo.d.uso["desvio"] = 999999.0
 	ok(Sorte.desvio_do_jogador() <= Sorte.TETO, "teto de desvio", Sorte.desvio_do_jogador())
 	for m: String in Dados.mobs: if Dados.mobs[m].has("vida"): ok(Sorte.desvio_do_bicho(Dados.mobs[m], {}) <= 0.5, "ninguém é intocável: " + m)
+
+func t_nivel() -> void:
+	ok(Nivel.em("gaia", 0.0) == 1 and Nivel.em("gaia", 200.0) == 4 and Nivel.em("mercurio", 0.0) == 5 and Nivel.em("venus", 60.0) == 11, "nível por mundo e distância")
+	for m: String in Dados.mobs:
+		var b: Dictionary = Dados.mobs[m]
+		if not b.has("vida"): continue
+		var antes := 0.0
+		for n in range(1, 13):
+			var v := Nivel.vestir(b, n)
+			ok(float(v.vida) >= antes and float(v.vida) >= float(b.vida) and float(v.dano) >= float(b.dano), "%s sobe com o nível %d" % [m, n], v.vida)
+			antes = v.vida
+		ok(Nivel.vestir(b, 3, true).vida > Nivel.vestir(b, 5).vida or b.get("chefe", false), "veterano aguenta mais que o comum dois níveis acima: " + m)
+	var martelo := float(FabricaItem.inicial("martelo_hefesto", Dados.forja.inicial.martelo_hefesto).atributos.dano)
+	ok(is_equal_approx(martelo, 13.0), "martelo de Hefesto continua 13", martelo)
+	for m: String in ["slime", "javali", "goblin"]: ok(Nivel.vestir(Dados.mobs[m], 1).vida / martelo > 2.9, m + " de nível 1 não cai em dois toques")
+	ok(Nivel.defesa(1) == 1.0 and Nivel.defesa(11) > 0.7, "defesa leve")
+	ok(Nivel.treino(1) == 4.0 and Nivel.treino(6) > 8.0 and Nivel.brinde(5) == 1, "treino e queda sobem")
+	ok(Dados.mobs.goblin.vida == 15 and Dados.mobs.dodo.vida == 19, "a base de referência não muda")
 
 func t_furto() -> void:
 	var g: Dictionary = Dados.mobs.goblin

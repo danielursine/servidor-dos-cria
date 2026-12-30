@@ -26,7 +26,7 @@ static func erguer(mundo: Mundo, e: Dictionary) -> void:
 		"bigorna_rua": _bigorna_rua(n)
 		"poste": _poste(n)
 		"bandeirolas": Casas.bandeirolas(n, float(e.get("vao", 7.2)), float(e.get("alt", 4.5)))
-		"placa": Malha.recorte(n, "mercurio_prop_placa-estrada", Vector2(2.4, 2.4), Vector3(0, 1.2, 0))
+		"placa": Malha.recorte(n, "mercurio_prop_placa-estrada", Vector2(2.4, 2.4), Vector3(0, 1.2, 0)); parede(n, Vector3(0, 0.8, 0), Vector3(0.3, 1.8, 0.3))
 		"marco": _marco(n)
 		"ruina": _ruina(n)
 		"toca_serpente": _toca(n)
@@ -91,6 +91,7 @@ static func _canteiros(mundo: Mundo, n: Node3D, planta: AABB) -> void:
 			Obra.bloco(m, c + Vector3(0, 0.13, 0.34 * f), Vector3(1.5, 0.34, 0.14), Color("#ece6da"), 0.04)
 			Obra.bloco(m, c + Vector3(0.70 * f, 0.13, 0), Vector3(0.14, 0.34, 0.6), Color("#ece6da"), 0.04)
 		m.tex().em(c + Vector3(0, 0.20, 0)).caixa(Vector3(1.3, 0.1, 0.56), Color("#5a3226"))
+		parede(n, c + Vector3(0, 0.38, 0), Vector3(1.55, 0.9, 0.82))
 		for i in 11:
 			var p := c + Vector3(-0.56 + 0.112 * i, 0.24, 0.17 * sin(i * 2.6))
 			var h := 0.26 + 0.14 * absf(sin(i * 1.9 + s))
@@ -116,15 +117,21 @@ static func barrar_camera_de(mi: MeshInstance3D) -> void:
 	b.add_child(c)
 	mi.add_child(b)
 
-static func parede(pai: Node3D, pos: Vector3, tam: Vector3) -> void:
+static func parede(pai: Node3D, pos: Vector3, tam: Vector3, giro := 0.0) -> void:
 	var b := StaticBody3D.new()
 	var c := CollisionShape3D.new()
 	var s := BoxShape3D.new()
 	s.size = tam
 	c.shape = s
 	b.add_child(c)
+	b.position = pos; b.rotation_degrees.y = giro
 	pai.add_child(b)
-	b.position = pos
+
+## Piso alto com saia em rampa: sobe-se andando, sem degrau que prenda o pé nem laje que se atravesse.
+static func piso(pai: Node3D, meio: Vector2, topo: float, saia := 1.6, fundo := -1.0) -> void:
+	var b := StaticBody3D.new(); var c := CollisionShape3D.new(); var f := ConvexPolygonShape3D.new(); var p := PackedVector3Array()
+	for x: float in [-1.0, 1.0]: for z: float in [-1.0, 1.0]: p.append(Vector3(x * meio.x, topo, z * meio.y)); p.append(Vector3(x * (meio.x + saia), fundo, z * (meio.y + saia)))
+	f.points = p; c.shape = f; b.add_child(c); pai.add_child(b)
 
 static func _torre(n: Node3D) -> void:
 	var o := Obra.new()
@@ -159,7 +166,9 @@ static func _torre(n: Node3D) -> void:
 	for s: float in [-1.0, 1.0]: o.lampiao(Vector3(1.22 * s, 2.5, 3.2))
 	Casas._degraus(o, 0.0, 3.5, 2.2, "comum_metal_prata", Color("#c9d0d9"))
 	o.erguer(n)
-	parede(n, Vector3(0, 4, 0), Vector3(5.4, 8, 5.4))
+	for g: float in [0.0, 45.0]: parede(n, Vector3(0, 4, 0), Vector3(5.4, 8, 5.4), g)
+	parede(n, Vector3(0, 1.6, 2.95), Vector3(3.1, 3.6, 0.8))
+	piso(n, Vector2(2.75, 2.75), 0.7, 1.7, -0.6)
 
 static func _mural(n: Node3D, prata: bool) -> void:
 	var o := Obra.new()
@@ -234,6 +243,7 @@ static func _cerca(n: Node3D) -> void:
 	for i in 6: Obra.bloco(m, Vector3(i * 1.2 - 3, -0.3, 0), Vector3(0.15, 1.35, 0.15), Color("#96704a"), 0.035)
 	for y: float in [0.42, 0.8]: m.em(Vector3(0, y, 0.08)).caixa(Vector3(6.3, 0.13, 0.06), Color("#b08656"))
 	m.no(n)
+	parede(n, Vector3(0, 0.45, 0.02), Vector3(6.4, 1.2, 0.2))
 
 static func _poste(n: Node3D) -> void:
 	var o := Obra.new()
@@ -249,6 +259,7 @@ static func _poste(n: Node3D) -> void:
 	Casas.asas(o.d, Vector3(0, 3.66, 0), 0.34)
 	o.luzes.append([Vector3(0, 3.1, 0), Color("#ffb050"), 0.0, 1.7, 9.0, 0.35, 2.6])
 	o.erguer(n)
+	parede(n, Vector3(0, 1.3, 0), Vector3(0.42, 2.8, 0.42))
 
 static func _marco(n: Node3D) -> void:
 	var m := Malha.new()
@@ -269,6 +280,8 @@ static func _ruina(n: Node3D) -> void:
 		m.em(Vector3(c[0], 0.3, c[1])).cilindro(0.38, 0.33, c[2], 8, p.lightened(0.05))
 		parede(n, Vector3(c[0], 1, c[1]), Vector3(0.8, 2, 0.8))
 	m.em(Vector3(-0.2, 0.5, 1.4), Vector3(0, 35, 90)).cilindro(0.36, 0.34, 2.6, 8, p.darkened(0.05))
+	piso(n, Vector2(4.5, 3.5), 0.2)
+	parede(n, Vector3(-0.2, 0.45, 1.4) + Basis(Vector3.UP, deg_to_rad(35)) * Vector3(-1.3, 0, 0), Vector3(2.6, 0.9, 0.72), 35)
 	m.em(Vector3(2.5, 4.2, -2.5), Vector3(0, 0, -7)).caixa(Vector3(3.6, 0.5, 0.9), p)
 	m.no(n)
 
@@ -279,10 +292,12 @@ static func _toca(n: Node3D) -> void:
 	for i in 13:
 		var a := TAU * i / 13
 		m.em(Vector3(cos(a) * 3.4, 0.2, sin(a) * 3.4), Vector3(0, -rad_to_deg(a), 14)).bola(0.95 + (i % 3) * 0.2, 6, 4, Color("#8a4428"), 0.25, i)
+		parede(n, Vector3(cos(a) * 3.4, 0.5, sin(a) * 3.4), Vector3(1.7, 1.4, 1.7), -rad_to_deg(a))
 	m.tex("mercurio_minerio_mercurio", 0.0)
 	for i in 9:
 		var a := TAU * i / 9 + 0.3
 		m.em(Vector3(cos(a) * 17.5, 0.4, sin(a) * 17.5), Vector3(0, i * 50, 0)).caixa(Vector3(1.0, 2.6 + (i % 4) * 0.7, 0.8), Color("#aeb9c4"), 0.5)
+		parede(n, Vector3(cos(a) * 17.5, 1.0, sin(a) * 17.5), Vector3(0.95, 2.4, 0.75), i * 50)
 	m.no(n)
 	var buraco := MeshInstance3D.new()
 	var c := CylinderMesh.new()

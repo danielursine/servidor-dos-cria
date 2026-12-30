@@ -127,6 +127,7 @@ static func _sobrado(n: Node3D, o: Obra, telha: Color, venez: Color) -> void:
 	Obra.fumaca(n, topo)
 	Estruturas.parede(n, Vector3(0, 1.4, 0), Vector3(w + 0.3, 2.8, p + 0.3))
 	Estruturas.parede(n, Vector3(0, 4.2, 0), Vector3(w2, 2.8, p2))
+	Estruturas.parede(n, Vector3(1.75, 2.0, -p * 0.5 - 0.55), Vector3(1.25, 4.8, 1.1))      # chaminé
 
 static func _em_l(n: Node3D, o: Obra, telha: Color, venez: Color) -> void:
 	var w := 6.8; var p := 4.2; var y := 0.36; var h := 2.55; var alt := 1.9
@@ -166,6 +167,7 @@ static func _em_l(n: Node3D, o: Obra, telha: Color, venez: Color) -> void:
 	Estruturas.parede(n, Vector3(-1.9, 1.6, p * 0.5 + 0.9), Vector3(wa + 0.3, 3.2, 1.9))
 	Estruturas.parede(n, Vector3(1.6, -0.1, p * 0.5 + 0.95), Vector3(3.7, 0.56, 1.7))
 	for x: float in [0.0, 3.2]: Estruturas.parede(n, Vector3(x, 1.2, zf), Vector3(0.2, 2.4, 0.2))
+	Estruturas.parede(n, Vector3(-1.78, 0.1, 4.28), Vector3(1.2, 0.8, 0.7))
 
 # ---------------------------------------------------------------- Mercúrio
 const LARANJA := "#ea6a1c"
@@ -248,6 +250,7 @@ static func _loja(n: Node3D, o: Obra, icone: String) -> void:
 	_saco(o.d, Vector3(1.85, 0, p * 0.5 + 0.72), 0.3)
 	o.erguer(n)
 	Estruturas.parede(n, Vector3(0, 1.7, 0), Vector3(w + 0.34, 3.4, p + 0.34))
+	Estruturas.parede(n, Vector3(2.3, 0.4, p * 0.5 + 0.73), Vector3(1.3, 0.9, 0.75))
 
 static func _sobrado_prata(n: Node3D, o: Obra) -> void:
 	var w := 5.4; var p := 4.8; var y := 0.3; var h := 2.9; var h2 := 2.7; var y2 := y + h + 0.05
@@ -273,6 +276,7 @@ static func _sobrado_prata(n: Node3D, o: Obra) -> void:
 		_vaso(o.d, Vector3(1.75 * s, 0, z + 0.55))
 	o.erguer(n)
 	Estruturas.parede(n, Vector3(0, 2.9, 0), Vector3(w + 0.34, 5.8, p + 0.34))
+	for s: float in [-1.0, 1.0]: Estruturas.parede(n, Vector3(1.75 * s, 0.5, z + 0.55), Vector3(0.6, 1.1, 0.6))
 
 static func _armazem(n: Node3D, o: Obra) -> void:
 	var w := 5.6; var p := 5.6; var y := 0.18; var h := 3.2; var alt := 2.3
@@ -295,7 +299,8 @@ static func _armazem(n: Node3D, o: Obra) -> void:
 	_barril(o.d, Vector3(2.3, 0, z + 1.35), 0.3, 0.8, "mercurio_madeira_meio-prateada", Color("#a89c96"))
 	o.erguer(n)
 	Estruturas.parede(n, Vector3(0, 1.8, 0), Vector3(w + 0.34, 3.6, p + 0.34))
-	Estruturas.parede(n, Vector3(-2.1, 0.5, z + 0.75), Vector3(1.0, 1.0, 0.9))
+	Estruturas.parede(n, Vector3(-1.9, 0.5, z + 0.78), Vector3(1.4, 1.1, 0.95))
+	Estruturas.parede(n, Vector3(2.1, 0.45, z + 0.95), Vector3(1.2, 1.0, 1.3))
 
 # ---------------------------------------------------------------- mercadoria e miudezas
 static func _caixote(k: Malha, p: Vector3, l: float, giro := 0.0, madeira := "mercurio_madeira_meio-prateada", c := Color("#b0a298")) -> void:
@@ -383,6 +388,8 @@ static func banca(n: Node3D, e: Dictionary, prata: bool) -> void:
 	elif str(e.get("carga", "")) != "pocoes": Moveis.por(d, "barril", p2, 15.0, Vector3.ONE * 0.82, Color("#96643c")); Moveis.por(d, "saco", Vector3(-1.85, 0, 0.3), 40.0, Vector3.ONE * 1.1, Color("#c9a878"))
 	o.erguer(n)
 	Estruturas.parede(n, Vector3(0, 0.6, 0), Vector3(3, 1.2, 1.1))
+	Estruturas.parede(n, p2 + Vector3(0, 0.5, 0), Vector3(0.75, 1.1, 0.75))
+	if not prata and str(e.get("carga", "")) != "pocoes": Estruturas.parede(n, Vector3(-1.85, 0.4, 0.3), Vector3(0.6, 0.8, 0.6))
 
 ## Balcão da bruxa: frascos de cor, ervas penduradas e o caldeirão que ferve ao lado.
 static func _bruxa(o: Obra, n: Node3D, t: float) -> void:

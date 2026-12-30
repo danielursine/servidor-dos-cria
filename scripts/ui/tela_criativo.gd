@@ -201,7 +201,7 @@ func _corpo(v: Container, d: Dictionary) -> void:
 	if d.has("bicho"):
 		var b: Dictionary = Dados.mobs[d.bicho]
 		_linha(v, "%s  •  %s" % ["Chefe" if d.chefe else "Bicho", {"calmo": "só briga se apanhar", "bobo": "assustado", "medroso": "foge", "territorial": "predador", "noturno": "faminto de noite"}.get(str(b.get("comportamento", "")), "ataca")], 23, Color(d.cor).lightened(0.35), Tema.negrito())
-		if b.has("vida"): _linha(v, "Vida %d, dano %d. Deixa: %s." % [int(b.vida), int(b.dano), ", ".join(b.queda.map(func(q: Array) -> String: return Dados.material(q[0]).nome))], 22)
+		if b.has("vida"): _linha(v, "Vida %d, dano %d no nível deste mundo. Deixa: %s." % [int(Nivel.vestir(b, Nivel.em(Jogo.mundo.id, 0.0)).vida), int(Nivel.vestir(b, Nivel.em(Jogo.mundo.id, 0.0)).dano), ", ".join(b.queda.map(func(q: Array) -> String: return Dados.material(q[0]).nome))], 22)
 	elif d.has("gente"):
 		var n: Dictionary = Dados.npcs.moradores[d.gente]
 		_linha(v, "%s, de %s" % [str(n.papel).capitalize(), Dados.mundos[n.mundo].nome], 23, Color(d.cor).lightened(0.35), Tema.negrito())
