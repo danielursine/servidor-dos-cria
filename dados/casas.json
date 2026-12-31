@@ -1,0 +1,10 @@
+{
+ "casa_marta":{"nome":"Casa de Marta","dono":"marta","tipo":"casa","pano":"#4a86b0","camas":2,"furto":[["fibra",2,"Novelo de fibra"],["erva_verde",2,"Maço de ervas"],["ouro",9,"Pote de moedas"]]},
+ "casa_cora":{"nome":"Casa de Dona Cora","dono":"dona_cora","tipo":"casa","pano":"#b0476e","camas":2,"loja":true,"furto":[["oleo_fino",1,"Frasco de óleo fino"],["carvao",3,"Saco de carvão"],["ouro",16,"Cofre da loja"]]},
+ "casa_baltar":{"nome":"Pensão de Baltar","dono":"baltar","tipo":"casa","pano":"#5f8a4a","camas":3,"furto":[["minerio_ferro",2,"Minério guardado"],["madeira_carvalho",2,"Lenha boa"],["ouro",7,"Bolsa esquecida"]]},
+ "taverna_gaia":{"nome":"Taverna do Javali Manco","dono":"zefa","tipo":"taverna","pano":"#a83a2e","furto":[["ouro",18,"Gaveta do balcão"],["erva_verde",2,"Tempero"]]},
+ "casa_iris":{"nome":"Casa de Íris","dono":"iris","tipo":"casa","pano":"#ee7424","camas":2,"loja":true,"furto":[["fibra",3,"Rolo de linho"],["ouro",18,"Caixinha da loja"]]},
+ "casa_dolon":{"nome":"Armazém de Dolon","dono":"dolon","tipo":"casa","pano":"#c4a040","camas":2,"loja":true,"furto":[["madeira_prateada",2,"Tábua prateada"],["carvao",3,"Saco de carvão"],["ouro",22,"Livro-caixa recheado"]]},
+ "casa_lena":{"nome":"Casa de Lena","dono":"lena","tipo":"casa","pano":"#4a7aa0","camas":3,"furto":[["fibra",2,"Novelo de fibra"],["ouro",8,"Pote de moedas"]]},
+ "taverna_mercurio":{"nome":"Taverna do Sino Rouco","dono":"enio","tipo":"taverna","pano":"#ea6a1c","furto":[["ouro",20,"Gaveta do balcão"],["fibra",2,"Pano de prato bordado"]]}
+}

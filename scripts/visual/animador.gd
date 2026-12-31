@@ -358,6 +358,12 @@ func _calcular(estado: String, delta: float, prog: float, anim: String) -> Packe
 				if k == "D" and empunha != "" : continue
 				for i in g[k].size(): r[int(GRUPOS[k]) + i] = g[k][i]
 			return r
+		"tocar":      # alaúde: a direita dedilha, a esquerda corre no braço do instrumento
+			var r := _parado(); var ded := sin(tempo * 15.7); var bate := sin(tempo * 5.24)
+			r[Q + 1] += 0.012 * bate; r[T + 2] = 3.0 * sin(tempo * 1.31); r[P + 1] = 5.0 * sin(tempo * 1.31); r[H] = 10.0 + 3.0 * bate; r[H + 1] = 14.0 + 8.0 * sin(tempo * 0.65)
+			for q: Array in [[D, [24 + 2.0 * ded, 24, 58, 84 + 5.0 * ded, 0, 0.45]], [E, [30, 30 + 3.0 * sin(tempo * 1.7), 12, 104 + 6.0 * sin(tempo * 2.6), 0, 0.7]]]:
+				for i in q[1].size(): r[q[0] + i] = q[1][i]
+			return r
 		"implorar":   # encolhido, mãos na frente do rosto
 			var tr := sin(tempo * 21.0) * 1.5
 			return pose({"Q": [0, -0.15, 0.05], "QR": [6, 0, 0], "T": [16 + tr, 8, 0], "P": [12, 6, 0], "H": [-14, tr * 2.0, 0], "D": [70 + tr, -6, 20, 104, 0, 0.1], "E": [64 - tr, -4, 20, 112, 0, 0.1], "PD": [0.05, 0, -0.10, 6, 12], "PE": [0.05, 0, 0.12, 0, 12]})

@@ -78,7 +78,7 @@ func salvar() -> bool:
 	if slot < 0:
 		return false
 	if is_instance_valid(jogador) and jogador.is_inside_tree() and d.vida > 0:
-		d.pos = jogador.global_position
+		d.pos = jogador.global_position if not is_instance_valid(mundo) or not is_instance_valid(mundo.sala) else mundo.sala.porta.fora()
 	var ok := SaveSistema.gravar(slot, d)
 	if not ok:
 		avisar("Não consegui salvar. Falta espaço no aparelho?", Color("#e06050"))

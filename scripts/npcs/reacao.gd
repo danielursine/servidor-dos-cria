@@ -52,6 +52,7 @@ func grita(i := -1) -> void:
 	Som.em("grito_crianca" if tipo == "crianca" else "grito", n.global_position, 1.25 if n.def.visual.sexo == "f" else 0.9)
 
 func apanhou(g: Dictionary) -> void:
+	if Jogo.mundo.sala: Jogo.mundo.sala.alarme = true
 	if modo in ["caido"] or modo == "fugir" and tipo == "crianca" and t < 1.0: return
 	var de: Vector3 = (n.global_position - g.origem) * Vector3(1, 0, 1)
 	Gente.estado(n.id).conhece = true
@@ -87,6 +88,15 @@ func viu(vitima: Npc, laco: bool) -> void:
 		grita(0)
 		mudar("lutar", 26.0)
 	elif n.global_position.distance_to(vitima.global_position) < 11.0: mudar("fugir", 5.0 if tipo != "crianca" else 9.0)
+
+## Pegou o jogador com a mão na coisa dos outros.
+func flagrou() -> void:
+	if modo in ["caido", "lutar"]: return
+	n.dizer("Ladrão!" if tipo != "crianca" else "Mãe! Ele tá pegando!", "raiva", Color("#ffb59a")); _fala = 1.6
+	Som.em("grito", n.global_position, 1.25 if n.def.visual.sexo == "f" else 0.9)
+	if tipo in LUTAM: mudar("lutar", 20.0)
+	elif tipo == "crianca": mudar("fugir", 9.0)
+	else: _decidir()
 
 func _pedir_reforco() -> void:
 	for o: Npc in Gente.por_perto(n.global_position, 60.0):
@@ -127,6 +137,9 @@ func passo(delta: float) -> void:
 			if falta <= 0.0: mudar("fugir", 6.0)
 		"fugir":
 			var v: float = CORRE.get(tipo, 3.6)
+			if n.lugar != "" and Jogo.mundo.sala:      # dentro de casa foge pela porta
+				if n.ir_para(Jogo.mundo.sala.soleira(), v, delta, "correr_medo"): _medo = 25.0; _acabar(); n.para_a_rua(30.0)
+				return
 			if _fala <= 0.0 and randf() < delta * 0.5: grita(1)
 			var foge := -d.normalized() if d.length() > 0.1 else n.global_basis.z
 			n.correr(foge, v, delta, "correr_medo" if tipo == "crianca" or d.length() < 7.0 and tipo != "pede" else "andar")

@@ -21,6 +21,7 @@ var conquistas: Dictionary
 var texturas: Dictionary
 var dicas: Dictionary
 var terra: Dictionary        ## o que liga um mundo ao outro, a pé
+var casas: Dictionary       ## casas e tavernas em que se entra
 var fama: Dictionary         ## níveis da forja e o que dizem dela
 
 func _init() -> void:
@@ -44,6 +45,7 @@ func _init() -> void:
 	dicas = ler("dicas")
 	fama = ler("fama")
 	terra = ler("terra")
+	casas = ler("casas")
 
 func ler(nome: String) -> Dictionary:
 	var texto := FileAccess.get_file_as_string("res://dados/%s.json" % nome)

@@ -76,7 +76,8 @@ func _procurar() -> void:
 	if _fuga != Vector2.ZERO and _cabe(_fuga) >= CORPO_INTEIRO - 0.2: return
 	var lado := signf(_desv.y) if absf(_desv.y) > 0.05 else 1.0
 	var melhor := Vector2.ZERO; var maior := _cabe(Vector2.ZERO)
-	for g: float in [0.0, 0.5, -0.5, 0.95, -0.95, 1.4, -1.4, 1.8, -1.8]:
+	# Dentro de casa há parede por todo lado: girar sozinha desorienta. Ali só sobe e se aproxima.
+	for g: float in ([0.0] if Jogo.mundo.sala else [0.0, 0.5, -0.5, 0.95, -0.95, 1.4, -1.4, 1.8, -1.8]):
 		for i: float in ([0.0, 0.4, 0.65] if inclina < -0.4 else [0.0, -0.4, -0.7]):
 			var c := Vector2(i, g * lado)
 			var d := _cabe(c)

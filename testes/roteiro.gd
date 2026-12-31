@@ -5067,6 +5067,84 @@ func c_kc() -> void:
 	_dizer("Mercúrio líquido não é água: não boia, queima e envenena"); await _correr_ate([Vector2(-30, 22)], 5.0); await seg(1.2); await _correr_ate([Vector2(-18, 20)], 5.0); _fim_cena()
 	print("KC estado ", j.estado, " coração ", Jogo.d.coracoes if Jogo.d.has("coracoes") else "")
 
+func _d2(p: Vector3) -> Vector2: return Vector2(p.x, p.z)
+
+## 0.18: tudo o que tem de valer nas casas, rodando de verdade.
+func c_furto() -> void:
+	await comecar("gaia", 20.5); _limpar_bichos()
+	var j: Jogador = Jogo.jogador; var ruins := 0
+	for h: Array in [["taverna_gaia", 20.6], ["casa_marta", 23.5], ["casa_cora", 12.0], ["casa_baltar", 23.5]]:
+		Jogo.d.hora = h[1]; var p := PortaCasa.de(h[0]); await levar(p.fora(1.2).x, p.fora(1.2).z); await seg(2.0)
+		var antes := j.global_position; p.entrar(); await seg(1.0)
+		var s: Sala = Jogo.mundo.sala
+		if s == null: ruins += 1; print("CASA FALHA não abriu ", h); continue
+		Jogo.salvar(); var guardou: Vector3 = Jogo.d.pos
+		await seg(9.0); print("CASA ", h, " gente ", s.gente().map(func(n: Npc) -> String: return "%s:%s" % [n.id, n._posto.get("gesto", "anda")]))
+		var salas := Jogo.terra.get_children().filter(func(x: Node) -> bool: return x is Sala).size()
+		# Correr contra as quatro paredes e os móveis nunca sai da sala.
+		for a in 6: j.camera.guinada = a * TAU / 6.0; Input.action_press("mover_frente"); await seg(0.9); Input.action_release("mover_frente")
+		var q: Vector3 = s._casca.to_local(j.global_position); var bom := absf(q.x) < s.meia.x and absf(q.z) < s.meia.y and absf(q.y) < 1.2 and guardou.y > -5.0 and salas <= 4
+		if h[0] == "taverna_gaia":
+			var ouro := int(Jogo.d.ouro); var rel := Gente.relacao("zefa")
+			_por_perto(s.ponto(Vector3(-2.7, 0.05, 1.2))); await seg(0.4)
+			var v := s.olheiros().map(func(n: Npc) -> String: return n.id); print("CASA rótulo ", s._rotulo_furto(0)); s.roubar(0); await seg(0.6)
+			print("CASA furto visto por ", v, " ouro ", int(Jogo.d.ouro) - ouro, " relação ", rel, " -> ", Gente.relacao("zefa"), " modos ", s.gente().map(func(n: Npc) -> String: return n.id + ":" + n.reacao.modo), " alarme ", s.alarme)
+			bom = bom and int(Jogo.d.ouro) - ouro == 18 and Gente.relacao("zefa") < rel and s.alarme and s._rotulo_furto(0) == ""
+			await seg(6.0); print("CASA depois ", s.gente().map(func(n: Npc) -> String: return n.id + ":" + n.reacao.modo))
+		s.sair(); await seg(1.0)
+		if h[0] == "taverna_gaia":
+			var g: Array = Jogo.mundo.get_children().filter(func(n: Node) -> bool: return n is Npc and n.reacao.modo == "lutar"); print("CASA guarda na rua ", g.map(func(n: Npc) -> String: return n.id)); bom = bom and not g.is_empty()
+			for n: Npc in g: n.reacao._acabar()
+		bom = bom and Jogo.mundo.sala == null and Jogo.mundo.ambiente.visible and absf(j.global_position.y) < 2.0 and j.global_position.distance_to(antes) < 5.0
+		print("CASA ", "OK " if bom else "FALHA ", h, " lugar na sala ", q, " salvo ", guardou, " salas ", salas); ruins += 0 if bom else 1
+	# Bater em alguém lá dentro: quem apanha reage, quem vê também.
+	for n in Jogo.mundo.get_children(): if n is Npc: n._ausente = 0.0; if n.reacao.ativa(): n.reacao._acabar()
+	Jogo.d.hora = 20.6; var t := PortaCasa.de("taverna_gaia"); await levar(t.fora().x, t.fora().z); await seg(1.0); t.entrar(); await seg(8.0)
+	var sala: Sala = Jogo.mundo.sala; var lino: Npc = sala.gente().filter(func(n: Npc) -> bool: return n.id == "lino")[0]
+	print("CASA lino toca ", lino._musica != null and lino._musica.volume_db > -30.0)
+	lino.levar_golpe({"dano": 6.0, "origem": j.global_position}); await seg(1.2)
+	print("CASA briga ", sala.gente().map(func(n: Npc) -> String: return n.id + ":" + n.reacao.modo), " música ", lino._musica.volume_db)
+	# Desmaiar lá dentro volta para a rua.
+	Jogo.d.vida = 0.5; j.levar_golpe({"dano": 99.0, "origem": j.global_position + Vector3(1, 0, 0), "empurra": 1.0}); await seg(9.0)
+	var ok: bool = Jogo.mundo.sala == null and Jogo.mundo.ambiente.visible and j.global_position.y > -5.0; print("CASA desmaio ", "OK " if ok else "FALHA ", j.global_position); ruins += 0 if ok else 1
+	print("CASA ruins ", ruins)
+
+func _por_perto(p: Vector3) -> void: Jogo.jogador.global_position = p
+
+func c_kd() -> void:
+	await comecar("gaia", 20.6); _limpar_bichos(); _salto = 3; Jogo.d.ouro = 60; Jogo.d.vida = 40.0
+	var j: Jogador = Jogo.jogador; var p := PortaCasa.de("taverna_gaia"); var g := p.global_transform.basis.get_euler().y
+	await levar(p.fora(9.0).x, p.fora(9.0).z, g); j.camera.inclina = -0.2; await seg(1.0); _corta()
+	_dizer("Taverna do Javali Manco: entro pela porta"); await _correr_ate([_d2(p.fora(1.3))], 5.0); p.entrar(); await seg(0.8)
+	var s: Sala = Jogo.mundo.sala; var c := s._casca.rotation.y
+	_dizer("Por dentro: gente sentada, lareira e bardo no palco"); await _correr_ate([_d2(s.ponto(Vector3(-2.2, 0, 1.0))), _d2(s.ponto(Vector3(0.9, 0, 0.6)))], 5.0)
+	j.camera.guinada = c - 0.55; await seg(2.5); await _correr_ate([_d2(s.ponto(Vector3(2.6, 0, -1.6)))], 4.0); j.camera.guinada = c - 0.8; _dizer("Lino toca alaúde à noite aqui dentro; à tarde, na praça"); await seg(3.0)
+	_dizer("Comer no balcão cura"); await _correr_ate([_d2(s.ponto(Vector3(-2.6, 0, -0.9)))], 5.0); j.camera.guinada = c + 1.0; await seg(0.6); s._comer(); await seg(1.4)
+	_dizer("Roubo a gaveta com gente olhando"); await _correr_ate([_d2(s.ponto(Vector3(-2.6, 0, 1.2)))], 4.0); j.camera.guinada = c + 0.6; await seg(1.2); s.roubar(0); await seg(1.0)
+	_dizer("Quem viu reage: uns lutam, outros fogem"); j.camera.guinada = c - 0.4; await seg(3.5)
+	s.sair(); await seg(0.6); _dizer("E o guarda me espera na rua"); await seg(3.0); _pausa = true
+	for n in Jogo.mundo.get_children(): if n is Npc and n.reacao.ativa(): n.reacao._acabar()
+	Jogo.d.hora = 23.6; var m := PortaCasa.de("casa_marta"); await levar(m.fora(5.0).x, m.fora(5.0).z, m.global_transform.basis.get_euler().y); await seg(2.0); _pausa = false
+	_dizer("Casa de Marta tarde da noite"); await _correr_ate([_d2(m.fora(1.3))], 4.0); m.entrar(); await seg(1.0); s = Jogo.mundo.sala; c = s._casca.rotation.y
+	_dizer("Ela e o filho dormem: aqui ninguém vê"); await _correr_ate([_d2(s.ponto(Vector3(1.4, 0, 0.4)))], 4.0); j.camera.guinada = c - 0.35; await seg(2.5); await _correr_ate([_d2(s.ponto(Vector3(2.6, 0, 1.6)))], 4.0); s.roubar(1); await seg(1.6)
+	s.sair(); await seg(1.6); _fim_cena()
+
+## 0.18: casas e taverna por dentro. so=<sala>,<hora>
+func c_casa() -> void:
+	var sid: String = so[0] if not so.is_empty() else "taverna_gaia"; var h := float(so[1]) if so.size() > 1 else 20.5
+	await comecar("mercurio" if Dados.npcs.moradores[Dados.casas[sid].dono].mundo == "mercurio" else "gaia", h); _limpar_bichos()
+	var j: Jogador = Jogo.jogador; var p := PortaCasa.de(sid); var f := p.fora(6.0); Jogo.d.ouro = 80
+	await levar(f.x, f.z, p.global_transform.basis.get_euler().y); await seg(1.0); await foto(sid + "_a_fora")
+	await levar(p.fora(1.0).x, p.fora(1.0).z, p.global_transform.basis.get_euler().y); await seg(0.5)
+	print("CASA pronta antes de abrir ", is_instance_valid(p.sala) and not p.sala.falta(), " rótulo ", j.interagivel.rotulo() if j.interagivel else "nada")
+	var t0 := Time.get_ticks_msec(); p.entrar(); while Jogo.mundo.sala == null: await get_tree().process_frame
+	print("CASA abriu em ms ", Time.get_ticks_msec() - t0); await seg(1.2)
+	var s: Sala = Jogo.mundo.sala; print("CASA gente ", s.gente().map(func(n: Npc) -> String: return n.id), " peso ", await _medir_quadro())
+	await foto(sid + "_b_entrada")
+	for q: Array in [["c", Vector3(0.8, 0, 0.6), 0.0], ["d", Vector3(0.6, 0, -0.6), 0.9], ["e", Vector3(1.0, 0, 1.2), -1.0], ["f", Vector3(0, 0, -0.8), PI]]:
+		j.global_position = s.ponto(q[1] + Vector3.UP * 0.05); j.camera.guinada = s._casca.rotation.y + float(q[2]); j.rotation.y = j.camera.guinada; await seg(1.0); await foto(sid + "_" + str(q[0]))
+	s.sair(); await seg(1.0); print("CASA saiu ", j.global_position, " porta ", p.fora(), " sala ", Jogo.mundo.sala, " mundo visível ", Jogo.mundo.visible); await foto(sid + "_z_rua")
+
 ## 0.17: água funda. Fotos do lago, do rio, do nado e do mergulho.
 func c_agua() -> void:
 	await comecar("gaia", 10.0); _limpar_bichos()
@@ -5198,3 +5276,10 @@ func c_emenda() -> void:
 	await comecar("mercurio" if so.has("mercurio") else "gaia", 10.0); _limpar_bichos(); Jogo.d.contadores["pecas_forjadas"] = 1; Jogo.d.mundos_livres = ["gaia", "mercurio"]
 	var s := 1.0 if so.has("mercurio") else -1.0
 	await levar(1.0, s * (Jogo.mundo.tam * 0.5 - 6.0), PI if s > 0 else 0.0); await seg(1.5); await foto("mercurio" if s > 0 else "gaia")
+func c_dbg() -> void:
+	await comecar("gaia", 20.6); _limpar_bichos()
+	var j: Jogador = Jogo.jogador; var p := PortaCasa.de("taverna_gaia")
+	await levar(p.fora(9.0).x, p.fora(9.0).z, p.global_transform.basis.get_euler().y); await _correr_ate([_d2(p.fora(1.3))], 5.0); p.entrar(); await seg(0.8)
+	var s: Sala = Jogo.mundo.sala
+	for q: Vector3 in [Vector3(-2.2, 0, 1.0), Vector3(0.9, 0, 0.6), Vector3(2.6, 0, -1.6), Vector3(-2.6, 0, -0.9), Vector3(-2.6, 0, 1.2)]:
+		print("DBG antes ", s._casca.to_local(j.global_position), " ", j.estado); print("DBG chegou ", await _correr_ate([_d2(s.ponto(q))], 4.0), " ", q, " em ", s._casca.to_local(j.global_position))

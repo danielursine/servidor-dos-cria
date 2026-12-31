@@ -1424,6 +1424,7 @@ func _cair() -> void:
 		morto = false
 		_ir("livre")
 		for gb: Node in get_tree().get_nodes_in_group("alvo"): if gb is Goblin: gb.esconder()
+		if Jogo.mundo.sala: Jogo.mundo.sala.fechar()
 		if Vampiro.ativo(): Jogo.d.sede = minf(float(Jogo.d.get("sede", 0.0)), Vampiro.SEDE * 0.8)
 		global_position = Jogo.mundo.no_chao(Dados.v2(Jogo.mundo.def.nascer), 0.3)
 		Jogo.avisar("Alguém te arrastou de volta." + (" A bolsa está %d mais leve." % perde if perde > 0 else ""))

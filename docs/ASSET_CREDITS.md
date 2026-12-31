@@ -78,3 +78,9 @@ Os arquivos originais ficam fora do Git. O que está no repositório é a peça 
 | Mão que segura o relógio (`recursos/personagem/mao_relogio.glb`, 10.833 triângulos, 25 ossos) | MakeHuman, corpo base hm08 com pesos e formas (Data Collection AB, Joel Palmius, Jonas Hauquier); cópia do pacote PyPI `anny` 0.6.2, pasta `data/mpfb2` | CC0 1.0; texto em `docs/licencas/makehuman-CC0.md` | só a mão esquerda, preparada por `ferramentas/preparar_mao.py`: homem jovem, dedos afinados, ossos do jogo e antebraço nu; pintura (`mao_pintura.png`), braçadeira de ferro e pose nossas. Substituiu a generic-hand (MIT), que saiu do jogo |
 | PSX FPS Arms Free Hands (`PSX_FPS_Unarmed.glb`), **avaliada, fora do jogo e do repositório** | Fanix Studio | uso pessoal e comercial dentro do jogo; proíbe redistribuir o arquivo, cru ou modificado | só para comparar a mão do relógio: quadrada demais para o estilo. Se um dia entrar, fica em `recursos/modelos/`, fora do Git |
 | Relógio de bolso, mostrador, placa da forja, flâmulas, taças | desenho nosso | do projeto | `relogio_bolso.glb` por `ferramentas/relogio_blender.py`, `relogio.gd`, `placa_forja.gd`, `ferramentas/pintar_relogio.py` |
+
+## 0.18
+| Peça | Autor | Licença | Onde |
+|---|---|---|---|
+| Alaúde de Gaia e de Mercúrio (`recursos/sons/alaude_*.ogg`) | melodia e som nossos, corda dedilhada gerada por conta (Karplus-Strong) | do projeto | bardos |
+| Móveis das casas e tavernas | os mesmos de `recursos/moveis/`, já creditados acima | CC0 1.0 | `sala.gd` |

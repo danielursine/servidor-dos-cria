@@ -958,6 +958,19 @@ func _item(i: String) -> void:
 			m.em(Vector3(-0.17, 0.17, 0.0), Vector3(0, 0, -90)).cilindro(0.052, 0.052, 0.34, 9, Color("#5a8a9a"), Color("#e8dcc0"))
 			peca(m, "peito", Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * e), Vector3(0, 0.02, 0.215) * e))
 			for s: float in [-1.0, 1.0]: mecha(Vector3(0.105 * s, 1.395, 0.09), Vector3(0.118 * s, 1.47, -0.09), Vector3(0.125 * s, 1.14, -0.125), 0.016, c.darkened(0.2), [["peito", 1.0]], [1, 1, 1, 1], 0.6)
+		"alaude":    # atravessado no peito, braço do instrumento para a esquerda de quem toca
+			var c := Color("#b8743a")
+			m.tex("gaia_madeira_casa", 0.8).em(Vector3(0, 0, 0), Vector3.ZERO, Vector3(1.0, 1.25, 0.42)).bola(0.150, 12, 8, c)
+			m.em(Vector3(0, 0, -0.058), Vector3(90, 0, 0), Vector3(1, 1, 1.25)).cilindro(0.146, 0.146, 0.010, 14, c.lightened(0.28))
+			m.tex().em(Vector3(0, 0.03, -0.069), Vector3(90, 0, 0)).cilindro(0.040, 0.040, 0.004, 12, Color("#3a2014"))
+			m.em(Vector3(0, -0.10, -0.070)).caixa(Vector3(0.085, 0.016, 0.016), Color("#3a2014"))
+			m.tex("gaia_madeira_casa", 0.8).em(Vector3(0, 0.34, -0.050)).caixa(Vector3(0.040, 0.36, 0.026), c.darkened(0.3))
+			m.em(Vector3(0, 0.545, -0.030), Vector3(-38, 0, 0)).caixa(Vector3(0.050, 0.12, 0.020), c.darkened(0.4))
+			m.tex()
+			for q in 4: m.em(Vector3(-0.0135 + 0.009 * q, 0.20, -0.075)).caixa(Vector3(0.0022, 0.62, 0.0022), Color("#fff4dc"))
+			for q in 4: m.em(Vector3(0.034 * (1 if q % 2 else -1), 0.53 + 0.022 * q, -0.030)).bola(0.010, 5, 4, Color("#fff0d0"))
+			peca(m, "peito", Transform3D(Basis(Vector3.BACK, deg_to_rad(58)).scaled(Vector3.ONE * e), Vector3(0.05, -0.10, -0.235 - (peso - 1.0) * 0.1) * e))
+			_alca()
 		"colar":
 			for k in 9:
 				var a := (k - 4) * 0.26

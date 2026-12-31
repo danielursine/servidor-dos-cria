@@ -117,6 +117,7 @@ func continuar(slot: int) -> void:
 func _desmontar() -> void:
 	get_tree().paused = false
 	_imp = 0.0; lento = 1.0; Engine.time_scale = 1.0
+	Ambiente.na_sala = false
 	Acoes.roda_aberta = false
 	Som.laco("fogo", 0.0)
 	for n: Variant in [_menu, _ui, _forja, _terra]:
@@ -224,6 +225,19 @@ func escurecer(f: Callable) -> void:
 		if is_instance_valid(Jogo.jogador): Jogo.jogador.set_physics_process(true)
 		_ocupado = false
 		_clarear())
+
+## Porta de casa: um piscar de menos de meio segundo, sem tela morta.
+func passar_porta(f: Callable) -> void:
+	if _ocupado: return
+	_ocupado = true
+	if is_instance_valid(Jogo.jogador): Jogo.jogador.set_physics_process(false)
+	var tw := create_tween()
+	tw.tween_property(_preto, "color:a", 1.0, 0.14)
+	tw.tween_callback(func() -> void:
+		f.call()
+		if is_instance_valid(Jogo.jogador): Jogo.jogador.set_physics_process(true)
+		_ocupado = false)
+	tw.tween_property(_preto, "color:a", 0.0, 0.22).set_delay(0.03)
 
 func _clarear() -> void:
 	create_tween().tween_property(_preto, "color:a", 0.0, 0.45).set_delay(0.1)

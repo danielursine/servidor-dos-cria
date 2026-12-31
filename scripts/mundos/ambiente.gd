@@ -10,6 +10,7 @@ extends Node3D
 const LUZES := [2, 4, 6]      ## por qualidade: leve, média, alta
 
 static var na_forja := false    ## a bigorna de perto fica no escuro da oficina, só com a luz do fogo
+static var na_sala := false     ## dentro de casa: sem sol, luz de lareira e vela
 var def := {}
 var ligado := true             ## só o mundo de agora manda em sol, céu, névoa e cor global
 var _we: WorldEnvironment
@@ -430,6 +431,11 @@ func pintar() -> void:
 		_global("g_luz_ceu", Color("#3a3560") * 0.55)
 		_global("g_rebote", Color("#7a3c1c") * 0.5)
 		_global("g_dia", 0.0)
+	if na_sala:
+		_global("g_luz_ceu", Color("#8a6a52").lerp(Color("#a89a88"), _dia) * 0.85)
+		_global("g_rebote", Color("#7a4c30") * 0.8)
+		_global("g_dia", 0.35 * _dia)
+		amb.ambient_light_color = Color("#a07a60"); amb.background_color = Color("#120c10")
 	_ceu.set_shader_parameter("cor_astro", cor.lightened(0.15))
 	_ceu.set_shader_parameter("crepusculo", crep)
 	# Sol e lua se desenham mais baixos que a luz deles: grandes, rentes à serra, à vista de quem anda.
@@ -438,7 +444,7 @@ func pintar() -> void:
 	# À noite tudo puxa para o roxo e perde o verde: o que fica colorido é o que brilha.
 	var tinta: Array = a.matiz
 	var mz := Vector4(tinta[0], tinta[1], tinta[2], tinta[3]).lerp(Vector4(0.86, 0.70, 1.02, 0.50), 1.0 - _dia)
-	_global("g_matiz", Vector4(1, 1, 1, 1).lerp(mz, maxf(Ajustes.tela("nevoa"), 1.0 - _dia)))
+	_global("g_matiz", Vector4(1, 1, 1, 1).lerp(mz, maxf(Ajustes.tela("nevoa"), 1.0 - _dia) if not na_sala else 0.0))
 
 func _process(delta: float) -> void:
 	_t -= delta

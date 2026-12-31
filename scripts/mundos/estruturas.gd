@@ -41,6 +41,7 @@ static func erguer(mundo: Mundo, e: Dictionary) -> void:
 		"arvore_gigante": Venus.gigante(n)
 	if not str(e.tipo) in ["forja", "casa", "casa_prata", "banca", "bandeirolas", "mural", "poco", "poste", "torre_prata", "fonte_hermes", "gruta", "vaso", "arco_rosas"]: barrar_camera(n)
 	_assentar(mundo, n, str(e.tipo))
+	if e.has("sala"): PortaCasa.por(n, e)
 
 ## Sombra de contato e terra gasta em volta do que foi erguido.
 static func _assentar(mundo: Mundo, n: Node3D, tipo: String) -> void:

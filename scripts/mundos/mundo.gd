@@ -15,6 +15,7 @@ var perigos: Array = []         ## [a:Vector2, b:Vector2, raio] líquido que mac
 var grutas: Array[Node3D] = []
 var solidos: Array = []         ## [Vector2, raio] para bichos trombarem
 var ambiente: Ambiente
+var sala: Sala                  ## a casa em que o jogador está agora, ou nada
 var canteiros: Malha            ## jardineiras da vila inteira numa malha só
 var _ocupado: Array = []        ## [Vector2, raio]
 var _mobs: Array = []           ## grupos: {id, centro, raio, falta:[tempos]}
@@ -236,6 +237,7 @@ func _malhar() -> void:
 ## Altura do chão, na mesma triangulação da malha.
 ## Fora do quadrado deste mundo responde a Terra: desfiladeiro ou o vizinho.
 func altura(x: float, z: float) -> float:
+	if sala: return sala.piso
 	if Jogo.terra and Jogo.terra.passo:
 		var fora := absf(x) > tam * 0.5 or absf(z) > tam * 0.5
 		if fora or absf(z) > tam * 0.5 - 18.0:
@@ -369,6 +371,7 @@ func _fim_margem(m: Malha, centro: Vector3, avisos: Array[Vector2], limpo: Calla
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func em_perigo(p: Vector3) -> bool:
+	if sala: return false
 	var q := Vector2(p.x, p.z)
 	if def.get("agua_rasa", false) or p.y > altura(p.x, p.z) + 0.35: return false
 	# Na estrada há ponte: a pedra clara cobre o riacho.
@@ -378,9 +381,9 @@ func em_perigo(p: Vector3) -> bool:
 	return false
 
 ## Altura da lâmina de água funda neste ponto, ou Agua.FORA.
-func nivel_agua(x: float, z: float) -> float: return Agua.nivel(def, Vector2(x, z)) if def.has("aguas") else Agua.FORA
+func nivel_agua(x: float, z: float) -> float: return Agua.FORA if sala else Agua.nivel(def, Vector2(x, z)) if def.has("aguas") else Agua.FORA
 ## Bicho e gente a pé param onde a água passa do joelho.
-func alaga(p: Vector3) -> bool: return def.has("aguas") and nivel_agua(p.x, p.z) - _altura(p.x, p.z) > 0.55
+func alaga(p: Vector3) -> bool: return not sala and def.has("aguas") and nivel_agua(p.x, p.z) - _altura(p.x, p.z) > 0.55
 
 func _na_estrada(p: Vector2) -> bool:
 	for e: Array in def.estradas:
@@ -652,8 +655,7 @@ func _process(delta: float) -> void:
 			if not _aberta(n.get_meta("passagem")): continue
 			Efeitos.estouro(n.global_position + Vector3.UP * 1.4, Color("#c9a24a"), 14, 3.0, 0.14, 4.0)
 			n.queue_free()
-		_noite_dos_morcegos()
-		_noite_dos_goblins()
+		if not sala: _noite_dos_morcegos(); _noite_dos_goblins()
 		for g: Dictionary in _mobs:
 			for i in range(g.falta.size() - 1, -1, -1):
 				g.falta[i] -= 0.5
@@ -661,4 +663,4 @@ func _process(delta: float) -> void:
 					g.falta.remove_at(i)
 					_nascer_mob(g)
 	var cam := get_viewport().get_camera_3d()
-	if cam: chao.seguir(cam)
+	if cam and not sala: chao.seguir(cam)

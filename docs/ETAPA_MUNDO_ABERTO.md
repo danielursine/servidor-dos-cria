@@ -2,6 +2,15 @@
 
 Plano geral: `PROMPT_25_PLANO_MUNDO_ABERTO.md`.
 
+## 0.18: casas, taverna e bardos (etapa 3 do `PROMPT_27_CINCO_ETAPAS.md`)
+- **Entrar:** as 8 casas fechadas de Gaia e Mercúrio têm porta. `PortaCasa` ergue a sala em etapas quando o jogador chega a 15 m e a solta a 28 m; entrar é um piscar de 0,14 s. `Sala` fica 200 m abaixo da rua, no mesmo x e z, uma malha só e três luzes sem sombra. Dentro, a rua não é desenhada; `Mundo.sala` diz onde o jogador está. O save guarda a calçada, nunca o lado de dentro.
+- **Gente:** `dentro` em `dados/npcs.json` ([das, até, casa]). Almoço, taverna à noite, cama às 22h30. Só quem está na sala aberta existe; os outros são um nome de casa. Quem chega entra pela porta, um por vez.
+- **Tavernas:** Zefa e Lino no Javali Manco (Gaia), Ênio e Melina no Sino Rouco (Mercúrio). Comer cura por 6 de ouro, rodada por 20 melhora a relação. Alaúde: duas canções nossas, geradas por conta (corda dedilhada), ouvidas também na praça das 14h às 18h e baixinho pela porta.
+- **Roubo e briga:** o rótulo diz se alguém está vendo. Visto, cada um reage pelo seu jeito e o guarda espera na rua; escondido, o dono só dá falta. Cada gaveta uma vez por dia (`gavetas` no save). Dono com relação -60 tranca a porta.
+- **Câmera:** dentro de casa ela não gira sozinha, só sobe e se aproxima.
+- **Provas:** `cenario=furto` (entrar, dormir, roubar, brigar, desmaiar, sair), `cenario=casa` com `so=<sala>,<hora>`, filme `kd`, `t_casas`.
+- **De fora:** Vênus não tem casa fechada; vizinho não entra na casa do outro; sem porta de quarto.
+
 ## 0.17: água funda e nado (etapa 2 do `PROMPT_27_CINCO_ETAPAS.md`)
 - **Água:** `dados/mundos.json`, chave `aguas` (nível, trechos com raio e fundo, trapiches, o que nasce no leito). `Agua.cavar` abre o leito no próprio terreno; `Agua` faz a lâmina numa malha só. Gaia ganhou um lago de 5 m de fundo a oeste e um rio que sai dele. Quadras, enfeites e plantas desviam sozinhos.
 - **Nado (`jogador.gd`, `_ver_agua` e `_nadar`):** passou de 1,25 m, boia. Segurar Rolar ou Agachar mergulha; Pulo sobe ou salta para o trapiche. Fôlego volta em cima, gasta só embaixo (uns 15 s) e, no fim, o corpo sobe sozinho, sem dano. Clipes de nado do UAL1 (CC0) somados a `movimentos.res`.

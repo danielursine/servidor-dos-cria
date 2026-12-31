@@ -15,7 +15,7 @@ static func gaia(n: Node3D, e: Dictionary) -> void:
 	match int(e.get("modelo", 0)):
 		0: _chale(n, o, telha, venez)
 		1: _sobrado(n, o, telha, venez)
-		_: _em_l(n, o, telha, venez)
+		_: _em_l(n, o, telha, venez, str(e.get("placa", "")))
 
 static func mercurio(n: Node3D, e: Dictionary) -> void:
 	var o := Obra.new()
@@ -24,7 +24,7 @@ static func mercurio(n: Node3D, e: Dictionary) -> void:
 	o.folha_porta = Color("#d86a28")
 	match int(e.get("modelo", 0)):
 		0: _loja(n, o, str(e.get("placa", "pote")))
-		1: _sobrado_prata(n, o)
+		1: _sobrado_prata(n, o, str(e.get("placa", "")))
 		_: _armazem(n, o)
 
 # ---------------------------------------------------------------- Gaia
@@ -128,7 +128,7 @@ static func _sobrado(n: Node3D, o: Obra, telha: Color, venez: Color) -> void:
 	Estruturas.parede(n, Vector3(0, 1.4, 0), Vector3(w + 0.3, 2.8, p + 0.3))
 	Estruturas.parede(n, Vector3(0, 4.2, 0), Vector3(w2, 2.8, p2))
 
-static func _em_l(n: Node3D, o: Obra, telha: Color, venez: Color) -> void:
+static func _em_l(n: Node3D, o: Obra, telha: Color, venez: Color, e_placa := "") -> void:
 	var w := 6.8; var p := 4.2; var y := 0.36; var h := 2.55; var alt := 1.9
 	_corpo(o, w, p, y, h, {"f": [[0.55, 0.0, 1.06, 2.14, "porta"], [2.2, 0.95, 0.9, 1.0, "nua"]], "d": [[0.0, 0.95, 0.95, 1.0, "flor"]], "e": [[0.0, 0.95, 0.95, 1.0, "janela"]], "t": [[-1.6, 0.95, 0.95, 1.0, "nua"], [1.6, 0.95, 0.95, 1.0, "nua"]]}, venez)
 	_empenas(o, w, p, y + h, alt, [-1.0, 1.0])
@@ -160,6 +160,7 @@ static func _em_l(n: Node3D, o: Obra, telha: Color, venez: Color) -> void:
 	o.d.tex(o.madeira, 0.6).em(Vector3(2.35, 0.62, p * 0.5 + 0.45)).caixa(Vector3(1.2, 0.07, 0.4), o.viga.lightened(0.2))
 	for x: float in [1.85, 2.85]: o.d.em(Vector3(x, 0.4, p * 0.5 + 0.45)).caixa(Vector3(0.09, 0.42, 0.34), o.viga)
 	o.lampiao(Vector3(1.3, y + 1.75, p * 0.5))
+	if e_placa != "": placa(o, Vector3(3.2, 2.2, zf + 0.1), e_placa)
 	var topo := o.chamine(Vector3(2.1, y + h, -0.9), 2.5)
 	o.erguer(n)
 	Obra.fumaca(n, topo)
@@ -228,6 +229,10 @@ static func placa(o: Obra, p: Vector3, icone: String) -> void:
 				d.em(f + Vector3(0, -0.02, 0), Vector3.ZERO, Vector3(0.15, 1, 1)).cilindro(0.19, 0.09, 0.15, 8, t)
 				d.em(f + Vector3(0, 0.13, 0), Vector3.ZERO, Vector3(0.15, 1, 1)).cilindro(0.13, 0.13, 0.05, 8, t)
 			"pena": d.em(f + Vector3(0, -0.24, -0.1), Vector3(24, 0, 0)).prisma([[0.0, 0.012, 0.02, 0.005], [0.14, 0.016, 0.10, 0.005], [0.34, 0.016, 0.09, 0.005], [0.52, 0.01, 0.015, 0.004]], t)
+			"caneca":
+				d.em(f + Vector3(0, -0.17, 0.03), Vector3.ZERO, Vector3(0.15, 1, 1)).cilindro(0.15, 0.17, 0.30, 8, t)
+				d.em(f + Vector3(0, 0.13, 0.03), Vector3.ZERO, Vector3(0.15, 1, 1)).cilindro(0.19, 0.16, 0.08, 8, Obra.cor("#e8b050"))
+				for w: Array in [[0.07, -0.23, 0.05, 0.12], [-0.11, -0.23, 0.05, 0.12], [-0.02, -0.27, 0.22, 0.05]]: d.em(f + Vector3(0, w[0], w[1])).caixa(Vector3(0.03, w[2], w[3]), t)
 			"bigorna":
 				d.em(f + Vector3(0, -0.13, 0)).caixa(Vector3(0.03, 0.12, 0.3), t, 0.7)
 				d.em(f + Vector3(0, 0.03, 0)).caixa(Vector3(0.03, 0.14, 0.46), t)
@@ -252,7 +257,7 @@ static func _loja(n: Node3D, o: Obra, icone: String) -> void:
 	Estruturas.parede(n, Vector3(0, 1.7, 0), Vector3(w + 0.34, 3.4, p + 0.34))
 	Estruturas.parede(n, Vector3(2.3, 0.4, p * 0.5 + 0.73), Vector3(1.3, 0.9, 0.75))
 
-static func _sobrado_prata(n: Node3D, o: Obra) -> void:
+static func _sobrado_prata(n: Node3D, o: Obra, e_placa := "") -> void:
 	var w := 5.4; var p := 4.8; var y := 0.3; var h := 2.9; var h2 := 2.7; var y2 := y + h + 0.05
 	_corpo_prata(o, w, p, y, h, {"f": [[0.0, 0.0, 1.16, 2.2, "porta"], [-1.75, 0.95, 0.95, 1.15, "janela"], [1.75, 0.95, 0.95, 1.15, "janela"]], "d": [[0.0, 0.95, 1.0, 1.15, "janela"]], "e": [[0.0, 0.95, 1.0, 1.15, "janela"]], "t": [[0.0, 0.95, 1.0, 1.15, "nua"]]})
 	_corpo_prata(o, w - 0.2, p - 0.2, y2, h2, {"f": [[0.0, 0.1, 1.0, 1.95, "nua"], [-1.75, 0.8, 0.9, 1.1, "nua"], [1.75, 0.8, 0.9, 1.1, "nua"]], "d": [[0.0, 0.8, 1.0, 1.1, "janela"]], "e": [[0.0, 0.8, 1.0, 1.1, "janela"]], "t": [[0.0, 0.8, 1.0, 1.1, "nua"]]}, false)
@@ -271,6 +276,7 @@ static func _sobrado_prata(n: Node3D, o: Obra) -> void:
 	o.d.em(Vector3.ZERO)
 	o.toldo(Vector3(0, y + 2.62, z + 0.05), 0.0, 1.9, 0.85, 0.28, Obra.cor(LARANJA), Obra.cor(MARFIM))
 	_degraus(o, 0.0, z, 1.16, "comum_metal_prata", Color("#aab2be"))
+	if e_placa != "": placa(o, Vector3(-2.45, y + 2.75, z + 0.08), e_placa)
 	for s: float in [-1.0, 1.0]:
 		o.lampiao(Vector3(0.95 * s, y + 1.75, z))
 		_vaso(o.d, Vector3(1.75 * s, 0, z + 0.55))

@@ -4,7 +4,8 @@ class_name Gente
 ## Nada aqui fala com a rede: é só o terreno pronto para uma conversa mais esperta no futuro.
 
 const FATOS := {"bateu": -18, "bateu_crianca": -30, "derrubou": -14, "viu_bater": -7, "viu_bater_parente": -20,
-	"ajudou": 7, "presente": 14, "presente_querido": 24, "desculpa": 0, "perdoou": 0, "mordeu": -24, "viu_morder": -14, "negocio": 1}
+	"ajudou": 7, "presente": 14, "presente_querido": 24, "desculpa": 0, "perdoou": 0, "mordeu": -24, "viu_morder": -14, "negocio": 1,
+	"roubou": -26, "viu_roubar": -10, "sumiu": -4, "rodada": 5}
 
 static func perfil(nid: String) -> Dictionary: return Dados.gente.get(nid, {})
 

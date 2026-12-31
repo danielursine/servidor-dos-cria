@@ -19,6 +19,95 @@ var altura := 1.7
 var empurra := Vector3.ZERO
 var espera_ajuda := 2.0
 var _agindo := 0.0
+var lugar := ""            ## id da casa em que está; "" = na rua
+var _ausente := 0.0        ## segundos em que fica na rua mesmo sendo hora de estar em casa
+var _musica: AudioStreamPlayer
+var _demora := 0.0
+var _posto := {}
+
+## Em que casa esta pessoa deveria estar agora: dados/npcs.json, "dentro": [[das, até, casa]].
+func casa_agora() -> String:
+	if not def.has("dentro") or fixo != Vector2.INF or _indo_embora > 0.0 or _ausente > 0.0 or contratado() or Par.segue(id): return ""
+	var h := float(Jogo.d.hora)
+	for d: Array in def.dentro: if h >= float(d[0]) and h < float(d[1]) or h + 24.0 < float(d[1]): return d[2]
+	return ""
+
+func dormindo() -> bool: return lugar != "" and _posto.get("gesto", "") == "dormir"
+
+## Anda até o ponto desviando do que houver. Verdadeiro quando chega.
+func ir_para(p: Vector3, v: float, delta: float, gesto := "andar") -> bool:
+	var d := (p - position) * Vector3(1, 0, 1)
+	_demora += delta
+	if d.length() < 0.45 or _demora > 14.0: _demora = 0.0; return true
+	correr(d.normalized(), v, delta, gesto)
+	return false
+
+func para_a_rua(fica := 0.0) -> void:
+	_ausente = fica; _demora = 0.0; lugar = ""; _posto = {}
+	if get_parent() is Sala: (get_parent() as Sala).devolver(self)
+
+## O que muda com portas: quem está em outra casa não existe para o jogador. Verdadeiro = nada mais a fazer agora.
+func _portas(delta: float) -> bool:
+	_ausente -= delta
+	var s: Sala = Jogo.mundo.sala
+	var quer := casa_agora()
+	if s == null:
+		if lugar != "":
+			if quer != lugar:
+				var p := PortaCasa.de(lugar)
+				lugar = ""; _demora = 0.0
+				if p: position = p.fora()
+			else: return true
+		elif quer != "" and reacao.modo == "" and _ouvindo <= 0.0:
+			var p := PortaCasa.de(quer)
+			if p == null: return false
+			var longe := position.distance_to(Jogo.jogador.position) > 45.0
+			if longe or ir_para(p.fora(0.9), 1.6, delta): lugar = quer; _demora = 0.0; if not longe: Som.em("madeira", global_position, 0.8)
+			return visible and not longe
+		return false
+	if get_parent() != s:
+		if Par.segue(id): s.receber(self); return false
+		if quer == s.id:
+			if s.vaga(): Som.em("madeira", s.soleira(), 0.8); s.receber(self)
+		else: lugar = quer
+		return true
+	if reacao.ativa() or Par.segue(id) or _ouvindo > 0.0: return false
+	if quer != lugar:
+		_posto = {}
+		if ir_para(s.soleira(), 1.5, delta): para_a_rua()
+		return true
+	return _no_posto(s, delta)
+
+func _no_posto(s: Sala, delta: float) -> bool:
+	var q := s.posto(id); var p := s.ponto(q.p)
+	if _posto != q:
+		if delta < 90.0 and not ir_para(p, 1.4, delta): return true
+		_posto = q; _vel = 0.0
+	position = Vector3(p.x, s.piso + float(q.y), p.z)
+	var o := s.ponto(q.olha) - p
+	rotation.y = lerp_angle(rotation.y, atan2(-o.x, -o.z), minf(delta * 5.0, 1.0))
+	modelo.falando = false
+	modelo.animar(q.gesto, 0.0, minf(delta, 0.1))
+	return true
+
+## O alaúde se ouve no salão inteiro e vaza pela porta para quem passa na rua.
+func _tocar(dj: float) -> void:
+	if str(def.get("oficio", "")) != "tocar": return
+	var s: Sala = Jogo.mundo.sala; var v := 0.0
+	if reacao.modo == "" and _ouvindo <= 0.0 and _vel < 0.2:
+		if get_parent() is Sala: v = clampf(1.15 - dj / 16.0, 0.25, 1.0)
+		elif s: v = 0.0
+		elif lugar != "":
+			var p := PortaCasa.de(lugar)
+			if p: v = 0.22 * clampf(1.0 - p.global_position.distance_to(Jogo.jogador.global_position) / 20.0, 0.0, 1.0)
+		elif casa_agora() == "": v = 0.8 * clampf(1.0 - dj / 26.0, 0.0, 1.0)
+	if _musica == null:
+		if v <= 0.0: return
+		_musica = AudioStreamPlayer.new(); var st: AudioStreamOggVorbis = load("res://recursos/sons/alaude_%s.ogg" % def.mundo); st.loop = true
+		_musica.stream = st; add_child(_musica); _musica.volume_db = -60.0
+	if v > 0.0 and not _musica.playing and is_inside_tree(): _musica.play()
+	_musica.volume_db = linear_to_db(maxf(move_toward(db_to_linear(_musica.volume_db), v * 0.7, 0.02), 0.0001))
+	if v <= 0.0 and _musica.volume_db < -55.0: _musica.stop()
 
 static func estado(nid: String) -> Dictionary:
 	if not Jogo.d.npcs.has(nid):
@@ -82,6 +171,7 @@ static func preparar(m: ModeloHumano, visual: Dictionary) -> void:
 	var a := m.animador
 	if "lanca" in it or "cajado" in it or "vassoura" in it: a.empunha = "haste"
 	elif "martelo" in it or "picareta" in it: a.empunha = "martelo"
+	if "alaude" in it: a.empunha = ""
 	a.segura = "caixa" if "caixa" in it else "cesta" if "cesta" in it else "ombro" if "picareta" in it else ""
 
 func destino() -> Vector2:
@@ -138,6 +228,9 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(j): return
 	var dj := global_position.distance_to(j.global_position)
 	visible = dj < Ajustes.vista(70.0)
+	_tocar(dj)
+	if lugar != "" and Jogo.mundo.sala != get_parent(): visible = false
+	if _portas(delta): return
 	if _indo_embora > 0.0:
 		_indo_embora -= delta
 		if _indo_embora <= 0.0: queue_free(); return
@@ -241,6 +334,7 @@ func armar(luta: bool) -> void:
 func _fazer(delta: float, dj: float) -> String:
 	if _ouvindo > 0.0: return "conversar"
 	var of := str(def.get("oficio", ""))
+	if of == "tocar" and lugar == "": return "tocar"
 	var trabalha := of in ["martelar", "garimpar", "varrer", "colher", "brincar"]
 	if trabalha and not Jogo.de_noite(): return of if dj > 3.0 else "parado"
 	_troca -= delta

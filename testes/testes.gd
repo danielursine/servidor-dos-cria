@@ -1679,6 +1679,27 @@ func t_regioes() -> void:
 	Jogo.d.explorado = {"gaia": v}
 	ok(Minimapa.conhecido("gaia", Vector2(40, -22), 280.0) and not Minimapa.conhecido("gaia", Vector2(70, -38), 280.0), "mapa explorado do save antigo continua no lugar")
 
+## Casas em que se entra: porta, dono, gente e horário batem com os dados.
+func t_casas() -> void:
+	var portas := {}
+	for mid: String in Dados.mundos:
+		for e: Dictionary in Dados.mundos[mid].get("estruturas", []):
+			if e.has("sala"): portas[e.sala] = mid; ok(PortaCasa.PORTAS.has(e.tipo) and int(e.modelo) < PortaCasa.PORTAS[e.tipo].size(), "porta conhecida: " + e.sala)
+	for c: String in Dados.casas:
+		var d: Dictionary = Dados.casas[c]
+		ok(portas.has(c) and Dados.npcs.moradores[d.dono].mundo == portas[c], "casa de pé no mundo do dono: " + c)
+		for f: Array in d.furto: ok(f[0] == "ouro" or Dados.materiais.has(f[0]), "furto existe", f[0])
+	ok(portas.size() == Dados.casas.size() and portas.size() == 8, "toda casa fechada tem interior", portas.size())
+	var cheio := {}
+	for n: String in Dados.npcs.moradores:
+		for x: Array in Dados.npcs.moradores[n].get("dentro", []):
+			ok(portas.get(x[2], "") == Dados.npcs.moradores[n].mundo and float(x[0]) < float(x[1]) and float(x[1]) - 24.0 <= 14.0, n + ": horário e casa")
+			for h in 24: if h >= x[0] and h < x[1] or h + 24 < x[1]: cheio[[x[2], h]] = int(cheio.get([x[2], h], 0)) + 1
+	for k: Array in cheio: ok(cheio[k] <= (10 if Dados.casas[k[0]].tipo == "taverna" else 4), "cabe na sala %s às %d" % k, cheio[k])
+	for m: String in ["gaia", "mercurio"]: ok(ResourceLoader.exists("res://recursos/sons/alaude_%s.ogg" % m), "canção de " + m)
+	Jogo.nova_partida(-1, "Teste", {})
+	Gente.lembrar("zefa", "roubou"); ok(Gente.relacao("zefa") < -20.0 and "magoada" in Gente.sentimento("zefa"), "roubo magoa")
+
 func t_agua() -> void:
 	for id: String in Dados.mundos:
 		var d: Dictionary = Dados.mundos[id]
