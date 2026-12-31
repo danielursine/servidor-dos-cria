@@ -90,7 +90,7 @@ var _tex: ImageTexture
 var _roda: MeshInstance3D
 var _lixando := false
 var _pronta: MeshInstance3D      ## a arma tomando corpo durante a montagem
-var _raios: RaiosForja
+var _revela: Revelacao
 
 func _ready() -> void:
 	Vigia.passo("forja: abrindo")
@@ -401,7 +401,7 @@ func _ir(f: F) -> void:
 	_canto.canto(f in [F.FOGO, F.BIGORNA, F.REFINO])
 	_canto.mudou_de_fase()
 	if is_instance_valid(_papel): _papel.queue_free()
-	if is_instance_valid(_raios): _raios.queue_free()
+	if is_instance_valid(_revela): _revela.queue_free()
 	_limpar(_lista)
 	_limpar(_barra)
 	_rol.visible = f in [F.MONTAR, F.LEMBRAR, F.TEMPERA, F.ACABAR]
@@ -1488,87 +1488,74 @@ static func registrar(it: Dictionary) -> void:
 
 func _revelar() -> void:
 	_silhueta.visible = false
-	var cx := PanelContainer.new()
-	cx.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	cx.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	cx.grow_vertical = Control.GROW_DIRECTION_BOTH
-	cx.custom_minimum_size = Vector2(720, 0)
-	var qf := 0
-	if _resultado.ok: qf = int(_resultado.item.qualidade) if _resultado.has("item") else int(_resultado.parte.qualidade)
-	_raios = RaiosForja.new()
-	_raios.q = qf
-	_raiz.add_child(_raios)
-	_raiz.add_child(cx)
-	_papel = cx
-	if _raios.espera() > 0.0:            # a lendária se anuncia antes de mostrar a cara
-		cx.modulate.a = 0.0
-		cx.create_tween().tween_property(cx, "modulate:a", 1.0, 0.35).set_delay(_raios.espera())
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	cx.add_child(v)
 	_dizer("", 0)
-	if not _resultado.ok:
-		Som.tocar("trinca", 0.8)
-		var e := Dados.material(_resultado.escoria)
-		_rot(v, "Escória", 46, Tema.TINTA, Tema.titulo())
-		_rot(v, _resultado.texto, 26)
-		_rot(v, "Sobrou: %s. %s" % [e.nome, Materiais.sentir(e)], 23)
-		var de: String = Dados.material(s.principal()).curto if s.principal() != "" else "?"
-		Caderno.anotar("erro", "%s_%s" % [_resultado.causa, s.principal()], "%s na forja: a peça %s" % [de, Dados.forja.causas.get(_resultado.causa, "")])
+	if not _resultado.ok: _revelar_escoria(); return
+	var it: Dictionary = _resultado.get("item", {}); var inteira := not it.is_empty()
+	var q := int(it.qualidade) if inteira else int(_resultado.parte.qualidade)
+	var p: Dictionary = _resultado.parte
+	if inteira: registrar(it)
+	elif p.parte == "reforco": Caderno.anotar("projeto", "reforco", "Metal batido na forma da canela se prende na bota de couro. O par inteiro guarda mais.")
+	_revela = Revelacao.new(); _revela.q = q
+	_revela.item = it if inteira else {"uid": -1, "tipo": p.tipo, "partes": {p.parte: p}, "encantos": [], "maldito": false, "desgaste": 0.0}
+	_raiz.add_child(_revela); _revela.pronta.connect(_por_ficha.bind(it, p, q))
+	Jogo.salvar()
+
+## A ficha entra à direita depois da revelação; a peça escorrega para a esquerda e continua à vista.
+func _por_ficha(it: Dictionary, p: Dictionary, nq: int) -> void:
+	var tela := get_viewport().get_visible_rect().size; var q: Dictionary = Dados.qualidade(nq); var inteira := not it.is_empty()
+	var cx := PanelContainer.new(); _raiz.add_child(cx); _papel = cx
+	cx.position = Vector2(tela.x * 0.50, 22); cx.size = Vector2(tela.x * 0.48, tela.y - 44)
+	cx.modulate.a = 0.0; cx.create_tween().tween_property(cx, "modulate:a", 1.0, 0.35)
+	var fora := VBoxContainer.new(); fora.add_theme_constant_override("separation", 10); cx.add_child(fora)
+	var rol := ScrollContainer.new(); rol.size_flags_vertical = Control.SIZE_EXPAND_FILL; rol.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; fora.add_child(rol)
+	var v := VBoxContainer.new(); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.add_theme_constant_override("separation", 9); rol.add_child(v)
+	if inteira:
+		_rot(v, it.nome, 38, Tema.TINTA, Tema.titulo())
+		_rot(v, "%s   %s   Nv. %d" % [Raridade.letra(nq), q.nome, ArmaViva.nivel(it) if ArmaViva.eh_arma(it) else Raridade.nivel(it)], 30, Color(q.cor).lightened(0.2), Tema.titulo())
+		_rot(v, FabricaItem.descrever(it).substr(str(q.nome).length() + 1), 22)
+		if int(_encaixe[parte].qualidade) > nq: _rot(v, "Melhor parte: %s. O resto à altura levantaria a peça." % str(Dados.parte(tipo, parte).nome).to_lower(), 20, Color(Tema.TINTA, 0.7))
+		if "trincada" in _encaixe[parte].defeitos and s.causa != "": _rot(v, "Por que trincou: " + str(Dados.forja.causas.get(s.causa, "")), 22, Color("#ff8a74"))
 	else:
-		var it: Dictionary = _resultado.get("item", {})
-		var nq := int(it.qualidade) if not it.is_empty() else int(_resultado.parte.qualidade)
-		Som.tocar("montagem"); Som.tocar("res_lendario" if nq >= 5 else "res_epico" if nq == 4 else "res_comum")
-		var q: Dictionary = Dados.qualidade(nq)
-		if not it.is_empty():
-			_rot(v, it.nome, 42, Tema.TINTA, Tema.titulo())
-			var f := FotoItem.new()
-			f.item = it
-			f.tamanho = Vector2i(660, 200)
-			v.add_child(f)
-			_rot(v, "%s   %s   Nv. %d" % [Raridade.letra(int(it.qualidade)), q.nome, ArmaViva.nivel(it) if ArmaViva.eh_arma(it) else Raridade.nivel(it)], 34, Color(q.cor).lightened(0.2), Tema.titulo())
-			_rot(v, FabricaItem.descrever(it).substr(str(q.nome).length() + 1), 23)
-			var melhor := int(_encaixe[parte].qualidade)
-			if melhor > int(it.qualidade): _rot(v, "Melhor parte: %s. O resto à altura levantaria a peça." % str(Dados.parte(tipo, parte).nome).to_lower(), 21, Color(Tema.TINTA, 0.7))
-			if "trincada" in _encaixe[parte].defeitos and s.causa != "": _rot(v, "Por que trincou: " + str(Dados.forja.causas.get(s.causa, "")), 24, Color("#a8301c"))
-			registrar(it)
-		else:
-			var p: Dictionary = _resultado.parte
-			_rot(v, FabricaItem.nome_parte(p), 40, Tema.TINTA, Tema.titulo())
-			if p.parte == "reforco": Caderno.anotar("projeto", "reforco", "Metal batido na forma da canela se prende na bota de couro. O par inteiro guarda mais.")
-			_rot(v, str(q.nome), 28, Color(q.cor).lightened(0.2))
-			for d: String in p.defeitos: _rot(v, "✕ " + str(Dados.forja.defeitos[d].texto), 22)
-			_rot(v, "Guardada com as outras partes. A bancada sabe o que fazer com ela.", 22)
-		if _resultado.get("nova", false): _rot(v, "Você nunca tinha feito %s. Agora está no Diário." % Leitura.nome_parte_um(tipo, _encaixe[parte]), 24, Tema.BRASA)
-		if _resultado.sorte: _rot(v, "O martelo cantou diferente no último golpe.", 24, Tema.BRASA)
-	if not mv.notas.is_empty(): v.add_child(_carimbos())
-	_rot(v, "O Diário guardou o porquê.", 21, Color(Tema.TINTA, 0.7))
-	var h := HBoxContainer.new()
-	h.alignment = BoxContainer.ALIGNMENT_CENTER
-	h.add_theme_constant_override("separation", 14)
-	v.add_child(h)
-	var it2: Dictionary = _resultado.get("item", {})
-	if not it2.is_empty() and Dados.tipos[it2.tipo].espaco != "":
+		_rot(v, FabricaItem.nome_parte(p), 36, Tema.TINTA, Tema.titulo())
+		_rot(v, "%s   %s" % [Raridade.letra(nq), q.nome], 28, Color(q.cor).lightened(0.2), Tema.titulo())
+		for d: String in p.defeitos: _rot(v, "✕ " + str(Dados.forja.defeitos[d].texto), 22)
+		_rot(v, "Guardada com as outras partes. A bancada sabe o que fazer com ela.", 22)
+	if _resultado.get("nova", false): _rot(v, "Você nunca tinha feito %s. Agora está no Diário." % Leitura.nome_parte_um(tipo, _encaixe[parte]), 22, Tema.BRASA)
+	if _resultado.sorte: _rot(v, "O martelo cantou diferente no último golpe.", 22, Tema.BRASA)
+	if not mv.notas.is_empty(): _rot(v, "Como foi cada etapa", 24, Tema.BRASA, Tema.titulo()); v.add_child(_carimbos())
+	_rot(v, "O Diário guardou o porquê.", 20, Color(Tema.TINTA, 0.7))
+	var h := HFlowContainer.new(); h.alignment = FlowContainer.ALIGNMENT_CENTER; h.add_theme_constant_override("h_separation", 12); fora.add_child(h)
+	if inteira and Dados.tipos[it.tipo].espaco != "":
 		_bt(h, "Vestir agora", func() -> void:
-			if not Jogo.esta_equipado(it2.uid): Jogo.equipar(it2)
+			if not Jogo.esta_equipado(it.uid): Jogo.equipar(it)
 			sair())
-	if _resultado.ok and it2.is_empty() and _resultado.parte.parte == "reforco":
+	if not inteira and p.parte == "reforco":
 		var bota := _bota_esperando()
-		if bota.is_empty(): _rot(v, "Falta a bota. Um par de couro se faz na mesa de madeira; depois isto se prende nele.", 24, Tema.BRASA); v.move_child(h, -1)
+		if bota.is_empty(): _rot(v, "Falta a bota. Um par de couro se faz na mesa de madeira; depois isto se prende nele.", 22, Tema.BRASA)
 		else: _bt(h, "Prender nas botas", _prender_reforco.bind(bota))
 	_bt(h, "Forjar de novo", func() -> void: _nova_peca())
 	_bt(h, "Sair", sair)
-	Jogo.salvar()
+	if _primeiro: _primeiro.grab_focus.call_deferred()
+
+func _revelar_escoria() -> void:
+	var cx := PanelContainer.new(); cx.set_anchors_and_offsets_preset(Control.PRESET_CENTER); cx.grow_horizontal = Control.GROW_DIRECTION_BOTH; cx.grow_vertical = Control.GROW_DIRECTION_BOTH; cx.custom_minimum_size = Vector2(720, 0)
+	_raiz.add_child(cx); _papel = cx
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 10); cx.add_child(v)
+	Som.tocar("trinca", 0.8); var e := Dados.material(_resultado.escoria)
+	_rot(v, "Escória", 46, Tema.TINTA, Tema.titulo()); _rot(v, _resultado.texto, 26); _rot(v, "Sobrou: %s. %s" % [e.nome, Materiais.sentir(e)], 23)
+	var de: String = Dados.material(s.principal()).curto if s.principal() != "" else "?"
+	Caderno.anotar("erro", "%s_%s" % [_resultado.causa, s.principal()], "%s na forja: a peça %s" % [de, Dados.forja.causas.get(_resultado.causa, "")])
+	if not mv.notas.is_empty(): v.add_child(_carimbos())
+	_rot(v, "O Diário guardou o porquê.", 21, Color(Tema.TINTA, 0.7))
+	var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_theme_constant_override("separation", 14); v.add_child(h)
+	_bt(h, "Forjar de novo", func() -> void: _nova_peca()); _bt(h, "Sair", sair); Jogo.salvar()
 
 ## Cada etapa carimba a peça: verde passou, amarelo raspou, vermelho falhou.
-func _carimbos() -> HBoxContainer:
-	var h := HBoxContainer.new()
-	h.alignment = BoxContainer.ALIGNMENT_CENTER
-	h.add_theme_constant_override("separation", 22)
+func _carimbos() -> Container:
+	var h := HFlowContainer.new(); h.alignment = FlowContainer.ALIGNMENT_CENTER; h.add_theme_constant_override("h_separation", 20)
 	for k: String in MetalVivo.ETAPAS:
-		var n := float(mv.notas[k])
-		var l := Tema.rotulo("%s %s" % ["★" if n >= MetalVivo.FIRME else "◆" if n >= 0.5 else "✕", {"fogo": "Fogo", "golpe": "Martelo", "forma": "Forma", "tempera": "Têmpera", "refino": "Rebolo"}[k]], 24, AlvoForja.VERDE if n >= MetalVivo.FIRME else AlvoForja.AMARELO if n >= 0.5 else Color("#ff6a4a"))
-		h.add_child(l)
+		var n := float(mv.notas[k]); var firme := n >= MetalVivo.FIRME; var nome: String = {"fogo": "Fogo", "golpe": "Martelo", "forma": "Forma", "tempera": "Têmpera", "refino": "Rebolo"}[k]
+		h.add_child(Tema.rotulo("%s %s: %s" % ["★" if firme else "◆" if n >= 0.5 else "✕", nome, "firme" if firme else "raspou" if n >= 0.5 else "falhou"], 21, AlvoForja.VERDE if firme else AlvoForja.AMARELO if n >= 0.5 else Color("#ff6a4a")))
 	return h
 
 ## O Diário conta depois o que pesou, com uma dica que não entrega a conta.

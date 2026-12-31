@@ -244,3 +244,29 @@ func c_noite() -> void:
 	if r == null: r = Jogo.mundo.nascer("romantico", Jogo.mundo.no_chao(Vector2(55, -63)))
 	await levar(47, -58, -1.0); await seg(1.0)
 	await abre("Sombra Romântica: valsa triste"); await _lutar(r, 11.0); await fecha(); print("FIM noite")
+
+## Uma peça da qualidade e do efeito pedidos, com as partes que a forja entregaria.
+func peca_pronta(tipo: String, q: int, mat: String, enc := [], nv := 1) -> Dictionary:
+	var ps := {}
+	for d: Dictionary in Dados.tipos[tipo].partes:
+		var x := FabricaItem.parte_crua(tipo, d.id, "couro_javali" if d.classe == "contato" else mat); x.qualidade = q; x.props.volume = float(d.comp) * FabricaItem._media(d.perfil) * 2.0 * float(d.esp); x.molde = FabricaItem.molde_ideal(tipo, d.id); ps[d.id] = x
+	var it := FabricaItem.novo_item(tipo, ps); it.encantos = enc; it.nivel_uso = nv; FabricaItem.recalcular(it); return it
+
+func revelar(f: TelaForja, it: Dictionary, notas: Array) -> void:
+	var pid := FabricaItem.id_principal(it.tipo); f.tipo = it.tipo; f.parte = pid; f._encaixe = it.partes
+	var i := 0
+	for k: String in MetalVivo.ETAPAS: f.mv.notas[k] = notas[i]; i += 1
+	Jogo.d.itens.append(it); f._resultado = {"ok": true, "parte": it.partes[pid], "item": it, "sorte": int(it.qualidade) >= 5, "nova": false}; f._ir(TelaForja.F.REVELAR)
+
+func c_revela() -> void:
+	var f := await _forja_filme(); f._pegar("minerio_ferro"); await evento("interagir"); await seg(0.4)
+	for q: Array in [["a_comum", peca_pronta("adaga", 2, "minerio_ferro"), [0.6, 0.5, 0.7, 0.4, 0.6], 0.9, 2.2], ["b_epica", peca_pronta("machado", 4, "minerio_ferro", ["runa_geada"]), [0.9, 0.9, 0.8, 0.9, 0.7], 1.3, 3.0], ["c_lendaria", peca_pronta("espada", 5, "minerio_ferro", ["runa_brasa", "olho_hipnotico"], 5), [1.0, 1.0, 1.0, 0.95, 1.0], 2.6, 4.6]]:
+		revelar(f, q[1], q[2])
+		if q[0] == "c_lendaria": await seg(1.0); await foto(q[0] + "_0"); await seg(float(q[3]) - 1.0)
+		else: await seg(q[3])
+		await foto(q[0] + "_1"); await seg(float(q[4]) - float(q[3])); await foto(q[0] + "_2")
+
+func c_sol() -> void:
+	await comecar("gaia", 9.5); _limpar_bichos(); await levar(24, 10, 0.0); await seg(1.0)
+	for h: Array in [[9.5, "gaia"], [16.8, "tarde"]]:
+		Jogo.d.hora = h[0]; await seg(1.0); var d: Vector3 = Jogo.mundo.ambiente._ceu.get_shader_parameter("lua_dir"); Jogo.jogador.camera.guinada = atan2(-d.x, -d.z); Jogo.jogador.camera.inclina = clampf(asin(d.y) - 0.25, -0.2, 0.5); await seg(1.0); await foto(h[1])

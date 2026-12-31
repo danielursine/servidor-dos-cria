@@ -109,3 +109,21 @@ Falta para uma próxima etapa: tirar sigilo já preso, fogo que acende tocha e m
 - Suíte: 4.169 verificações, 0 falhas. Vídeo: `testes/filmar.sh noite SAIDA.mp4` (69 s, pico −2,4 dB).
 - `export_presets.cfg` e `project.godot` não mudaram: a assinatura do APK continua a mesma quando a conversa original gerar.
 - Para juntar: `git fetch origin claude/audio-venus-cogumelos` e merge na branch do jogo; depois abrir o projeto uma vez (`--import`) antes de exportar.
+
+# Revelação da peça pronta
+
+`scripts/forja/revelacao.gd`. A tela escurece, a peça surge parada e grande como sombra contra a luz, acende, e só depois escorrega para a esquerda e a ficha entra. Tocar na tela pula a espera. A escória não tem festa.
+
+- **F e B**: halo na cor da raridade, som curto. **A e S**: halo mais forte, doze raios parados, poeira de metal. **SSR**: fio de luz, clarão, anel que corre, vinte raios, partículas, sino, vibração e 3,6 s até a ficha.
+- Efeito com força de 45% ou mais dá a cor da luz (fogo, veneno, sono, vento, mercúrio, raio, gelo); a raridade fica nos outros raios.
+- Ficha: nome, raridade, nível, dano, ritmo, peso, conforto, vida, balanço, efeitos com grau, encaixes, defeitos e como foi cada etapa. O porquê, com dica vaga, continua no Diário.
+
+# Sol novo
+
+`ferramentas/pintar_astros.py sol`, desenho do projeto: cara de latão, dezesseis raios triangulares (longo e curto), olho pesado, sorriso com dente e um losango na testa. Pisca e muda de olho como a lua. A imagem de referência não chegou à conversa: foi feito pela descrição escrita. A lua não mudou.
+
+# Pendências desta entrega
+
+- **Música pelos vídeos**: os vídeos não chegaram. Nada foi trocado; as dez faixas atuais ficam até eles virem.
+- **APK 0.22 (código 26)**: a branch do jogo está pronta. Falta gerar na conversa que tem a chave e os modelos de terceiros.
+- **Versão PC cancelada**: não está no repositório nem nesta conversa. Quem a tem deve guardá-la numa branch própria, com o nome `claude/pc-cancelada-nao-testada`, sem juntar ao jogo.

@@ -192,10 +192,12 @@ static func linha_efeito(it: Dictionary, e: Dictionary) -> String:
 
 static func palavra_do_balanco(q: float) -> String: return "péssimo" if q < 25 else "ruim" if q < 42 else "justo" if q < 58 else "bom" if q < 76 else "perfeito"
 
+static func arma_ou(it: Dictionary) -> bool: return eh_arma(it) and it.atributos.has("conforto")
 static func linhas(it: Dictionary) -> PackedStringArray:
 	var l := PackedStringArray(); var a: Dictionary = it.atributos
 	if eh_arma(it): l.append("Nível %d%s%s" % [nivel(it), "" if nivel(it) >= NIVEL_MAX else " (uso %d de %d)" % [int(it.get("uso", 0)), int(pede(nivel(it)))], ", refino +%d" % refino(it) if refino(it) > 0 else ""])
 	elif refino(it) > 0: l.append("Refino +%d" % refino(it))
+	if a.has("durabilidade"): l.append("%sAguenta %d de uso" % ["Conforto %s. " % _n(a.conforto) if arma_ou(it) else "", int(a.durabilidade)])
 	if a.has("equilibrio"): l.append("Balanço %s (%d): gasta %d%% do fôlego" % [palavra_do_balanco(a.equilibrio), int(a.equilibrio), roundi(folego(it) * 100.0)])
 	return l
 

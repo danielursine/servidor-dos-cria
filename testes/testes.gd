@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["arma_viva", "visual", "som", "romantica", "cogumelos", "terra", "agua", "casas", "toca", "venus_vivo", "regioes", "fama", "gaveta", "gatilho", "placa_chefe", "dados", "sombreadores", "relogio", "vigia", "serrilhado", "sono", "sons", "chifre", "forja_quebra", "metal_vivo", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "nivel", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "orientacao", "moldes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "telhado", "duplas", "controle_novo", "save", "prontos", "lendas", "criativo"]:
+	for f: String in ["revelacao", "arma_viva", "visual", "som", "romantica", "cogumelos", "terra", "agua", "casas", "toca", "venus_vivo", "regioes", "fama", "gaveta", "gatilho", "placa_chefe", "dados", "sombreadores", "relogio", "vigia", "serrilhado", "sono", "sons", "chifre", "forja_quebra", "metal_vivo", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "nivel", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "orientacao", "moldes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "telhado", "duplas", "controle_novo", "save", "prontos", "lendas", "criativo"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -2112,3 +2112,16 @@ func _espada_qualquer() -> Dictionary:
 	var ps := {}
 	for d: Dictionary in Dados.tipos.espada_curta.partes: ps[d.id] = FabricaItem.parte_crua("espada_curta", d.id, "couro_javali" if d.classe == "contato" else "minerio_ferro")
 	return FabricaItem.novo_item("espada_curta", ps)
+
+# --- a revelação da peça pronta
+func t_revelacao() -> void:
+	var it := _espada_qualquer(); ok(Revelacao.efeito(it) == "", "ferro puro não tinge a luz")
+	ok(Revelacao.luz(it, 2) == Raridade.cor(2), "sem efeito, a luz é da raridade")
+	for q: Array in [["runa_brasa", "fogo"], ["runa_geada", "gelo"], ["olho_hipnotico", "sono"], ["pena_dodo", "vento"]]: it.encantos = [q[0]]; FabricaItem.recalcular(it); ok(Revelacao.efeito(it) == q[1], "efeito forte dá a cor", q)
+	for n: String in ["fogo", "veneno", "sono", "vento", "mercurio", "eletrico", "gelo"]: ok(Revelacao.COR_EFEITO.has(n), "cor do efeito", n)
+	ok(Revelacao.degrau(2) == 0 and Revelacao.degrau(4) == 1 and Revelacao.degrau(5) == 2 and Revelacao.FICHA[2] > Revelacao.FICHA[1] and Revelacao.FICHA[1] > Revelacao.FICHA[0], "quanto mais rara, mais tempo")
+	for q: int in [1, 4, 5]:
+		var r := Revelacao.new(); r.item = it; r.q = q; add_child(r); var ficha := [false]; r.pronta.connect(func() -> void: ficha[0] = true); var giro: Vector3 = r._foto._no.rotation
+		r._process(0.2); ok(not ficha[0], "a ficha espera", q); for i in 50: r._process(0.1); r._foto._process(0.1)
+		ok(ficha[0] and r._foto._no.rotation == giro, "a ficha vem depois, e a peça não gira", q); r.queue_free()
+	var pula := Revelacao.new(); pula.item = it; pula.q = 5; add_child(pula); var foi := [false]; pula.pronta.connect(func() -> void: foi[0] = true); pula._process(0.1); pula.pular(); pula._process(0.02); ok(foi[0], "tocar na tela pula a espera"); pula.queue_free()
