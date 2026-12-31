@@ -1,13 +1,12 @@
 class_name ControlesToque
 extends Control
-## Discos azul-noite com fio de latão, um desenho em marfim em cada e uma rama ligando todos: espada bate, lâminas
+## Discos azul-noite com fio de latão, um desenho em marfim em cada soltos, sem nada ligando um ao outro: espada bate, lâminas
 ## setas pulam, faísca apara, vento desvia, olho mira, corpo baixo agacha. No toque recebem o dedo; no controle mostram a tecla.
 ## Só apertam AÇÕES; o resto do jogo nem sabe que existe vidro.
 
 const RAIO_ANALOG := 88.0
 const SEGURAR := 0.17          ## acima disto, segurar item abre a roda
 const DEDO := 30.0             ## nenhum botão tem alvo menor que isto, por menor que seja o desenho
-const RAMA := ["travar_mira", "pular", "aparar", "desviar", "agachar", "atacar"]      ## a ordem em que a rama passa
 var _dedo_andar := -1
 var _origem := Vector2.ZERO
 var _ponta := Vector2.ZERO
@@ -184,7 +183,6 @@ func _pintar(f: FolhaSolta) -> void:
 		var o := _origem if _dedo_andar >= 0 else _repouso
 		Arte.em(f, "r_andar", o, 190, Color(1, 1, 1, 1.0 if _dedo_andar >= 0 else 0.72))
 		Arte.em(f, "r_seixo", o + ((_ponta - _origem).limit_length(RAIO_ANALOG * 0.8) if _dedo_andar >= 0 else Vector2.ZERO), 64)
-	rama(f, _botoes, _k)
 	for b: Array in _botoes:
 		var c: Vector2 = b[1]; var r: float = b[2]; var acao: String = b[0]
 		if acao in ["usar_pocao", "mapa", "ver_vida"] or not _visivel(acao): continue
@@ -221,26 +219,6 @@ static func medalha(f: FolhaSolta, a: Dictionary, c: Vector2, r: float) -> void:
 
 static func _anel(f: FolhaSolta, c: Vector2, r: float, de: float, ate: float, n: int, cor: Color, larg: float) -> void:
 	var t := Tracado.new(); t.arco(c, r, de, ate, n, cor, larg); t.soltar(f)
-
-## Rama de latão por trás dos discos: um arco para fora entre cada dois vizinhos, com uma folha no meio.
-static func rama(f: FolhaSolta, botoes: Array, k: float) -> void:
-	var p := []; var meio := Vector2.ZERO; var t := Tracado.new(); var folhas := []
-	for n: String in RAMA: for b: Array in botoes: if b[0] == n: p.append(b); meio += b[1] / RAMA.size()
-	for i in p.size():
-		var a: Vector2 = p[i][1]; var b: Vector2 = p[(i + 1) % p.size()][1]
-		if a.distance_to(b) > 260.0 * k: continue                     # quem mudou um botão de lugar não ganha um risco atravessado
-		var fora := ((a + b) * 0.5 - meio).normalized(); var dobra := a.distance_to(b) * 0.24
-		for lado: float in [1.0, 0.72]:
-			var l := PackedVector2Array()
-			for q in 17: l.append(a.lerp(b, q / 16.0) + fora * sin(q / 16.0 * PI) * dobra * lado)
-			t.fio(l, 4.2 * maxf(k, 0.7), Color(0.05, 0.04, 0.05, 0.55 * lado))
-			t.fio(l, 1.7 if lado == 1.0 else 1.1, Color(Arte.LATAO, 0.95 if lado == 1.0 else 0.5))
-		folhas.append([(a + b) * 0.5 + fora * dobra, (b - a).angle() - 0.45])
-	t.soltar(f)
-	for q: Array in folhas:
-		f.draw_set_transform(q[0], q[1])
-		Arte.em(f, "r_folha", Vector2(9, -3) * k, 27 * k)
-	f.draw_set_transform(Vector2.ZERO)
 
 ## O golpe forte acende o aro do botão conforme o dedo segura.
 func _carga(f: FolhaSolta, c: Vector2, r: float, q: float) -> void:

@@ -6,6 +6,7 @@ func _init() -> void: titulo = "Mural de pedidos"
 
 func atualizar() -> void:
 	Pedidos.garantir()
+	texto(esq, "Para %s" % FamaForja.nome(), 22, Color(Tema.TINTA, 0.75))
 	for p: Dictionary in Jogo.d.pedidos:
 		botao(esq, ("◆ " if p.aceito else "") + str(p.quem), func() -> void: pass, true, _ler.bind(p))
 

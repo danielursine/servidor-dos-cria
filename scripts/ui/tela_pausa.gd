@@ -9,6 +9,7 @@ func atualizar() -> void:
 	botao(esq, "Continuar", fechar, true, Callable(), "ataque")
 	if Criativo.ligado(): botao(esq, "Catálogo criativo", func() -> void: Jogo.ui.abrir(TelaCriativo.new()); queue_free(), true, Callable(), "poder")
 	botao(esq, "Inventário e Diário", func() -> void: Jogo.ui.abrir(TelaInventario.new()); queue_free(), true, Callable(), "itens")
+	botao(esq, "Placa da forja", func() -> void: Jogo.ui.abrir(TelaPlaca.new()); queue_free(), true, Callable(), "martelo")
 	botao(esq, "Opções", func() -> void: Jogo.ui.abrir(TelaOpcoes.new()), true, Callable(), "opcoes")
 	botao(esq, "Salvar", func() -> void:
 		if Jogo.salvar(): limpar_dir(); texto(dir, "Salvo."), true, Callable(), "salvar")
@@ -17,6 +18,7 @@ func atualizar() -> void:
 	texto(dir, "%s, %s" % [Jogo.estacao()[1], str(Jogo.clima()[1]).to_lower()], 22, Color(Tema.TINTA, 0.75))
 	texto(dir, Dados.mundos[Jogo.d.mundo].nome, 22, Color(Tema.TINTA, 0.7))
 	texto(dir, "%s\n%s" % ["Já é noite." if Jogo.de_noite() else "O sol ainda ajuda.", _fama()], 22, Color(Tema.TINTA, 0.7))
+	texto(dir, "%s\n%s" % [FamaForja.nome(), FamaForja.titulo()], 22, Color(Tema.TINTA, 0.85))
 
 func _fama() -> String:
 	var r := float(Jogo.d.reputacao)

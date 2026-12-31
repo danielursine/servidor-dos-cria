@@ -1,7 +1,8 @@
 class_name RelogioDeBolso
 extends Node3D
-## Relógio de bolso aberto na mão do ferreiro. O ponteiro grosso é a VIDA: cada número do
-## mostrador vale um coração (V = cinco). A hora do mundo fica escrita na janela de baixo.
+## Relógio de bolso aberto na mão do ferreiro. O ponteiro é a VIDA: o mostrador vai de I a XX e cada
+## número vale um coração (V = cinco). A janela de baixo diz a vida exata. Não marca hora: isso é do sol da HUD.
+## A mão é uma base riggada pronta (ferramentas/mao), já posada, com duas formas para abrir e fechar os dedos.
 ## É montado em metros e a câmera o segura sempre inteiro na tela (ver CameraJogador).
 ## Mostrador, corações e textos não dependem de luz: têm que ser lidos na noite mais escura.
 
@@ -12,8 +13,11 @@ const VAZIO := Color("#5d5654")
 var _ponteiro: Node3D
 var _marca: MeshInstance3D
 var _fileira: Node3D
-var _hora: Label3D
-var _astro: MeshInstance3D
+var _conta: Label3D
+var _tampa: Node3D
+var _mao: MeshInstance3D
+var _fecho := 0.0             ## 0 = mão aberta e tampa fechada; 1 = mão segurando e tampa aberta
+var aberto := false
 var _angulo := 0.0
 var _alvo := 0.0
 var _antes := ""
@@ -23,27 +27,23 @@ func _ready() -> void:
 	metal.varia = 0.03
 	_caixa(metal)
 	_corrente(metal)
-	_mao(metal)
 	var corpo := metal.no(self)
 	corpo.material_override = Malha.material_novo(0.0, {"aceso": 1.3})
+	_por_tampa()
+	_por_mao()
 	_disco("mostrador", Vector3(0, 0, 0.0172), RAIO)
-	# Janela do céu, em cima; a da hora, embaixo.
-	_astro = _disco("astros", Vector3(0, 0.024, 0.0176), 0.0135, Vector3(0.5, 1, 1))
-	var j := Malha.new()
-	for i in 14:
-		var a := TAU * i / 14
-		j.em(Vector3(cos(a) * 0.0143, 0.024 + sin(a) * 0.0143, 0.0180), Vector3(0, 0, rad_to_deg(a))).caixa(Vector3(0.0022, 0.0069, 0.0016), Color("#b98a34"))
+	var j := Malha.new()      # janela da vida exata
 	j.em(Vector3(0, -0.0265, 0.0176)).caixa(Vector3(0.0400, 0.0165, 0.0010), Color("#b98a34"))
 	j.em(Vector3(0, -0.0265, 0.0181)).caixa(Vector3(0.0372, 0.0138, 0.0010), Color("#2a1b14"))
 	_solido(j.pronta())
-	_hora = Label3D.new()
-	_hora.font = Tema.titulo()
-	_hora.font_size = 96
-	_hora.pixel_size = 0.000135
-	_hora.outline_size = 0
-	_hora.modulate = Color("#ffe3a0")
-	_hora.position = Vector3(0, -0.0263, 0.0190)
-	add_child(_hora)
+	_conta = Label3D.new()
+	_conta.font = Tema.titulo()
+	_conta.font_size = 96
+	_conta.pixel_size = 0.000135
+	_conta.outline_size = 0
+	_conta.modulate = Color("#ffe3a0")
+	_conta.position = Vector3(0, -0.0263, 0.0190)
+	add_child(_conta)
 	_ponteiro = Node3D.new()
 	_ponteiro.position.z = 0.0200
 	add_child(_ponteiro)
@@ -70,15 +70,54 @@ func _caixa(m: Malha) -> void:
 	m.em(Vector3(0, 0.082, 0.002)).cilindro(0.011, 0.009, 0.010, 8, ouro)
 	m.em(Vector3(0, 0.092, 0.002)).cilindro(0.013, 0.012, 0.009, 10, claro)
 	_argola(m, Vector3(0, 0.112, 0.002), 0.015, 0.0045, claro)
-	# Tampa: a dobradiça fica no lado esquerdo e o lado de dentro olha para o ferreiro.
-	m.em(Vector3(-0.086, 0, 0.008)).caixa(Vector3(0.008, 0.032, 0.009), fundo)
-	m.base = Transform3D(Basis(Vector3.UP, deg_to_rad(66)), Vector3(-0.088, 0, 0.010)) * Transform3D(Basis.IDENTITY, Vector3(-0.080, 0, 0))
+	m.em(Vector3(-0.086, 0, 0.008)).caixa(Vector3(0.008, 0.032, 0.009), fundo)      # dobradiça
+
+## A dobradiça fica no lado esquerdo e o lado de dentro olha para o ferreiro.
+func _por_tampa() -> void:
+	var ouro := Color("#cf9c3a"); var claro := Color("#ecc46a"); var fundo := Color("#8c6424")
+	var m := Malha.new(); m.varia = 0.03
+	m.tex("comum_metal_latao", 0.55)
+	m.base = Transform3D(Basis.IDENTITY, Vector3(-0.080, 0, 0))
 	m.em(Vector3(0, 0, -0.008), Vector3(90, 0, 0)).cilindro(0.070, 0.080, 0.008, 28, fundo)
 	m.em(Vector3.ZERO, Vector3(90, 0, 0)).cilindro(0.080, 0.074, 0.004, 28, claro)
 	m.em(Vector3(0, 0, 0.004), Vector3(90, 0, 0)).cilindro(0.068, 0.066, 0.0008, 28, Color("#a87a30"))
 	for q: Array in [[0.046, 0.0016, ouro], [0.030, 0.0024, fundo], [0.012, 0.0032, claro]]:
 		m.em(Vector3(0, 0, 0.004), Vector3(90, 0, 0)).cilindro(q[0], q[0] * 0.95, q[1], 20, q[2])
-	m.base = Transform3D.IDENTITY
+	_tampa = Node3D.new(); _tampa.position = Vector3(-0.088, 0, 0.010); add_child(_tampa)
+	m.no(_tampa).material_override = Malha.material_novo(0.0, {"aceso": 1.3})
+
+## Mão pronta, com a pele do aprendiz, unha clara e braçadeira de couro com fio de latão.
+func _por_mao() -> void:
+	var base: ArrayMesh = load("res://recursos/personagem/mao_relogio.res")
+	var pele := Color(Jogo.d.aparencia.get("pele", "#d8a47c"))
+	var tons := [pele, pele.lerp(Color("#ffe6da"), 0.55), Color("#5a3622"), Color("#c9983c")]
+	var a := base.surface_get_arrays(0); var cor: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	for i in cor.size(): cor[i] = tons[roundi(cor[i].r * 4.0)]
+	a[Mesh.ARRAY_COLOR] = cor
+	var uv := PackedVector2Array(); uv.resize(cor.size()); a[Mesh.ARRAY_TEX_UV] = uv
+	var formas := []
+	for f: Array in base.surface_get_blend_shape_arrays(0): var b := []; b.resize(3); b[0] = f[0]; b[1] = f[1]; formas.append(b)
+	var m := ArrayMesh.new(); m.blend_shape_mode = base.blend_shape_mode
+	for n in ["meio", "aberta"]: m.add_blend_shape(n)
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, formas)
+	_mao = MeshInstance3D.new(); _mao.mesh = m
+	_mao.material_override = Malha.material_novo(0.0, {"aceso": 1.3})
+	_mao.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_mao)
+
+func _process(delta: float) -> void:
+	if not visible: return
+	_fecho = move_toward(_fecho, 1.0 if aberto else 0.0, delta * 3.2)
+	_mexer()
+
+## Primeiro os dedos fecham na borda, depois a tampa salta.
+func _mexer() -> void:
+	var solta := 1.0 - smoothstep(0.0, 0.7, _fecho)
+	_mao.set_blend_shape_value(0, 1.0 - absf(solta * 2.0 - 1.0))
+	_mao.set_blend_shape_value(1, maxf(0.0, solta * 2.0 - 1.0))
+	var k := clampf((_fecho - 0.25) / 0.75, 0.0, 1.0)
+	_marca.visible = k > 0.3; _ponteiro.visible = _marca.visible      # não vazam pela tampa fechada
+	_tampa.rotation.y = deg_to_rad(lerpf(178.0, 66.0, 1.0 - pow(1.0 - k, 3.0)) - 7.0 * sin(k * PI) * k)
 
 func _argola(m: Malha, c: Vector3, r: float, g: float, cor: Color, lados := 10, eixo := Vector3.ZERO) -> void:
 	var b := Basis.from_euler(eixo)
@@ -94,34 +133,6 @@ func _corrente(m: Malha) -> void:
 		var u := i / 14.0; var v := 1.0 - u
 		var p := a * v * v * v + b * 3.0 * v * v * u + c * 3.0 * v * u * u + d * u * u * u
 		_argola(m, p, 0.0092, 0.0028, Color("#d9ab4c") if i % 2 else Color("#a87a30"), 6, Vector3(0.0 if i % 2 else 1.2, 0.5, u * -2.2))
-
-## Mão esquerda por trás do relógio: palma, quatro dedos abraçando a borda direita, polegar e punho dobrado.
-func _mao(m: Malha) -> void:
-	var pele := Color(Jogo.d.aparencia.get("pele", "#d8a47c"))
-	var sombra := pele.darkened(0.16)
-	m.tex()
-	m.em(Vector3(0.010, -0.040, -0.040), Vector3(12, 0, 8)).prisma([[-0.075, 0.045, 0.020, 0.012], [-0.030, 0.062, 0.025, 0.014], [0.030, 0.068, 0.024, 0.014], [0.062, 0.060, 0.018, 0.010]], sombra)
-	for i in 4:
-		var y: float = [0.040, 0.013, -0.015, -0.042][i]
-		var x: float = [0.083, 0.090, 0.089, 0.081][i]
-		var g: float = [0.0118, 0.0126, 0.0122, 0.0106][i]
-		var tom := pele.lightened(0.03 * (i % 2))
-		_falange(m, Vector3(0.052, y - 0.004, -0.034), Vector3(x + 0.008, y, -0.016), g, tom.darkened(0.1))
-		_falange(m, Vector3(x + 0.008, y, -0.018), Vector3(x + 0.007, y + 0.002, 0.012), g * 0.98, tom)
-		_falange(m, Vector3(x + 0.008, y + 0.002, 0.012), Vector3(x - 0.010, y + 0.004, 0.024), g * 0.90, tom)
-		m.em(Vector3(x - 0.007, y + 0.0045, 0.0325), Vector3(-14, -28, 8)).caixa(Vector3(0.0090, 0.0100, 0.0020), pele.lightened(0.28))
-	_falange(m, Vector3(-0.030, -0.098, -0.030), Vector3(-0.062, -0.078, 0.004), 0.0165, pele.darkened(0.06))
-	_falange(m, Vector3(-0.062, -0.078, 0.004), Vector3(-0.056, -0.052, 0.022), 0.0140, pele)
-	m.em(Vector3(-0.0550, -0.0505, 0.0345), Vector3(-10, 6, -14)).caixa(Vector3(0.0120, 0.0130, 0.0020), pele.lightened(0.28))
-	# Antebraço e manga dobrada, saindo pela borda de baixo da tela.
-	m.em(Vector3(0.028, -0.205, -0.050), Vector3(0, 0, 9)).prisma([[0.0, 0.042, 0.032, 0.015], [0.105, 0.036, 0.024, 0.012]], sombra)
-	m.em(Vector3(0.036, -0.214, -0.050), Vector3(0, 0, 9)).prisma([[0.0, 0.066, 0.052, 0.02], [0.050, 0.068, 0.054, 0.02], [0.060, 0.058, 0.046, 0.018]], Color("#c9bfa6"))
-
-func _falange(m: Malha, a: Vector3, b: Vector3, r: float, cor: Color) -> void:
-	var d := b - a
-	m.t = Transform3D(Basis(Quaternion(Vector3.UP, d.normalized())), a)
-	var c := d.length()
-	m.prisma([[-r * 0.55, r * 0.62, r * 0.62, r * 0.25], [0.0, r, r, r * 0.45], [c, r * 0.96, r * 0.96, r * 0.45], [c + r * 0.6, r * 0.58, r * 0.58, r * 0.25]], cor)
 
 func _disco(nome: String, pos: Vector3, r: float, escala := Vector3.ONE) -> MeshInstance3D:
 	var lados := 32
@@ -169,16 +180,17 @@ func _coracao_no(pai: Node3D, tam: float) -> MeshInstance3D:
 	pai.add_child(mi)
 	return mi
 
-## Ângulo do ponteiro: XII é zero, cada número é um coração. Acima de doze, o mostrador inteiro vira a vida toda.
+## Ângulo do ponteiro: XX fica no alto, cada número é um coração. Acima de vinte, o mostrador inteiro vira a vida toda.
 static func angulo_da_vida(vida: float, maxima: float) -> float:
-	return -TAU * clampf(vida / maxf(120.0, maxima), 0.0, 1.0)
+	return -TAU * clampf(vida / maxf(200.0, maxima), 0.0, 1.0)
 
 static func hora_escrita(h: float) -> String:
 	var m := int(fposmod(h, 24.0) * 60.0)
 	return "%02d:%02d" % [m / 60, m % 60]
 
 func abrir() -> void:
-	_angulo = 0.0      # o ponteiro sai do XII e corre até a vida
+	aberto = true; _fecho = 0.0; _mexer()
+	_angulo = 0.0      # o ponteiro sai do alto e corre até a vida
 	_antes = ""
 	atualizar(0.0)
 
@@ -190,8 +202,7 @@ func atualizar(delta := 0.016) -> void:
 	_marca.position = Vector3(-sin(_alvo) * 0.0405, cos(_alvo) * 0.0405, 0.0225)
 	var pulsa := 1.0 + 0.12 * maxf(0.0, sin(Time.get_ticks_msec() * (0.011 if vida < total * 0.3 else 0.005)))
 	_marca.scale = Vector3(0.0068 * pulsa, 0.0068 * pulsa, 0.0045)
-	_hora.text = hora_escrita(float(Jogo.d.hora))
-	_astro.material_override.uv1_offset.x = 0.5 if Jogo.de_noite() else 0.0
+	_conta.text = "%d/%d" % [ceili(vida), int(total)]
 	var agora := "%d/%d" % [int(vida), int(total)]
 	if agora == _antes: return
 	_antes = agora

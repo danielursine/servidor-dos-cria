@@ -39,7 +39,7 @@ static func nome_exposto(e: Dictionary) -> String:
 	return Alquimia.nome(par[0], par[1])
 
 static func sortear_cliente() -> Dictionary:
-	var rep := int(Jogo.d.reputacao) + int(Jogo.efeito_forja("clientes")) * 3
+	var rep := int(Jogo.d.reputacao) + int(Jogo.efeito_forja("clientes")) * 3 + FamaForja.chama()
 	var pool: Array = []
 	var total := 0.0
 	for c: Dictionary in Dados.pedidos.clientes:
@@ -83,6 +83,7 @@ static func _reacao(compra: bool, r: String) -> Dictionary:
 static func vender_exposto(e: Dictionary) -> void:
 	Jogo.ganhar_ouro(int(e.preco))
 	if e.has("item"):
+		FamaForja.vendeu(int(Jogo.item(e.item).get("qualidade", 1)), float(e.preco) <= valor_exposto_salvo(e) * 1.05)
 		Jogo.remover_item(int(e.item))
 	Jogo.d.vitrine.erase(e)
 	Conquistas.contar("vendas")

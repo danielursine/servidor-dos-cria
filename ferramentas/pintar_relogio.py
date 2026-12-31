@@ -31,24 +31,28 @@ def mostrador():
     d = ImageDraw.Draw(im); m = G / 2
     tinta = (52, 33, 22); ouro = (150, 104, 44)
     def anel(raio, cor, larg): d.ellipse([m - raio * m, m - raio * m, m + raio * m, m + raio * m], outline=cor, width=larg)
-    anel(0.965, tinta, 7); anel(0.885, tinta, 4); anel(0.55, ouro, 4)
-    for i in range(60):
-        a = i / 60 * math.tau; g = i % 5 == 0
+    anel(0.965, tinta, 7); anel(0.885, tinta, 4); anel(0.62, ouro, 4)
+    for i in range(100):
+        a = i / 100 * math.tau; g = i % 5 == 0
         p = lambda q: (m + math.sin(a) * q * m, m - math.cos(a) * q * m)
-        d.line([p(0.885), p(0.962)], fill=tinta, width=13 if g else 4)
+        d.line([p(0.885), p(0.962)], fill=tinta, width=11 if g else 4)
     # Rosa dos ventos gravada no miolo.
     for i in range(16):
         a = i / 16 * math.tau; c1 = 0.50 if i % 4 == 0 else (0.38 if i % 2 == 0 else 0.26); w = 0.05
         p = lambda ang, q: (m + math.sin(ang) * q * m, m - math.cos(ang) * q * m)
         d.polygon([p(a, c1), p(a + 0.35, w * 1.6), p(a, 0.0)], fill=(196, 160, 98)); d.polygon([p(a, c1), p(a - 0.35, w * 1.6), p(a, 0.0)], fill=(218, 188, 130))
-    f = fonte(112)
-    for i, n in enumerate(["XII", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI"]):
-        q = Image.new("L", (380, 200), 0)
-        ImageDraw.Draw(q).text((190, 100), n, font=f, fill=255, anchor="mm", stroke_width=2)
-        q = q.rotate(-i * 30, expand=True, resample=Image.BICUBIC)
-        a = i / 12 * math.tau
-        im.paste(tinta, (int(m + math.sin(a) * 0.73 * m - q.width / 2), int(m - math.cos(a) * 0.73 * m - q.height / 2)), q)
-    im.resize((512, 512), Image.LANCZOS).save(os.path.join(SAI, "comum_relogio_mostrador_01.png"))
+    # I a XX: cada número vale um coração. Número comprido é apertado na largura para caber nos 18 graus dele.
+    f = fonte(104)
+    romanos = ["XX", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX"]
+    for i, n in enumerate(romanos):
+        q = Image.new("L", (520, 160), 0)
+        ImageDraw.Draw(q).text((260, 80), n, font=f, fill=255, anchor="mm", stroke_width=2)
+        q = q.crop(q.getbbox())
+        if q.width > 104: q = q.resize((104, q.height), Image.LANCZOS)
+        q = q.rotate(-i * 18, expand=True, resample=Image.BICUBIC)
+        a = i / 20 * math.tau
+        im.paste(tinta, (int(m + math.sin(a) * 0.76 * m - q.width / 2), int(m - math.cos(a) * 0.76 * m - q.height / 2)), q)
+    im.resize((768, 768), Image.LANCZOS).save(os.path.join(SAI, "comum_relogio_mostrador_01.png"))
 
 def astros():
     n = 512; im = Image.new("RGB", (n * 2, n)); d = ImageDraw.Draw(im)

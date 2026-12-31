@@ -135,7 +135,7 @@ func _pintar(f: FolhaSolta) -> void:
 		if not SINAIS.has(e.tipo) or not _ve(p): continue
 		tem[SINAIS[e.tipo][0]] = NOMES[e.tipo] if not e.tipo in ["torre_prata", "ruina"] else "Ruína e torre"
 		Arte.icone(f, SINAIS[e.tipo][0], _onde(p), SINAIS[e.tipo][1] * (1.3 if perto else 1.0))
-		if perto and not e.tipo in ["casa", "casa_prata"]: _nome(f, str(e.get("nome", NOMES[e.tipo])), _onde(p) + Vector2(0, 30))
+		if perto and not e.tipo in ["casa", "casa_prata"]: _nome(f, FamaForja.nome() if e.tipo == "forja" else str(e.get("nome", NOMES[e.tipo])), _onde(p) + Vector2(0, 30))
 	for n: Npc in _m.find_children("*", "Npc", false, false):
 		var p := Vector2(n.global_position.x, n.global_position.z)
 		if not n.visible or not _ve(p): continue

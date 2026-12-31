@@ -520,6 +520,7 @@ func concluir(com: Dictionary = {}) -> Dictionary:
 	if q >= 4: defeitos = defeitos.filter(func(x: String) -> bool: return x == "instavel")
 	Evolucao.praticar("forja", 10.0 + q * 4.0)
 	Conquistas.contar("pecas_forjadas")
+	FamaForja.forjou(q)
 	Materiais.somar_natureza(extra_nat, martelo.get("natureza", {}))
 	var pt := _criar_parte(q, defeitos)
 	if estranha: pt.estranha = true

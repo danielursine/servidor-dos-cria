@@ -14,6 +14,7 @@ static func novo_dia() -> void:
 			if int(p.dias) < 0:
 				Jogo.d.pedidos.erase(p)
 				Jogo.d.reputacao = maxf(0.0, float(Jogo.d.reputacao) - 1.0)
+				FamaForja.falhou()
 				Jogo.avisar("%s cansou de esperar." % p.quem, Color("#e09060"))
 		elif Jogo.rng.randf() < 0.25:
 			Jogo.d.pedidos.erase(p)
@@ -64,6 +65,7 @@ static func entregar(p: Dictionary, it: Dictionary) -> String:
 	var ouro := pagamento(p, it)
 	Jogo.ganhar_ouro(ouro)
 	Jogo.d.reputacao = float(Jogo.d.reputacao) + float(m.rep)
+	FamaForja.entregou(int(it.qualidade))
 	Jogo.remover_item(int(it.uid))
 	Jogo.d.pedidos.erase(p)
 	if m.has("premio"): Jogo.dar(m.premio[0], int(m.premio[1]))

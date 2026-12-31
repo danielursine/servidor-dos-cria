@@ -9,6 +9,7 @@ signal contratados_mudaram
 signal upgrades_mudaram
 signal dia_virou
 signal vitrine_mudou
+signal forja_mudou             ## nome ou nível de fama da forja
 
 const DIA_SEGUNDOS := 720.0   ## um dia inteiro do jogo, em segundos reais
 
@@ -38,7 +39,7 @@ func estado_novo() -> Dictionary:
 		"mundos_livres": ["gaia"], "bosses": [], "marcas": {},
 		"npcs": {}, "pares": [], "companhia": "", "contratados": {}, "encomendas": [], "entregas": [], "pedidos": [], "vitrine": [], "loja_aberta": false,
 		"upgrades": [], "secador": [], "receitas": {}, "runas": {}, "magias": [], "magia_atual": 0, "afinidade": {}, "explorado": {}, "criativo": {},
-		"furtos": [], "sede": 0.0, "baus": [],
+		"furtos": [], "sede": 0.0, "baus": [], "forja": FamaForja.NOVA.duplicate(),
 	}
 
 # ---------------------------------------------------------------- partida
@@ -50,6 +51,7 @@ func nova_partida(s: int, nome: String, aparencia: Dictionary, criativo := false
 		d.contadores["pecas_forjadas"] = 1
 		d.mundos_livres = Dados.mundos.keys().filter(func(m: String) -> bool: return Dados.mundos[m].implementado)
 	d.nome = nome
+	FamaForja.garantir(d)
 	d.aparencia.merge(aparencia, true)
 	var ini: Dictionary = Dados.forja.inicial
 	var m := FabricaItem.inicial("martelo_hefesto", ini.martelo_hefesto)

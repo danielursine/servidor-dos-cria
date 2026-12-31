@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["gaveta", "gatilho", "placa_chefe", "dados", "sombreadores", "relogio", "vigia", "serrilhado", "sono", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "nivel", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "save", "prontos", "lendas", "criativo"]:
+	for f: String in ["gaveta", "gatilho", "placa_chefe", "dados", "sombreadores", "relogio", "vigia", "serrilhado", "sono", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "nivel", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "telhado", "fama_forja", "save", "prontos", "lendas", "criativo"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -1253,6 +1253,43 @@ func t_casa() -> void:
 		var antes: int = Jogo.d.upgrades.size(); SaveSistema.migrar(Jogo.d)
 		ok(Jogo.d.upgrades.size() == antes, "migrar de novo não muda nada")
 
+## O telhado barra o corpo e nenhuma água passa do que o ferreiro sobe andando (50 graus).
+func t_telhado() -> void:
+	for q: Array in [["duas", 0.0], ["duas", 90.0], ["quatro", 0.0]]:
+		var o := Obra.new(); o.em(Vector3.ZERO, q[1])
+		if q[0] == "duas": o.duas_aguas(6.0, 4.8, 3.0, 2.1, Casas.TELHA, Color.WHITE, Color.WHITE)
+		else: o.quatro_aguas(5.4, 4.8, 5.9, 2.2, Casas.PRATA, Color.WHITE, Color.WHITE)
+		ok(o._agua.size() == (3 if q[0] == "duas" else 1), "telhado %s: pedaços" % q[0], o._agua.size())
+		var teto := -INF
+		for p in o._agua: for v in p: teto = maxf(teto, v.y)
+		ok(teto > 5.0 and teto < 8.5, "telhado %s vai até a cumeeira" % q[0], teto)
+	var f := Obra.new(); f.oco = true; f.duas_aguas(6.0, 4.8, 3.0, 2.1, Casas.TELHA, Color.WHITE, Color.WHITE)
+	ok(f._agua.size() == 2, "forja aberta: só a casca, sem sótão maciço")
+	for p: Array in ForjaCasa.PLANTA: ok(rad_to_deg(atan2(p[3], (ForjaCasa.FRENTE - p[1] + 0.3) * 0.5)) < 50.0, "telhado da forja se sobe andando")
+
+func t_fama_forja() -> void:
+	Jogo.nova_partida(-1, "Teste", {})
+	var id := str(Jogo.d.forja.id)
+	ok(id.length() == 16 and FamaForja.nome() == "Forja de Teste" and FamaForja.nivel() == 0, "forja nova: id, nome provisório, sem fama", Jogo.d.forja)
+	ok(FamaForja.limpar("  Brasa\n  Velha  ") == "Brasa Velha" and FamaForja.limpar("a".repeat(60)).length() == FamaForja.LIMITE, "nome limpo e no tamanho")
+	ok(not FamaForja.batizar("   ") and FamaForja.batizar("Brasa Velha") and FamaForja.nome() == "Brasa Velha", "batiza; vazio não vale")
+	ok(not FamaForja.batizar("Brasa Velha"), "mesmo nome não troca nada")
+	for n: String in FamaForja.IDEIAS: ok(FamaForja.limpar(n) == n, "ideia de nome cabe na placa", n)
+	var rep := float(Jogo.d.reputacao)
+	FamaForja.forjou(1); ok(FamaForja.fama() == 0.0, "peça comum não dá fama")
+	for i in 5: FamaForja.forjou(5)
+	ok(FamaForja.nivel() == 1 and float(Jogo.d.reputacao) == rep, "peça boa dá fama à casa, não ao ferreiro", FamaForja.fama())
+	ok(Caderno.conhece("forja", "fama_forja:1") and Caderno.conhece("forja", "nome_forja:Brasa Velha"), "diário guarda nome e fama")
+	ok("Brasa Velha" in FamaForja.comentario(0) and "Brasa Velha" in FamaForja.dito_do_fregues(), "vila e freguês dizem o nome")
+	for i in 99: FamaForja.falhou()
+	ok(FamaForja.fama() == 0.0 and FamaForja.nivel() == 0, "fama não fica negativa")
+	ok(str(Jogo.d.forja.id) == id, "o id nunca muda")
+	var velho := Jogo.estado_novo(); velho.erase("forja"); velho.reputacao = 14.0
+	var d := SaveSistema.migrar(velho)
+	ok(d.forja.fama == 7.0 and str(d.forja.id).length() == 16 and int(d.forja.nivel) == 1 and str(d.forja.nome) == "", "save da 0.11 abre com fama inicial", d.forja)
+	var id2 := str(d.forja.id); d = SaveSistema.migrar(d)
+	ok(str(d.forja.id) == id2 and d.forja.fama == 7.0, "abrir de novo não muda")
+
 func t_save() -> void:
 	Jogo.nova_partida(2, "Teste", {"cabelo": 2})
 	Jogo.dar("garra_dodo", 3, true)
@@ -1289,10 +1326,12 @@ func t_sombreadores() -> void:
 	ok("liso > 0.01" in luz, "superfície fosca não calcula brilho")
 
 func t_relogio() -> void:
-	ok(is_equal_approx(RelogioDeBolso.angulo_da_vida(0, 60), 0.0), "vida zero no XII")
-	ok(is_equal_approx(RelogioDeBolso.angulo_da_vida(50, 60), -TAU * 5 / 12), "50 de vida no V")
-	ok(is_equal_approx(RelogioDeBolso.angulo_da_vida(60, 60), -PI), "seis corações no VI")
-	ok(RelogioDeBolso.angulo_da_vida(150, 160) > -TAU, "vida grande cabe em uma volta")
+	ok(is_equal_approx(RelogioDeBolso.angulo_da_vida(0, 60), 0.0), "vida zero no alto")
+	ok(is_equal_approx(RelogioDeBolso.angulo_da_vida(50, 60), -TAU * 5 / 20), "50 de vida no V")
+	ok(is_equal_approx(RelogioDeBolso.angulo_da_vida(100, 160), -PI), "dez corações no X")
+	ok(RelogioDeBolso.angulo_da_vida(230, 240) > -TAU, "vida grande cabe em uma volta")
+	var mao: ArrayMesh = load("res://recursos/personagem/mao_relogio.res")
+	ok(mao.get_blend_shape_count() == 2 and mao.surface_get_array_index_len(0) / 3 < 3500, "mão com duas formas e leve", mao.surface_get_array_index_len(0) / 3)
 	ok(RelogioDeBolso.hora_escrita(19.7) == "19:42", "hora escrita", RelogioDeBolso.hora_escrita(19.7))
 	ok(RelogioDeBolso.hora_escrita(0.0) == "00:00", "meia-noite")
 	ok(RelogioDeCinto.forca(1.0, 3.0) > 0.95, "vida cheia: luz forte e parada")

@@ -107,7 +107,6 @@ func _pintar(f: FolhaSolta) -> void:
 	Arte.escrever(f, "Largar em cima de outro troca os dois de lugar", Vector2(size.x * 0.5, 320), 20, Color(Arte.CREME, 0.75))
 	var mal := batendo()
 	var a := maxf(float(Jogo.opcoes.opacidade_toque), 0.35)
-	ControlesToque.rama(f, _t._botoes, _t._k)
 	for q: Array in pecas():
 		var c: Vector2 = q[1]; var r: float = q[2]
 		var na_mao: bool = q[0] == _pega

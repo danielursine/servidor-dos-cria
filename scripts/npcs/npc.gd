@@ -126,6 +126,9 @@ func falar() -> void:
 	Caderno.anotar("gente", "conheci_" + id, "%s, de %s." % [def.nome, Dados.mundos[def.mundo].nome], false)
 	if Gente.relacao(id) <= -25.0: t = ["Você de novo.", "Fala logo o que quer.", "Eu não esqueci."][int(e.falas) % 3]
 	elif Gente.relacao(id) >= 40.0 and int(e.falas) % 3 == 0: t = ["Que bom que você veio.", "Estava falando de você agora mesmo.", "Precisa de alguma coisa? É só dizer."][int(e.falas) % 9 / 3]
+	if int(e.falas) % 4 == 2 and Gente.relacao(id) > -25.0:
+		var da_forja := FamaForja.comentario(int(e.falas) / 4)
+		if da_forja != "": t = da_forja
 	if def.has("ensina") and int(e.falas) == 3:
 		t = "Você volta sempre. Toma: uma palavra pequena, pra não tropeçar no escuro."
 		Magia.aprender(def.ensina, 2)

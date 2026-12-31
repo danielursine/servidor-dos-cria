@@ -72,3 +72,5 @@ Os arquivos originais ficam fora do Git. O que está no repositório é a peça 
 | Sol e lua com rosto (`recursos/texturas/ceu/`) | desenho nosso, feito por `ferramentas/pintar_astros.py` | do projeto | céu. As imagens enviadas pelo Daniel serviram só de atmosfera e não estão no repositório |
 | Coração, relógio da vida, disco da hora, faísca, agachar, deslizar e moldura de chefe | desenho nosso, `ferramentas/pintar_hud_redonda.py` | do projeto | HUD |
 | Agachar, andar agachado e deslizar | Quaternius, Universal Animation Library 1 e 2 | CC0 1.0 | `recursos/personagem/movimentos.res` |
+
+| Mão esquerda riggada (`generic-hand/left.glb`), vira `recursos/personagem/mao_relogio.res` | WebXR Input Profiles (Amazon, 2019), pacote npm `@webxr-input-profiles/assets` 1.0.20 | MIT, texto em `ferramentas/mao/LICENSE-webxr-input-profiles.txt` | mão que segura o relógio, no jogo; pose, unhas e braçadeira nossas |

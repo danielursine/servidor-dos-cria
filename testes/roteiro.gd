@@ -4524,3 +4524,115 @@ func c_bana20() -> void:
 	var b: Node3D = get_tree().get_nodes_in_group("chefe")[0]
 	await levar(b.global_position.x, b.global_position.z + 12.0, 0.0); await seg(1.6); await foto("a")
 	b.vida = float(b.def.vida) * 0.4; await seg(0.25); await foto("b")
+
+# ---------------------------------------------------------------- 0.12
+## Solta o ferreiro em cada telhado, anda, pula e desliza nos quatro rumos. Acusa quem atravessa, afunda ou prende.
+func c_telhados() -> void:
+	var ruins := 0; var provas := 0
+	for mu: String in ["gaia", "mercurio"]:
+		await comecar(mu, 10.0); _limpar_bichos()
+		Acoes.trocar("toque"); Jogo.ui.visible = _filme
+		var vistos := {}
+		var voltas := 3 if mu == "gaia" else 1
+		for volta in voltas:
+			if volta > 0: Jogo.d.upgrades.append(["", "oficina", "grande_forja"][volta]); Jogo.upgrades_mudaram.emit(); await seg(0.6)
+			for tl: StaticBody3D in get_tree().get_nodes_in_group("telhado"):
+				if tl.is_queued_for_deletion() or not tl.is_inside_tree(): continue
+				var casa: Node3D = tl.get_parent()
+				var j: Jogador = Jogo.jogador; var e := j.get_world_3d().direct_space_state
+				var cx := AABB(); var pri := true
+				for cs: CollisionShape3D in tl.get_children(): for v: Vector3 in (cs.shape as ConvexPolygonShape3D).points:
+					if pri: cx = AABB(v, Vector3.ZERO); pri = false
+					else: cx = cx.expand(v)
+				var chave := ("forja_n%d" % ForjaCasa.nivel() if casa is ForjaCasa else "casa") + "_%dx%dx%d" % [roundi(cx.size.x * 10), roundi(cx.size.z * 10), roundi(cx.end.y * 10)]
+				if vistos.has(chave) or volta > 0 and not casa is ForjaCasa: continue
+				vistos[chave] = true
+				var piso := func(p: Vector3) -> float:
+					var r := e.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 14.0, p + Vector3.DOWN * 14.0, 1, [j.get_rid()]))
+					return r.position.y if not r.is_empty() else -99.0
+				var mal := []
+				for lado: Vector2 in [Vector2(0.3, 0.3), Vector2(-0.3, -0.3), Vector2(0.0, 0.33), Vector2(0.33, 0.0)]:
+					var c := casa.to_global(cx.get_center() + Vector3(cx.size.x * lado.x, 0, cx.size.z * lado.y))
+					for g in 4:
+						provas += 1
+						j.global_position = Vector3(c.x, piso.call(c) + 0.6, c.z); j.velocity = Vector3.ZERO; j.agachado = false
+						if j.estado != "livre": j._ir("livre")
+						j.camera.guinada = casa.global_rotation.y + g * PI * 0.5; j.rotation.y = j.camera.guinada
+						await seg(0.5)
+						var ini := j.global_position; var y0: float = piso.call(ini)
+						if absf(ini.y - y0) > 0.35: mal.append("caiu ao soltar %.2f" % (ini.y - y0))
+						Acoes.direcao_toque = Vector2(0, -1); Input.action_press("correr")
+						var fundo := 0.0; var andou := 0.0; var onde := ""
+						for k in 80:
+							if k == 25: j._buffer = "pular"; j._t_buffer = 0.2; Input.action_press("pular")
+							if k == 29: Input.action_release("pular")
+							if k == 60: Input.action_press("agachar")
+							if k == 63: Input.action_release("agachar")
+							await get_tree().physics_frame
+							var fd := j.global_position.y - float(piso.call(j.global_position))
+							if fd < -0.35:      # debaixo do beiral do vizinho, já no chão, não é atravessar
+								var rr := e.intersect_ray(PhysicsRayQueryParameters3D.create(j.global_position + Vector3.UP * 14.0, j.global_position + Vector3.DOWN * 14.0, 1, [j.get_rid()]))
+								if rr.collider.get_parent() != casa: fd = 0.0
+								elif onde == "": onde = "k%d local %s" % [k, casa.to_local(j.global_position).snappedf(0.1)]
+							fundo = minf(fundo, fd); andou = maxf(andou, Vector2(j.global_position.x - ini.x, j.global_position.z - ini.z).length())
+						Acoes.direcao_toque = Vector2.ZERO; Input.action_release("correr")
+						if fundo < -0.35: mal.append("afundou %.2f lado %s rumo %d %s" % [fundo, lado, g, onde])
+						if andou < 0.9: mal.append("preso %.2f lado %s rumo %d" % [andou, lado, g])
+				ruins += mal.size()
+				print("TELHADO %s %s: %s" % [mu, chave, "ok" if mal.is_empty() else str(mal)])
+				var c2 := casa.to_global(cx.get_center() + Vector3(cx.size.x * 0.2, 0, cx.size.z * 0.25))
+				j.global_position = Vector3(c2.x, piso.call(c2) + 0.2, c2.z); j.velocity = Vector3.ZERO; j._empurra = Vector3.ZERO; j._ir("livre"); j._pulo = 0.0; j.camera.guinada = casa.global_rotation.y + 0.6; j.rotation.y = casa.global_rotation.y + 2.0
+				await seg(0.9)
+				if j.global_position.y < cx.position.y + casa.global_position.y - 0.3: ruins += 1; print("NÃO FICOU ", casa.to_local(j.global_position), " solto em ", casa.to_local(c2), " ", j.estado)
+				await foto("%s_%s" % [mu, chave])
+	print("TELHADOS: %d provas, %d ruins" % [provas, ruins])
+
+func c_mao() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos()
+	await levar(20, 20, 2.0); Jogo.d.vida = 37.0
+	Input.action_press("ver_vida")
+	for i in 5: await seg(0.09 if i else 0.16); await foto("abre%d" % i)
+	await seg(1.0); await foto("dia")
+	Jogo.d.hora = 22.0; await seg(1.0); await foto("noite")
+	Input.action_release("ver_vida"); await seg(0.12); await foto("fecha")
+
+func c_placa() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos()
+	FamaForja.batizar("Brasa Velha")
+	var i := 0
+	for q: Array in [["", 0.0, 10.0], ["", 7.0, 10.0], ["oficina", 20.0, 17.5], ["", 41.0, 22.0], ["grande_forja", 81.0, 10.0]]:
+		if q[0] != "": Jogo.d.upgrades.append(q[0]); Jogo.upgrades_mudaram.emit()
+		FamaForja.dados().fama = q[1]; FamaForja.mudar(0.0); Jogo.d.hora = q[2]
+		await levar(0, 11.0 if i < 4 else 14.0, 0.0); await seg(1.0); await foto("n%d" % i); i += 1
+	FamaForja.batizar("Bigorna de Hefesto Azul"); await seg(0.5); await foto("longo")
+	Jogo.ui.abrir(TelaPlaca.new()); await seg(0.5); await foto("tela"); await fechar()
+	Jogo.ui.abrir(TelaPausa.new()); await seg(0.5); await foto("pausa"); await fechar()
+	Jogo.ui.abrir(TelaPedidos.new()); await seg(0.5); await foto("mural"); await fechar()
+	var tm := TelaMapa.new(); Jogo.ui.abrir(tm); await seg(0.5); await foto("mapa")
+
+## Filme curto da 0.12: HUD limpa, relógio, placa e telhado.
+func c_t1() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos(); Acoes.trocar("toque")
+	var j: Jogador = Jogo.jogador; FamaForja.batizar("Brasa Velha"); FamaForja.dados().fama = 7.0; FamaForja.mudar(0.0)
+	await levar(0, 13.0, 0.0); await seg(2.5); _corta()
+	_dizer("Botões soltos, sem fio, e a placa com o nome da forja")
+	Acoes.direcao_toque = Vector2(0, -1); await seg(1.8); Acoes.direcao_toque = Vector2.ZERO; await seg(0.8)
+	_pausa = true; await levar(20, 20, 2.0); Jogo.d.vida = 37.0; _pausa = false
+	_dizer("Mão nova: fecha os dedos, abre a tampa, I a XX")
+	Input.action_press("ver_vida"); await seg(2.6)
+	for v: float in [58.0, 12.0]: Jogo.d.vida = v; await seg(1.1)
+	Input.action_release("ver_vida"); await seg(0.7); Jogo.d.vida = 60.0
+	for tl: StaticBody3D in get_tree().get_nodes_in_group("telhado"):
+		var casa: Node3D = tl.get_parent()
+		if not casa is ForjaCasa: continue
+		_pausa = true; Jogo.d.upgrades.append("oficina"); Jogo.upgrades_mudaram.emit(); await seg(0.8)
+		j.global_position = casa.to_global(Vector3(-4.6, 6.4, 1.2)); j.velocity = Vector3.ZERO; j.rotation.y = casa.global_rotation.y - PI * 0.5; j.camera.guinada = j.rotation.y + 0.9
+		await seg(1.0); _pausa = false
+		_dizer("Andar, pular e deslizar no telhado")
+		var rumo := func(g: float) -> void: Acoes.direcao_toque = Vector2(0, -1).rotated(j.camera.guinada - g)
+		rumo.call(casa.global_rotation.y - PI * 0.5); await seg(1.0)
+		Input.action_press("pular"); await seg(0.12); Input.action_release("pular"); await seg(0.9)
+		rumo.call(casa.global_rotation.y); await seg(0.7)
+		rumo.call(casa.global_rotation.y + PI * 0.5); Input.action_press("correr"); await seg(0.6); Input.action_press("agachar"); await seg(0.1); Input.action_release("agachar"); await seg(1.0)
+		rumo.call(casa.global_rotation.y + PI); await seg(1.4); Input.action_release("correr"); Acoes.direcao_toque = Vector2.ZERO; await seg(0.8)
+		break

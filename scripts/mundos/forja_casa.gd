@@ -53,6 +53,7 @@ static func caldeirao() -> Vector3: return [Vector3(6.6, -0.3, -3.0), Vector3(7.
 func _ready() -> void:
 	Jogo.upgrades_mudaram.connect(refazer)
 	Jogo.vitrine_mudou.connect(_por_expostos)
+	Jogo.forja_mudou.connect(_por_placa)
 	refazer()
 
 func refazer() -> void:
@@ -67,6 +68,7 @@ func refazer() -> void:
 	_estacoes()
 	_por_expostos()
 	_por_secando()
+	_por_placa()
 	_limpar_piso.call_deferred()
 	if antes >= 0 and antes != _nivel: _inaugurar()
 
@@ -85,7 +87,7 @@ func _inaugurar() -> void:
 
 func _predio() -> void:
 	_sombra = Malha.new()
-	var o := Obra.new()
+	var o := Obra.new(); o.oco = true
 	var m := o.m; var d := o.d
 	var i := Malha.new(); i.varia = 0.02          # móveis: malha à parte, com sombra, que some de longe
 	o.viga = [Color("#7a5236"), Color("#6b4630"), Color("#5a3a2a")][_nivel]
@@ -163,14 +165,6 @@ func _predio() -> void:
 			d.pano2(q.call(-0.4, 3.0), q.call(0.4, 3.0), q.call(0.4, 1.95), q.call(-0.4, 1.95), Obra.cor("#a83024"))
 			d.pano2(q.call(-0.4, 1.95), q.call(0.4, 1.95), q.call(0.02, 1.65), q.call(-0.02, 1.65), Obra.cor("#a83024"))
 			d.em(q.call(0.0, 2.42) + Vector3(0, 0, 0.02), Vector3(0, 0, 45)).caixa(Vector3(0.34, 0.34, 0.03), Obra.cor("#e8b83c"))
-	# Letreiro: bigorna numa tábua, sobre a entrada.
-	var ly := h - 3.1 + (0.15 if _nivel == 2 else 0.0); var lz := 3.16 if _nivel < 2 else 4.76
-	m.tex(MAD, 0.7)
-	Obra.bloco(m, Vector3(0, 2.42 + ly, lz), Vector3(1.7, 0.62, 0.09), clara, 0.03, Vector3(0, 0, -5 if _nivel == 0 else 0))
-	m.tex()
-	for q: Array in [[0.52, 0.12, 0.30], [0.22, 0.12, 0.20], [0.40, 0.08, 0.10]]: m.em(Vector3(0, 2.46 + q[2] + ly, lz + 0.06)).caixa(Vector3(q[0], q[1], 0.05), Obra.cor("#2e3038"))
-	m.em(Vector3(-0.26, 2.76 + ly, lz + 0.06), Vector3(0, 0, 90)).cilindro(0.06, 0.0, 0.2, 6, Obra.cor("#2e3038"))
-	for x: float in [-0.6, 0.6]: d.tex().em(Vector3(x, 3.0 + ly, lz - 0.02)).caixa(Vector3(0.04, 0.24, 0.04), Obra.cor("#2e3038"))
 	for x: float in cols: o.lampiao(Vector3(x, 2.15, FRENTE + 0.15 + 0.02 * _nivel))
 	_fornalha(o, pedra, ferro, topo + alt + 1.2)
 	_fole(o, mad, clara)
@@ -246,6 +240,62 @@ func _predio() -> void:
 	for q: Array in AVULSOS[_nivel]: Estruturas.parede(self, (q[0] as Vector3) + Vector3(0, (q[1] as Vector3).y * 0.5, 0), q[1])
 	if Jogo.tem_upgrade("laboratorio"): Estruturas.parede(self, caldeirao() + Vector3(0, 0.5, 0), Vector3(0.95, 1.0, 0.95)); Estruturas.parede(self, caldeirao() + (Vector3(1.4, 0.85, -0.4) if _nivel < 2 else Vector3(0.4, 0.85, -1.25)), Vector3(1.05, 1.8, 0.5))
 	if Jogo.tem_upgrade("encantamento"): Estruturas.parede(self, encantamento() + Vector3(0, 0.6, 0), Vector3(0.7, 1.2, 0.7))
+
+## Placa entalhada com o nome da forja: em pé no beiral da frente; na grande forja, pendurada no pórtico.
+## A cada nível de fama ganha um enfeite: cantoneira de ferro, moldura de latão, flâmulas, louro dourado.
+var _placa: Node3D
+func _por_placa() -> void:
+	if is_instance_valid(_placa): _placa.free()
+	_placa = Node3D.new(); _placa.name = "Placa"; add_child(_placa)
+	var fama := FamaForja.nivel()
+	var topo: float = Y + float(PLANTA[_nivel][2]) + 0.1; var p: float = float(PLANTA[_nivel][3]) / ((FRENTE - fundo + 0.3) * 0.5)
+	_placa.position = Vector3(0, topo - p * 0.55 + 0.82, FRENTE + 0.76) if _nivel < 2 else Vector3(0, topo - 0.62, FRENTE + 1.86)
+	var l := Label3D.new()
+	l.text = FamaForja.nome(); l.font = Tema.titulo(); l.font_size = 64; l.outline_size = 14; l.double_sided = false
+	l.modulate = Color("#ffe6b0"); l.outline_modulate = Color("#2a150b"); l.position = Vector3(0.24, 0.0, 0.085)
+	var larg := l.font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.font_size).x
+	l.pixel_size = minf(0.0099, 3.3 / maxf(larg, 1.0))
+	var w := maxf(2.2, larg * l.pixel_size + 1.15); var h := 0.92
+	_placa.add_child(l)
+	var m := Malha.new(); m.varia = 0.03
+	var clara := Color("#7a4c2c"); var ferro := Color("#4a4d58"); var latao := Color("#d8a63e")
+	m.tex(MAD, 0.7)
+	for i in 3: Obra.bloco(m, Vector3((0.05 if i == 1 else -0.03) * (1.0 if fama < 2 else 0.0), -h * 0.5 + i * h / 3.0, 0), Vector3(w, h / 3.0 - 0.012, 0.10), clara.darkened(0.05 * (i % 2)), 0.015, Vector3.ZERO)
+	if _nivel < 2:
+		for x: float in [-w * 0.36, w * 0.36]: Obra.viga_de(m, Vector3(x, -h * 0.5 - 0.45, -0.12), Vector3(x, h * 0.4, -0.06), 0.11, Color("#6b4630")); Obra.viga_de(m, Vector3(x, h * 0.2, -0.08), Vector3(x, 0.05, -0.95), 0.08, Color("#6b4630"))
+	else:
+		m.tex(FERRO, 0.7)
+		for x: float in [-w * 0.36, w * 0.36]: m.em(Vector3(x, h * 0.5 + 0.10, 0)).caixa(Vector3(0.05, 0.24, 0.05), ferro)
+	# Bigorna de ferro no canto.
+	var bx := Vector3(-w * 0.5 + 0.44, -0.24, 0.07)
+	m.tex()
+	for q: Array in [[0.40, 0.09, 0.05], [0.17, 0.13, 0.15], [0.34, 0.13, 0.27]]: m.em(bx + Vector3(0, q[2], 0)).caixa(Vector3(q[0], q[1], 0.05), Obra.cor("#aeb4c2") if fama < 4 else Obra.cor("#e8b83c"))
+	m.em(bx + Vector3(-0.17, 0.28, 0), Vector3(0, 0, 90)).cilindro(0.06, 0.0, 0.16, 6, Obra.cor("#aeb4c2") if fama < 4 else Obra.cor("#e8b83c"))
+	if fama >= 1:
+		m.tex(FERRO, 0.7)
+		for x: float in [-1.0, 1.0]: for y: float in [-1.0, 1.0]:
+			m.em(Vector3((w * 0.5 - 0.10) * x, (h * 0.5 - 0.03) * y, 0.02)).caixa(Vector3(0.24, 0.08, 0.13), ferro); m.em(Vector3((w * 0.5 - 0.02) * x, (h * 0.5 - 0.10) * y, 0.02)).caixa(Vector3(0.08, 0.22, 0.13), ferro)
+	if fama >= 2:
+		m.tex("comum_metal_latao", 0.5)
+		for y: float in [-1.0, 1.0]: m.em(Vector3(0, (h * 0.5 + 0.02) * y, 0.03)).caixa(Vector3(w - 0.4, 0.055, 0.11), latao)
+		for x: float in [-1.0, 1.0]: m.em(Vector3((w * 0.5 + 0.02) * x, 0, 0.03)).caixa(Vector3(0.055, h - 0.36, 0.11), latao)
+	if fama >= 3:
+		m.tex()
+		for x: float in [-1.0, 1.0]:
+			var c := Vector3(x * (w * 0.5 + 0.30), h * 0.5, 0.02)
+			m.em(c + Vector3(0, 0.02, 0)).caixa(Vector3(0.46, 0.05, 0.05), latao)
+			m.em(Vector3.ZERO)
+			m.pano2(c + Vector3(-0.19, 0, 0), c + Vector3(0.19, 0, 0), c + Vector3(0.19, -0.70, 0), c + Vector3(-0.19, -0.70, 0), Obra.cor("#a83024"))
+			m.pano2(c + Vector3(-0.19, -0.70, 0), c + Vector3(0.19, -0.70, 0), c + Vector3(0.02, -0.98, 0), c + Vector3(-0.02, -0.98, 0), Obra.cor("#a83024"))
+			m.em(c + Vector3(0, -0.36, 0.02), Vector3(0, 0, 45)).caixa(Vector3(0.18, 0.18, 0.03), Obra.cor("#e8b83c"))
+	if fama >= 4:
+		m.tex()
+		for x: float in [-1.0, 1.0]: for i in 7:
+			var a := deg_to_rad(-80.0 + i * 24.0)
+			m.em(Vector3(x * cos(a) * 0.34, h * 0.5 + 0.40 + sin(a) * 0.30, 0.04), Vector3(0, 0, x * (rad_to_deg(a) + 25.0) - (0.0 if x > 0 else 0.0)), Vector3(0.45, 1.0, 0.3)).bola(0.11, 6, 4, Obra.cor("#f0c850"))
+		m.em(Vector3(0, h * 0.5 + 0.42, 0.05), Vector3(0, 0, 45)).caixa(Vector3(0.20, 0.20, 0.08), Obra.cor("#ffdf80"))
+	m.no(_placa)
+	Interagivel.criar(_placa, Vector3(hx * 0.5, 0, FRENTE + 1.35) - _placa.position, "Ver a placa da forja", func() -> void: Jogo.ui.abrir(TelaPlaca.new()), 1.0)
 
 ## Pórtico da grande forja: água menor de frente para a rua, com dois esteios e degrau.
 func _portal(o: Obra, topo: float, mad: Color, clara: Color, pedra: Color) -> void:

@@ -90,6 +90,8 @@ func _process(delta: float) -> void:
 		if _fase == 0:
 			_fase = 1
 			_espera = randf_range(1.6, 2.8)
+			var dito := FamaForja.dito_do_fregues()
+			if dito != "" and randf() < 0.4: Efeitos.fala(self, dito, 2.3, 2.4)
 		else: _ir_embora()
 		return
 	var d := _fila[0] - position

@@ -1356,6 +1356,7 @@ func _cair() -> void:
 # ---------------------------------------------------------------- relógio, coleta, itens
 func ver_relogio(liga: bool) -> void:
 	relogio.visible = liga
+	relogio.aberto = liga
 	camera.no_relogio = liga
 	if liga:
 		relogio.abrir()
