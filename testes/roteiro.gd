@@ -1977,7 +1977,7 @@ func c_morcego_regras() -> void:
 ## Ferreiro contratado: chega à oficina, bate, almoça e entrega a carta. so=dora,um | so=dois
 func c_oficina() -> void:
 	await comecar("gaia", 9.0)
-	Jogo.d.reputacao = 30.0; Jogo.d.ouro = 3000
+	Jogo.d.forja.fama = 30.0; Jogo.d.ouro = 3000
 	if "dois" in so: Jogo.d.upgrades.append("quartos")
 	for m: String in ["minerio_ferro", "madeira_carvalho", "couro_javali", "dente_morcego"]: Jogo.dar(m, 20, true)
 	Contratos.contratar("dora")
@@ -2056,7 +2056,7 @@ func c_contrato() -> void:
 	for n: Npc in Jogo.mundo.find_children("*", "Npc", false, false):
 		if n.id != "dora": continue
 		Jogo.ui.abrir_dialogo(n, n.def.falas[0]); await seg(0.4); await foto("a_sem_fama"); fechar()
-		Jogo.d.reputacao = 30.0
+		Jogo.d.forja.fama = 30.0
 		Jogo.ui.abrir_dialogo(n, n.def.falas[0]); await seg(0.4); await foto("b_com_fama"); fechar()
 		Contratos.contratar("dora")
 		Jogo.ui.abrir_dialogo(n, Encomendas.fala("dora")); await seg(0.4); await foto("c_contratada"); fechar()
@@ -2310,7 +2310,7 @@ func c_m2() -> void:
 
 func c_v5() -> void:
 	await comecar("gaia", 8.0)
-	Jogo.d.reputacao = 30.0; Jogo.d.ouro = 600
+	Jogo.d.forja.fama = 30.0; Jogo.d.ouro = 600
 	for m: String in ["minerio_ferro", "madeira_carvalho"]: Jogo.dar(m, 12, true)
 	var d: Npc = null
 	for n: Npc in Jogo.mundo.find_children("*", "Npc", false, false): if n.id == "dora": d = n
@@ -3945,6 +3945,8 @@ func c_peso_p19() -> void:
 	await comecar(m, 11.0); Jogo.ui.visible = false
 	for u: String in Dados.upgrades: Jogo.d.upgrades.append(u)
 	Jogo.upgrades_mudaram.emit()
+	if so.has("fama"):
+		var it := FabricaItem.novo_item("espada", {"lamina": FabricaItem.parte_crua("espada", "lamina", "minerio_ferro")}); it.qualidade = 4; Fama.peca(it); Jogo.d.forja.fama = 60.0; Jogo.forja_mudou.emit()
 	await levar(0 if m == "gaia" else 20, 14 if m == "gaia" else 10)
 	var pior := [0, 0]; var g := 0.0
 	for k in 8:
@@ -4554,3 +4556,58 @@ func c_mao20() -> void:
 
 func _quadros(n: int) -> void:
 	for i in n: await get_tree().process_frame
+
+## Placa em cada nível de fama e em cada tamanho de casa; telas do nome.
+func c_placa20() -> void:
+	RenderingServer.render_loop_enabled = false
+	await comecar("gaia", 11.0); _limpar_bichos()
+	Fama.batizar("Martelo Teimoso")
+	var it := FabricaItem.novo_item("espada", {"lamina": FabricaItem.parte_crua("espada", "lamina", "chifre_demonio")}); it.qualidade = 4; Fama.peca(it)
+	var j: Jogador = Jogo.jogador
+	for n: int in [0, 1, 2, 3, 4, 5]:
+		if so.size() and not str(n) in so: continue
+		Jogo.d.forja.fama = float(Dados.fama.niveis[n].min)
+		if n == 2: Jogo.d.upgrades.append("oficina"); Jogo.upgrades_mudaram.emit()
+		if n == 4: Jogo.d.upgrades.append("grande_forja"); Jogo.upgrades_mudaram.emit()
+		Jogo.forja_mudou.emit(); await levar(1.2, 8.5 if n < 4 else 10.0, 0.0); await _quadros(50); await foto("n%d" % n)
+		if n in [3, 5]: await levar(0.6, -1.0 if n == 3 else -2.0, 0.0); await _quadros(50); await foto("dentro%d" % n)
+	if so.is_empty() or "noite" in so: Jogo.d.hora = 22.5; Jogo.d.forja.fama = 8.0; Jogo.forja_mudou.emit(); await levar(1.2, 10.0, 0.0); await _quadros(60); await foto("noite")
+	if so.is_empty() or "tela" in so:
+		Jogo.ui.abrir(TelaFama.new()); await seg(0.4); await foto("tela"); await _quadros(2)
+		for t: Node in Jogo.ui.find_children("*", "TelaFama", true, false): (t as Painel).fechar()
+		await seg(0.2); Jogo.ui.abrir_pedidos(); await seg(0.4); await foto("pedidos")
+
+## Onde o nome aparece: pausa, diário, mapa, conversa e freguês.
+func c_nome20() -> void:
+	RenderingServer.render_loop_enabled = false
+	await comecar("gaia", 11.0); _limpar_bichos(); Fama.batizar("Martelo Teimoso"); Jogo.d.forja.fama = 9.0; Jogo.forja_mudou.emit()
+	await levar(4, 9, 0.0)
+	var fecha := func() -> void:
+		for t: Node in Jogo.ui.find_children("*", "Control", true, false): if t is Painel: (t as Painel).fechar()
+	if so.is_empty() or "a" in so:
+		Jogo.ui.abrir(TelaPausa.new()); await seg(0.5); await foto("pausa"); fecha.call(); await seg(0.3)
+		Jogo.ui.abrir_mapa(); await seg(0.6); await foto("mapa")
+	else:
+		var n: Npc = Jogo.mundo.find_children("*", "Npc", false, false).filter(func(x: Npc) -> bool: return x.id == "dona_cora")[0]
+		n.estado(n.id).falas = 2; n.falar(); await seg(0.5); print("FALA ", Fama.fala_vila(1), " / ", Fama.fala_cliente()); await foto("conversa"); fecha.call(); await seg(0.3)
+		var c := Cliente.pegar(); c.comecar(Vector3.ZERO); await levar(9.5, 4.5, 0.0); c.position = Vector3(8.6, 0, 1.0); Efeitos.fala(c, Fama.fala_cliente(), 2.3, 6.0); await _quadros(20); await foto("fregues")
+
+func c_g1() -> void:
+	await comecar("gaia", 15.0); _limpar_bichos(); await levar(4, 20, 0.0); Acoes.trocar("controle"); await _quadros(40)
+	_corta(); _dizer("Relógio de vida: a mão abre a tampa"); await _quadros(30)
+	Input.action_press("ver_vida"); await _quadros(150)
+	_dizer("Ponteiro preto: o coração. Azul: o número da vida")
+	for v: float in [47.0, 32.0, 14.0]: Jogo.d.vida = v; await _quadros(70)
+	_dizer("Curando"); for i in 100: Jogo.d.vida = lerpf(14.0, 60.0, i / 99.0); await get_tree().process_frame
+	await _quadros(30); Input.action_release("ver_vida"); _dizer("Solta e guarda"); await _quadros(50)
+	Jogo.d.hora = 22.5; await _quadros(20); _dizer("De noite"); Input.action_press("ver_vida"); await _quadros(120); Input.action_release("ver_vida"); await _quadros(40)
+
+func c_g2() -> void:
+	await comecar("gaia", 11.0); _limpar_bichos(); Fama.batizar("Forja de Teste"); Jogo.ui.visible = false; await levar(1.2, 9.0, 0.0); await _quadros(60)
+	_corta(); _dizer("Placa do barraco"); await _quadros(80)
+	Fama.batizar("Martelo Teimoso"); _dizer("Mudou o nome, mudou a placa"); await _quadros(90)
+	for n in [1, 2, 3, 4, 5]:
+		if n == 2: Jogo.d.upgrades.append("oficina"); Jogo.upgrades_mudaram.emit()
+		if n == 4: Jogo.d.upgrades.append("grande_forja"); Jogo.upgrades_mudaram.emit(); Jogo.jogador.position.z = 10.0
+		Jogo.d.forja.fama = float(Dados.fama.niveis[n].min); Jogo.forja_mudou.emit(); _dizer("Fama: " + str(Dados.fama.niveis[n].nome).to_lower()); await _quadros(80)
+	Jogo.d.hora = 22.0; _dizer("De noite"); await _quadros(100)

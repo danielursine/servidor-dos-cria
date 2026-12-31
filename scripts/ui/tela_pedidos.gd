@@ -2,10 +2,11 @@ class_name TelaPedidos
 extends Painel
 ## Mural: encomendas escritas à mão por quem precisa.
 
-func _init() -> void: titulo = "Mural de pedidos"
+func _init() -> void: titulo = "Pedidos para %s" % Fama.com_nome("a %s")
 
 func atualizar() -> void:
 	Pedidos.garantir()
+	texto(dir, "%s. %s" % [Fama.ficha().nome, Fama.ficha().texto], 22, Color(Tema.TINTA, 0.75))
 	for p: Dictionary in Jogo.d.pedidos:
 		botao(esq, ("◆ " if p.aceito else "") + str(p.quem), func() -> void: pass, true, _ler.bind(p))
 

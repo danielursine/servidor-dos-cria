@@ -60,7 +60,7 @@ static func novo_dia() -> void:
 			Jogo.avisar("%s não recebeu hoje." % c.nome, Color("#e09060"))
 			if float(e.humor) <= 0.0 or int(e.devendo) >= 2:
 				dispensar(id)
-				Jogo.d.reputacao = maxf(0.0, float(Jogo.d.reputacao) - 1.0)
+				Fama.ganhar(-1.0)
 				Jogo.avisar("%s foi embora." % c.nome, Color("#e06050"))
 			continue
 		e.dias = int(e.dias) + 1
@@ -78,7 +78,7 @@ static func novo_dia() -> void:
 		# Bem tratado, traz coisa rara e cliente melhor.
 		if float(e.humor) > 0.9 and Jogo.rng.randf() < 0.2:
 			Jogo.dar("cristal", 1, true)
-			Jogo.d.reputacao = float(Jogo.d.reputacao) + 0.5
+			Fama.ganhar(0.5)
 			trouxe.append("1 Cristal")
 		if c.funcao == "loja":
 			Loja.atender_ausente(3 + int(Jogo.efeito_forja("clientes")) * 2)

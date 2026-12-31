@@ -7,6 +7,7 @@ var _direita: VBoxContainer
 var _slot := 0
 var _ap := {}
 var _nome := "Aprendiz"
+var _forja := ""
 var _boneco: ModeloHumano
 var _t := 0.0
 var _na_capa := false
@@ -106,6 +107,16 @@ func criar() -> void:
 	e.custom_minimum_size.y = 54
 	e.text_changed.connect(func(t: String) -> void: _nome = t)
 	_v.add_child(e)
+	_titulo("E a sua forja?", 26)
+	var fj := LineEdit.new()
+	fj.text = _forja
+	fj.placeholder_text = Fama.padrao(_nome if _nome.strip_edges() != "" else "Aprendiz")
+	fj.add_theme_color_override("font_placeholder_color", Color(Tema.NANQUIM, 0.55))
+	fj.max_length = Fama.LETRAS
+	fj.custom_minimum_size.y = 54
+	fj.text_changed.connect(func(t: String) -> void: _forja = t)
+	e.text_changed.connect(func(t: String) -> void: fj.placeholder_text = Fama.padrao(t if t.strip_edges() != "" else "Aprendiz"))
+	_v.add_child(fj)
 	var ciclo := func(rot: String, chave: String, l: Array) -> void:
 		_bt(rot, func() -> void:
 			_ap[chave] = l[(l.find(_ap[chave]) + 1) % l.size()]
@@ -115,8 +126,13 @@ func criar() -> void:
 	ciclo.call("Pele", "pele", PELES)
 	ciclo.call("Faixa", "faixa", FAIXAS)
 	ciclo.call("Roupa", "roupa", ROUPAS)
+	# Os cinco ajustes em duas colunas, para a lista inteira caber na tela.
+	var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 10); g.add_theme_constant_override("v_separation", 10)
+	var ajustes := _v.get_children().slice(-5)
+	_v.add_child(g)
+	for b: Control in ajustes: b.reparent(g, false); b.size_flags_horizontal = SIZE_EXPAND_FILL
 	_bt("Acender a forja", func() -> void:
-		Jogo.principal.comecar(_slot, _nome.strip_edges() if _nome.strip_edges() != "" else "Aprendiz", _ap, _slot in Criativo.SLOTS)).grab_focus.call_deferred()
+		Jogo.principal.comecar(_slot, _nome.strip_edges() if _nome.strip_edges() != "" else "Aprendiz", _ap, _slot in Criativo.SLOTS, _forja)).grab_focus.call_deferred()
 	_bt("Voltar", func() -> void: slots(true))
 	_mostrar()
 

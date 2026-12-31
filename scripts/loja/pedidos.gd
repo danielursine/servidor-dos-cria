@@ -13,7 +13,7 @@ static func novo_dia() -> void:
 			p.dias = int(p.dias) - 1
 			if int(p.dias) < 0:
 				Jogo.d.pedidos.erase(p)
-				Jogo.d.reputacao = maxf(0.0, float(Jogo.d.reputacao) - 1.0)
+				Fama.ganhar(-1.0)
 				Jogo.avisar("%s cansou de esperar." % p.quem, Color("#e09060"))
 		elif Jogo.rng.randf() < 0.25:
 			Jogo.d.pedidos.erase(p)
@@ -23,7 +23,7 @@ static func _novo() -> void:
 	if Jogo.d.pedidos.size() >= MAX_MURAL + int(Jogo.efeito_forja("clientes")):
 		return
 	var pool: Array = Dados.pedidos.pedidos.filter(func(m: Dictionary) -> bool:
-		return float(Jogo.d.reputacao) >= float(m.rep_min) and not Jogo.d.pedidos.any(func(p: Dictionary) -> bool: return p.id == m.id))
+		return Fama.valor() >= float(m.rep_min) and not Jogo.d.pedidos.any(func(p: Dictionary) -> bool: return p.id == m.id))
 	if pool.is_empty():
 		return
 	var m: Dictionary = pool[Jogo.rng.randi() % pool.size()]
@@ -63,11 +63,11 @@ static func entregar(p: Dictionary, it: Dictionary) -> String:
 	var m := modelo(p)
 	var ouro := pagamento(p, it)
 	Jogo.ganhar_ouro(ouro)
-	Jogo.d.reputacao = float(Jogo.d.reputacao) + float(m.rep)
+	Fama.atendeu(float(m.rep))
 	Jogo.remover_item(int(it.uid))
 	Jogo.d.pedidos.erase(p)
 	if m.has("premio"): Jogo.dar(m.premio[0], int(m.premio[1]))
 	Conquistas.contar("pedidos")
-	Caderno.anotar("gente", "pedido_" + str(m.id), "%s levou \"%s\" e pagou %d." % [m.quem, it.nome, ouro])
+	Caderno.anotar("gente", "pedido_" + str(m.id), "%s levou \"%s\" da %s e pagou %d." % [m.quem, it.nome, Fama.com_nome("%s"), ouro])
 	Som.tocar("moeda")
 	return ""

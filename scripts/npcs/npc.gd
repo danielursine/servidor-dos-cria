@@ -130,6 +130,7 @@ func falar() -> void:
 		t = "Você volta sempre. Toma: uma palavra pequena, pra não tropeçar no escuro."
 		Magia.aprender(def.ensina, 2)
 	if Par.eh(id) and int(e.falas) % 2 == 0: t = def.carinho[int(e.falas) / 2 % def.carinho.size()]
+	elif def.mundo == Jogo.mundo.id and Gente.relacao(id) > -25.0 and int(e.falas) % 5 == 3 and Fama.fala_vila(int(e.falas) / 5 + id.length()) != "": t = Fama.fala_vila(int(e.falas) / 5 + id.length())
 	Jogo.ui.abrir_dialogo(self, t)
 
 func _process(delta: float) -> void:

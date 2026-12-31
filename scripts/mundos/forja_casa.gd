@@ -163,14 +163,8 @@ func _predio() -> void:
 			d.pano2(q.call(-0.4, 3.0), q.call(0.4, 3.0), q.call(0.4, 1.95), q.call(-0.4, 1.95), Obra.cor("#a83024"))
 			d.pano2(q.call(-0.4, 1.95), q.call(0.4, 1.95), q.call(0.02, 1.65), q.call(-0.02, 1.65), Obra.cor("#a83024"))
 			d.em(q.call(0.0, 2.42) + Vector3(0, 0, 0.02), Vector3(0, 0, 45)).caixa(Vector3(0.34, 0.34, 0.03), Obra.cor("#e8b83c"))
-	# Letreiro: bigorna numa tábua, sobre a entrada.
-	var ly := h - 3.1 + (0.15 if _nivel == 2 else 0.0); var lz := 3.16 if _nivel < 2 else 4.76
-	m.tex(MAD, 0.7)
-	Obra.bloco(m, Vector3(0, 2.42 + ly, lz), Vector3(1.7, 0.62, 0.09), clara, 0.03, Vector3(0, 0, -5 if _nivel == 0 else 0))
-	m.tex()
-	for q: Array in [[0.52, 0.12, 0.30], [0.22, 0.12, 0.20], [0.40, 0.08, 0.10]]: m.em(Vector3(0, 2.46 + q[2] + ly, lz + 0.06)).caixa(Vector3(q[0], q[1], 0.05), Obra.cor("#2e3038"))
-	m.em(Vector3(-0.26, 2.76 + ly, lz + 0.06), Vector3(0, 0, 90)).cilindro(0.06, 0.0, 0.2, 6, Obra.cor("#2e3038"))
-	for x: float in [-0.6, 0.6]: d.tex().em(Vector3(x, 3.0 + ly, lz - 0.02)).caixa(Vector3(0.04, 0.24, 0.04), Obra.cor("#2e3038"))
+	# Placa com o nome da forja, sobre a entrada.
+	PlacaForja.por(self, Vector3(0, topo + 0.42, FRENTE + 0.95) if _nivel < 2 else Vector3(0, 3.69, 4.80))
 	for x: float in cols: o.lampiao(Vector3(x, 2.15, FRENTE + 0.15 + 0.02 * _nivel))
 	_fornalha(o, pedra, ferro, topo + alt + 1.2)
 	_fole(o, mad, clara)

@@ -27,12 +27,12 @@ func _ready() -> void:
 	metal.varia = 0.03
 	_caixa(metal)
 	_corrente(metal)
-	metal.no(self).material_override = Malha.material_novo(0.0, {"aceso": 0.7})
+	metal.no(self).material_override = Malha.material_novo(0.0, {"aceso": 0.3})
 	_tampa = Node3D.new(); _tampa.transform = Transform3D(Basis(Vector3.BACK, deg_to_rad(DOBRA)), Vector3.ZERO); add_child(_tampa)
 	var giro := Node3D.new(); giro.position = Vector3(0.087, 0, 0.0145); _tampa.add_child(giro); _tampa = giro
 	var tp := Malha.new(); tp.varia = 0.03
 	_fazer_tampa(tp)
-	tp.no(giro).material_override = Malha.material_novo(0.0, {"aceso": 0.7})
+	tp.no(giro).material_override = Malha.material_novo(0.0, {"aceso": 0.3})
 	_mao = MaoDoRelogio.new(); add_child(_mao)
 	_disco("mostrador", Vector3(0, 0, 0.0172), RAIO)
 	_trilho = Node3D.new()

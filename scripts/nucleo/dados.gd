@@ -20,6 +20,7 @@ var alquimia: Dictionary
 var conquistas: Dictionary
 var texturas: Dictionary
 var dicas: Dictionary
+var fama: Dictionary         ## níveis da forja e o que dizem dela
 
 func _init() -> void:
 	materiais = ler("materiais")
@@ -40,6 +41,7 @@ func _init() -> void:
 	conquistas = ler("conquistas")
 	texturas = ler("texturas")
 	dicas = ler("dicas")
+	fama = ler("fama")
 
 func ler(nome: String) -> Dictionary:
 	var texto := FileAccess.get_file_as_string("res://dados/%s.json" % nome)

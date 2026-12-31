@@ -13,6 +13,7 @@ func atualizar() -> void:
 			botao(esq, "Montar com partes soltas", func() -> void: _ir("montar"), Jogo.d.partes.any(_eh_principal))
 			botao(esq, "Corrente e projetos de memória", func() -> void: Jogo.ui.abrir(TelaMarcenaria.new("ferro")))
 			botao(esq, "Melhorar a forja", func() -> void: _ir("upgrades"))
+			botao(esq, "Nome, placa e fama", func() -> void: Jogo.ui.abrir(TelaFama.new()))
 			texto(dir, "Partes soltas: %d" % Jogo.d.partes.size(), 22)
 			for p: Dictionary in Jogo.d.partes: texto(dir, "%s, %s" % [FabricaItem.nome_parte(p), str(Dados.qualidade(p.qualidade).nome).to_lower()], 20)
 		"pecas":

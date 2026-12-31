@@ -101,10 +101,10 @@ func _process(delta: float) -> void:
 		if criando: _boneco.animar("parado", 0, delta)
 
 # ---------------------------------------------------------------- partida
-func comecar(slot: int, nome: String, ap: Dictionary, criativo := false) -> void:
+func comecar(slot: int, nome: String, ap: Dictionary, criativo := false, forja := "") -> void:
 	escurecer(func() -> void:
 		_desmontar()
-		Jogo.nova_partida(slot, nome, ap, criativo)
+		Jogo.nova_partida(slot, nome, ap, criativo, forja)
 		_entrar())
 
 func continuar(slot: int) -> void:

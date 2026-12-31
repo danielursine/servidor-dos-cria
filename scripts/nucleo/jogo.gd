@@ -8,6 +8,7 @@ signal equipamento_mudou
 signal contratados_mudaram
 signal upgrades_mudaram
 signal dia_virou
+signal forja_mudou               ## nome ou fama da forja
 signal vitrine_mudou
 
 const DIA_SEGUNDOS := 720.0   ## um dia inteiro do jogo, em segundos reais
@@ -29,7 +30,9 @@ func _ready() -> void:
 	_ler_opcoes()
 
 func estado_novo() -> Dictionary:
+	var eu := Fama.novo_id("jogador")
 	return {
+		"jogador_id": eu, "forja": Fama.nova(eu, Fama.padrao("Aprendiz")),
 		"nome": "Aprendiz", "aparencia": {"cabelo": 0, "cor_cabelo": "#1a1620", "roupa": "#4b423e", "faixa": "#33496f", "pele": "#d8a47c"},
 		"mundo": "gaia", "pos": null, "hora": 8.0, "dia": 1, "tempo_jogado": 0.0,
 		"ouro": 20, "reputacao": 0, "vida": 60.0, "mana": 30.0,
@@ -42,9 +45,10 @@ func estado_novo() -> Dictionary:
 	}
 
 # ---------------------------------------------------------------- partida
-func nova_partida(s: int, nome: String, aparencia: Dictionary, criativo := false) -> void:
+func nova_partida(s: int, nome: String, aparencia: Dictionary, criativo := false, forja := "") -> void:
 	slot = s
 	d = estado_novo()
+	d.forja.nome = Fama.limpar(forja) if Fama.limpar(forja) != "" else Fama.padrao(nome)
 	if criativo:
 		d.criativo = Criativo.NOVO.duplicate()
 		d.contadores["pecas_forjadas"] = 1

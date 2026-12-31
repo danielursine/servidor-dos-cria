@@ -1,0 +1,27 @@
+{
+ "niveis": [
+  {"min": 0,  "nome": "Fogo novo", "texto": "Ainda é só fumaça para quem passa na estrada.", "ganha": "Placa de tábua crua, pregada torta."},
+  {"min": 3,  "nome": "Conhecida na vila", "texto": "Na vila já sabem de quem é o martelo que se ouve de manhã.", "ganha": "Placa com moldura."},
+  {"min": 8,  "nome": "Falada na estrada", "texto": "Viajante desvia do caminho para ver a vitrine.", "ganha": "Cantos de ferro na placa, flâmulas na entrada e a melhor peça exposta na parede."},
+  {"min": 16, "nome": "Procurada pelas guildas", "texto": "Guilda manda gente com bolsa cheia e pouca paciência.", "ganha": "Placa com aro de latão e martelos cruzados, e uma prateleira de troféus."},
+  {"min": 32, "nome": "Renomada", "texto": "Há quem diga que nasceu na sua forja só para se gabar.", "ganha": "Letras douradas e coroa de louro."},
+  {"min": 60, "nome": "Digna de Hefesto", "texto": "O próprio Hefesto pergunta quem anda batendo ferro assim.", "ganha": "Letras em brasa que não se apagam."}
+ ],
+ "vila": [
+  [],
+  ["A %s? Ouvi o martelo hoje cedo.", "Você é da %s, não é? Meu vizinho comprou lá e não reclamou. Ele reclama de tudo."],
+  ["Vi a placa da %s lá da estrada. Ficou bonita.", "Passou um viajante perguntando pela %s. Mandei pro lado certo. Eu acho."],
+  ["Gente de guilda na vila, tudo por causa da %s. Cuidado que eles comem muito.", "Se a %s fechar um dia, metade da vila fica sem faca de pão."],
+  ["Minha prima jura que já trabalhou na %s. Nunca pisou lá.", "Botaram a %s numa canção. A rima é ruim, mas a intenção é boa."],
+  ["Dizem que na %s o fogo nem precisa de lenha.", "Eu moro perto da %s. Conto isso pra todo mundo, mesmo sem perguntarem."]
+ ],
+ "cliente": [
+  ["%s... nunca ouvi falar. Vamos ver."],
+  ["Então é aqui a %s.", "Falaram da %s lá na feira."],
+  ["Vim de longe pela %s.", "Essa é a %s da placa bonita!"],
+  ["A guilda me mandou direto pra %s.", "Só confio meu couro à %s."],
+  ["Finalmente, a famosa %s!", "Vou contar que comprei na %s."],
+  ["A %s! Posso tocar na bigorna?", "Dizem que Hefesto olha pela %s."]
+ ],
+ "sugestoes": ["Forja de %s", "Bigorna de %s", "Brasa Funda", "Martelo Teimoso", "Ferro e Pão", "Três Faíscas", "Fole Cansado", "Boa Têmpera"]
+}

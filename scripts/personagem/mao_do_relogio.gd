@@ -26,13 +26,13 @@ func _ready() -> void:
 	_osso = cena.find_children("*", "Skeleton3D", true, false)[0]
 	var pele := Color(Jogo.d.aparencia.get("pele", "#d8a47c"))
 	for m: MeshInstance3D in cena.find_children("*", "MeshInstance3D", true, false):
-		m.material_override = Malha.material_novo(0.0, {"aceso": 0.7, "tom": pele})
+		m.material_override = Malha.material_novo(0.0, {"aceso": 0.3, "tom": pele})
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for i in _osso.get_bone_count(): _solta[_osso.get_bone_name(i)] = [i, _osso.get_bone_rest(i).basis.get_rotation_quaternion()]
 	for d: String in DEDOS + ["polegar"]: _unha(d, pele)
 	_bracadeira(pele)
 	# De noite o latão e a mão pegam um calor de brasa, senão tudo vira silhueta roxa.
-	_luz = OmniLight3D.new(); _luz.light_color = Color("#ffb070"); _luz.omni_range = 0.55; _luz.light_energy = 0.0
+	_luz = OmniLight3D.new(); _luz.light_color = Color("#ffc890"); _luz.omni_range = 0.55; _luz.light_energy = 0.0
 	_luz.shadow_enabled = false; _luz.position = Vector3(-0.02, 0.03, 0.17); add_child(_luz)
 	por_pose(0.0)
 
@@ -42,7 +42,7 @@ func _unha(dedo: String, pele: Color) -> void:
 	var gr := 1.25 if dedo == "polegar" else 0.82 if dedo == "minimo" else 1.0
 	var m := Malha.new(); m.tex()
 	m.em(Vector3(0, 0.0052 * gr, 0.0045 * gr), Vector3(-12, 0, 0), Vector3(0.0050, 0.0019, 0.0068) * gr).bola(1.0, 10, 6, pele.lerp(Color("#ffe6d4"), 0.55))
-	m.no(pr).material_override = Malha.material_novo(0.0, {"aceso": 0.7})
+	m.no(pr).material_override = Malha.material_novo(0.0, {"aceso": 0.3})
 
 ## Braçadeira de couro do aprendiz, com debrum, tiras e fivela; esconde onde o modelo da mão acaba.
 func _bracadeira(pele: Color) -> void:
@@ -57,11 +57,11 @@ func _bracadeira(pele: Color) -> void:
 		m.em(Vector3(0, y, 0.0), Vector3.ZERO, Vector3(1, 1, 0.80)).cilindro(0.0445, 0.0435, 0.010, 14, claro.darkened(0.25))
 		m.em(Vector3(0.004, y + 0.005, 0.036), Vector3.ZERO).caixa(Vector3(0.016, 0.015, 0.004), Color("#c9983c"))
 		m.em(Vector3(0.004, y + 0.005, 0.0375), Vector3.ZERO).caixa(Vector3(0.010, 0.009, 0.004), couro.darkened(0.3))
-	m.no(self).material_override = Malha.material_novo(0.0, {"aceso": 0.7})
+	m.no(self).material_override = Malha.material_novo(0.0, {"aceso": 0.3})
 
 func _process(_d: float) -> void:
 	_luz.visible = Jogo.de_noite()
-	_luz.light_energy = 0.15
+	_luz.light_energy = 0.2
 
 ## 0 = tampa fechada, 1 = aberta.
 func por_pose(k: float) -> void:

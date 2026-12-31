@@ -28,7 +28,7 @@ static func turma() -> Array[String]:
 
 static func bigornas() -> int: return 2 if Jogo.tem_upgrade("quartos") else 1
 
-static func liberado(id: String) -> bool: return float(Jogo.d.reputacao) >= float(ficha(id).get("fama", 0))
+static func liberado(id: String) -> bool: return Fama.valor() >= float(ficha(id).get("fama", 0))
 
 static func trabalhando(hora: float) -> bool:
 	for t: Array in TURNO: if hora >= t[0] and hora < t[1]: return true

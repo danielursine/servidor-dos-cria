@@ -43,6 +43,7 @@ static func migrar(d: Dictionary) -> Dictionary:
 	if not d.has("baus") and d.has("upgrades"):
 		if d.upgrades.size() >= 2: d.upgrades.append("oficina")
 		if d.upgrades.size() >= 6: d.upgrades.append("grande_forja")
+	Fama.completar(d)
 	for k: String in base:
 		if not d.has(k):
 			d[k] = base[k]

@@ -39,16 +39,16 @@ static func nome_exposto(e: Dictionary) -> String:
 	return Alquimia.nome(par[0], par[1])
 
 static func sortear_cliente() -> Dictionary:
-	var rep := int(Jogo.d.reputacao) + int(Jogo.efeito_forja("clientes")) * 3
+	var rep := int(Fama.valor()) + int(Jogo.efeito_forja("clientes")) * 3
 	var pool: Array = []
 	var total := 0.0
 	for c: Dictionary in Dados.pedidos.clientes:
 		if rep >= int(c.rep_min):
 			pool.append(c)
-			total += float(c.peso)
+			total += Fama.peso(c)
 	var r := Jogo.rng.randf() * total
 	for c: Dictionary in pool:
-		r -= float(c.peso)
+		r -= Fama.peso(c)
 		if r <= 0.0:
 			return c
 	return pool[0]
@@ -70,7 +70,7 @@ static func avaliar(cl: Dictionary, e: Dictionary) -> Dictionary:
 		limite *= 1.5
 	elif escoria:
 		return _reacao(false, "defeito")
-	if preco > float(cl.bolsa) and razao <= limite:
+	if preco > Fama.bolsa(cl) and razao <= limite:
 		return _reacao(false, "pobre")
 	if razao > limite * 1.6: return _reacao(false, "absurdo")
 	if razao > limite: return _reacao(false, "caro")
@@ -82,12 +82,12 @@ static func _reacao(compra: bool, r: String) -> Dictionary:
 
 static func vender_exposto(e: Dictionary) -> void:
 	Jogo.ganhar_ouro(int(e.preco))
+	var it: Dictionary = Jogo.item(e.item) if e.has("item") else {}
 	if e.has("item"):
 		Jogo.remover_item(int(e.item))
 	Jogo.d.vitrine.erase(e)
 	Conquistas.contar("vendas")
-	if float(e.preco) <= valor_exposto_salvo(e) * 1.05:
-		Jogo.d.reputacao = float(Jogo.d.reputacao) + 0.2
+	Fama.vendeu(float(e.preco) <= valor_exposto_salvo(e) * 1.05, it)
 	Jogo.vitrine_mudou.emit()
 
 static func valor_exposto_salvo(e: Dictionary) -> float:

@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["gaveta", "gatilho", "placa_chefe", "dados", "sombreadores", "relogio", "vigia", "serrilhado", "sono", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "nivel", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "save", "prontos", "lendas", "criativo"]:
+	for f: String in ["fama", "gaveta", "gatilho", "placa_chefe", "dados", "sombreadores", "relogio", "vigia", "serrilhado", "sono", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "nivel", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "save", "prontos", "lendas", "criativo"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -638,7 +638,7 @@ func t_pedidos() -> void:
 	ok(Pedidos.motivo_recusa(p, frio) != "", "ferro comum não serve a quem quer calor")
 	var q := FabricaItem.novo_item("espada", {"lamina": FabricaItem.parte_crua("espada", "lamina", "chifre_demonio")})
 	Jogo.d.itens.append(q)
-	ok(Pedidos.entregar(p, q) == "" and Jogo.d.ouro >= 60 and Jogo.d.reputacao == 2.0, "entrega paga e dá fama", [Jogo.d.ouro, Jogo.d.reputacao])
+	ok(Pedidos.entregar(p, q) == "" and Jogo.d.ouro >= 60 and Fama.valor() == 2.0 and float(Jogo.d.reputacao) == 0.0, "entrega paga e dá fama à forja, não à pessoa", [Jogo.d.ouro, Fama.valor()])
 	Jogo.d.pedidos = [{"id": "foice", "quem": "x", "dias": 0, "aceito": true}]
 	Pedidos.novo_dia()
 	ok(not Jogo.d.pedidos.any(func(x: Dictionary) -> bool: return x.id == "foice" and x.aceito), "prazo vencido some")
@@ -658,7 +658,7 @@ func t_encomendas() -> void:
 	ok(Contratos.contratar("tales") != "" and Contratos.contratar("dora") != "", "sem fama não vem ferreiro bom")
 	Jogo.d.ouro = 2000
 	ok(Contratos.contratar("aprendiz") == "" and Contratos.onde("nilo") == "gaia", "aprendiz aceita sem fama")
-	Jogo.d.reputacao = 30.0
+	Jogo.d.forja.fama = 30.0
 	ok(Contratos.contratar("dora") != "", "uma bigorna, um ferreiro")
 	Contratos.dispensar("aprendiz")
 	ok(Contratos.contratar("tales") == "" and Contratos.onde("tales") == "gaia", "contratado muda para perto da forja")
@@ -1412,6 +1412,34 @@ func t_criativo() -> void:
 	var g := Criativo.pegar(Criativo.lenda("gelo"))
 	Jogo.equipar(g)
 	ok(Jogo.equipado("arma").get("lenda", "") == "gelo" and int(g.uid) >= uid, "peça do catálogo vai para a bolsa e se equipa")
+
+func t_fama() -> void:
+	var f := Fama.atual()
+	ok(str(f.id).begins_with("forja_") and str(f.id).length() == 22 and f.dono == Jogo.d.jogador_id, "forja nasce com número próprio e dono")
+	ok(Jogo.estado_novo().forja.id != f.id, "duas forjas nunca têm o mesmo número")
+	var id: String = f.id
+	ok(Fama.batizar("  Martelo   Teimoso \n") and Fama.nome() == "Martelo Teimoso" and Fama.atual().id == id, "rebatizar limpa o nome e não troca o número", Fama.nome())
+	ok(not Fama.batizar("   ") and Fama.nome() == "Martelo Teimoso", "placa vazia não vale")
+	ok(Fama.limpar("x".repeat(60)).length() == Fama.LETRAS, "nome cabe na placa")
+	ok(Fama.com_nome("A %s abriu") == "A forja Martelo Teimoso abriu", "nome encaixa na frase"); Fama.batizar("Forja de Ana"); ok(Fama.com_nome("A %s abriu") == "A Forja de Ana abriu", "nome feminino entra direto")
+	# Fama da casa e honra da pessoa andam separadas.
+	Jogo.d.reputacao = 4.0
+	Fama.ganhar(3.0); ok(Fama.nivel() == 1 and float(Jogo.d.reputacao) == 4.0, "fama sobe a forja, não a pessoa")
+	Fama.ganhar(-50.0); ok(Fama.valor() == 0.0 and Fama.nivel() == 0, "fama não fica negativa")
+	var it := FabricaItem.novo_item("espada", {"lamina": FabricaItem.parte_crua("espada", "lamina", "minerio_ferro")}); it.qualidade = 4
+	Fama.peca(it); var v := Fama.valor(); Fama.peca(it)
+	ok(v > 1.0 and Fama.valor() == v and Fama.quantos("pecas") == 1 and Fama.atual().obra.nome == it.nome, "peça boa conta uma vez só e vira a obra exposta", v)
+	var l: Array = Dados.fama.niveis
+	for i in range(1, l.size()): ok(float(l[i].min) > float(l[i - 1].min), "níveis em ordem")
+	ok(Dados.fama.vila.size() == l.size() and Dados.fama.cliente.size() == l.size(), "toda fama tem fala")
+	Jogo.d.forja.fama = 60.0; ok(Fama.nivel() == l.size() - 1 and Fama.parte() == 1.0, "último nível cheio")
+	ok(Fama.peso(Dados.pedidos.clientes[0]) < float(Dados.pedidos.clientes[0].peso) and Fama.bolsa(Dados.pedidos.clientes[5]) > 900.0, "fama traz freguês melhor")
+	# Save antigo, sem forja.
+	var velho := Jogo.estado_novo(); velho.erase("forja"); velho.erase("jogador_id"); velho.nome = "Bia"; velho.reputacao = 9.0
+	velho = SaveSistema.migrar(velho)
+	ok(velho.forja.nome == "Forja de Bia" and float(velho.forja.fama) == 9.0 and velho.forja.dono == velho.jogador_id, "save antigo ganha nome e guarda a fama", velho.forja)
+	var igual: String = velho.forja.id; ok(SaveSistema.migrar(velho).forja.id == igual, "abrir de novo não troca o número")
+	var volta: Dictionary = bytes_to_var(var_to_bytes(velho.forja)); ok(volta == velho.forja, "o bloco da forja viaja sozinho")
 
 func t_gaveta() -> void:
 	Jogo.nova_partida(-1, "Teste", {}); Jogo.d.consumiveis.clear(); Jogo.d.na_mao = ""

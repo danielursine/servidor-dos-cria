@@ -367,6 +367,7 @@ func _barras(it: Dictionary) -> void:
 func _caderno() -> void:
 	var cats := {}
 	for e: Dictionary in Jogo.d.caderno: cats[e.cat] = int(cats.get(e.cat, 0)) + 1
+	botao(esq, Fama.nome(), func() -> void: pass, true, func() -> void: limpar_dir(); TelaFama.resumo(self, dir), "forjar")
 	if not Jogo.d.receitas.is_empty(): botao(esq, "O que já sei fazer  (%d)" % Jogo.d.receitas.size(), func() -> void: pass, true, _receitas, "forjar")
 	var ouvidas := DicasForja.ouvidas()
 	if not ouvidas.is_empty(): botao(esq, "Rever dicas da forja  (%d)" % ouvidas.size(), func() -> void: pass, true, _dicas, "forjar")

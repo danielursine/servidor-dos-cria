@@ -1325,6 +1325,7 @@ func _montar_final() -> void:
 	_ir(F.REVELAR)
 
 static func registrar(it: Dictionary) -> void:
+	Fama.peca(it)
 	var mats := {}
 	for p: String in it.partes:
 		for id: String in it.partes[p].props.materiais:
