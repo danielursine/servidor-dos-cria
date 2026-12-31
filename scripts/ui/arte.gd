@@ -106,7 +106,7 @@ static func retrato(ci: CanvasItem, d: Dictionary, c: Vector2, lado: float, cor 
 ## Ficha de casa a partir de uma peça forjada.
 static func ficha(it: Dictionary, qtd := 1) -> Dictionary:
 	var q := int(it.qualidade)
-	return {"item": it, "nome": it.nome, "icone": de_item(it), "cor": Raridade.cor(q), "letra": Raridade.letra(q), "estrelas": Raridade.estrelas(it), "nivel": Raridade.nivel(it), "qtd": qtd, "uso": Jogo.esta_equipado(int(it.get("uid", -1)))}
+	return {"item": it, "nome": it.nome, "icone": de_item(it), "cor": Raridade.cor(q), "letra": Raridade.letra(q), "estrelas": Raridade.estrelas(it), "nivel": ArmaViva.nivel(it) if ArmaViva.eh_arma(it) else Raridade.nivel(it), "qtd": qtd, "uso": Jogo.esta_equipado(int(it.get("uid", -1)))}
 
 static func ficha_frasco(k: String) -> Dictionary:
 	var par := Alquimia.partir(k)

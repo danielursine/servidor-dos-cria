@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["visual", "som", "romantica", "cogumelos", "terra", "agua", "casas", "toca", "venus_vivo", "regioes", "fama", "gaveta", "gatilho", "placa_chefe", "dados", "sombreadores", "relogio", "vigia", "serrilhado", "sono", "sons", "chifre", "forja_quebra", "metal_vivo", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "nivel", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "orientacao", "moldes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "telhado", "duplas", "controle_novo", "save", "prontos", "lendas", "criativo"]:
+	for f: String in ["arma_viva", "visual", "som", "romantica", "cogumelos", "terra", "agua", "casas", "toca", "venus_vivo", "regioes", "fama", "gaveta", "gatilho", "placa_chefe", "dados", "sombreadores", "relogio", "vigia", "serrilhado", "sono", "sons", "chifre", "forja_quebra", "metal_vivo", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "nivel", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "orientacao", "moldes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "telhado", "duplas", "controle_novo", "save", "prontos", "lendas", "criativo"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -2071,3 +2071,44 @@ func t_visual() -> void:
 		for k: String in tr[0]: ok(not Dados.material(k).is_empty(), "Jambo pede material que existe", k); Jogo.dar(k, 5, true)
 	ok(Jambo._qual() == -1, "sem frasco vazio, nada feito"); Jogo.dar("frasco_vazio", 1, true); ok(Jambo._qual() == 0, "com cogumelo e frasco, troca")
 	Jogo.d.materiais = bolsa; Jogo.d.consumiveis = cons
+
+# --- arma viva: nível, refino, remendo, balanço, sigilo, grau de efeito
+func t_arma_viva() -> void:
+	var guarda: Dictionary = Jogo.d.duplicate(true)
+	var it := _espada_qualquer()
+	var velho: Dictionary = it.duplicate(true); for k: String in ["uso", "nivel_uso", "refino", "remendos", "duende"]: velho.erase(k)
+	FabricaItem.recalcular(velho); ok(ArmaViva.nivel(velho) == 1 and is_equal_approx(velho.atributos.dano, it.atributos.dano), "arma de save antigo abre no nível 1 com o mesmo dano")
+	var d0: float = it.atributos.dano; var s0 := int(it.slots)
+	ok(not ArmaViva.usar(it, 1.0) and ArmaViva.usar(it, 14.0) and ArmaViva.nivel(it) == 2, "usar sobe de nível"); ok(it.atributos.dano >= d0, "nível soma dano")
+	ArmaViva.usar(it, 9999.0); ok(ArmaViva.nivel(it) == ArmaViva.NIVEL_MAX, "nível tem teto", ArmaViva.nivel(it)); ok(it.atributos.dano < d0 * 1.25, "nível não vira outra arma", [d0, it.atributos.dano])
+	ok(int(it.slots) == s0 + 2, "níveis abrem dois encaixes", [s0, it.slots]); var d1: float = it.atributos.dano; FabricaItem.recalcular(it); FabricaItem.recalcular(it); ok(is_equal_approx(d1, it.atributos.dano), "recalcular não acumula")
+	# Efeito que cresce com a arma
+	it.nivel_uso = 1; it.uso = 0.0; it.encantos = ["runa_brasa"]; FabricaItem.recalcular(it); var f1: float = FabricaItem.naturezas_golpe(it).fogo
+	it.nivel_uso = 10; it.refino = 5; FabricaItem.recalcular(it); var f2: float = FabricaItem.naturezas_golpe(it).fogo
+	ok(ArmaViva.grau(f2) == 3 and ArmaViva.grau(f1) < 3, "fogo do começo não é o fogo do fim", [f1, f2]); ok(ArmaViva.dura("fogo", f2) > ArmaViva.dura("fogo", f1), "fogo forte dura mais")
+	var fi := FabricaItem.descrever(it); for q: String in ["Fogo III", "Runa da Brasa", "Balanço", "Nível 10", "Encaixes", "refino +5", "peso"]: ok(q in fi, "a ficha mostra", q)
+	it.encantos = ["gosma", "pena_dodo", "olho_hipnotico"]; FabricaItem.recalcular(it); ok(FabricaItem.naturezas_golpe(it).has("gosma") and float(it.atributos.critico) > 0.0, "gosma gruda e olho acha ponto fraco"); ok("Gosma" in FabricaItem.descrever(it), "gosma na ficha")
+	for k: String in ArmaViva.SIGILOS: ok(not Dados.material(k).is_empty() and Encantamento.pode_encaixar(k), "sigilo existe e encaixa", k)
+	# Balanço
+	var leve := {"tipo": it.tipo, "atributos": {"equilibrio": 95.0}}; var torta := {"tipo": it.tipo, "atributos": {"equilibrio": 10.0}}
+	ok(ArmaViva.folego(leve) < 0.8 and ArmaViva.folego(torta) > 1.2 and ArmaViva.folego({}) == 1.0, "balanço muda o fôlego")
+	# Bancada
+	it.encantos = []; it.refino = 0; it.desgaste = 0.0; it.nivel_uso = 1; FabricaItem.recalcular(it); Jogo.d.ouro = 9999; var c := ArmaViva.custo_refino(it); for k: String in ["carvao", "pedra", ArmaViva._principal(it)]: Jogo.d.materiais[k] = 200
+	ok(not ArmaViva.refinar(it, 0.0).get("ruim", false) and ArmaViva.refino(it) == 1, "refina"); ok(Jogo.qtd("carvao") < 200 and Jogo.qtd(c.keys()[0]) < 200, "refinar cobra material")
+	var g0: float = it.desgaste; ok(ArmaViva.refinar(it, 0.999).get("ruim", false) and ArmaViva.refino(it) == 1 and it.desgaste > g0 and not FabricaItem.quebrado(it), "falha gasta mas não destrói")
+	for i in 4: ArmaViva.refinar(it, 0.0)
+	var q0: int = it.partes[FabricaItem.id_principal(it.tipo)].qualidade; ArmaViva.refinar(it, 0.0); ok(int(it.partes[FabricaItem.id_principal(it.tipo)].qualidade) == q0 + 1 and ArmaViva.refino(it) == 0, "depois do +5 a qualidade sobe")
+	it.desgaste = float(it.atributos.durabilidade) * 0.6; ok(ArmaViva.amolar(it) and FabricaItem.desgaste(it) < 0.4, "amolar devolve o fio")
+	it.desgaste = float(it.atributos.durabilidade) * 1.1; ok(FabricaItem.quebrado(it) and not ArmaViva.amolar(it), "quebrada não se amola"); var du: float = it.atributos.durabilidade
+	ok(ArmaViva.remendar(it) and not FabricaItem.quebrado(it) and it.atributos.durabilidade < du, "remendo levanta e encurta a vida")
+	for i in 5: it.desgaste = 9999.0; ArmaViva.remendar(it)
+	ok(int(it.remendos) == ArmaViva.REMENDOS_MAX and FabricaItem.quebrado(it), "remendo tem limite"); it.desgaste = 9999.0; ok(ArmaViva.descuido(it) and it.partes[FabricaItem.id_principal(it.tipo)].defeitos.has("trincada"), "bater com arma quebrada trinca a lâmina")
+	# Duende no cabo
+	it.nivel_uso = 3; FabricaItem.recalcular(it); Jogo.d.consumiveis = {"duende:2": 1}; ok(ArmaViva.por_duende(it) and Duende.na_bolsa() < 0 and ArmaViva.ocupados(it) == 1, "duende engarrafado ocupa encaixe"); ArmaViva.tirar_duende(it); ok(Duende.na_bolsa() == 1, "e volta para a bolsa")
+	var ida: Dictionary = JSON.parse_string(JSON.stringify(it)); FabricaItem.recalcular(ida); ok(is_equal_approx(float(ida.atributos.dano), float(it.atributos.dano)) and ArmaViva.nivel(ida) == 3, "arma viva passa pelo save")
+	Jogo.d = guarda
+
+func _espada_qualquer() -> Dictionary:
+	var ps := {}
+	for d: Dictionary in Dados.tipos.espada_curta.partes: ps[d.id] = FabricaItem.parte_crua("espada_curta", d.id, "couro_javali" if d.classe == "contato" else "minerio_ferro")
+	return FabricaItem.novo_item("espada_curta", ps)

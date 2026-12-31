@@ -2,14 +2,14 @@ class_name Encantamento
 ## Camada separada da forja: runas, gemas e essências nos encaixes que a qualidade abriu.
 
 static func pode_encaixar(mat_id: String) -> bool:
-	return Dados.material(mat_id).get("encaixe", false)
+	return Dados.material(mat_id).get("encaixe", false) or ArmaViva.SIGILOS.has(mat_id)
 
 ## Tenta encaixar. Forçar além dos slots, ou em material que repele magia, pode amaldiçoar.
 static func encaixar(it: Dictionary, mat_id: String) -> Dictionary:
 	if not Jogo.tirar(mat_id):
 		return {"texto": "Você não tem isso."}
 	var m := Dados.material(mat_id)
-	var alem: int = it.encantos.size() - int(it.slots) + 1
+	var alem: int = ArmaViva.ocupados(it) - int(it.slots) + 1
 	var pr: Dictionary = it.partes[FabricaItem.id_principal(it.tipo)].props
 	var risco := maxf(0.0, alem * 0.45) + maxf(0.0, 0.3 - float(pr.condutividade)) + float(it.instabilidade) * 0.3
 	if it.maldito:

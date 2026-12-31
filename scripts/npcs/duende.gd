@@ -95,12 +95,14 @@ func _process(delta: float) -> void:
 static func na_bolsa() -> int:
 	for k: String in Jogo.d.consumiveis: if k.begins_with("duende:") and int(Jogo.d.consumiveis[k]) > 0: return clampi(int(k.get_slice(":", 1)) - 1, 0, TODOS.size() - 1)
 	return -1
+## Já mora em algum lugar do jogador: não aparece solto no campo.
+static func preso(k: int) -> bool: return k == na_bolsa() or k == na_forja() or Jogo.d.itens.any(func(i: Dictionary) -> bool: return ArmaViva.duende(i) == k)
 static func na_forja() -> int: return int(Jogo.d.marcas.get("duende_forja", 0)) - 1
 static func perto_da_forja() -> bool:
 	if Ambiente.na_forja: return true
 	if not is_instance_valid(Jogo.mundo) or not is_instance_valid(Jogo.jogador) or Jogo.mundo.id != "gaia": return false
 	var p: Vector3 = Jogo.mundo.daqui(Jogo.jogador.global_position); return Vector2(p.x, p.z).length() < PERTO_DA_FORJA
-static func ativo() -> bool: return na_bolsa() >= 0 or na_forja() >= 0 and perto_da_forja()
+static func ativo() -> bool: return na_bolsa() >= 0 or ArmaViva.duende(Jogo.equipado("arma")) >= 0 or na_forja() >= 0 and perto_da_forja()
 
 ## Usar a garrafa: perto da forja ela vai para o toco ao lado da porta; longe, ele só conversa de dentro.
 static func usar() -> void:

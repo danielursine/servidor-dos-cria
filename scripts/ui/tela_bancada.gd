@@ -26,6 +26,11 @@ func atualizar() -> void:
 		"partes":
 			titulo = item.nome
 			botao(esq, "Outra peça", func() -> void: _ir("pecas"))
+			if ArmaViva.mexe(item):
+				var cr := ArmaViva.custo_refino(item); var cm := ArmaViva.custo_remendo(item)
+				if ArmaViva.refino(item) < ArmaViva.REFINO_MAX or not ArmaViva._teto(item): botao(esq, "%s, %d%% (%s, %d ouro)" % ["Refinar para +%d" % (ArmaViva.refino(item) + 1) if ArmaViva.refino(item) < ArmaViva.REFINO_MAX else "Subir a qualidade", roundi(ArmaViva.chance(item) * 100.0), ArmaViva.escrever(cr), ArmaViva.ouro_refino(item)], _cuidar.bind("refinar"), ArmaViva.pode_refinar(item))
+				botao(esq, "Amolar (1 pedra)", _cuidar.bind("amolar"), ArmaViva.pode_amolar(item))
+				botao(esq, "Remendar (%s)" % ArmaViva.escrever(cm), _cuidar.bind("remendar"), ArmaViva.pode_remendar(item))
 			var ps: Array = Dados.tipos[item.tipo].partes
 			for i in ps.size():
 				if i >= FabricaItem.partes_liberadas() and not item.partes.has(ps[i].id): continue
@@ -34,7 +39,7 @@ func atualizar() -> void:
 			if item.get("origem", "") != "martelo_hefesto":
 				botao(esq, "Desmontar tudo", func() -> void:
 					for p: String in item.partes: Jogo.d.partes.append(item.partes[p])
-					Jogo.remover_item(item.uid)
+					ArmaViva.tirar_duende(item); Jogo.remover_item(item.uid)
 					Som.tocar("racha", 1.5, 0.5)
 					_ir(""))
 			ficha_item(item)
@@ -73,6 +78,16 @@ func _ir(m: String) -> void:
 	modo = m
 	_foco = 0
 	refazer()
+
+## Refinar, amolar e remendar: a conta está em ArmaViva, aqui só se ouve e se lê o que deu.
+func _cuidar(o_que: String) -> void:
+	var t := ""; var ruim := false
+	match o_que:
+		"refinar": var r := ArmaViva.refinar(item); t = r.texto; ruim = r.get("ruim", false)
+		"amolar": ruim = not ArmaViva.amolar(item); t = "O fio voltou."
+		"remendar": ruim = not ArmaViva.remendar(item); t = "Remendo no lugar. Cada um deixa a peça com menos vida."
+	Som.tocar("racha" if ruim else "metal", 1.0 if ruim else 1.3); Jogo.avisar(t, Color("#ff9a70") if ruim else Color("#ffe08a"))
+	Jogo.equipamento_mudou.emit(); Jogo.salvar(); refazer()
 
 func _eh_principal(p: Dictionary) -> bool: return FabricaItem.id_principal(p.tipo) == p.parte
 

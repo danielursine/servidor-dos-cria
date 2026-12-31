@@ -177,6 +177,7 @@ static func recalcular(it: Dictionary) -> void:
 	it.nome = _nome(it, t, pr, total)
 	it.cor = p.cor
 	if it.has("lenda"): Lendas.vestir(it)
+	ArmaViva.aplicar(it)
 
 static func _media(a: Array) -> float:
 	var s := 0.0
@@ -395,7 +396,7 @@ static func quebrado(it: Dictionary) -> bool:
 static func trocar_parte(it: Dictionary, parte: Dictionary) -> Dictionary:
 	var velha: Dictionary = it.partes.get(parte.parte, {})
 	it.partes[parte.parte] = parte
-	it.desgaste = float(it.desgaste) * 0.35
+	it.desgaste = float(it.desgaste) * 0.35; it.erase("remendos")
 	it.erase("origem")
 	recalcular(it)
 	return velha
@@ -408,20 +409,23 @@ static func descrever(it: Dictionary) -> String:
 	var a: Dictionary = it.atributos
 	l.append(str(Dados.qualidade(it.qualidade).nome))
 	var n := PackedStringArray()
-	if a.has("dano"): n.append("Dano %s" % str(snappedf(a.dano, 0.1)))
+	if a.has("dano"): n.append("Dano %s" % ArmaViva._n(a.dano))
 	if a.has("vel"): n.append("Ritmo %s" % ("ligeiro" if a.vel > 1.15 else "firme" if a.vel > 0.8 else "arrastado"))
-	if a.has("defesa"): n.append("Defesa %s" % str(snappedf(a.defesa, 0.1)))
-	n.append("pesa muito" if a.peso > 1.1 else "leve" if a.peso < 0.45 else "peso justo")
+	if a.has("defesa"): n.append("Defesa %s" % ArmaViva._n(a.defesa))
+	n.append("peso %s, %s" % [str(snappedf(a.peso, 0.01)).replace(".", ","), "pesa muito" if a.peso > 1.1 else "leve" if a.peso < 0.45 else "justo"])
 	if it.has("municao"): n.append("%d flechas" % int(it.municao))
 	l.append(", ".join(n))
+	l.append_array(ArmaViva.linhas(it))
 	var tp := float(it.partes[id_principal(it.tipo)].get("tempera", 0.0))
 	if absf(tp) > 0.15 and a.has("dano"): l.append("• Têmpera rápida: dura, morde mais." if tp > 0.0 else "• Têmpera devagar: flexível, ligeira e boa de segurar.")
 	for e: Dictionary in it.efeitos:
 		if e.id == "vampiro" and Caderno.conhece("forja", "vampirismo"): l.append("• Vampirismo: um golpe devolve até %d de vida, uma vez a cada %s s." % [roundi(gole(it)), str(FOLEGO_SEDE).replace(".", ",")])
+		elif e.id == "golpe" and ArmaViva.GRAUS.has(e.nat): l.append("• " + ArmaViva.linha_efeito(it, e))
 		else: l.append("• " + str(e.texto))
 	if it.has("traco"): l.append("★ %s: %s" % [Dados.marcenaria.tracos[it.traco].nome, Dados.marcenaria.tracos[it.traco].texto])
 	for d: String in it.defeitos: l.append("✕ " + str(Dados.forja.defeitos[d].texto))
-	if quebrado(it): l.append("✕ Quebrado. Precisa de uma parte nova.")
+	if ArmaViva.estado(it) != "": l.append(ArmaViva.estado(it))
+	if quebrado(it): l.append("✕ Quebrado. Remende na bancada ou troque a parte.")
 	elif desgaste(it) > 0.6: l.append("Está gasto.")
-	if int(it.slots) > 0: l.append("Encaixes: %d de %d" % [it.encantos.size(), int(it.slots)])
+	l.append_array(ArmaViva.linhas_encaixe(it))
 	return "\n".join(l)

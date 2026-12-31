@@ -1526,7 +1526,7 @@ func _revelar() -> void:
 			f.item = it
 			f.tamanho = Vector2i(660, 200)
 			v.add_child(f)
-			_rot(v, "%s   %s   Nv. %d" % [Raridade.letra(int(it.qualidade)), q.nome, Raridade.nivel(it)], 34, Color(q.cor).lightened(0.2), Tema.titulo())
+			_rot(v, "%s   %s   Nv. %d" % [Raridade.letra(int(it.qualidade)), q.nome, ArmaViva.nivel(it) if ArmaViva.eh_arma(it) else Raridade.nivel(it)], 34, Color(q.cor).lightened(0.2), Tema.titulo())
 			_rot(v, FabricaItem.descrever(it).substr(str(q.nome).length() + 1), 23)
 			var melhor := int(_encaixe[parte].qualidade)
 			if melhor > int(it.qualidade): _rot(v, "Melhor parte: %s. O resto à altura levantaria a peça." % str(Dados.parte(tipo, parte).nome).to_lower(), 21, Color(Tema.TINTA, 0.7))

@@ -133,7 +133,7 @@ func _povoar() -> Array[Callable]:
 			for v: Vector3 in velhos.vivos: r.append(_nascer_mob.bind(grupo, v))
 	r.append(_ladroes)
 	if def.has("campo_cogumelo"):
-		for i in Duende.TODOS.size(): r.append(func() -> void: if i != Duende.na_bolsa() and i != Duende.na_forja(): Duende.soltar(i, no_chao(CampoCogumelo.centro(self) + Vector2.from_angle(i * TAU / 4.0 + 1.2) * 6.5)))
+		for i in Duende.TODOS.size(): r.append(func() -> void: if not Duende.preso(i): Duende.soltar(i, no_chao(CampoCogumelo.centro(self) + Vector2.from_angle(i * TAU / 4.0 + 1.2) * 6.5)))
 		r.append(GarrafaDeDuende.erguer); r.append(Jambo.erguer.bind(self)); r.append(GatoDaForja.erguer.bind(self))
 	r.append(_chefes)
 	if id == "venus": for i in 5: r.append(func() -> void: if ativo(): Abelha.aquecer(5))

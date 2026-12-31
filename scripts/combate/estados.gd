@@ -46,16 +46,16 @@ func aplicar_golpe(nat: Dictionary, res := {}) -> void:
 		match n:
 			"fogo":
 				tirar("congelar")
-				por("queimar", 3.0, f)
+				por("queimar", ArmaViva.dura("fogo", f), f)
 			"gelo":
 				tirar("queimar")
-				por("congelar", 2.5, f)
+				por("congelar", ArmaViva.dura("gelo", f), f)
 			"teia": por("teia", minf(2.6 * f, 3.0))
 			"espinho": por("teia", minf(2.4 * f, 2.6)); por("espinho", minf(2.4 * f, 2.6))
 			"romance": por("enamorado", minf(4.0 * f, 4.0))      # passo pesado e torto, sem dano
 			"cogumelo": por("zonzo", minf(3.6 * f, 3.6))          # comando trocado, cor e som errados
-			"veneno": por("envenenar", 5.0, f)
+			"veneno": por("envenenar", ArmaViva.dura("veneno", f), f)
 			"eletrico":
-				if Jogo.rng.randf() < f * 0.4: por("atordoar", 0.7)
+				if Jogo.rng.randf() < f * 0.4: por("atordoar", ArmaViva.dura("eletrico", f))
 			"sono":
-				if Jogo.rng.randf() < f * 0.22: por("dormir", 4.0)
+				if Jogo.rng.randf() < f * 0.22: por("dormir", ArmaViva.dura("sono", f))

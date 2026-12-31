@@ -315,7 +315,7 @@ func _deslizar(dir: Vector3) -> void:
 	if folego < 8.0: Som.tocar("nao", 0.7, 0.5); return
 	_dir_rolar = dir.normalized()
 	rotation.y = atan2(-_dir_rolar.x, -_dir_rolar.z)
-	_gastar(14.0)
+	_gastar(14.0 * ArmaViva.folego(Jogo.equipado("arma")))
 	_iframes = maxf(_iframes, 0.22)
 	_ir("deslizar", TEMPO_DESLIZAR)
 	Som.tocar("deslizar")
@@ -798,7 +798,7 @@ func _rolar(dir: Vector3) -> void:
 		return
 	_dir_rolar = dir.normalized() if dir.length() > 0.2 else -global_basis.z
 	rotation.y = atan2(-_dir_rolar.x, -_dir_rolar.z)
-	_gastar(22.0)
+	_gastar(22.0 * ArmaViva.folego(Jogo.equipado("arma")))
 	_iframes = 0.36
 	_esquivou = false
 	_ir("rolar", Evolucao.tempo_rolar())
@@ -819,6 +819,7 @@ func _de_perto() -> bool: return not Combate.golpes_da_arma(Jogo.equipado("arma"
 
 # ---- golpes de situação: no ar, saindo do desvio, depois do aparo
 func _abrir_golpe(g: Dictionary, forte: bool, custo: float) -> bool:
+	custo *= ArmaViva.folego(Jogo.equipado("arma"))
 	if folego < custo * 0.5 or _adagas_fora >= 1:
 		Som.tocar("nao", 0.7, 0.5)
 		return false
@@ -961,7 +962,7 @@ func _brilhar(k: float) -> void:
 	_arma_malha.material_overlay = _luz_arma
 
 func _atacar(forte: bool, no_ponto := false) -> void:
-	var custo := 20.0 if forte else 9.0
+	var custo := (20.0 if forte else 9.0) * ArmaViva.folego(Jogo.equipado("arma"))
 	if folego < custo * 0.5:
 		Som.tocar("nao", 0.7, 0.5)
 		return
@@ -1044,7 +1045,7 @@ func _acertar(g: Dictionary) -> void:
 	golpe.ergue = g.get("ergue", 0.0)
 	if g.get("atravessa", false): golpe.empurra = 0.6
 	if _as_duas(): _segunda(golpe, func(outro: Dictionary, ja: Array) -> int: return Combate.leque(self, float(Dados.tipos[Duplas.esquerda().tipo].alcance), float(g.arco), outro, ja))
-	if randf() < Evolucao.chance_critico() or g.get("contra", false): golpe.dano = float(golpe.dano) * 1.6; golpe.critico = true
+	if randf() < Evolucao.chance_critico() + float(a.get("atributos", {}).get("critico", 0.0)) or g.get("contra", false): golpe.dano = float(golpe.dano) * 1.6; golpe.critico = true
 	var alcance := float(Dados.tipos[a.tipo].alcance) if not a.is_empty() else 1.4
 	# Lâmina torta puxa para o lado.
 	var torto := float(a.get("atributos", {}).get("desvio", 0.0))
@@ -1088,6 +1089,7 @@ func _acertou(a: Dictionary, golpe: Dictionary, n: int) -> void:
 	var ferido: Node3D = _ja.back() if not _ja.is_empty() and is_instance_valid(_ja.back()) and _ja.back() is Node3D else self
 	if ferido != self: beber(float(golpe.dano), ferido.global_position + Vector3.UP * 0.8, a)
 	if a.has("lenda") and ferido != self: Lendas.ao_acertar(self, a, ferido, _pesado)
+	ArmaViva.ao_acertar(self, a, golpe, ferido if ferido != self else null, _pesado)
 	if a.is_empty(): return
 	for e: Dictionary in a.efeitos:
 		if e.id == "fere_dono" and Jogo.rng.randf() < 0.3: sofrer(float(e.forca) * 1.6, false)
@@ -1118,8 +1120,9 @@ func cansar(q: float) -> void: _gastar(q, 1.2)
 func _gastar_arma(a: Dictionary, q: float) -> void:
 	if not a.is_empty() and FabricaItem.gastar(a, q):
 		Som.tocar("racha")
-		Jogo.avisar("%s quebrou. O resto ainda serve: troque a parte na bancada." % a.nome, Color("#ff9a70"))
+		Jogo.avisar("%s quebrou. O resto ainda serve: remende ou troque a parte na bancada." % a.nome, Color("#ff9a70"))
 		Caderno.anotar("erro", "quebrou", "Arma gasta quebra, mas não some. Uma parte nova e ela volta.")
+	elif not a.is_empty() and ArmaViva.descuido(a): Som.tocar("racha", 0.8); Jogo.avisar("%s está se acabando. Pare e cuide dela." % a.nome, Color("#ff7a60"))
 
 func _atirar(a: Dictionary, mult: float) -> void:
 	if a.tipo == "bumerangue": _lancar_bumerangue(a, mult); return

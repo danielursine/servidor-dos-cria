@@ -355,7 +355,7 @@ func _barras(it: Dictionary) -> void:
 	_cx.add_child(g)
 	var uso := Jogo.equipado(str(Dados.tipos[it.tipo].espaco))
 	if not uso.is_empty() and int(uso.uid) == int(it.uid): uso = {}
-	for q: Array in [["dano", "Dano", 40.0, 1], ["vel", "Ritmo", 1.8, 1], ["alcance", "Alcance", 3.6, 1], ["defesa", "Defesa", 20.0, 1], ["conforto", "Conforto", 2.0, 1], ["peso", "Peso", 3.0, -1]]:
+	for q: Array in [["dano", "Dano", 40.0, 1], ["vel", "Ritmo", 1.8, 1], ["equilibrio", "Balanço", 100.0, 1], ["alcance", "Alcance", 3.6, 1], ["defesa", "Defesa", 20.0, 1], ["conforto", "Conforto", 2.0, 1], ["peso", "Peso", 3.0, -1]]:
 		if not it.atributos.has(q[0]) or g.get_child_count() >= 12: continue
 		var x := float(it.atributos[q[0]])
 		if q[0] in ["alcance", "conforto"] and x <= 0.0: continue

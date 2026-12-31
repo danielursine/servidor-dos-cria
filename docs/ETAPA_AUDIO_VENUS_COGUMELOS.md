@@ -89,3 +89,17 @@ Se o Tripo for ligado, pedir nesta ordem, um por vez, até 5 mil triângulos, GL
 2. *Pedra de amolar*: "stylized low poly foot-pedal grindstone, crooked wooden frame, worn round stone wheel, iron crank, hand-painted texture, dark fairy tale, game ready".
 3. *Guarda e cabo*: "set of three stylized sword guards and wrapped handles, dark fantasy, brass and iron, hand-painted texture, low poly, separated parts".
 4. *Acessório*: "stylized low poly amulet with a living eye inside a cracked crystal, brass frame, hand-painted texture".
+
+# Arma viva
+
+O jogo já tinha desgaste, quebra, encaixe e troca de parte. Entrou o que faltava, em `scripts/itens/arma_viva.gd`. No save são chaves opcionais do item (`uso`, `nivel_uso`, `refino`, `remendos`, `duende`): arma antiga abre no nível 1 com o mesmo dano.
+
+- **Nível por uso, 1 a 10**: acerto, golpe forte e abate somam. Cada nível soma 2% de dano e 6% de efeito. O 3 e o 7 abrem um encaixe.
+- **Bancada**: *Refinar* até +5 (material, carvão, ouro; 100% a 55% de chance; a falha gasta 25% da vida, nunca destrói; depois do +5, mais um sobe a qualidade até Obra-prima). *Amolar* com pedra. *Remendar* levanta até a quebrada, mas cada remendo tira 7% da vida máxima, e são só quatro.
+- **Descuido**: bater com arma quebrada perde refino ou trinca a lâmina.
+- **Encaixes** (mesa de encantamento): pedra, cristal, olho, penas, minério de mercúrio, gosma, runas, gemas e o duende engarrafado, que dá sorte e faz a arma aprender mais rápido.
+- **Efeito em três graus**: a força sai de material, nível, refino e cristal. Fogo I esquenta por 1,6 s; II queima por 3 s; III por 4,6 s, passa para quem está perto e explode gosma e óleo. Mesmo esquema para gelo, veneno, raio, sono, vento, peso e gosma. A ficha diz grau, duração, força e de que material vem.
+- **Balanço de 0 a 100**: conforto do cabo, peso perto do justo, lâmina reta, penas e refino. Muda o fôlego de atacar, rolar, deslizar e emendar golpe, de 130% a 70%. Peça bem forjada de ferro fica em 49, sem mudança; improviso com material cru cobra mais.
+- **Ficha**: nome, raridade, qualidade, nível, refino, dano, ritmo, peso, balanço, efeitos, encaixes, defeitos, estado e remendos.
+
+Falta para uma próxima etapa: tirar sigilo já preso, fogo que acende tocha e mato, e modelo próprio para a pedra de amolar.

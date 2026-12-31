@@ -168,7 +168,7 @@ func ficha_item(it: Dictionary) -> void:
 	limpar_dir()
 	cabeca(dir, it.nome)
 	var q := Dados.qualidade(int(it.qualidade))
-	texto(dir, "%s  %s, Nv. %d" % [Raridade.letra(int(it.qualidade)), q.nome, Raridade.nivel(it)], 25, Color(q.cor).lightened(0.2)).add_theme_font_override("font", Tema.negrito())
+	texto(dir, "%s  %s, Nv. %d" % [Raridade.letra(int(it.qualidade)), q.nome, ArmaViva.nivel(it) if ArmaViva.eh_arma(it) else Raridade.nivel(it)], 25, Color(q.cor).lightened(0.2)).add_theme_font_override("font", Tema.negrito())
 	var foto := FotoItem.new()
 	foto.item = it
 	var mold := PanelContainer.new()
@@ -176,7 +176,7 @@ func ficha_item(it: Dictionary) -> void:
 	mold.add_theme_stylebox_override("panel", cx)
 	mold.add_child(foto)
 	dir.add_child(mold)
-	texto(dir, FabricaItem.descrever(it), 22)
+	texto(dir, FabricaItem.descrever(it).substr(str(q.nome).length() + 1), 22)      # a primeira linha já está no alto
 	var ps := PackedStringArray()
 	for d: Dictionary in Dados.tipos[it.tipo].partes:
 		if it.partes.has(d.id):

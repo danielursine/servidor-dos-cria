@@ -183,3 +183,19 @@ func c_modelos() -> void:
 	await levar(3.0, 13.0, 0.0); await seg(1.0)
 	for q: Node in Jogo.mundo.get_children(): if q is GatoDaForja: q.set_process(false); q.modelo.animar("parado", 0.0, 0.2); olhar.call(q, 1.7, 0.55); await seg(0.2); await foto("e_gato"); break
 
+
+## Uma espada já usada, com sigilo de fogo e olho, para as provas da arma viva.
+func espada_viva(nv: int, rf: int, enc: Array) -> Dictionary:
+	var ps := {}
+	for d: Dictionary in Dados.tipos.espada_curta.partes: ps[d.id] = FabricaItem.parte_crua("espada_curta", d.id, "couro_javali" if d.classe == "contato" else "minerio_ferro"); ps[d.id].qualidade = 3; ps[d.id].props.volume = float(d.comp) * FabricaItem._media(d.perfil) * 2.0 * float(d.esp); ps[d.id].molde = FabricaItem.molde_ideal("espada_curta", d.id)
+	var it := FabricaItem.novo_item("espada_curta", ps); it.nivel_uso = nv; it.refino = rf; it.encantos = enc; FabricaItem.recalcular(it); it.uso = 30.0; it.desgaste = float(it.atributos.durabilidade) * 0.55
+	Jogo.d.itens.append(it); Jogo.d.equipado.arma = it.uid; Jogo.equipamento_mudou.emit(); return it
+
+func c_ficha() -> void:
+	await comecar("gaia", 21.0); _limpar_bichos(); var it := espada_viva(7, 3, ["runa_brasa", "olho_hipnotico"]); Jogo.d.ouro = 500
+	for k: String in ["carvao", "pedra", "minerio_ferro", "gosma", "pena_dodo"]: Jogo.dar(k, 12, true)
+	Jogo.dar_consumivel("duende", 1); await seg(1.0)
+	var b := TelaBancada.new(); b.modo = "partes"; b.item = it; Jogo.ui.abrir(b); await seg(0.6); await foto("a_bancada"); b.fechar(); await seg(0.3)
+	var m := TelaEncantamento.new(); m.item = it; Jogo.ui.abrir(m); await seg(0.6); await foto("b_mesa"); m.fechar(); await seg(0.3)
+	var v := TelaInventario.new(); Jogo.ui.abrir(v); await seg(0.8); await foto("c_bolsa"); v._detalhar(); await seg(0.5); await foto("d_detalhe"); v.fechar(); await seg(0.3)
+	var o := TelaOpcoes.new(); Jogo.ui.abrir(o); await seg(0.5); await foto("e_opcoes")
