@@ -1657,7 +1657,10 @@ func bater_no_molde(s: SessaoForja, golpes: int, j := 2) -> Dictionary:
 
 ## Terra aberta: desfiladeiro igual para a mesma semente, porta fechada até a primeira peça, bocas que casam.
 func t_terra() -> void:
+	var fora_do_apk := FileAccess.get_file_as_string("res://export_presets.cfg")
 	for l: Dictionary in Dados.terra.passos:
+		for lado: Dictionary in l.pintura.values():
+			for f: String in lado.values(): ok(ResourceLoader.exists(f) and not fora_do_apk.contains(f.trim_prefix("res://") + ","), "pintura vai no APK: " + f)
 		for ponta: Array in [[l.a, l.de, l.b], [l.b, l.para, l.a]]:
 			var m: Dictionary = Dados.mundos[ponta[0]]
 			ok(m.passagens.any(func(p: Dictionary) -> bool: return p.destino == ponta[2] and p.get("a_pe", false)), "passagem a pé em " + str(ponta[0]))
