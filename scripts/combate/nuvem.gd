@@ -29,7 +29,8 @@ func _soltar() -> void:
 static func tinta(cor: Color) -> StandardMaterial3D:
 	return Malha.guardado("nuvem_" + cor.to_html(), func() -> StandardMaterial3D:
 		var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; m.vertex_color_use_as_albedo = true; m.albedo_color = Color(cor, 0.5)
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; m.billboard_keep_scale = true      # sem isto a partícula que ainda não nasceu aparece preta
+		m.vertex_color_use_as_albedo = true; m.albedo_color = Color(cor, 0.5)
 		# Bola macia pintada ponto a ponto: a textura de gradiente chegava preta no primeiro uso.
 		var im := Image.create(32, 32, false, Image.FORMAT_RGBA8)
 		for y in 32: for x in 32:

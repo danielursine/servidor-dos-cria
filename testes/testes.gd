@@ -2033,3 +2033,9 @@ func t_cogumelos() -> void:
 	var mc := ModeloCogumelo.new(); add_child(mc); mc.montar(Dados.mobs.cogumelo_vivo)
 	for e: String in ["parado", "andar", "aviso", "ataque", "tonto", "dormir", "morto"]: mc.animar(e, 1.0, 0.05)
 	ok(mc.get_child_count() > 0, "o cogumelo com pernas se monta e anima"); mc.free()
+	# Bicho bem de costas também se vira e vem.
+	var vira := Vector3.FORWARD; var quer := Vector3.BACK
+	for i in 60:
+		if vira.dot(quer) < -0.98: vira = vira.rotated(Vector3.UP, 0.25)
+		vira = vira.lerp(quer, 5.0 / 60.0).normalized()
+	ok(vira.dot(quer) > 0.95, "de costas ele se vira", vira)

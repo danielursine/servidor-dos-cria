@@ -146,6 +146,7 @@ func _physics_process(delta: float) -> void:
 					_mudar(E.PERSEGUIR if _bravo > 0.0 and def.ataque != "" else E.PASSEAR, 3.0)
 					_alt_voo = 2.0 if def.get("voa", false) else 0.0
 			E.PERSEGUIR:
+				if _dir.dot(dif.normalized()) < -0.98: _dir = _dir.rotated(Vector3.UP, 0.25)      # bem de costas, a mistura nunca virava: ia embora
 				_dir = _dir.lerp(dif.normalized(), delta * 5.0).normalized()
 				quer = float(def.vel)
 				anim = "andar"

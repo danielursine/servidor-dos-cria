@@ -126,7 +126,9 @@ func c_campo() -> void:
 	await levar(c.x + 1, c.y - 1, 0.0); await seg(1.0)
 	var m: Mob = Jogo.mundo.nascer("cogumelo_vivo", j.global_position - j.global_basis.z * 6.0); m._acordar_bravo(20.0); j.camera.guinada = 0.0
 	await abre("Chapéu Andante: incha, estoura e a fumaça confunde por uns 3 segundos")
-	for i in 80: await get_tree().process_frame; _mirar_em(m, 0.2)
+	for i in 130:
+		await get_tree().process_frame; _mirar_em(m, 0.2)
+		if j.estados.tem("zonzo"): break
 	print("INFO estados ", j.estados.ativos, " trocado ", Som.trocado); Input.action_press("mover_frente"); await seg(1.6); Input.action_release("mover_frente"); print("INFO estados ", j.estados.ativos, " trocado ", Som.trocado); await seg(1.2); await fecha()
 	for i in 5: if is_instance_valid(m) and m.vivo(): m.levar_golpe({"dano": 30.0, "autor": j, "origem": j.global_position, "critico": true})
 	j.estados.ativos.clear(); await seg(1.5)
@@ -143,7 +145,7 @@ func c_campo() -> void:
 	var t: TelaMarcenaria = null
 	for x in Jogo.ui.telas.get_children(): if x is TelaMarcenaria: t = x
 	await abre("Mesa de madeira: enrolar o back"); await seg(1.5); t.enrolar(); await seg(1.6); await fechar(); await fecha()
-	await levar(c.x + 4, c.y - 5, 0.0); j.camera.guinada = 2.4; await seg(0.8)
+	await levar(c.x + 4, c.y - 5, 0.0); j.camera.guinada = 2.4; j.camera.inclina = -0.12; await seg(0.8)
 	await abre("O back: cor mais viva, bicho mais alto, detalhe no mato. Nada de vantagem em briga"); await seg(1.2); j.usar_consumivel("back:1"); await seg(4.0); j.camera.guinada = 2.9; await anda("mover_frente", 2.5); print("INFO brisa ", Brisa.forca()); await fecha()
 	Brisa.apagar(); await levar(-3.0, 9.6, 0.4); await seg(0.5); j.usar_consumivel("duende:2"); await seg(1.0); _mirar_em(GarrafaDeDuende.fora); j.rotation.y = j.camera.guinada
 	await abre("Na porta da forja, a sorte vale para quem trabalha ali"); await seg(3.0); print("INFO forja ", Duende.na_forja(), " ativo ", Duende.ativo()); await fecha()
