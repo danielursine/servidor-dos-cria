@@ -2055,3 +2055,19 @@ func t_visual() -> void:
 	if not is_instance_valid(Jogo.mundo) or Jogo.mundo.id != "venus": ok(Ambiente.humor() == 4, "de madrugada a lua tem sono")
 	Jogo.d.hora = hora; Ambiente.campo = campo
 	ok(NoiteDaVila.tocha().get_surface_count() > 0 and NoiteDaVila.malha_torre().get_surface_count() > 0, "tocha e torre têm malha")
+	# Modelos de base CC0, no Git: existem até com a pasta dos outros desligada.
+	Modelos.desligado = true
+	for q: Array in [["cogumelo", 2800], ["duende", 3600], ["gato", 2800]]:
+		ok(Modelos.tem(q[0] + ".scn") and Modelos.tem(q[0] + "_0.res"), "modelo no jogo", q[0])
+		var ms: Mesh = Modelos.pegar(q[0] + "_0.res"); ok(ms.surface_get_array_index_len(0) / 3 <= int(q[1]), "modelo leve", [q[0], ms.surface_get_array_index_len(0) / 3])
+	Modelos.desligado = false
+	var mv := ModeloCC0.new(); add_child(mv); mv.montar(Dados.mobs.cogumelo_vivo)
+	for e: String in ["parado", "aviso", "ataque", "tonto", "dormir", "apanha", "morto"]: mv.animar(e, 1.0, 0.05)
+	ok(mv._esq.get_bone_count() > 20, "cogumelo tem esqueleto"); mv.queue_free()
+	var bolsa: Dictionary = Jogo.d.materiais.duplicate(); var cons: Dictionary = Jogo.d.consumiveis.duplicate()
+	Jogo.d.materiais.clear(); Jogo.d.consumiveis.clear(); ok(Jambo._qual() == -1, "Jambo sem cogumelo só conversa")
+	for tr: Array in Jambo.TROCAS:
+		ok(Dados.alquimia.resultados.has(str(tr[1]).get_slice(":", 0)), "Jambo devolve frasco que existe", tr[1])
+		for k: String in tr[0]: ok(not Dados.material(k).is_empty(), "Jambo pede material que existe", k); Jogo.dar(k, 5, true)
+	ok(Jambo._qual() == -1, "sem frasco vazio, nada feito"); Jogo.dar("frasco_vazio", 1, true); ok(Jambo._qual() == 0, "com cogumelo e frasco, troca")
+	Jogo.d.materiais = bolsa; Jogo.d.consumiveis = cons

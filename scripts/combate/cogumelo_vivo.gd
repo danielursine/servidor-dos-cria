@@ -6,7 +6,7 @@ extends Mob
 const RAIO := 2.5
 const DURA := 2.6
 
-func _novo_modelo() -> ModeloBicho: return ModeloCogumelo.new()
+func _novo_modelo() -> ModeloBicho: return ModeloCC0.new() if Modelos.tem("cogumelo_0.res") else ModeloCogumelo.new()
 
 func _mudar(e: E, t: float) -> void:
 	super(e, t)

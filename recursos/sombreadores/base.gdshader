@@ -15,6 +15,9 @@ uniform float ganho = 1.0;
 uniform float meio = 0.35;      // brilho da pintura que vira a cor do meio
 uniform float acende = 0.0;
 uniform float lampejo = 0.0;
+uniform sampler2D paleta : source_color, filter_nearest;   // modelo de base CC0: a peça vem em UV.x, a cor daqui
+uniform float tem_paleta = 0.0;
+uniform float brasa = 0.0;       // quanto acende o que veio marcado com alfa zero (pinta, olho do gato)
 
 #include "res://recursos/sombreadores/comum.gdshaderinc"
 
@@ -22,6 +25,7 @@ void vertex() { longe = -(MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).z; }
 
 void fragment() {
 	vec3 o = mix(COLOR.rgb, texture(pintura, UV).rgb, tem_pintura);
+	if (tem_paleta > 0.5) o = textureLod(paleta, vec2(UV.x, 0.5), 0.0).rgb * COLOR.rgb;
 	float l = clamp(lum(o) * ganho, 0.0, 1.0);
 	vec3 r = l < meio ? mix(escura, media, l / max(meio, 0.01)) : mix(media, clara, (l - meio) / max(1.0 - meio, 0.01));
 	float fica = poupa * smoothstep(0.02, 0.10, o.r - o.b) * smoothstep(0.10, 0.30, l);
@@ -33,7 +37,7 @@ void fragment() {
 	ALBEDO = mix(c, vec3(1.0), lampejo);
 	ROUGHNESS = 1.0;
 	if (!FRONT_FACING) NORMAL = -NORMAL;
-	EMISSION = c * lampejo + texture(acesa, UV).rgb * acende + ALBEDO * luz_do_ceu((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz) + luar(ALBEDO, NORMAL, VIEW, (VIEW_MATRIX * vec4(g_sol_dir, 0.0)).xyz, 0.9);
+	EMISSION = c * lampejo + c * brasa * (1.0 - COLOR.a) * tem_paleta + texture(acesa, UV).rgb * acende + ALBEDO * luz_do_ceu((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz) + luar(ALBEDO, NORMAL, VIEW, (VIEW_MATRIX * vec4(g_sol_dir, 0.0)).xyz, 0.9);
 }
 
 #include "res://recursos/sombreadores/luz.gdshaderinc"

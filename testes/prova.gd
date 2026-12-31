@@ -169,3 +169,17 @@ func c_custo() -> void:
 func quadros(n: int) -> void:
 	RenderingServer.render_loop_enabled = true
 	for k in n: await get_tree().process_frame
+
+func c_modelos() -> void:
+	await comecar("gaia", 20.2); _limpar_bichos(); var c := CampoCogumelo.centro(Jogo.mundo)
+	var olhar := func(n: Node3D, d: float, alto: float) -> void:
+		var cam := Camera3D.new(); Jogo.mundo.add_child(cam); cam.fov = 40.0; cam.global_position = n.global_position + (-n.global_transform.basis.z).rotated(Vector3.UP, 0.5) * d + Vector3.UP * alto; cam.look_at(n.global_position + Vector3.UP * alto * 0.62); cam.current = true
+	await levar(c.x - 1.0, c.y + 5.5, 0.0); await seg(1.5); await foto("a_jogo")
+	for q: Node in Jogo.mundo.get_children(): if q is Jambo: olhar.call(q.modelo, 3.0, 1.0); await seg(0.6); await foto("b_jambo"); break
+	for q: Node in Jogo.mundo.get_children(): if q is Duende: q.set_process(false); q.modelo.animar("parado", 0.0, 0.2); olhar.call(q, 2.6, 0.9); await seg(0.2); await foto("c_duende"); break
+	var b: Mob = Jogo.mundo.nascer("cogumelo_vivo", Jogo.mundo.no_chao(c + Vector2(3, 4))) if Jogo.mundo.has_method("nascer") else null
+	if b: olhar.call(b, 2.8, 1.0); await seg(0.4); await foto("d_cogumelo")
+	Jogo.jogador.camera.make_current() if Jogo.jogador.camera is Camera3D else null
+	await levar(3.0, 13.0, 0.0); await seg(1.0)
+	for q: Node in Jogo.mundo.get_children(): if q is GatoDaForja: q.set_process(false); q.modelo.animar("parado", 0.0, 0.2); olhar.call(q, 1.7, 0.55); await seg(0.2); await foto("e_gato"); break
+

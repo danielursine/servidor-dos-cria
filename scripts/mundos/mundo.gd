@@ -134,7 +134,7 @@ func _povoar() -> Array[Callable]:
 	r.append(_ladroes)
 	if def.has("campo_cogumelo"):
 		for i in Duende.TODOS.size(): r.append(func() -> void: if i != Duende.na_bolsa() and i != Duende.na_forja(): Duende.soltar(i, no_chao(CampoCogumelo.centro(self) + Vector2.from_angle(i * TAU / 4.0 + 1.2) * 6.5)))
-		r.append(GarrafaDeDuende.erguer)
+		r.append(GarrafaDeDuende.erguer); r.append(Jambo.erguer.bind(self)); r.append(GatoDaForja.erguer.bind(self))
 	r.append(_chefes)
 	if id == "venus": for i in 5: r.append(func() -> void: if ativo(): Abelha.aquecer(5))
 	for nid: String in Dados.npcs.moradores: r.append(_morador.bind(nid))

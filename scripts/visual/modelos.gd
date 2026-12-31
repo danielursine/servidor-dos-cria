@@ -3,11 +3,12 @@ class_name Modelos
 ## quem pergunta por um modelo tem de aceitar um "não tem" e usar o feito em código.
 
 const PASTA := "res://recursos/modelos/"
+const LIVRES := ["macaco", "cogumelo", "duende", "gato"]
 static var _c := {}
 static var desligado := false        ## os testes ligam para conferir que o jogo vive sem eles
 
 static func tem(nome: String) -> bool:
-	if desligado and not nome.begins_with("macaco"): return false      # o macaco é CC0 e vai no Git
+	if desligado and not nome.get_slice("_", 0).get_slice(".", 0) in LIVRES: return false      # estes são CC0 e vão no Git
 	var k := "?" + nome
 	if not _c.has(k): _c[k] = ResourceLoader.exists(PASTA + nome)
 	return _c[k]

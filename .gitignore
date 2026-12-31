@@ -10,3 +10,6 @@ android/
 recursos/modelos/*
 # CC0 (Quaternius): este pode ir junto
 !recursos/modelos/macaco*
+!recursos/modelos/cogumelo*
+!recursos/modelos/duende*
+!recursos/modelos/gato*

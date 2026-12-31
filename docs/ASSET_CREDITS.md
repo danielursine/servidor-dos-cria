@@ -53,6 +53,7 @@ Como refazer a pasta: descompactar os zips do Daniel numa pasta e rodar `ELENCO=
 
 | Mountain Hare, Pigeon, Sheep (viram lebre 2.975, pomba 2.328, cordeiro 5.540) | Polyfork, polyfork.dev, pelos pacotes npm `pengcut-models-3` e `-4` | CC BY 4.0 | no jogo, recoloridos e com pelo e lã nossos; crédito obrigatório; arquivo fora do Git |
 | Yeti (vira o Bananarangue, 7.230) | Quaternius, pelo pacote npm `@netforge/asset-library-files` | CC0 1.0 | no jogo, com cor, orelha, rabo e coroa nossos; este pode ficar no Git (`recursos/modelos/macaco*`) |
+| Mushroom King, Wizard (chapéu) e Fox: viram Chapéu Andante (1.662), duendes e Jambo (3.092) e gato da forja (2.548 triângulos) | Quaternius, pelo pacote npm `@netforge/asset-library-files` 0.2.0 | CC0 1.0, pelo NOTICE do pacote (origem poly.pizza/u/Quaternius) | no jogo e no Git, uns 0,7 MB; cor, pinta, orelha, nariz, barba, focinho e olhos nossos, por `ferramentas/preparar_cc0.gd`. Visual espera a palavra do Daniel |
 
 Feitos por código do projeto, sem terceiros: Fofúo, árvore-coração, flor de Vênus, relva rosa.
 

@@ -68,3 +68,24 @@ As nove músicas de instrumento sintetizado saíram. Entraram dez, compostas par
 - Estéreo, 48 a 90 s cada, laço emendado pela própria cauda. Pico máximo 0,84: não estoura.
 - O alaúde é um strumstick, porque as bibliotecas CC0 alcançadas não têm alaúde de verdade.
 - Medido por programa: afinação, escala, volume e pico. Ninguém ouviu ainda: gosto e cansaço na repetição só o Daniel julga.
+
+# Modelos: o que o Tripo faria e o que entrou no lugar
+
+**O Tripo não está ligado nesta conversa** (nem ferramenta, nem conector). Crédito gasto: zero. Nada foi assinado. No lugar entraram bases prontas CC0 do Quaternius, adaptadas:
+
+| Peça | Agora | Estado |
+|---|---|---|
+| Duende (quatro do campo, garrafa da forja) | corpo com esqueleto e 14 clipes, chapéu do feiticeiro, orelha, nariz e barba | no jogo, espera o Daniel |
+| Jambo, o duende do caldeirão | o mesmo corpo, caldeirão borbulhando; troca frasco vazio e cogumelo por cura, mana ou elixir | no jogo, espera o Daniel |
+| Cogumelo com pernas | corpo com braço e perna, chapéu de pinta que incha antes de estourar | no jogo, espera o Daniel |
+| Gato preto de muitos olhos | raposa de focinho encurtado, sete olhos; anda na forja, aceita carinho e encara o bicho que ronda | no jogo, espera o Daniel |
+| Sombra Romântica | corpo de gente do jogo, vestido por código | **provisório** |
+| Acessório, guarda e cabo, pedra de amolar | malhas do projeto | **provisório** |
+
+Reprovados na foto: goblin e gato feitos de cubos (Quaternius/npm), destoam do jogo.
+
+Se o Tripo for ligado, pedir nesta ordem, um por vez, até 5 mil triângulos, GLB, textura 512:
+1. *Sombra Romântica*: "stylized low poly dark fantasy duelist, tall slim man, black tattered tailcoat with crimson rose lining, pale porcelain mask with one crack, long rapier, hand-painted pixel texture, modern PS1 look, clear silhouette, T-pose, game ready".
+2. *Pedra de amolar*: "stylized low poly foot-pedal grindstone, crooked wooden frame, worn round stone wheel, iron crank, hand-painted texture, dark fairy tale, game ready".
+3. *Guarda e cabo*: "set of three stylized sword guards and wrapped handles, dark fantasy, brass and iron, hand-painted texture, low poly, separated parts".
+4. *Acessório*: "stylized low poly amulet with a living eye inside a cracked crystal, brass frame, hand-painted texture".

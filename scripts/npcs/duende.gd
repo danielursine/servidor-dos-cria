@@ -2,7 +2,7 @@ class_name Duende
 extends Node3D
 ## Duende do campo de cogumelos. Conversa, foge rindo de quem corre e topa entrar numa garrafa se a pessoa chegar
 ## agachada com um frasco vazio. Carregado na bolsa, ou na prateleira ao lado da forja, dá uma sorte pequena.
-## Corpo provisório: a base de gente do jogo (Quaternius, CC0) encolhida, até haver um modelo de duende com licença.
+## Corpo: base pronta CC0 do Quaternius com chapéu, orelha e barba (ferramentas/preparar_cc0.gd). Provisório até a palavra do Daniel.
 
 const TODOS := [
 	{"nome": "Pitoco", "cor": "#4f9a3a", "chapeu": "#c8402e", "pele": "#c8d08a", "falas": ["Você é muito alto. Já pensou em parar?", "Cogumelo não se pisa. Se pede licença e pisa.", "Guardei um segredo aqui. Esqueci qual."]},
@@ -17,7 +17,7 @@ const PERTO_DA_FORJA := 24.0
 
 var qual := 0
 var casa := Vector3.ZERO
-var modelo: ModeloHumano
+var modelo: ModeloCC0
 var raio := 0.35
 var _dir := Vector3.FORWARD
 var _t := 0.0
@@ -28,17 +28,17 @@ var _some := 0.0
 var _pulo := 0.0
 var _i: Interagivel
 
-static func aparencia(k: int) -> Dictionary:
-	var d: Dictionary = TODOS[k % TODOS.size()]
-	return {"sexo": "f" if k % 2 else "m", "idade": "velho" if k % 2 == 0 else "adulto", "altura": 1.12, "peso": 1.22, "pele": d.pele, "olhos": "#3a2a10", "cabelo": "bagunca", "cor_cabelo": "#e8e0d0" if k % 2 == 0 else "#b0562a", "barba": "cheia" if k % 2 == 0 else "",
-		"traje": "colete", "roupa": d.cor, "roupa2": "#f0e4c0", "calca": "#5a4432", "bota": "#4a3020", "manga": "curta", "chapeu": "mago", "cor_chapeu": d.chapeu, "elfo": true, "itens": [], "humor": "alegre"}
+## O corpo de um deles, na cor certa e com esta altura.
+static func corpo(k: int, alto: float) -> ModeloCC0:
+	var d: Dictionary = TODOS[k % TODOS.size()] if k < TODOS.size() else Jambo.COR; var c := Color(d.cor)
+	var m := ModeloCC0.new(); m.vestir("duende", [d.pele, d.cor, "#4a3a34", "#3a2620", d.chapeu, c.lightened(0.45), "#fff4d8", "#1c0f26", "#ffffff", "#ffffff", d.get("barba", "#efe6d4")], alto); return m
 
 static func soltar(k: int, p: Vector3) -> Duende:
 	var d := Duende.new(); d.qual = k; d.casa = p; Jogo.mundo.add_child(d); d.position = p
 	return d
 
 func _ready() -> void:
-	modelo = ModeloHumano.new(); add_child(modelo); modelo.montar(aparencia(qual), 0.006, true); modelo.scale = Vector3.ONE * 0.62
+	modelo = corpo(qual, 1.05); add_child(modelo)
 	_i = Interagivel.criar(self, Vector3.ZERO, _rotulo, _usar, 2.3); _t = randf() * 3.0
 
 func _quer_garrafa() -> bool: return Jogo.jogador.agachado and Jogo.qtd("frasco_vazio") > 0 and Duende.na_bolsa() < 0
@@ -88,7 +88,7 @@ func _process(delta: float) -> void:
 	elif dist < 5.0: _virar(j.global_position)
 	global_position.y = Jogo.mundo.altura(global_position.x, global_position.z) + sin(PI * clampf(_pulo / 0.35, 0.0, 1.0)) * 0.22
 	rotation.y = lerp_angle(rotation.y, atan2(-_dir.x, -_dir.z), 1.0 - exp(-9.0 * delta))
-	modelo.animar("andar" if v > 0.0 else "parado", v * 1.6, delta)
+	modelo.animar("rir" if _pulo > 0.0 or _foge > 1.2 else "parado", v, delta)
 
 # ---------------------------------------------------------------- a sorte dele
 ## Que duende vai na bolsa: índice, ou -1.
