@@ -5410,3 +5410,18 @@ func c_l3() -> void:
 	_corta(); _dizer("Atrás da teia: Chipre e dois baús"); await seg(1.4)
 	await _correr_ate([Vector2(c._casca.position.x - 72.6, c._casca.position.z - 60.4)], 4.0); evento("interagir"); await seg(1.8)
 	_dizer("Couro cifrado: decifra na bancada e vira lança-teias"); await seg(2.0); _fim_cena()
+
+func c_l4() -> void:
+	var c: Caverna = await _na_toca(); var j: Jogador = Jogo.jogador; var r := c.rainha
+	j.global_position = c.aqui(-50.0, -27.0) + Vector3.UP * 0.2; await seg(2.6)
+	r.set_physics_process(false); r.global_position = c.aqui(-54.5, -36.0); r.modo = "chao"; r._girar(j.global_position - r.global_position, Vector3.UP)
+	for f in c._ninho: f.guardar()
+	for o in c.get_children(): if o is Ovo: o.queue_free()
+	j.estados.ativos.clear(); _mirar_em(r); j.rotation.y = j.camera.guinada; Jogo.d.vida = 60.0; await seg(0.5)
+	_corta(); _dizer("Teia aparada no tempo certo"); await seg(0.6)
+	var p := Teia.cuspir(r, j.global_position + Vector3.UP * 0.8, 11.0, 1.0, 0.9)
+	while is_instance_valid(p) and p.global_position.distance_to(j.global_position + Vector3.UP * 0.8) > 2.0: await get_tree().physics_frame
+	Input.action_press("aparar"); await seg(0.15); Input.action_release("aparar"); r.set_physics_process(true); await seg(0.7)
+	_dizer("Volta e prende a Rainha"); await _correr_ate([Vector2(r.global_position.x + 1.6, r.global_position.z + 2.6)], 2.0); _mirar_em(r); j.rotation.y = j.camera.guinada
+	for i in 6: evento("atacar"); await seg(0.4)
+	_fim_cena()

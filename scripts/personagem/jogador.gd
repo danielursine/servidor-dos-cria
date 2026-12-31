@@ -257,6 +257,7 @@ func _efeito(id: String) -> float:
 
 ## Preso na teia: qualquer botão de ação rasga um pedaço. O corpo não sai do lugar até soltar.
 var _teia: Node3D
+var _folga_teia := 0      ## quem acabou de se soltar não gruda de novo na hora
 func _ver_teia() -> void:
 	var presa := estados.tem("teia") and not morto
 	if presa and _teia == null:
@@ -264,7 +265,7 @@ func _ver_teia() -> void:
 		if estado in ["rolar", "deslizar"]: _ir("livre")
 		Som.tocar("vento", 0.6, 0.8)
 		if not Jogo.d.marcas.has("dica_teia"): Jogo.d.marcas.dica_teia = 1; Jogo.avisar("Preso na teia! Aperte os botões de ação para rasgar.", Color("#e8e0ff"))
-	elif not presa and _teia: _teia.queue_free(); _teia = null
+	elif not presa and _teia: _teia.queue_free(); _teia = null; _folga_teia = Time.get_ticks_msec() + 2500
 	if not presa: return
 	if _t_buffer > 0.0 and _buffer in ["pular", "desviar", "atacar", "atacar_forte"]:
 		_buffer = ""; estados.ativos.teia.tempo -= 0.5
@@ -1397,6 +1398,7 @@ func _tomar(d: float, nat: Dictionary) -> void:
 		var seg := minf(d, float(escudo_magico.forca))
 		escudo_magico.forca -= seg
 		d -= seg
+	if nat.has("teia") and Time.get_ticks_msec() < _folga_teia: nat = nat.duplicate(); nat.erase("teia")
 	estados.aplicar_golpe(nat, _resistencias())
 	if estados.tem("dormir"):
 		estados.tirar("dormir")
