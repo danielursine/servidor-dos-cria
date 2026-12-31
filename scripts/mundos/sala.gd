@@ -306,7 +306,7 @@ func _por_jogador(p: Vector3, gui: float) -> void:
 	j.alvo_travado = null
 
 func sair() -> void:
-	Som.tocar("madeira", 0.7)
+	Som.tocar("porta_fecha")
 	Jogo.principal.passar_porta(func() -> void:
 		var briga := alarme
 		fechar()

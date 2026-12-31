@@ -155,6 +155,7 @@ func abrir_pedidos() -> void: abrir(TelaPedidos.new())
 func abrir_bancada() -> void: abrir(TelaBancada.new())
 func abrir_marcenaria() -> void: abrir(TelaMarcenaria.new())
 func abrir_bau(i: int, ao_fechar := Callable()) -> void:
+	Som.tocar("bau")
 	var t := TelaBau.new(); t.qual = i; t.ao_fechar = ao_fechar
 	abrir(t)
 func abrir_vitrine() -> void: abrir(TelaVitrine.new())

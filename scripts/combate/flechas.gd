@@ -60,7 +60,7 @@ static func chegar(pos: Vector3, alvo: Node3D, g: Dictionary, bebe: float) -> vo
 	var chao := Vector3(pos.x, Jogo.mundo.altura(pos.x, pos.z), pos.z)
 	var ponta_: String = str(g.ponta)
 	if float(nat.get("fogo", 0.0)) > 0.3:
-		Efeitos.clarao(pos, Color("#ff8a2a"), 2.2, 0.22); Efeitos.anel(pos, 1.6, Color("#ffb050"), 0.3); Efeitos.estouro(pos, Color("#ff7a22"), 14, 5.5, 0.10, 5.0); Som.em("explosao", pos, 1.5)
+		Efeitos.clarao(pos, Color("#ff8a2a"), 2.2, 0.22); Efeitos.anel(pos, 1.6, Color("#ffb050"), 0.3); Efeitos.estouro(pos, Color("#ff7a22"), 14, 5.5, 0.10, 5.0); Som.em("explode", pos, 1.5)
 		_em_volta(pos, 1.7, alvo, {"dano": float(g.dano) * 0.35, "naturezas": {"fogo": 0.3}, "empurra": 3.0}, j)
 	if float(nat.get("veneno", 0.0)) > 0.3: _nuvem(pos, Color("#a060e0"))
 	if ponta_ == "gosma": Efeitos.anel(pos, 2.2, Color("#8a6cff"), 0.35); _em_volta(pos, 2.2, null, {"dano": 0.5, "naturezas": {}, "empurra": 9.0}, j)

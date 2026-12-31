@@ -22,6 +22,7 @@ var item_voo := {}
 var _t := 0.0
 var _de := Vector3.ZERO; var _rumo := Vector3.FORWARD; var _lado := 1.0; var _longe := 10.0; var _dura := 1.4; var _larg := 3.6
 var _gira := 0.0
+var _zuniu := false           ## já passou perto do ouvido
 signal retornou
 
 ## Bumerangue: gira deitado no próprio eixo e dá a volta larga, passando pelo alvo no ponto mais longe.
@@ -58,7 +59,7 @@ func _voar_bume(delta: float) -> void:
 	var tomba := Vector3.UP.lerp(_rumo.cross(Vector3.UP).normalized() * -_lado, 0.30).normalized()
 	var x := tomba.cross(_rumo).normalized()
 	global_basis = Basis(x, x.cross(-tomba), tomba).orthonormalized() * Basis(Vector3.BACK, _gira * _lado)
-	if int(_gira / TAU) != int((_gira - delta * 25.0) / TAU) and int(_gira / TAU) % 2 == 0: Som.em("vento", global_position, 1.7)
+	if int(_gira / TAU) != int((_gira - delta * 25.0) / TAU) and int(_gira / TAU) % 2 == 0: Som.em("bume_gira", global_position, 0.85 if _voltando or _t > 0.5 else 1.0)
 
 func _voar_adaga(delta: float) -> void:
 	_t += delta
@@ -134,6 +135,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if contra_jogador:
 		var j: Jogador = Jogo.jogador
+		if j and not _zuniu and modo != "bume" and global_position.distance_to(j.global_position + Vector3.UP) < 3.2: _zuniu = true; Som.em("flecha_voa", global_position, 1.1)
 		if j and global_position.distance_to(j.global_position + Vector3.UP * 0.9) < raio + 0.55:
 			var r := j.levar_golpe(golpe)
 			if r == "esquivou":
@@ -177,9 +179,15 @@ func _physics_process(delta: float) -> void:
 	if vida <= 0.0 or global_position.y < Jogo.mundo.altura(global_position.x, global_position.z) + 0.02:
 		_fim(null)
 
+## Carne, casca ou metal: o que a flecha encontra muda o som.
+static func som_no_alvo(a: Node) -> String:
+	if a is NoColeta: return "flecha_metal" if (a as NoColeta).def.ferramenta == "picareta" else "flecha_madeira"
+	return "flecha_metal" if a is Mob and (a as Mob).def.get("metal", false) or a is CabecaSerpente else "flecha_carne"
+
 func _fim(alvo: Node) -> void:
 	if ao_acertar.is_valid():
 		ao_acertar.call(global_position, alvo)
+	if modo == "flecha" and alvo is Node3D: Som.em(som_no_alvo(alvo), global_position)
 	if modo == "flecha" and alvo is Node3D: FlechaCravada.criar(self, alvo as Node3D, false)
 	if modo == "adaga": _virar_adaga(); return
 	if volta:
@@ -214,12 +222,12 @@ func _fincar(b: Dictionary) -> void:
 	if no is NoColeta and (no as NoColeta).def.ferramenta != "": (no as NoColeta).flechada(b.position, -vel.normalized())
 	global_position = _na_casca(no, b.position)
 	if pedra and not (golpe.get("pesado", false) and randf() < 0.6):
-		Som.em("metal", b.position, 1.7); Som.em("racha", b.position, 1.6)
+		Som.em("flecha_metal", b.position); Som.em("trinca", b.position, 1.6)
 		Efeitos.estouro(b.position, Color("#ffd98a"), 9, 5.0, 0.045, 8.0)
 		var n: Vector3 = b.normal
 		for i in 3: Efeitos.naco(FlechaCravada.lasca(), b.position + n * 0.05, n * randf_range(1.6, 3.0) + Vector3(randf_range(-1, 1), randf_range(0.6, 2.0), randf_range(-1, 1)), 0.9, randf_range(0.8, 1.3))
 	else:
-		Som.em("machado", b.position, 1.7)
+		Som.em("flecha_madeira" if b.collider else "flecha_chao", b.position)
 		if b.collider == null: Efeitos.estouro(b.position, Color(Jogo.mundo.def.chao[1]).lightened(0.15), 6, 2.4, 0.06, 6.0)
 		FlechaCravada.criar(self, no as Node3D if no is NoColeta else Jogo.mundo, true)
 	queue_free()

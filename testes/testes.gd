@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["terra", "agua", "casas", "toca", "venus_vivo", "regioes", "fama", "gaveta", "gatilho", "placa_chefe", "dados", "sombreadores", "relogio", "vigia", "serrilhado", "sono", "sons", "chifre", "forja_quebra", "metal_vivo", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "nivel", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "orientacao", "moldes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "telhado", "duplas", "controle_novo", "save", "prontos", "lendas", "criativo"]:
+	for f: String in ["som", "terra", "agua", "casas", "toca", "venus_vivo", "regioes", "fama", "gaveta", "gatilho", "placa_chefe", "dados", "sombreadores", "relogio", "vigia", "serrilhado", "sono", "sons", "chifre", "forja_quebra", "metal_vivo", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "nivel", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "orientacao", "moldes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "telhado", "duplas", "controle_novo", "save", "prontos", "lendas", "criativo"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -317,7 +317,7 @@ func t_ajustes() -> void:
 	o.mapa["x"] = 1
 	ok(Ajustes.PADRAO.mapa.is_empty(), "o padrão não é estragado pelo uso")
 	# Todo ajuste pertence a uma página ou é da página de som.
-	for k: String in Ajustes.PADRAO: ok(k in Ajustes.DE_GRAFICO + Ajustes.DE_CONTROLES + Ajustes.DE_TOQUE + Ajustes.DE_TELA + ["volume", "atraso_ritmo", "forja_leve", "dicas", "criativo"], "ajuste com página: " + k)
+	for k: String in Ajustes.PADRAO: ok(k in Ajustes.DE_GRAFICO + Ajustes.DE_CONTROLES + Ajustes.DE_TOQUE + Ajustes.DE_TELA + Ajustes.DE_SOM + ["atraso_ritmo", "forja_leve", "dicas", "criativo"], "ajuste com página: " + k)
 	# Remapear.
 	Acoes.aplicar_mapa({})
 	ok(Acoes.mapear("desviar", "pad", JOY_BUTTON_X) == "atacar_forte", "botão ocupado troca")
@@ -1442,8 +1442,9 @@ func t_sons() -> void:
 		var n := int(float(Som.RECEITAS[nome][0]) * Som.HZ)
 		ok(w.data.size() / 2 >= n + 4, "som com folga no fim: " + nome, w.data.size() / 2 - n)
 	Som.laco("fogo", 0.2)
-	var f: AudioStreamWAV = Som._lacos.fogo.stream
-	ok(f.data.size() / 2 >= f.loop_end + 4, "laço do fogo com folga depois da volta", f.data.size() / 2 - f.loop_end)
+	ok(Som._lacos.fogo.stream is AudioStreamOggVorbis and Som._lacos.fogo.stream.loop, "fogo da forja é gravação em laço")
+	var f := Som._sintetizar([1.6, 90, 90, 0.97, 0.0, 1, 0.5], true)
+	ok(f.data.size() / 2 >= f.loop_end + 4, "laço sintetizado com folga depois da volta", f.data.size() / 2 - f.loop_end)
 	Som.laco("fogo", 0.0)
 
 ## O jogo tem de rodar com e sem a pasta de modelos de fora do Git.
@@ -1945,3 +1946,50 @@ func t_metal_vivo() -> void:
 	var velha := FabricaItem.inicial("machado", Dados.forja.inicial.machado); var d0: float = velha.atributos.dano
 	FabricaItem.recalcular(velha)
 	ok(velha.atributos.dano == d0 and not velha.partes.cabeca.has("tempera"), "peça antiga não muda")
+
+# ---------------------------------------------------------------- som
+func t_som() -> void:
+	for n: String in ["Musica", "Ambiente", "Dentro", "Efeitos"]: ok(AudioServer.get_bus_index(n) > 0, "canal " + n)
+	ok(AudioServer.get_bus_effect(0, AudioServer.get_bus_effect_count(0) - 1) is AudioEffectHardLimiter, "limite no fim do canal geral")
+	for n: String in ["gaia_dia", "vila", "taverna", "mercurio", "venus", "noite", "boss", "boss_romantico", "cogumelos"]: ok(ResourceLoader.exists(Trilha.MUSICA % n), "música " + n)
+	for n: String in ["vento", "vento_oco", "floresta", "jardim", "grilos", "rio", "fogueira", "conversa", "gotas"]: ok(ResourceLoader.exists(Trilha.AMBIENTE % n), "ambiente " + n)
+	# Todo som gravado tem origem escrita, e todo nome pedido no código existe.
+	var de: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://recursos/sons/origem.json"))
+	var orfaos: Array = []
+	for f in DirAccess.get_files_at("res://recursos/sons/sfx"): if f.ends_with(".ogg") and not de.has("sfx/" + f): orfaos.append(f)
+	ok(orfaos.is_empty(), "todo som tem origem registrada", orfaos)
+	var rx := RegEx.create_from_string("Som\\.(?:tocar|em)\\(([^)]*)")
+	var aspas := RegEx.create_from_string("\"([a-z_]+)\""); var falta := {}
+	for c: String in _scripts("res://scripts"):
+		for m in rx.search_all(FileAccess.get_file_as_string(c)):
+			var alvo := m.get_string(1).split(",")[0]
+			for a in aspas.search_all(alvo):
+				var s := a.get_string(1)
+				if Som._variacoes(s) == 0 and not Som.RECEITAS.has(s) and not s in ["tipo", "oleo", "arma", "som", "minerio", "pesado", "mole", "crianca", "explosivo", "lodo", "ruim"]: falta[s] = c.get_file()
+	ok(falta.is_empty(), "todo som pedido existe", falta)
+	# Repetir não toca duas vezes a mesma variação, e o mesmo som não empilha no mesmo instante.
+	var antes := -1; var repetiu := false
+	for i in 12: Som._fonte("passo_grama"); var k: int = Som._ultima.passo_grama; repetiu = repetiu or k == antes; antes = k
+	ok(not repetiu, "variação não repete em seguida")
+	ok(Som._pode("teste_som") and not Som._pode("teste_som"), "som igual não empilha")
+	# Trocar de música muitas vezes não acumula tocador.
+	var t: Trilha = Som.trilha; t.set_process(false)
+	for i in 40:
+		t.tocar(["gaia_dia", "mercurio", "boss", "venus", "noite"][i % 5], 0.2)
+		OS.delay_msec(12)
+		for q in 12: t._misturar(0.05)
+	t.tocar("", 0.2)
+	for q in 60: OS.delay_msec(3); t._misturar(0.05)
+	ok(t.carga().x == 0, "nenhuma música sobra depois de 40 trocas", t.carga())
+	t.set_process(true)
+	# Opção antiga sem os volumes novos abre com os de fábrica.
+	for k: String in ["vol_musica", "vol_ambiente", "vol_efeitos", "mudo"]: ok(Jogo.opcoes.has(k) and Ajustes.PADRAO.has(k), "opção " + k)
+	Jogo.opcoes.mudo = true; Som.regular(Jogo.opcoes); ok(AudioServer.is_bus_mute(0), "mudo cala")
+	Jogo.opcoes.mudo = false; Som.regular(Jogo.opcoes); ok(not AudioServer.is_bus_mute(0), "e volta")
+	ok(Jogador.som_do_golpe({"tipo": "espadao"}, false) == "corte_pesado" and Jogador.som_do_golpe({"tipo": "adaga"}, true) == "adaga_ar", "cada arma tem seu corte")
+
+func _scripts(p: String) -> Array:
+	var r: Array = []
+	for d in DirAccess.get_directories_at(p): r.append_array(_scripts(p + "/" + d))
+	for f in DirAccess.get_files_at(p): if f.ends_with(".gd"): r.append(p + "/" + f)
+	return r

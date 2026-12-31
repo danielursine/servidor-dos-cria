@@ -46,7 +46,7 @@ func deitar() -> void:
 func placa() -> Dictionary:
 	if modo == "espera" or not vivo() or _fim or Jogo.jogador.global_position.distance_to(centro) > 34.0: return {}
 	var cheia := float(def.vida) * (RESTO if fase == 3 else 1.0)
-	return {"nome": "Narciso", "titulo": "O Romântico Sombrio" if fase < 3 else "Carne de roseira", "nivel": nivel, "fase": fase, "total": 3, "fases": [F2, F3] if fase < 3 else [], "trechos": [[maxf(vida, 0.0), cheia]]}
+	return {"musica": "romantico", "nome": "Narciso", "titulo": "O Romântico Sombrio" if fase < 3 else "Carne de roseira", "nivel": nivel, "fase": fase, "total": 3, "fases": [F2, F3] if fase < 3 else [], "trechos": [[maxf(vida, 0.0), cheia]]}
 
 # ---------------------------------------------------------------- quadro a quadro
 func _physics_process(delta: float) -> void:
@@ -278,7 +278,7 @@ func _caiu() -> void:
 	if not Jogo.d.marcas.has("petala_dada") or Jogo.rng.randf() < 0.5: Jogo.d.marcas["petala_dada"] = true; Romantico._dar("petala")
 
 static func _dar(qual: String) -> void:
-	var it := Lendas.criar(qual); Jogo.d.itens.append(it); Jogo.avisar("Pegou: %s." % it.nome, Color("#ff9ab0")); Som.tocar("conquista")
+	var it := Lendas.criar(qual); Jogo.d.itens.append(it); Jogo.avisar("Pegou: %s." % it.nome, Color("#ff9ab0")); Som.tocar("lendario")
 
 func _premio() -> void:
 	Jogo.d.marcas["romantico_dia"] = int(Jogo.d.dia)

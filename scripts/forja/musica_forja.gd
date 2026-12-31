@@ -24,6 +24,7 @@ func _ready() -> void:
 	_s = AudioStreamSynchronized.new()
 	_s.stream_count = CAMADAS.size()
 	_p = AudioStreamPlayer.new()
+	_p.bus = "Musica"
 	add_child(_p)
 	if leve:
 		var u: AudioStreamWAV = load("res://recursos/sons/forja_pulso.wav").duplicate()

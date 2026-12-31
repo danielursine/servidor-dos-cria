@@ -9,7 +9,7 @@ const ORIENTACOES := ["Paisagem normal", "Paisagem invertida", "Automática"]
 const NOMES := ["Baixo", "Médio", "Alto", "Automático", "Do meu jeito"]
 
 const PADRAO := {
-	"volume": 0.8, "atraso_ritmo": 0.0, "forja_leve": false, "dicas": true, "criativo": false,
+	"volume": 0.8, "vol_musica": 0.7, "vol_ambiente": 0.8, "vol_efeitos": 1.0, "mudo": false, "atraso_ritmo": 0.0, "forja_leve": false, "dicas": true, "criativo": false,
 	"sensibilidade": 1.0, "inverter_y": false, "inverter_x": false, "vibracao": 1.0, "mapa": {}, "mapa_jeito": 2,
 	"tamanho_toque": 1.0, "opacidade_toque": 1.0, "toque_pos": {}, "toque_jeito": 2,
 	"qualidade": AUTOMATICO, "degrau": 0, "fps": 60, "ver_fps": false,
@@ -21,6 +21,7 @@ const DE_CONTROLES := ["sensibilidade", "inverter_y", "inverter_x", "vibracao", 
 const DE_TOQUE := ["tamanho_toque", "opacidade_toque", "toque_pos", "toque_jeito"]
 const DE_GRAFICO := ["qualidade", "degrau", "fps", "ver_fps", "escala_3d", "sombras", "efeitos", "grama", "particulas", "texturas", "visao", "fumaca"]
 const DE_TELA := ["orientacao", "efeitos_tela", "vinheta", "brilho", "aberracao", "tremida", "hitstop", "flash", "nevoa", "sonho"]
+const DE_SOM := ["volume", "vol_musica", "vol_ambiente", "vol_efeitos", "mudo"]
 const FINOS := ["escala_3d", "sombras", "efeitos", "grama", "particulas", "texturas", "visao", "fumaca"]
 
 const NIVEIS := [

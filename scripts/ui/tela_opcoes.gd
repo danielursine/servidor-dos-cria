@@ -158,7 +158,12 @@ func _tela() -> void:
 	_padrao(Ajustes.DE_TELA, Callable(), esq)
 
 func _som() -> void:
-	_barra("Volume", "volume", 0.0, 1.0, 0.05, _porcento, func() -> void: Som.tocar("metal", 1.0, 0.6), esq)
+	botao(esq, "Som: %s" % ("mudo" if Jogo.opcoes.mudo else "ligado"), func() -> void: Som.calar(not Jogo.opcoes.mudo); refazer(), true, Callable(), "opcoes")
+	_barra("Volume geral", "volume", 0.0, 1.0, 0.05, _porcento, func() -> void: Som.tocar("bloqueio", 1.0, 0.6), esq)
+	_barra("Música", "vol_musica", 0.0, 1.0, 0.05, _porcento, Callable(), esq)
+	_barra("Ambiente", "vol_ambiente", 0.0, 1.0, 0.05, _porcento, Callable(), esq)
+	_barra("Efeitos", "vol_efeitos", 0.0, 1.0, 0.05, _porcento, func() -> void: Som.tocar("corte_leve"), esq)
+	_padrao(Ajustes.DE_SOM, Callable(), esq)
 	_liga("Dicas durante a forja", "dicas", esq)
 	_liga("Forja em modo leve", "forja_leve", esq)
 	_liga("Modo criativo em jogo novo", "criativo", esq)

@@ -347,6 +347,7 @@ func _ferir(d: float) -> void:
 		return
 	if vida <= 0.0 and estado != E.MORTO:
 		_mudar(E.MORTO, 2.2)
+		Som.em("mob_morre", global_position, clampf(1.25 - altura * 0.18, 0.7, 1.3))
 		remove_from_group("alvo")
 		Queda.sortear(def.queda, global_position, Nivel.brinde(nivel, veterano))
 		if veterano: Queda.sortear(def.queda, global_position)

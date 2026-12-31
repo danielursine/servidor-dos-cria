@@ -1,0 +1,694 @@
+{
+ "sfx/passo_grama_1.ogg": [
+  "Kenney, Impact Sounds: footstep_grass_000"
+ ],
+ "sfx/passo_grama_2.ogg": [
+  "Kenney, Impact Sounds: footstep_grass_001"
+ ],
+ "sfx/passo_grama_3.ogg": [
+  "Kenney, Impact Sounds: footstep_grass_002"
+ ],
+ "sfx/passo_grama_4.ogg": [
+  "Kenney, Impact Sounds: footstep_grass_003"
+ ],
+ "sfx/passo_grama_5.ogg": [
+  "Kenney, Impact Sounds: footstep_grass_004"
+ ],
+ "sfx/passo_pedra_1.ogg": [
+  "Kenney, Impact Sounds: footstep_concrete_000"
+ ],
+ "sfx/passo_pedra_2.ogg": [
+  "Kenney, Impact Sounds: footstep_concrete_001"
+ ],
+ "sfx/passo_pedra_3.ogg": [
+  "Kenney, Impact Sounds: footstep_concrete_002"
+ ],
+ "sfx/passo_pedra_4.ogg": [
+  "Kenney, Impact Sounds: footstep_concrete_003"
+ ],
+ "sfx/passo_pedra_5.ogg": [
+  "Kenney, Impact Sounds: footstep_concrete_004"
+ ],
+ "sfx/passo_madeira_1.ogg": [
+  "Kenney, Impact Sounds: footstep_wood_000"
+ ],
+ "sfx/passo_madeira_2.ogg": [
+  "Kenney, Impact Sounds: footstep_wood_001"
+ ],
+ "sfx/passo_madeira_3.ogg": [
+  "Kenney, Impact Sounds: footstep_wood_002"
+ ],
+ "sfx/passo_madeira_4.ogg": [
+  "Kenney, Impact Sounds: footstep_wood_003"
+ ],
+ "sfx/passo_madeira_5.ogg": [
+  "Kenney, Impact Sounds: footstep_wood_004"
+ ],
+ "sfx/passo_agua_1.ogg": [
+  "OpenGameArt: 100-cc0-sfx/100-CC0-SFX_0/splash_01.ogg"
+ ],
+ "sfx/passo_agua_2.ogg": [
+  "OpenGameArt: skippy-fish-water-sound-collection/waterReentry.wav"
+ ],
+ "sfx/passo_agua_3.ogg": [
+  "OpenGameArt: 100-cc0-sfx/100-CC0-SFX_0/splash_02.ogg"
+ ],
+ "sfx/pulo_1.ogg": [
+  "Kenney, RPG Audio: cloth1"
+ ],
+ "sfx/pulo_2.ogg": [
+  "Kenney, RPG Audio: cloth3"
+ ],
+ "sfx/queda_1.ogg": [
+  "Kenney, Impact Sounds: footstep_grass_002",
+  "Kenney, Impact Sounds: impactSoft_heavy_000"
+ ],
+ "sfx/queda_2.ogg": [
+  "Kenney, Impact Sounds: footstep_grass_004",
+  "Kenney, Impact Sounds: impactSoft_heavy_002"
+ ],
+ "sfx/rolar_1.ogg": [
+  "Kenney, RPG Audio: cloth2",
+  "OpenGameArt: 20-rustles-dry-leaves/qubodup-rustle/rustle/rustle02.flac"
+ ],
+ "sfx/rolar_2.ogg": [
+  "Kenney, RPG Audio: cloth4",
+  "OpenGameArt: various-sound-effects-0/rustling_of_the_weeds.wav"
+ ],
+ "sfx/deslizar_1.ogg": [
+  "Kenney, RPG Audio: clothBelt",
+  "OpenGameArt: 20-rustles-dry-leaves/qubodup-rustle/rustle/rustle01.flac"
+ ],
+ "sfx/deslizar_2.ogg": [
+  "Kenney, RPG Audio: clothBelt2",
+  "OpenGameArt: 20-rustles-dry-leaves/qubodup-rustle/rustle/rustle08.flac"
+ ],
+ "sfx/respingo_1.ogg": [
+  "OpenGameArt: 6-short-water-splashes/ezwa-water_splash/ezwa-water_splash/water_splash-04.flac"
+ ],
+ "sfx/respingo_2.ogg": [
+  "OpenGameArt: 100-cc0-sfx/100-CC0-SFX_0/splash_01.ogg"
+ ],
+ "sfx/respingo_3.ogg": [
+  "OpenGameArt: 100-cc0-sfx/100-CC0-SFX_0/splash_02.ogg"
+ ],
+ "sfx/nadar_1.ogg": [
+  "OpenGameArt: various-sound-effects-0/swim_0.wav"
+ ],
+ "sfx/nadar_2.ogg": [
+  "OpenGameArt: various-sound-effects-0/swim_0.wav"
+ ],
+ "sfx/dano_1.ogg": [
+  "Kenney, Impact Sounds: impactPunch_heavy_001",
+  "OpenGameArt: 80-cc0-creature-sfx/80-CC0-creature-SFX_0/breath.ogg"
+ ],
+ "sfx/dano_2.ogg": [
+  "Kenney, Impact Sounds: impactPunch_heavy_003",
+  "OpenGameArt: 80-cc0-creture-sfx-2/80-CC0-creature-sfx-2/breath_02.ogg"
+ ],
+ "sfx/corte_leve_1.ogg": [
+  "OpenGameArt: 100-cc0-sfx-2/sfx_100_v2/sfx100v2_air_02.ogg"
+ ],
+ "sfx/corte_leve_2.ogg": [
+  "OpenGameArt: 100-cc0-sfx-2/sfx_100_v2/sfx100v2_air_02.ogg",
+  "OpenGameArt: swishes-sound-pack/swishes/swishes/swish-2.wav"
+ ],
+ "sfx/corte_leve_3.ogg": [
+  "OpenGameArt: 100-cc0-sfx-2/sfx_100_v2/sfx100v2_air_02.ogg",
+  "OpenGameArt: swishes-sound-pack/swishes/swishes/swish-5.wav"
+ ],
+ "sfx/corte_pesado_1.ogg": [
+  "OpenGameArt: 100-cc0-sfx-2/sfx_100_v2/sfx100v2_air_01.ogg",
+  "OpenGameArt: 100-cc0-sfx-2/sfx_100_v2/sfx100v2_air_02.ogg"
+ ],
+ "sfx/corte_pesado_2.ogg": [
+  "OpenGameArt: 100-cc0-sfx-2/sfx_100_v2/sfx100v2_air_01.ogg",
+  "OpenGameArt: 100-cc0-sfx-2/sfx_100_v2/sfx100v2_air_02.ogg"
+ ],
+ "sfx/adaga_ar_1.ogg": [
+  "OpenGameArt: swishes-sound-pack/swishes/swishes/swish-2.wav"
+ ],
+ "sfx/adaga_ar_2.ogg": [
+  "OpenGameArt: swishes-sound-pack/swishes/swishes/swish-5.wav"
+ ],
+ "sfx/adaga_ar_3.ogg": [
+  "OpenGameArt: swishes-sound-pack/swishes/swishes/swish-5.wav"
+ ],
+ "sfx/machado_ar_1.ogg": [
+  "Kenney, RPG Audio: beltHandle1",
+  "OpenGameArt: 100-cc0-sfx-2/sfx_100_v2/sfx100v2_air_02.ogg"
+ ],
+ "sfx/machado_ar_2.ogg": [
+  "Kenney, RPG Audio: beltHandle2",
+  "OpenGameArt: 100-cc0-sfx-2/sfx_100_v2/sfx100v2_air_02.ogg"
+ ],
+ "sfx/lanca_ar_1.ogg": [
+  "OpenGameArt: 100-cc0-sfx-2/sfx_100_v2/sfx100v2_air_02.ogg"
+ ],
+ "sfx/lanca_ar_2.ogg": [
+  "OpenGameArt: 100-cc0-sfx-2/sfx_100_v2/sfx100v2_air_02.ogg"
+ ],
+ "sfx/corte_fino_1.ogg": [
+  "Kenney, RPG Audio: drawKnife1",
+  "OpenGameArt: swishes-sound-pack/swishes/swishes/swish-2.wav"
+ ],
+ "sfx/corte_fino_2.ogg": [
+  "Kenney, RPG Audio: drawKnife2",
+  "OpenGameArt: swishes-sound-pack/swishes/swishes/swish-5.wav"
+ ],
+ "sfx/corte_fino_3.ogg": [
+  "Kenney, RPG Audio: drawKnife3",
+  "OpenGameArt: swishes-sound-pack/swishes/swishes/swish-2.wav"
+ ],
+ "sfx/acerto_1.ogg": [
+  "Kenney, Impact Sounds: impactPunch_medium_000",
+  "Kenney, RPG Audio: knifeSlice"
+ ],
+ "sfx/acerto_2.ogg": [
+  "Kenney, Impact Sounds: impactPunch_medium_001",
+  "Kenney, RPG Audio: knifeSlice2"
+ ],
+ "sfx/acerto_3.ogg": [
+  "Kenney, Impact Sounds: impactPunch_medium_002",
+  "Kenney, RPG Audio: knifeSlice"
+ ],
+ "sfx/acerto_4.ogg": [
+  "Kenney, Impact Sounds: impactPunch_medium_004",
+  "Kenney, RPG Audio: knifeSlice"
+ ],
+ "sfx/acerto_forte_1.ogg": [
+  "Kenney, Impact Sounds: impactPunch_heavy_000",
+  "Kenney, Impact Sounds: impactSoft_heavy_000",
+  "OpenGameArt: squish-sounds-effects/squish_05.mp3"
+ ],
+ "sfx/acerto_forte_2.ogg": [
+  "Kenney, Impact Sounds: impactPunch_heavy_002",
+  "Kenney, Impact Sounds: impactSoft_heavy_002",
+  "OpenGameArt: squish-sounds-effects/squish_06.mp3"
+ ],
+ "sfx/acerto_forte_3.ogg": [
+  "Kenney, Impact Sounds: impactPunch_heavy_004",
+  "Kenney, Impact Sounds: impactSoft_heavy_004",
+  "OpenGameArt: squish-sounds-effects/squish_03.mp3"
+ ],
+ "sfx/corte_1.ogg": [
+  "Kenney, RPG Audio: knifeSlice"
+ ],
+ "sfx/corte_2.ogg": [
+  "Kenney, RPG Audio: knifeSlice2"
+ ],
+ "sfx/corte_3.ogg": [
+  "Kenney, RPG Audio: chop"
+ ],
+ "sfx/mob_morre_1.ogg": [
+  "Kenney, Impact Sounds: impactSoft_heavy_001",
+  "OpenGameArt: squish-sounds-effects/squish_06.mp3",
+  "OpenGameArt: zombies-sound-pack/zombies/zombies/zombie-12.wav"
+ ],
+ "sfx/mob_morre_2.ogg": [
+  "Kenney, Impact Sounds: impactSoft_heavy_003",
+  "OpenGameArt: squish-sounds-effects/squish_01_0.mp3",
+  "OpenGameArt: zombies-sound-pack/zombies/zombies/zombie-10.wav"
+ ],
+ "sfx/aparar_1.ogg": [
+  "Kenney, Impact Sounds: impactPlate_light_000",
+  "OpenGameArt: metal-clang-sounds/clangs/clang - Marker #2.wav"
+ ],
+ "sfx/aparar_2.ogg": [
+  "Kenney, Impact Sounds: impactPlate_light_001",
+  "OpenGameArt: metal-clang-sounds/clangs/clang - Marker #3.wav"
+ ],
+ "sfx/aparar_3.ogg": [
+  "Kenney, Impact Sounds: impactPlate_light_002",
+  "OpenGameArt: metal-clang-sounds/clangs/clang - Marker #5.wav"
+ ],
+ "sfx/bloqueio_1.ogg": [
+  "Kenney, Impact Sounds: impactMetal_heavy_000",
+  "Kenney, Impact Sounds: impactWood_heavy_000"
+ ],
+ "sfx/bloqueio_2.ogg": [
+  "Kenney, Impact Sounds: impactMetal_heavy_001",
+  "Kenney, Impact Sounds: impactWood_heavy_001"
+ ],
+ "sfx/bloqueio_3.ogg": [
+  "Kenney, Impact Sounds: impactMetal_heavy_003",
+  "Kenney, Impact Sounds: impactWood_heavy_003"
+ ],
+ "sfx/escudo_1.ogg": [
+  "Kenney, Impact Sounds: impactPlate_heavy_000",
+  "Kenney, Impact Sounds: impactWood_heavy_000"
+ ],
+ "sfx/escudo_2.ogg": [
+  "Kenney, Impact Sounds: impactPlate_heavy_002",
+  "Kenney, Impact Sounds: impactWood_heavy_002"
+ ],
+ "sfx/escudo_3.ogg": [
+  "Kenney, Impact Sounds: impactPlate_heavy_004",
+  "Kenney, Impact Sounds: impactWood_heavy_004"
+ ],
+ "sfx/arco_1.ogg": [
+  "Kenney, Impact Sounds: impactWood_light_000",
+  "OpenGameArt: sound-effects-from-monster-rpg-2/Monster RPG 2 Sound Effects - OGG/Monster RPG 2 Sound Effects - OGG/Whip.ogg",
+  "OpenGameArt: swishes-sound-pack/swishes/swishes/swish-2.wav"
+ ],
+ "sfx/arco_2.ogg": [
+  "Kenney, Impact Sounds: impactWood_light_002",
+  "OpenGameArt: sound-effects-from-monster-rpg-2/Monster RPG 2 Sound Effects - OGG/Monster RPG 2 Sound Effects - OGG/Whip.ogg",
+  "OpenGameArt: swishes-sound-pack/swishes/swishes/swish-2.wav"
+ ],
+ "sfx/arco_3.ogg": [
+  "Kenney, Impact Sounds: impactWood_light_003",
+  "OpenGameArt: sound-effects-from-monster-rpg-2/Monster RPG 2 Sound Effects - OGG/Monster RPG 2 Sound Effects - OGG/Whip.ogg",
+  "OpenGameArt: swishes-sound-pack/swishes/swishes/swish-2.wav"
+ ],
+ "sfx/besta_1.ogg": [
+  "Kenney, Impact Sounds: impactWood_medium_001",
+  "OpenGameArt: sfx-circuit-breaker/Circuit Breaker/switch on.wav",
+  "OpenGameArt: swishes-sound-pack/swishes/swishes/swish-2.wav"
+ ],
+ "sfx/besta_2.ogg": [
+  "Kenney, Impact Sounds: impactWood_medium_003",
+  "OpenGameArt: sfx-circuit-breaker/Circuit Breaker/switch off.wav",
+  "OpenGameArt: swishes-sound-pack/swishes/swishes/swish-2.wav"
+ ],
+ "sfx/flecha_voa_1.ogg": [
+  "OpenGameArt: medieval-sound-effects-weapon-textures/medieval_sfx_textures_1_of_2/Scythian Recurve Arrow Pass.wav"
+ ],
+ "sfx/flecha_voa_2.ogg": [
+  "OpenGameArt: medieval-sound-effects-weapon-textures/medieval_sfx_textures_1_of_2/Scythian Recurve Arrow Passby.wav"
+ ],
+ "sfx/flecha_madeira_1.ogg": [
+  "Kenney, Impact Sounds: impactPlank_medium_001",
+  "Kenney, Impact Sounds: impactWood_light_001"
+ ],
+ "sfx/flecha_madeira_2.ogg": [
+  "Kenney, Impact Sounds: impactPlank_medium_003",
+  "Kenney, Impact Sounds: impactWood_light_003"
+ ],
+ "sfx/flecha_madeira_3.ogg": [
+  "Kenney, Impact Sounds: impactPlank_medium_004",
+  "Kenney, Impact Sounds: impactWood_light_004"
+ ],
+ "sfx/flecha_carne_1.ogg": [
+  "Kenney, Impact Sounds: impactSoft_medium_000",
+  "OpenGameArt: squish-sounds-effects/squish_05.mp3"
+ ],
+ "sfx/flecha_carne_2.ogg": [
+  "Kenney, Impact Sounds: impactSoft_medium_002",
+  "OpenGameArt: squish-sounds-effects/squish_06.mp3"
+ ],
+ "sfx/flecha_carne_3.ogg": [
+  "Kenney, Impact Sounds: impactSoft_medium_004",
+  "OpenGameArt: squish-sounds-effects/squish_03.mp3"
+ ],
+ "sfx/flecha_metal_1.ogg": [
+  "Kenney, Impact Sounds: impactMetal_light_000"
+ ],
+ "sfx/flecha_metal_2.ogg": [
+  "Kenney, Impact Sounds: impactMetal_light_002"
+ ],
+ "sfx/flecha_metal_3.ogg": [
+  "Kenney, Impact Sounds: impactMetal_light_004"
+ ],
+ "sfx/flecha_chao_1.ogg": [
+  "Kenney, Impact Sounds: impactSoft_medium_001"
+ ],
+ "sfx/flecha_chao_2.ogg": [
+  "Kenney, Impact Sounds: impactSoft_medium_003"
+ ],
+ "sfx/bume_vai_1.ogg": [
+  "OpenGameArt: 100-cc0-sfx-2/sfx_100_v2/sfx100v2_air_02.ogg"
+ ],
+ "sfx/bume_vai_2.ogg": [
+  "OpenGameArt: 100-cc0-sfx-2/sfx_100_v2/sfx100v2_air_02.ogg"
+ ],
+ "sfx/bume_gira_1.ogg": [
+  "OpenGameArt: various-sound-effects-0/snd_flap.wav"
+ ],
+ "sfx/bume_gira_2.ogg": [
+  "OpenGameArt: various-sound-effects-0/snd_flap.wav"
+ ],
+ "sfx/bume_pega_1.ogg": [
+  "Kenney, Impact Sounds: impactWood_light_001",
+  "Kenney, RPG Audio: dropLeather"
+ ],
+ "sfx/bume_pega_2.ogg": [
+  "Kenney, Impact Sounds: impactWood_light_002",
+  "Kenney, RPG Audio: handleSmallLeather"
+ ],
+ "sfx/pegar_1.ogg": [
+  "Kenney, RPG Audio: handleSmallLeather"
+ ],
+ "sfx/pegar_2.ogg": [
+  "Kenney, RPG Audio: handleSmallLeather2"
+ ],
+ "sfx/moeda_1.ogg": [
+  "Kenney, RPG Audio: handleCoins"
+ ],
+ "sfx/moeda_2.ogg": [
+  "Kenney, RPG Audio: handleCoins2"
+ ],
+ "sfx/bau_1.ogg": [
+  "Kenney, RPG Audio: creak2",
+  "OpenGameArt: 100-cc0-sfx-2/sfx_100_v2/sfx100v2_lock_open_01.ogg"
+ ],
+ "sfx/bau_2.ogg": [
+  "Kenney, RPG Audio: creak3",
+  "OpenGameArt: various-sound-effects/sounds_8/lock.wav"
+ ],
+ "sfx/porta_1.ogg": [
+  "Kenney, RPG Audio: doorOpen_1"
+ ],
+ "sfx/porta_2.ogg": [
+  "Kenney, RPG Audio: doorOpen_2"
+ ],
+ "sfx/porta_fecha_1.ogg": [
+  "Kenney, RPG Audio: doorClose_1"
+ ],
+ "sfx/porta_fecha_2.ogg": [
+  "Kenney, RPG Audio: doorClose_3"
+ ],
+ "sfx/machado_1.ogg": [
+  "OpenGameArt: 100-cc0-metal-and-wood-sfx/100-CC0-wood-metal-SFX/wood_hit_01.ogg"
+ ],
+ "sfx/machado_2.ogg": [
+  "OpenGameArt: 75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_wood_hit_02.ogg"
+ ],
+ "sfx/machado_3.ogg": [
+  "OpenGameArt: 100-cc0-metal-and-wood-sfx/100-CC0-wood-metal-SFX/wood_hit_04.ogg"
+ ],
+ "sfx/picareta_1.ogg": [
+  "Kenney, Impact Sounds: impactMining_000"
+ ],
+ "sfx/picareta_2.ogg": [
+  "Kenney, Impact Sounds: impactMining_001"
+ ],
+ "sfx/picareta_3.ogg": [
+  "Kenney, Impact Sounds: impactMining_003"
+ ],
+ "sfx/picareta_4.ogg": [
+  "Kenney, Impact Sounds: impactMining_004"
+ ],
+ "sfx/madeira_1.ogg": [
+  "Kenney, Impact Sounds: impactWood_medium_000"
+ ],
+ "sfx/madeira_2.ogg": [
+  "Kenney, Impact Sounds: impactWood_medium_002"
+ ],
+ "sfx/madeira_3.ogg": [
+  "Kenney, Impact Sounds: impactWood_medium_004"
+ ],
+ "sfx/pedra_1.ogg": [
+  "Kenney, Impact Sounds: impactGeneric_light_000"
+ ],
+ "sfx/pedra_2.ogg": [
+  "Kenney, Impact Sounds: impactGeneric_light_002"
+ ],
+ "sfx/pedra_3.ogg": [
+  "Kenney, Impact Sounds: impactGeneric_light_003"
+ ],
+ "sfx/folhas_1.ogg": [
+  "OpenGameArt: various-sound-effects-0/rustling_of_the_weeds.wav"
+ ],
+ "sfx/folhas_2.ogg": [
+  "OpenGameArt: 20-rustles-dry-leaves/qubodup-rustle/rustle/rustle02.flac"
+ ],
+ "sfx/folhas_3.ogg": [
+  "OpenGameArt: 20-rustles-dry-leaves/qubodup-rustle/rustle/rustle01.flac"
+ ],
+ "sfx/arvore_cai_1.ogg": [
+  "OpenGameArt: tree-chop-fall-thud/chop-tree-fall.ogg"
+ ],
+ "sfx/raro_1.ogg": [
+  "OpenGameArt: chimey-ui-sounds/mousebyte_chimeyui/Chime_Confirm.mp3"
+ ],
+ "sfx/raro_2.ogg": [
+  "OpenGameArt: chimey-ui-sounds/mousebyte_chimeyui/Chime_Save.mp3"
+ ],
+ "sfx/lendario_1.ogg": [
+  "Kenney, Impact Sounds: impactBell_heavy_002",
+  "OpenGameArt: chimey-ui-sounds/mousebyte_chimeyui/Chime_LevelUp.mp3",
+  "OpenGameArt: magic-spell-sfx/magical_3.ogg"
+ ],
+ "sfx/menu_1.ogg": [
+  "Kenney, Interface Sounds: select_001"
+ ],
+ "sfx/menu_2.ogg": [
+  "Kenney, Interface Sounds: select_002"
+ ],
+ "sfx/ok_1.ogg": [
+  "Kenney, Interface Sounds: confirmation_001"
+ ],
+ "sfx/voltar_1.ogg": [
+  "Kenney, Interface Sounds: back_001"
+ ],
+ "sfx/voltar_2.ogg": [
+  "Kenney, Interface Sounds: back_002"
+ ],
+ "sfx/nao_1.ogg": [
+  "Kenney, Interface Sounds: error_004"
+ ],
+ "sfx/nao_2.ogg": [
+  "Kenney, Interface Sounds: error_006"
+ ],
+ "sfx/martelo_macio_1.ogg": [
+  "Kenney, Impact Sounds: impactMetal_medium_000",
+  "Kenney, Impact Sounds: impactSoft_heavy_000"
+ ],
+ "sfx/martelo_macio_2.ogg": [
+  "Kenney, Impact Sounds: impactMetal_medium_001",
+  "Kenney, Impact Sounds: impactSoft_heavy_001"
+ ],
+ "sfx/martelo_macio_3.ogg": [
+  "Kenney, Impact Sounds: impactMetal_medium_002",
+  "Kenney, Impact Sounds: impactSoft_heavy_002"
+ ],
+ "sfx/martelo_macio_4.ogg": [
+  "Kenney, Impact Sounds: impactMetal_medium_003",
+  "Kenney, Impact Sounds: impactSoft_heavy_003"
+ ],
+ "sfx/martelo_duro_1.ogg": [
+  "Kenney, Impact Sounds: impactMetal_heavy_000",
+  "OpenGameArt: metal-clang-sounds/clangs/clang - Marker #2.wav"
+ ],
+ "sfx/martelo_duro_2.ogg": [
+  "Kenney, Impact Sounds: impactMetal_heavy_001",
+  "OpenGameArt: metal-clang-sounds/clangs/clang - Marker #3.wav"
+ ],
+ "sfx/martelo_duro_3.ogg": [
+  "Kenney, Impact Sounds: impactMetal_heavy_002",
+  "OpenGameArt: metal-clang-sounds/clangs/clang - Marker #5.wav"
+ ],
+ "sfx/trinca_1.ogg": [
+  "OpenGameArt: 150-combat-sound-effects/150gameeffectsounds/04_magic_spells/Ice Spell Impact 4_s06.wav",
+  "OpenGameArt: fantasy-sound-effects-tinysized-sfx/tinysized/sfx-cc0/wood-twigs-break-01.wav"
+ ],
+ "sfx/trinca_2.ogg": [
+  "OpenGameArt: 150-combat-sound-effects/150gameeffectsounds/04_magic_spells/Ice Spell Impact 5_s06.wav",
+  "OpenGameArt: fantasy-sound-effects-tinysized-sfx/tinysized/sfx-cc0/wood-twigs-break-02.wav"
+ ],
+ "sfx/tempera_agua_1.ogg": [
+  "Freesound 132472 (FSD50K, marcado CC0)",
+  "OpenGameArt: 6-short-water-splashes/ezwa-water_splash/ezwa-water_splash/water_splash-04.flac",
+  "OpenGameArt: steam-release-sounds/steam_hisses/steam hisses - Marker #1.wav"
+ ],
+ "sfx/tempera_agua_2.ogg": [
+  "Freesound 132472 (FSD50K, marcado CC0)",
+  "OpenGameArt: 100-cc0-sfx/100-CC0-SFX_0/splash_02.ogg",
+  "OpenGameArt: steam-release-sounds/steam_hisses/steam hisses - Marker #3.wav"
+ ],
+ "sfx/tempera_oleo_1.ogg": [
+  "Freesound 417913 (FSD50K, marcado CC0)",
+  "OpenGameArt: 40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/bubble_01.ogg"
+ ],
+ "sfx/tempera_oleo_2.ogg": [
+  "Freesound 417913 (FSD50K, marcado CC0)",
+  "OpenGameArt: bubble-sound-effects/bubbles-single2.wav"
+ ],
+ "sfx/rebolo_1.ogg": [
+  "Kenney, RPG Audio: drawKnife1"
+ ],
+ "sfx/rebolo_2.ogg": [
+  "Kenney, RPG Audio: drawKnife2"
+ ],
+ "sfx/rebolo_3.ogg": [
+  "Kenney, RPG Audio: drawKnife3"
+ ],
+ "sfx/montagem_1.ogg": [
+  "Kenney, Impact Sounds: impactWood_medium_001",
+  "Kenney, RPG Audio: metalLatch"
+ ],
+ "sfx/montagem_2.ogg": [
+  "Kenney, Impact Sounds: impactWood_medium_003",
+  "Kenney, RPG Audio: metalClick"
+ ],
+ "sfx/fole_1.ogg": [
+  "OpenGameArt: breathing-tired/breathing tired.wav"
+ ],
+ "sfx/fole_2.ogg": [
+  "OpenGameArt: 100-cc0-sfx-2/sfx_100_v2/sfx100v2_air_01.ogg"
+ ],
+ "sfx/res_comum_1.ogg": [
+  "Kenney, Impact Sounds: impactMetal_medium_002",
+  "OpenGameArt: 100-cc0-sfx/100-CC0-SFX_0/bell_02.ogg"
+ ],
+ "sfx/res_epico_1.ogg": [
+  "Kenney, Impact Sounds: impactBell_heavy_001",
+  "OpenGameArt: 16bit-success-sound/sfx_-_success.ogg"
+ ],
+ "sfx/res_lendario_1.ogg": [
+  "Kenney, Impact Sounds: impactBell_heavy_000",
+  "OpenGameArt: chimey-ui-sounds/mousebyte_chimeyui/Chime_LevelUp.mp3",
+  "OpenGameArt: korg-minilogue-sounds/korg/korg/korgtaiko.wav",
+  "OpenGameArt: magic-spell-sfx/magical_1_0.ogg"
+ ],
+ "sfx/petala_1.ogg": [
+  "OpenGameArt: 20-rustles-dry-leaves/qubodup-rustle/rustle/rustle02.flac"
+ ],
+ "sfx/petala_2.ogg": [
+  "OpenGameArt: various-sound-effects-0/snd_flap.wav"
+ ],
+ "sfx/petala_3.ogg": [
+  "OpenGameArt: various-sound-effects-0/rustling_of_the_weeds.wav"
+ ],
+ "sfx/espinho_1.ogg": [
+  "OpenGameArt: 100-cc0-sfx/100-CC0-SFX_0/slam_04.ogg",
+  "OpenGameArt: 20-rustles-dry-leaves/qubodup-rustle/rustle/rustle02.flac",
+  "OpenGameArt: fantasy-sound-effects-tinysized-sfx/tinysized/sfx-cc0/wood-twigs-break-01.wav"
+ ],
+ "sfx/espinho_2.ogg": [
+  "OpenGameArt: 100-cc0-sfx/100-CC0-SFX_0/slam_02.ogg",
+  "OpenGameArt: fantasy-sound-effects-tinysized-sfx/tinysized/sfx-cc0/wood-twigs-break-02.wav",
+  "OpenGameArt: various-sound-effects-0/rustling_of_the_weeds.wav"
+ ],
+ "sfx/rosa_1.ogg": [
+  "OpenGameArt: magic-spell-sfx/magical_6_0.ogg",
+  "OpenGameArt: various-sound-effects-0/rustling_of_the_weeds.wav"
+ ],
+ "sfx/rosa_2.ogg": [
+  "OpenGameArt: 20-rustles-dry-leaves/qubodup-rustle/rustle/rustle02.flac",
+  "OpenGameArt: magic-spell-sfx/magical_2.ogg"
+ ],
+ "sfx/coracao_1.ogg": [
+  "OpenGameArt: heartbeat-sounds/heartbeat_fast_0.wav"
+ ],
+ "sfx/coracao_2.ogg": [
+  "OpenGameArt: heartbeat-sounds/heartbeat_fast_0.wav"
+ ],
+ "sfx/duende_ri_1.ogg": [
+  "OpenGameArt: evil-laugh-2/evil_laugh_02_0.ogg"
+ ],
+ "sfx/duende_ri_2.ogg": [
+  "OpenGameArt: sinister-laugh/evil laugh3.mp3"
+ ],
+ "sfx/duende_ri_3.ogg": [
+  "OpenGameArt: evil-laugh-2/evil_laugh_02_0.ogg"
+ ],
+ "sfx/garrafa_1.ogg": [
+  "Kenney, Interface Sounds: glass_001",
+  "OpenGameArt: 3-pop-sounds/3pops/3pops/pop3.ogg"
+ ],
+ "sfx/garrafa_2.ogg": [
+  "Kenney, Interface Sounds: glass_002",
+  "OpenGameArt: pop-sounds-0/pop6.wav"
+ ],
+ "sfx/rolha_1.ogg": [
+  "OpenGameArt: pop-sounds-0/pop5.wav"
+ ],
+ "sfx/rolha_2.ogg": [
+  "OpenGameArt: 3-pop-sounds/3pops/3pops/pop1.ogg"
+ ],
+ "sfx/cogumelo_estoura_1.ogg": [
+  "OpenGameArt: 3-pop-sounds/3pops/3pops/pop3.ogg",
+  "OpenGameArt: 80-cc0-rpg-sfx/80-CC0-RPG-SFX_0/creature_slime_04.ogg",
+  "OpenGameArt: steam-release-sounds/steam_hisses/steam hisses - Marker #2.wav"
+ ],
+ "sfx/cogumelo_estoura_2.ogg": [
+  "OpenGameArt: pop-sounds-0/pop6.wav",
+  "OpenGameArt: squish-sounds-effects/squish_05.mp3",
+  "OpenGameArt: steam-release-sounds/steam_hisses/steam hisses - Marker #4.wav"
+ ],
+ "sfx/fumaca_1.ogg": [
+  "OpenGameArt: steam-release-sounds/steam_hisses/steam hisses - Marker #2.wav"
+ ],
+ "sfx/fumaca_2.ogg": [
+  "OpenGameArt: steam-release-sounds/steam_hisses/steam hisses - Marker #4.wav"
+ ],
+ "sfx/isqueiro_1.ogg": [
+  "Freesound 378644 (FSD50K, marcado CC0)"
+ ],
+ "sfx/isqueiro_2.ogg": [
+  "Freesound 256308 (FSD50K, marcado CC0)"
+ ],
+ "sfx/tragada_1.ogg": [
+  "OpenGameArt: breathing-tired/breathing tired.wav"
+ ],
+ "sfx/tragada_2.ogg": [
+  "OpenGameArt: breathing-tired/breathing tired.wav"
+ ],
+ "sfx/gota_1.ogg": [
+  "Freesound 371830 (FSD50K, marcado CC0)"
+ ],
+ "sfx/gota_2.ogg": [
+  "Freesound 259499 (FSD50K, marcado CC0)"
+ ],
+ "sfx/gota_3.ogg": [
+  "Freesound 433887 (FSD50K, marcado CC0)"
+ ],
+ "sfx/copo_1.ogg": [
+  "OpenGameArt: cutlery-sounds/drop_cutlery_01.ogg"
+ ],
+ "sfx/copo_2.ogg": [
+  "OpenGameArt: 100-cc0-sfx/100-CC0-SFX_0/dishes_04.ogg"
+ ],
+ "sfx/copo_3.ogg": [
+  "OpenGameArt: 100-cc0-sfx/100-CC0-SFX_0/dishes_01.ogg"
+ ],
+ "sfx/copo_4.ogg": [
+  "OpenGameArt: 100-cc0-sfx/100-CC0-SFX_0/dishes_03.ogg"
+ ],
+ "sfx/copo_5.ogg": [
+  "Freesound 322406 (FSD50K, marcado CC0)"
+ ],
+ "sfx/coruja_1.ogg": [
+  "Freesound 398734 (FSD50K, marcado CC0)"
+ ],
+ "sfx/passaro_1.ogg": [
+  "OpenGameArt: forest-bird-sounds/forest_birds/Forest Birds/Forest Birds 5.wav"
+ ],
+ "sfx/passaro_2.ogg": [
+  "OpenGameArt: forest-bird-sounds/forest_birds/Forest Birds/Forest Birds 6.wav"
+ ],
+ "sfx/passaro_3.ogg": [
+  "OpenGameArt: bird-chirping-sounds/birdchirping071414.wav"
+ ],
+ "ambiente/vento.ogg": [
+  "OpenGameArt: wind1/wind2.wav"
+ ],
+ "ambiente/vento_oco.ogg": [
+  "OpenGameArt: wind/wind/wind/Wind2.ogg",
+  "OpenGameArt: wind/wind/wind/Wind.ogg"
+ ],
+ "ambiente/floresta.ogg": [
+  "OpenGameArt: ambient-bird-sounds/birds-isaiah658_0.ogg"
+ ],
+ "ambiente/jardim.ogg": [
+  "OpenGameArt: forest-bird-sounds/forest_birds/Forest Birds/Raw/Forest 5.wav"
+ ],
+ "ambiente/grilos.ogg": [
+  "OpenGameArt: cricket-sounds/cricketsounds090613.wav"
+ ],
+ "ambiente/rio.ogg": [
+  "OpenGameArt: 100-cc0-sfx-2/sfx_100_v2/sfx100v2_loop_water_02.ogg"
+ ],
+ "ambiente/fogueira.ogg": [
+  "OpenGameArt: fireplace-sound-loop/fire.wav"
+ ],
+ "ambiente/conversa.ogg": [
+  "OpenGameArt: crowd-shoutingspeaking-ambience/crowd_shouting_0.ogg"
+ ],
+ "ambiente/gotas.ogg": [
+  "Freesound 269343 (FSD50K, marcado CC0)",
+  "Freesound 433887 (FSD50K, marcado CC0)"
+ ]
+}

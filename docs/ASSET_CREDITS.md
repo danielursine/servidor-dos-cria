@@ -94,3 +94,12 @@ Os arquivos originais ficam fora do Git. O que está no repositório é a peça 
 | Tarantula Base (vira aranha, filhote e Aranha Rainha, recoloridas, com coroa de cristal nossa) | Polyfork, polyfork.dev/asset/tarantula-base | CC BY 4.0, crédito obrigatório; não redistribuir o arquivo | caverna; arquivo fora do Git |
 | Honeybee Base (vira abelha, recolorida) | Polyfork, polyfork.dev/asset/honeybee-base | CC BY 4.0, crédito obrigatório; não redistribuir o arquivo | Vênus; arquivo fora do Git |
 | Caverna, teias, ovos, lanterna | do projeto | do projeto | `caverna.gd`, `teia.gd`, `ovo.gd` |
+
+## Áudio (branch claude/audio-venus-cogumelos)
+Origem arquivo por arquivo em `recursos/sons/origem.json`. Baixados do pacote npm `game-sound-effects` 0.2.6 (repositório ChrisWu132/game-sfx), que reúne os três acervos abaixo em CC0; cortados, somados e nivelados por `ferramentas/preparar_audio.py`.
+| Peça | Autor | Licença | Onde |
+|---|---|---|---|
+| Impact Sounds, Interface Sounds, RPG Audio | Kenney, kenney.nl | CC0 1.0 (texto da licença conferido no pacote dele) | passos, pancadas, metal, porta, moeda, interface |
+| 83 gravações do OpenGameArt | autores no OpenGameArt; o nome da página e do arquivo está em `origem.json` | CC0 1.0 segundo o acervo; página de cada um não aberta daqui (site bloqueado neste ambiente) | vento, floresta, grilos, rio, fogueira, conversa, lâmina no ar, flecha, vapor |
+| 10 gravações do Freesound | pelo número em `origem.json`, via FSD50K | CC0 1.0 segundo os metadados do FSD50K | gotas, fritura da têmpera, isqueiro, coruja, louça |
+| Nove músicas (`recursos/sons/musica/`) | composição e instrumentos nossos, `ferramentas/compor_trilha.py` | do projeto | **provisórias**: para trocar, basta pôr outro arquivo com o mesmo nome |

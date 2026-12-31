@@ -20,6 +20,7 @@ static func por(n: Node3D, e: Dictionary) -> void:
 	p.position = Vector3(o[0], 0.0, o[1])
 	n.add_child(p)
 	p.add_to_group("porta_casa")
+	if p.def.tipo == "taverna": p.add_to_group("porta_taverna")
 	p.inter = Interagivel.criar(p, Vector3(0, 1.0, 0.25), p._rotulo, p.entrar, 1.9)
 
 static func de(qual: String) -> PortaCasa:
@@ -55,7 +56,7 @@ func _process(delta: float) -> void:
 func entrar() -> void:
 	if trancada(): Som.tocar("nao"); return
 	_erguer()
-	Som.tocar("madeira", 0.7)
+	Som.tocar("porta")
 	Jogo.principal.passar_porta(func() -> void:
 		while sala.falta(): sala.adiantar()       # só pesa se o aparelho não deu conta na chegada
 		sala.abrir())

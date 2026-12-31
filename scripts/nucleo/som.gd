@@ -1,6 +1,6 @@
 extends Node
-## Sons sintetizados na hora: a base não depende de nenhum arquivo de áudio.
-## Para trocar por gravações, basta colocar AudioStream em `_banco` com o mesmo nome.
+## Efeitos sonoros. Quem tem gravação em recursos/sons/sfx toca a gravação, sorteando entre as variações; o resto é
+## sintetizado na hora. Para trocar um som, troque o arquivo NOME_1.ogg (e _2, _3...) de mesmo nome.
 
 const HZ := 22050
 ## Amostras além do fim. O motor lê a amostra seguinte para suavizar, inclusive na última: sem esta
@@ -11,6 +11,17 @@ var _banco := {}
 var _vozes: Array[AudioStreamPlayer] = []
 var _i := 0
 var _lacos := {}
+var trilha: Trilha
+var _vozes3d: Array[AudioStreamPlayer3D] = []
+var _i3 := 0
+var _quantas := {}            ## nome -> quantas variações gravadas (0 = sintetizado)
+var _ultima := {}             ## nome -> variação que acabou de tocar, para não repetir
+var _quando := {}             ## nome -> instante, para o mesmo som não empilhar no mesmo quadro
+const JUNTO := 28             ## ms
+
+## Nome antigo do jogo -> gravação que o substitui.
+const GRAVADO := {"passo": "passo_grama", "vento": "corte_leve", "vento_forte": "corte_pesado", "metal": "bloqueio", "metal_frio": "martelo_duro",
+	"metal_mole": "martelo_macio", "corda": "arco", "racha": "trinca", "chiado": "fumaca"}
 
 ## nome: [duração, freq inicial, freq final, ruído 0-1, decaimento, harmônicos, volume]
 const RECEITAS := {
@@ -44,10 +55,75 @@ const RECEITAS := {
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
-	for i in 12:
+	_canais()
+	for i in 16:
 		var v := AudioStreamPlayer.new()
+		v.bus = "Efeitos"
 		add_child(v)
 		_vozes.append(v)
+	for i in 10:
+		var v := AudioStreamPlayer3D.new()
+		# O volume já vem da distância em em(): aqui só interessa de que lado o som está.
+		v.bus = "Efeitos"; v.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED; v.panning_strength = 0.7
+		add_child(v)
+		_vozes3d.append(v)
+	trilha = Trilha.new()
+	add_child(trilha)
+
+## Música, Ambiente (a rua, que a parede abafa), Dentro (o que soa na sala) e Efeitos. No fim, um limite que não deixa estourar.
+func _canais() -> void:
+	for n: String in ["Musica", "Ambiente", "Dentro", "Efeitos"]:
+		if AudioServer.get_bus_index(n) >= 0: continue
+		AudioServer.add_bus()
+		AudioServer.set_bus_name(AudioServer.bus_count - 1, n)
+		AudioServer.set_bus_send(AudioServer.bus_count - 1, "Master")
+	var l := AudioEffectHardLimiter.new()
+	l.ceiling_db = -0.8
+	AudioServer.add_bus_effect(0, l)
+
+## Volumes das opções. Chamado quando o jogador mexe numa barra.
+func regular(o: Dictionary) -> void:
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(float(o.volume), 0.0001)))
+	AudioServer.set_bus_mute(0, bool(o.mudo))
+	for q: Array in [["Musica", "vol_musica", 0.75], ["Ambiente", "vol_ambiente", 1.0], ["Dentro", "vol_ambiente", 1.0], ["Efeitos", "vol_efeitos", 1.0]]:
+		AudioServer.set_bus_volume_db(AudioServer.get_bus_index(q[0]), linear_to_db(maxf(float(o[q[1]]) * float(q[2]), 0.0001)))
+
+func calar(sim: bool) -> void:
+	Jogo.opcoes.mudo = sim
+	Jogo.gravar_opcoes()
+
+## No teclado, N cala e devolve o som na hora.
+func _unhandled_key_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_N and Jogo.slot >= 0: calar(not Jogo.opcoes.mudo)
+
+## A gravação de um nome, sem repetir a última. Sem gravação, a síntese; sem nada, null.
+func _fonte(nome: String) -> AudioStream:
+	var g: String = nome if _variacoes(nome) > 0 else GRAVADO.get(nome, nome)
+	var n := _variacoes(g)
+	if n > 0:
+		var k := randi() % n
+		if n > 1 and k == int(_ultima.get(g, -1)): k = (k + 1) % n
+		_ultima[g] = k
+		var c := "%s_%d" % [g, k + 1]
+		if not _banco.has(c): _banco[c] = load(GRAVACAO % [g, k + 1])
+		return _banco[c]
+	if not RECEITAS.has(nome): return null
+	if not _banco.has(nome): _banco[nome] = _sintetizar(RECEITAS[nome], false)
+	return _banco[nome]
+
+const GRAVACAO := "res://recursos/sons/sfx/%s_%d.ogg"
+func _variacoes(g: String) -> int:
+	if not _quantas.has(g):
+		var n := 0
+		while ResourceLoader.exists(GRAVACAO % [g, n + 1]): n += 1
+		_quantas[g] = n
+	return _quantas[g]
+
+func _pode(nome: String) -> bool:
+	var t := Time.get_ticks_msec()
+	if t - int(_quando.get(nome, -1000)) < JUNTO: return false
+	_quando[nome] = t
+	return true
 
 ## Som de cogumelo: tudo abafa e ondula. Os efeitos ficam desligados o resto do tempo.
 var _onda: AudioEffectChorus
@@ -58,9 +134,8 @@ func sonho(k: float) -> void:
 		_onda = AudioEffectChorus.new()
 		_onda.voice_count = 2
 		_abafa = AudioEffectLowPassFilter.new()
-		AudioServer.add_bus_effect(0, _onda); AudioServer.add_bus_effect(0, _abafa)
-	var n := AudioServer.get_bus_effect_count(0)
-	for i in [n - 2, n - 1]: AudioServer.set_bus_effect_enabled(0, i, k > 0.01)
+		AudioServer.add_bus_effect(0, _onda, 0); AudioServer.add_bus_effect(0, _abafa, 1)      # antes do limite, que é sempre o último
+	for i in 2: AudioServer.set_bus_effect_enabled(0, i, k > 0.01)
 	_onda.wet = 0.55 * k
 	for i in 2:
 		_onda.set_voice_depth_ms(i, 3.0 + 9.0 * k)
@@ -68,15 +143,14 @@ func sonho(k: float) -> void:
 	_abafa.cutoff_hz = lerpf(18000.0, 1500.0, k)
 
 func tocar(nome: String, tom := 1.0, volume := 1.0) -> void:
-	if not RECEITAS.has(nome):
-		return
-	if not _banco.has(nome):
-		_banco[nome] = _sintetizar(RECEITAS[nome], false)
+	if not _pode(nome): return
+	var st := _fonte(nome)
+	if st == null: return
 	var v := _vozes[_i]
 	_i = (_i + 1) % _vozes.size()
-	v.stream = _banco[nome]
-	v.pitch_scale = clampf(tom * randf_range(0.96, 1.04), 0.2, 4.0)
-	v.volume_db = linear_to_db(clampf(volume, 0.001, 2.0))
+	v.stream = st
+	v.pitch_scale = clampf(tom * randf_range(0.95, 1.05), 0.2, 4.0)
+	v.volume_db = linear_to_db(clampf(volume * randf_range(0.88, 1.0), 0.001, 2.0))
 	v.play()
 
 ## Som gravado em recursos/sons, na afinação exata pedida (tocar() desafina de propósito).
@@ -89,12 +163,20 @@ func nota(nome: String, tom := 1.0, volume := 1.0) -> void:
 	v.volume_db = linear_to_db(clampf(volume, 0.001, 2.0))
 	v.play()
 
-## Toca com o volume caindo conforme a distância do jogador.
+## Toca num ponto do mundo: o volume cai com a distância e o lado vem de onde ele está.
 func em(nome: String, pos: Vector3, tom := 1.0) -> void:
 	if is_instance_valid(Jogo.jogador):
 		var dist := Jogo.jogador.global_position.distance_to(pos)
 		if dist < 34.0:
-			tocar(nome, tom, 1.0 - dist / 34.0)
+			if not _pode(nome): return
+			var st := _fonte(nome)
+			if st == null: return
+			var v := _vozes3d[_i3]
+			_i3 = (_i3 + 1) % _vozes3d.size()
+			v.stream = st; v.global_position = pos
+			v.pitch_scale = clampf(tom * randf_range(0.95, 1.05), 0.2, 4.0)
+			v.volume_db = linear_to_db(clampf((1.0 - dist / 34.0) * randf_range(0.88, 1.0), 0.001, 1.0))
+			v.play()
 
 ## Som contínuo (fogo, fole). volume 0 desliga.
 func laco(nome: String, volume: float, tom := 1.0) -> void:
@@ -102,7 +184,9 @@ func laco(nome: String, volume: float, tom := 1.0) -> void:
 		if volume <= 0.0:
 			return
 		var p := AudioStreamPlayer.new()
-		p.stream = _sintetizar([1.6, 90, 90, 0.97, 0.0, 1, 0.5], true)
+		p.stream = trilha._laco("fogueira") if nome == "fogo" else null
+		if p.stream == null: p.stream = _sintetizar([1.6, 90, 90, 0.97, 0.0, 1, 0.5], true)
+		p.bus = "Efeitos"
 		add_child(p)
 		_lacos[nome] = p
 	var v: AudioStreamPlayer = _lacos[nome]

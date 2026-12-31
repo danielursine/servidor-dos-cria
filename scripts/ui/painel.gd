@@ -132,6 +132,7 @@ func botao(pai: Container, texto: String, f: Callable, ativo := true, ao_focar :
 		Som.tocar("menu")
 		_foco = _botoes.find(b)
 		f.call())
+	b.focus_entered.connect(func() -> void: if _botoes.find(b) != _foco: _foco = _botoes.find(b); Som.tocar("menu", 1.25, 0.35))
 	if ao_focar.is_valid(): b.focus_entered.connect(ao_focar)
 	pai.add_child(b)
 	_botoes.append(b)
@@ -198,7 +199,7 @@ func ficha_material(id: String) -> void:
 
 func fechar() -> void:
 	if not pode_fechar: return
-	Som.tocar("menu", 0.8)
+	Som.tocar("voltar")
 	fechou.emit()
 	queue_free()
 

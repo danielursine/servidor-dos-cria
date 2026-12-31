@@ -11,6 +11,7 @@ func atualizar() -> void:
 	botao(esq, "Inventário e Diário", func() -> void: Jogo.ui.abrir(TelaInventario.new()); queue_free(), true, Callable(), "itens")
 	botao(esq, "Nome e fama da forja", func() -> void: Jogo.ui.abrir(TelaFama.new()); queue_free(), true, Callable(), "forjar")
 	botao(esq, "Opções", func() -> void: Jogo.ui.abrir(TelaOpcoes.new()), true, Callable(), "opcoes")
+	botao(esq, "Ligar o som" if Jogo.opcoes.mudo else "Mudo", func() -> void: Som.calar(not Jogo.opcoes.mudo); refazer(), true, Callable(), "opcoes")
 	botao(esq, "Salvar", func() -> void:
 		if Jogo.salvar(): limpar_dir(); texto(dir, "Salvo."), true, Callable(), "salvar")
 	botao(esq, "Salvar e sair para o menu", func() -> void: Jogo.salvar(); queue_free(); Jogo.principal.voltar_menu(), true, Callable(), "sair")

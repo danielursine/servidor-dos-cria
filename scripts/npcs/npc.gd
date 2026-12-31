@@ -104,7 +104,8 @@ func _tocar(dj: float) -> void:
 	if _musica == null:
 		if v <= 0.0: return
 		_musica = AudioStreamPlayer.new(); var st: AudioStreamOggVorbis = load("res://recursos/sons/alaude_%s.ogg" % def.mundo); st.loop = true
-		_musica.stream = st; add_child(_musica); _musica.volume_db = -60.0
+		_musica.stream = st; _musica.bus = "Musica"; add_child(_musica); _musica.volume_db = -60.0
+	Trilha.bardo = maxf(Trilha.bardo, minf(v, 1.0))
 	if v > 0.0 and not _musica.playing and is_inside_tree(): _musica.play()
 	_musica.volume_db = linear_to_db(maxf(move_toward(db_to_linear(_musica.volume_db), v * 0.7, 0.02), 0.0001))
 	if v <= 0.0 and _musica.volume_db < -55.0: _musica.stop()

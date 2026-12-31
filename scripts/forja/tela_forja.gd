@@ -966,6 +966,7 @@ func _process(delta: float) -> void:
 			var col := _coluna_do_foco()
 			_mover_peca(Vector3(-s.x_de(roundi(col)) * esc * 0.84, 0.0, -1.10), 0.84, 0.95, delta)
 			_brasas.emitting = not leve
+			if _sopra and _folego < 0.15: Som.tocar("fole", 1.0, 0.9)
 			if _sopra: _folego = minf(1.0, _folego + delta * 5.0)
 			_esquentar(delta, true, col)
 			if fase != F.FOGO: return
@@ -1018,7 +1019,7 @@ func _esquentar(delta: float, no_fogo: bool, col := 0.0) -> void:
 	_calor_visual()
 	if s.queima > 0.08 and q0 <= 0.08: _dizer("Cheiro de coisa queimada. O que ele tinha de especial está indo embora.")
 	if s.trinca > t0 and int(s.trinca * 14) > int(t0 * 14):
-		Som.tocar("racha", 1.4, 0.5)
+		Som.tocar("trinca", 1.2, 0.6)
 		_dizer("Estalou. Está quente demais.")
 	if s.quebrou(): _concluir()
 
@@ -1206,7 +1207,8 @@ func _bater(f: float) -> void:
 	_alvo.acusar(2 if bom else 1 if ev.quente else 0)
 	_musica.golpe({"j": Compasso.ERRO if ev.frio else Compasso.PERFEITO if bom and f > 0.8 else Compasso.BOM, "nota": s.golpes % 16}, f)
 	_mostrar_combo()
-	if ev.frio: Som.tocar("metal_frio", lerpf(1.2, 0.8, f), 0.4)
+	# Metal mole engole a pancada; duro devolve. O tom desce com a força e com a altura do martelo.
+	Som.tocar("martelo_duro" if ev.frio else "martelo_macio", lerpf(1.25, 0.85, f), 0.35 + 0.65 * f)
 	_palavra({"solda": "soldou!", "alonga": "esticou", "engrossa": "engrossou", "curva": "entortou"}.get("solda" if ev.solda else str(ev.modo), "") if bom and not s.molde else "assentou" if bom else "frio!" if ev.frio else "mole demais" if ev.quente else "cansou", AlvoForja.VERDE if bom else AlvoForja.VERMELHO, 30 + int(f * 8), alvo)
 	var quente := clampf(mv.estado(clampi(int(_cursor.x / s.dx + SessaoForja.N * 0.5), 0, SessaoForja.N - 1)) + 1.0, 0.0, 1.5)
 	Efeitos.estouro(global_position + alvo, Color("#ffd070") if not ev.frio else Color("#d8d0c0"), int((5 + f * 16) * (0.4 + quente * 0.6)), 1.8 + f, 0.018, 6.0, self)
@@ -1217,7 +1219,7 @@ func _bater(f: float) -> void:
 	_contorno()
 	var p := Leitura.palpite(s) if s.livre else ""
 	if s.trinca - antes > 0.02:
-		Som.tocar("racha", 1.3, 0.6)
+		Som.tocar("trinca", 1.0, 0.8)
 		_dizer("Vai partir! Esquente a trinca e bata de leve em cima." if s.trinca > 0.6 else "Trincou: estava frio. Quente e de leve, a trinca fecha." if ev.frio else "O metal cansou aí. Devolva ao fogo ou mude de lugar.", 5)
 	elif p != _palpite and s.golpes > 3:
 		_palpite = p
@@ -1248,7 +1250,7 @@ func _entrar() -> void:
 	if q.material != "": Jogo.tirar(q.material)
 	_mergulho = 0.0
 	_bafos = 0
-	Som.tocar("chiado", 1.2 - float(q.severidade) * 0.5, 0.35 + clampf(s.estado_calor(), 0, 1) * 0.4)
+	Som.tocar("tempera_oleo" if _liq.begins_with("oleo") or _liq in ["sangue_serpente"] else "tempera_agua", 1.15 - float(q.severidade) * 0.3, 0.45 + clampf(s.estado_calor(), 0, 1) * 0.6)
 	_vapor(18, 1.8)
 
 func _na_tempera(delta: float) -> void:
@@ -1368,7 +1370,7 @@ func _no_rebolo(delta: float, x: float) -> void:
 		mv.refinar(u, delta)
 		_seq += 1
 		if _seq % 5 == 0: Efeitos.estouro(global_position + topo + Vector3(0, 0, 0.1), Color("#fff0b0") if mv.lixa[i] < 1.7 else Color("#7aa0ff"), 4, 2.2, 0.014, 5.0, self)
-		if _seq % 14 == 0: Som.nota("forja_malho", lerpf(1.7, 2.6, clampf(mv.lixa[i] / 1.7, 0.0, 1.0)), 0.16)
+		if _seq % 11 == 0: Som.tocar("rebolo", lerpf(0.9, 1.5, clampf(mv.lixa[i] / 1.7, 0.0, 1.0)), 0.7)
 		Acoes.vibrar(0.12 if mv.lixa[i] < 1.7 else 0.4, 0.05)
 		if antes < 0.8 and mv.lixa[i] >= 0.8: Som.nota("forja_bom", 1.0 + i * 0.06, 0.5)
 		if antes < 1.75 and mv.lixa[i] >= 1.75: _dizer("Azulou: o rebolo esquentou o fio aí.", 4)
@@ -1506,7 +1508,7 @@ func _revelar() -> void:
 	cx.add_child(v)
 	_dizer("", 0)
 	if not _resultado.ok:
-		Som.tocar("racha")
+		Som.tocar("trinca", 0.8)
 		var e := Dados.material(_resultado.escoria)
 		_rot(v, "Escória", 46, Tema.TINTA, Tema.titulo())
 		_rot(v, _resultado.texto, 26)
@@ -1514,9 +1516,10 @@ func _revelar() -> void:
 		var de: String = Dados.material(s.principal()).curto if s.principal() != "" else "?"
 		Caderno.anotar("erro", "%s_%s" % [_resultado.causa, s.principal()], "%s na forja: a peça %s" % [de, Dados.forja.causas.get(_resultado.causa, "")])
 	else:
-		Som.tocar("revelar")
 		var it: Dictionary = _resultado.get("item", {})
-		var q: Dictionary = Dados.qualidade(int(it.qualidade) if not it.is_empty() else int(_resultado.parte.qualidade))
+		var nq := int(it.qualidade) if not it.is_empty() else int(_resultado.parte.qualidade)
+		Som.tocar("montagem"); Som.tocar("res_lendario" if nq >= 5 else "res_epico" if nq == 4 else "res_comum")
+		var q: Dictionary = Dados.qualidade(nq)
 		if not it.is_empty():
 			_rot(v, it.nome, 42, Tema.TINTA, Tema.titulo())
 			var f := FotoItem.new()

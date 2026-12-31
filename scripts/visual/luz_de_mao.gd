@@ -26,7 +26,7 @@ func _conferir() -> void:
 	if _corpo: _corpo.visible = tenho
 	var quer := tenho and is_instance_valid(Jogo.mundo) and (Ambiente.na_caverna > 0.0 or not Ambiente.na_sala and not Ambiente.na_forja and Jogo.forca_do_sol() < -0.05)
 	if _luz: _luz.visible = quer
-	if quer != acesa: acesa = quer; if quer: Som.tocar("fogo_acende" if Som.RECEITAS.has("fogo_acende") else "metal", 1.6, 0.3)
+	if quer != acesa: acesa = quer; if quer: Som.tocar("isqueiro", 1.0, 0.6)
 	if Ambiente.na_caverna > 0.0:
 		var alvo := 2.0 if quer else 1.0
 		if Ambiente.na_caverna != alvo: Ambiente.na_caverna = alvo; Jogo.mundo.ambiente.pintar()

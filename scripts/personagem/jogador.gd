@@ -236,8 +236,18 @@ static func _empunhadura(a: Dictionary) -> String:
 
 func _pisou(_lado: String) -> void:
 	if not is_on_floor() or estado != "livre": return
-	Som.tocar("passo", randf_range(0.92, 1.08))
+	Som.tocar(piso(), 1.0, 0.55 if agachado else 0.85)
 	if Vector2(velocity.x, velocity.z).length() > 5.5: Efeitos.estouro(global_position, Color(Jogo.mundo.def.chao[1]).lightened(0.2), 3, 1.4, 0.09)
+
+## De que é feito o chão sob o pé: decide o som do passo.
+func piso() -> String:
+	if imerso > 0.04: return "passo_agua"
+	if Jogo.mundo.sala: return "passo_madeira"
+	if Ambiente.na_caverna > 0.0: return "passo_pedra"
+	var p: Vector3 = Jogo.mundo.daqui(global_position)
+	if p.y > Jogo.mundo.altura(p.x, p.z) + 0.25: return "passo_madeira" if Jogo.mundo.id == "gaia" else "passo_pedra"      # em cima de telhado, ponte ou degrau
+	if Jogo.mundo._na_estrada(Vector2(p.x, p.z)): return "passo_grama" if Jogo.mundo.id == "gaia" else "passo_pedra"
+	return "passo_pedra" if Jogo.mundo.id == "mercurio" else "passo_grama"
 
 static func _veste(modelo: ModeloHumano, m: Malha, junta: String) -> void:
 	var mi := m.no(modelo.j[junta])
@@ -299,7 +309,7 @@ func _agachar(dir: Vector3) -> void:
 	if agachado: agachado = false; return
 	if Vector2(velocity.x, velocity.z).length() > 4.6 and dir.length() > 0.3: _deslizar(dir); return
 	agachado = true
-	Som.tocar("passo", 0.8, 0.7)
+	Som.tocar(piso(), 0.8, 0.7)
 
 func _deslizar(dir: Vector3) -> void:
 	if folego < 8.0: Som.tocar("nao", 0.7, 0.5); return
@@ -308,7 +318,7 @@ func _deslizar(dir: Vector3) -> void:
 	_gastar(14.0)
 	_iframes = maxf(_iframes, 0.22)
 	_ir("deslizar", TEMPO_DESLIZAR)
-	Som.tocar("rolar", 0.85)
+	Som.tocar("deslizar")
 	Evolucao.praticar("desvio", 0.4)
 	_poeira(8, 3.4)
 
@@ -654,7 +664,7 @@ func _physics_process(delta: float) -> void:
 		else:
 			modelo.animador.impacto(clampf(-vy * 0.55, 0.0, 6.0))
 			if vy < -6.0 and imerso < 0.4:
-				Som.tocar("passo", 0.8, 1.6)
+				Som.tocar("queda", 1.0, clampf(-vy / 14.0, 0.5, 1.2)); Som.tocar(piso(), 0.85)
 				_poeira(7, 2.6)
 				modelo.animador.peso_pouso = clampf((-vy - 5.0) / 10.0, 0.0, 1.0)
 				if estado == "livre" and (dir.length() < 0.3 or vy < -14.0): _ir("pouso", 0.20 + 0.18 * modelo.animador.peso_pouso)
@@ -779,7 +789,7 @@ func _poeira(n: int, vel: float) -> void:
 
 func _frear(vira: bool) -> void:
 	_ir("freio", 0.20 if vira else 0.30)
-	Som.tocar("passo", 0.6, 1.5)
+	Som.tocar(piso(), 0.7, 1.2)
 	Efeitos.estouro(global_position + velocity * 0.05, Color(Jogo.mundo.def.chao[1]).lightened(0.2), 8, 2.8, 0.1, 3.0)
 
 ## Arma que se bate com ela na mão. Arco e besta atiram em qualquer situação.
@@ -986,6 +996,15 @@ func montar_golpe(a: Dictionary, mult: float, forte: bool) -> Dictionary:
 	if Criativo.tem("dano"): dano = 9999.0
 	return {"chipre": FabricaItem.efeito(a, "amizade"), "dano": dano * mult * Evolucao.mult_dano(), "naturezas": nat, "origem": global_position, "autor": self, "empurra": (7.0 if forte else 2.2) + (6.0 if int(ol.get("golpes", 0)) > 0 and ol.get("slime", false) else 0.0), "cor": RastroLamina.cores_de(a, ol)[0], "pesado": forte, "estilo": Combate.familia(a), "untado": ol, "angulo": randf_range(-0.5, 0.5)}
 
+## Cada arma corta o ar do seu jeito.
+static func som_do_golpe(a: Dictionary, forte: bool) -> String:
+	match str(a.get("tipo", "")):
+		"adaga": return "adaga_ar"
+		"lanca": return "lanca_ar"
+		"machado", "martelo", "picareta": return "corte_pesado" if forte else "machado_ar"
+		"espadao": return "corte_pesado"
+	return "corte_pesado" if forte else "corte_leve"
+
 func _acertar(g: Dictionary) -> void:
 	var a := _da_vez()
 	if g.get("projetil", false):
@@ -996,7 +1015,7 @@ func _acertar(g: Dictionary) -> void:
 	if not _saiu:
 		_saiu = true
 		if _pesado and a.has("lenda"): Lendas.ao_descer(self, a)
-		Som.tocar("vento_forte" if _pesado else "vento", clampf(float(a.get("atributos", {}).get("vel", 1.2)), 0.7, 1.4))
+		Som.tocar(som_do_golpe(a, _pesado), clampf(float(a.get("atributos", {}).get("vel", 1.2)), 0.8, 1.25))
 	var golpe := montar_golpe(a, float(g.mult), _pesado)
 	if _mao_e(): golpe.dano = float(golpe.dano) * Duplas.ESQUERDA
 	golpe.quebra = g.get("quebra", false)
@@ -1112,8 +1131,8 @@ func _atirar(a: Dictionary, mult: float) -> void:
 	g.volta_leve = leve
 	p.golpe = g
 	Flechas.vestir(p, fl, g)
-	Som.tocar("corda", 0.8 if a.tipo == "besta" else 1.0)
-	if a.tipo == "besta": Jogo.principal.tremer(0.12); Som.tocar("metal", 1.3, 0.4)
+	Som.tocar("besta" if besta else "arco"); Som.tocar("flecha_voa", 1.0, 0.5)
+	if a.tipo == "besta": Jogo.principal.tremer(0.12)
 	Evolucao.praticar("lutador", 1.0)
 	_gastar_arma(a, 0.7)
 
@@ -1177,7 +1196,7 @@ func _lancar_bumerangue(_a: Dictionary, mult: float) -> void:
 		_bume(ModeloArma.malha(it), int(it.uid), g, d, i, lista.size(), func(_pos: Vector3, alvo: Node) -> void:
 			if alvo: _acertou(it, g, 1))
 		_gastar_arma(it, 0.5)
-	Som.tocar("vento_forte" if _pesado else "vento", 1.3)
+	Som.tocar("bume_vai", 0.85 if _pesado else 1.0)
 	Evolucao.praticar("lutador", 1.0)
 	_mostrar_bume()
 
@@ -1193,7 +1212,7 @@ func mao_que_pega(esq := false) -> Vector3: return (modelo.mao_e if esq else mod
 
 func _pegou(esq := false) -> void:
 	_mostrar_bume()
-	Som.tocar("metal_mole", 1.6, 0.6); Acoes.vibrar(0.2, 0.05)
+	Som.tocar("bume_pega"); Acoes.vibrar(0.2, 0.05)
 	Efeitos.clarao(mao_que_pega(esq), Color("#fff0c8"), 0.5, 0.12)
 	_t_pega = 0.22
 var _t_pega := 0.0
@@ -1333,7 +1352,7 @@ func levar_golpe(g: Dictionary) -> String:
 		if not esc.is_empty() and not FabricaItem.quebrado(esc): seg = clampf(0.6 + float(esc.atributos.defesa) * 0.03, 0.6, 0.95)
 		_gastar(float(g.dano) * (1.4 - seg))
 		_empurra = -de.normalized() * float(g.get("empurra", 3.0)) * 0.5
-		Som.tocar("metal", 0.7, 0.7)
+		Som.tocar("bloqueio" if esc.is_empty() else "escudo")
 		FabricaItem.gastar(esc, 1.5)
 		_revidar(autor, 0.6)
 		_tomar(float(g.dano) * (1.0 - seg), {})
@@ -1581,7 +1600,7 @@ func empunhar(uid: int) -> void:
 	_hab = 0
 	Jogo.equipamento_mudou.emit()
 	Jogo.avisar(it.nome)
-	Som.tocar("metal", 1.4, 0.4)
+	Som.tocar("montagem", 1.3, 0.6)
 
 func progresso_no() -> float:
 	return clampf(1.0 - recurso.vida / float(recurso.def.vida), 0.0, 1.0) if is_instance_valid(recurso) and recurso.vida > 0.0 else 0.0
@@ -1741,7 +1760,7 @@ func submerso() -> bool: return estado == "nadar" and imerso > 1.85
 
 func _respingo(n: int, vel: float, som := 0.6) -> void:
 	Efeitos.estouro(Vector3(global_position.x, _lamina + 0.05, global_position.z), Color("#d6efe9"), n, vel, 0.055, 6.0)
-	Som.tocar("respingo", randf_range(0.9, 1.15), som)
+	Som.tocar("nadar" if estado == "nadar" and som < 0.6 else "respingo", randf_range(0.9, 1.15), som)
 
 ## Braçada, mergulho e empuxo. Em cima o fôlego volta; embaixo ele escorre devagar e, no fim, só traz para cima.
 func _nadar(dir: Vector3, delta: float) -> Vector3:

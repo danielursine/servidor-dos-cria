@@ -64,7 +64,7 @@ func _ready() -> void:
 	_carta.scale = Vector2(0.05, 0.92)
 	var tw := create_tween()
 	tw.tween_property(_carta, "scale", Vector2.ONE, 0.30).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	Som.tocar("revelar" if int(it.qualidade) >= 3 else "metal", 1.1, 0.7)
+	Som.tocar("raro" if int(it.qualidade) >= 3 else "montagem", 1.0, 0.8)
 
 func _rot(v: Container, t: String, tam: int, cor: Color, f: Font = null) -> void:
 	var l := Tema.rotulo(t, tam, cor, f) if f else Tema.rotulo(t, tam, cor)

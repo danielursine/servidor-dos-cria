@@ -269,7 +269,7 @@ func gravar_opcoes() -> void:
 	aplicar_opcoes()
 
 func aplicar_opcoes() -> void:
-	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(float(opcoes.volume), 0.0001)))
+	Som.regular(opcoes)
 	grafico = Ajustes.resolver(opcoes)
 	var esc := clampf(float(grafico.escala_3d), 0.5, 1.0)
 	Ajustes.tela_3d(get_viewport(), esc)
