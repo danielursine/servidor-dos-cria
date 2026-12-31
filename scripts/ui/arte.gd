@@ -14,7 +14,8 @@ const DE_FRASCO := {"sonho": "pocao_veneno", "cura": "pocao", "mana": "pocao_man
 ## Primeira palavra do que se pode fazer -> [ícone, palavra curta da placa].
 const DE_VERBO := {"Cortar": ["machado", "Cortar"], "Minerar": ["picareta", "Minerar"], "Colher": ["colher", "Colher"], "Falar": ["falar", "Falar"], "Forjar": ["forjar", "Forjar"],
 	"Abrir": ["abrir", "Abrir"], "Ler": ["diario", "Ler"], "Passar": ["diario", "Ler"], "Dormir": ["dormir", "Dormir"], "Atravessar": ["atravessar", "Atravessar"], "Tocar": ["atravessar", "Tocar"],
-	"Cuidar": ["moeda", "Vitrine"], "Secador": ["material", "Secar"], "Mexer": ["pocao_outra", "Misturar"], "Mesa": ["grimorio", "Encantar"]}
+	"Cuidar": ["moeda", "Vitrine"], "Secador": ["material", "Secar"], "Mexer": ["pocao_outra", "Misturar"], "Mesa": ["grimorio", "Encantar"], "Entrar:": ["abrir", "Entrar"],
+	"Entrar": ["abrir", "Entrar"], "Sair": ["abrir", "Sair"], "Trancada:": ["abrir", "Trancada"], "Comer": ["pocao_outra", "Comer (6 ouro)"], "Pagar": ["moeda", "Rodada (20 ouro)"]}
 
 static var _folha: Texture2D
 static var _onde := {}
@@ -117,7 +118,12 @@ static func ficha_material(id: String) -> Dictionary:
 
 static func de_item(it: Dictionary) -> String: return DE_TIPO.get(str(it.tipo), "espada") if not it.is_empty() else "ataque"
 static func de_frasco(chave: String) -> String: return DE_FRASCO.get(chave.get_slice(":", 0), "pocao_outra")
-static func de_verbo(rotulo: String) -> Array: return DE_VERBO.get(rotulo.get_slice(" ", 0), ["usar", "Usar"])
+static func de_verbo(rotulo: String) -> Array:
+	# Roubo mostra quem está olhando: é a informação que decide.
+	if rotulo.begins_with("Roubar:"):
+		var v := rotulo.get_slice("(", 1).trim_suffix(")")
+		return ["usar", "Roubar" if v == "ninguém vendo" else "Roubar? %s vê" % v.trim_suffix(" está vendo")]
+	return DE_VERBO.get(rotulo.get_slice(" ", 0), ["usar", "Usar"])
 
 ## Recuo da tela por causa de furo de câmera e canto arredondado: esquerda, cima, direita, baixo.
 static var provar_recuo := Vector4.ZERO     ## só os testes mexem: finge um furo de câmera
