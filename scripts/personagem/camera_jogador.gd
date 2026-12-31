@@ -143,6 +143,7 @@ func _process(delta: float) -> void:
 		# escala e bem perto do olho para nunca entrar numa parede.
 		var r := Transform3D(Basis.from_euler(Vector3(-0.06, 0.05, 0.02) * 1.0).scaled(Vector3.ONE * 0.5), Vector3(0.008, -0.012 - (1.0 - k) * 0.16, -0.205))
 		dono.relogio.global_transform = t * r
+		dono.relogio.mostrar(_k, no_relogio, delta)
 	dono.relogio.visible = _k > 0.35
 	if _k <= 0.0: cam.fov = lerpf(lente, 50.0, ombro)
 	dono.modelo.visible = _k < 0.55 and dono.vampiro.voando <= 0.0

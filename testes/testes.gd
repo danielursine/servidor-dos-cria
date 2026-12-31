@@ -1289,10 +1289,11 @@ func t_sombreadores() -> void:
 	ok("liso > 0.01" in luz, "superfície fosca não calcula brilho")
 
 func t_relogio() -> void:
-	ok(is_equal_approx(RelogioDeBolso.angulo_da_vida(0, 60), 0.0), "vida zero no XII")
-	ok(is_equal_approx(RelogioDeBolso.angulo_da_vida(50, 60), -TAU * 5 / 12), "50 de vida no V")
-	ok(is_equal_approx(RelogioDeBolso.angulo_da_vida(60, 60), -PI), "seis corações no VI")
-	ok(RelogioDeBolso.angulo_da_vida(150, 160) > -TAU, "vida grande cabe em uma volta")
+	ok(is_equal_approx(RelogioDeBolso.angulo_da_vida(0), 0.0), "vida zero no alto")
+	ok(is_equal_approx(RelogioDeBolso.angulo_da_vida(50), -TAU * 5 / 20), "50 de vida no V")
+	ok(is_equal_approx(RelogioDeBolso.angulo_da_vida(200), -TAU), "vinte corações no XX")
+	ok(RelogioDeBolso.coracao_atual(47) == 4 and RelogioDeBolso.coracao_atual(50) == 4 and RelogioDeBolso.coracao_atual(51) == 5 and RelogioDeBolso.coracao_atual(0) == 0, "em qual coração a vida está")
+	for n: int in [1, 6, 9, 20]: ok(absf(RelogioDeBolso.angulo_do_coracao(0, n)) <= PI and is_equal_approx(RelogioDeBolso.angulo_do_coracao(0, n), -RelogioDeBolso.angulo_do_coracao(n - 1, n)), "corações centrados no alto e sem fechar a volta", n)
 	ok(RelogioDeBolso.hora_escrita(19.7) == "19:42", "hora escrita", RelogioDeBolso.hora_escrita(19.7))
 	ok(RelogioDeBolso.hora_escrita(0.0) == "00:00", "meia-noite")
 	ok(RelogioDeCinto.forca(1.0, 3.0) > 0.95, "vida cheia: luz forte e parada")

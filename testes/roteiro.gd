@@ -4541,3 +4541,16 @@ func c_pad20() -> void:
 	var m: Mob = Jogo.mundo.nascer("javali", j.global_position + j.camera.frente() * 4.0); await seg(0.3)
 	bt.call(JOY_BUTTON_RIGHT_SHOULDER, true); await seg(0.1); bt.call(JOY_BUTTON_RIGHT_SHOULDER, false); print("PAD RB travou ", j.alvo_travado, " ", j.alvo_travado == m, " ", Acoes.dispositivo)
 	await seg(0.4); await foto("mira")
+
+## Relógio na mão: fechado, abrindo, aberto de dia e de noite, vida cheia e baixa.
+func c_mao20() -> void:
+	RenderingServer.render_loop_enabled = false
+	await comecar("gaia", 12.0); _limpar_bichos(); await levar(4, 20, 0.0); var j: Jogador = Jogo.jogador
+	Input.action_press("ver_vida"); await _quadros(6); await foto("fechado"); await _quadros(4); await foto("abrindo"); await _quadros(60); await foto("aberto")
+	RenderingServer.render_loop_enabled = true
+	j.camera.set_physics_process(false); j.camera.set_process(false); j.camera.cam.fov = 26.0; await foto("perto"); j.camera.set_physics_process(true); j.camera.set_process(true)
+	Jogo.d.vida = 23.0; Jogo.d.hora = 23.0; await seg(1.5); await foto("noite")
+	Input.action_release("ver_vida"); await seg(0.6); await foto("guardado")
+
+func _quadros(n: int) -> void:
+	for i in n: await get_tree().process_frame
