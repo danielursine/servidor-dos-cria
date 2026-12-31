@@ -2,6 +2,17 @@
 
 Plano geral: `PROMPT_25_PLANO_MUNDO_ABERTO.md`.
 
+## 0.15: faixa verde, biomas maiores e duas adagas (pedido em `PROMPT_26_MUNDO_GRANDE.md`, espera o teste do Daniel)
+- **Faixa verde, causa:** a parede do desfiladeiro terminava no ar a 13 m do caminho, sem nada atrás. Vista da vila era uma fita esticada. Agora o morro é fechado e desce até o chão dos dois lados (`passo.gd`), e a terra continua fora do mapa (`Chao.arredor`). O teste `terra` reprova beirada no ar e triângulo com mais de 20 m no desfiladeiro.
+- **Tamanho:** Gaia 160 para 280 m, Mercúrio 190 para 300, Vênus 180 para 280. O desenhado à mão ficou onde estava; em volta, `regioes.gd` sorteia por semente mata, clareira, pedreira, roda de pedra, cogumelal, ruína e cristais, com vereda até cada um. O mapa explorado do save antigo é reposicionado.
+- **Horizonte:** três camadas de silhueta com névoa (`Ambiente._serra`), mata em imagem do outro lado da beira. A montanha não cerca mais a vila.
+- **Textura:** escala por material no chão e no desfiladeiro, segunda leitura virada para quebrar repetição, ladeira pintada pelo lado, sem a rachadura preta gigante de Mercúrio.
+- **Peso no pior ângulo, Alto (triângulos / chamadas):** Gaia (0, 14) 167.532/103 para 169.386/105. Mercúrio (0, -12) 165.974/113 para 175.590/123. Vênus (20, 10) 212.703/104 para 217.825/109.
+- **Carregamento:** terreno e enfeites viraram etapas menores. A obra da forja ainda é uma etapa só, de uns 90 ms aqui; por isso `SOLTA` foi de 92 para 150 m, e ir à vila vizinha e voltar não a reconstrói.
+- **Duas adagas:** cada mão tem dano, natureza, óleo, desgaste e rastro próprios. No golpe das duas juntas a esquerda bate por si, com metade do dano (a conta que já valia). O primeiro óleo vai na direita, o segundo na esquerda. Duas adagas arremessadas saem juntas e cada uma volta para a sua mão; a trajetória aprovada não mudou.
+- **Provas:** `cenario=belo` (`so=gaia`, `mercurio`, `venus`, com `noite`), `cenario=maos`, `cenario=anda`, filmes `k7`, `k8`, `k9`, testes `terra` e `regioes`.
+- **De fora:** Mercúrio → Vênus ainda por portal; chamadas do desfiladeiro não baixaram; a obra da forja em etapas.
+
 ## 0.14: Gaia mais leve e travessia Gaia → Mercúrio (espera o teste do Daniel)
 - **Peso no pior ângulo, Alto:** Gaia (0, 14) de 319 mil a 323 mil triângulos e 135 a 138 chamadas para 167.532 e 103. Mercúrio (0, -12) de 274 mil a 293 mil e 140 a 151 para 165.974 e 113. Vênus (20, 10) de 321.594 e 149 para 212.703 e 104. No desfiladeiro, até 131 mil triângulos e 173 chamadas.
 - **De onde saiu o peso:** cenário só perto e na frente da câmera, sombra curta, bicho e gente longe com malha simples.

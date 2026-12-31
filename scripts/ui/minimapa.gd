@@ -39,6 +39,16 @@ static func mascara(id: String) -> PackedByteArray:
 		m = PackedByteArray()
 		m.resize(N * N)
 		Jogo.d.explorado[id] = m
+		Jogo.d.explorado[id + ":tam"] = float(Dados.mundos[id].tamanho)
+	# O mundo cresceu depois deste save: o que já foi andado continua no mesmo lugar do pergaminho.
+	var agora := float(Dados.mundos[id].tamanho); var antes := float(Jogo.d.explorado.get(id + ":tam", Dados.mundos[id].get("antes", agora)))
+	if antes != agora:
+		var novo := PackedByteArray(); novo.resize(N * N)
+		for y in N:
+			for x in N:
+				var q := ((Vector2(x + 0.5, y + 0.5) / N - Vector2.ONE * 0.5) * agora / antes + Vector2.ONE * 0.5) * N
+				if q.x >= 0.0 and q.y >= 0.0 and q.x < N and q.y < N: novo[y * N + x] = m[int(q.y) * N + int(q.x)]
+		m = novo; Jogo.d.explorado[id] = m; Jogo.d.explorado[id + ":tam"] = agora
 	return m
 
 ## Abre a máscara em volta de p. Devolve verdadeiro se algo novo apareceu.

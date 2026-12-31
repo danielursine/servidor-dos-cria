@@ -51,7 +51,9 @@ var _folego_pausa := 0.0
 var _empurra := Vector3.ZERO
 var _no_coleta: NoColeta
 var _voando := false
-var _adagas_fora := 0
+var _fora := {"d": false, "e": false}      ## mão cuja adaga está voando
+var _adagas_fora: int:
+	get: return int(_fora.d) + int(_fora.e)
 var _arma_no: Node3D
 var bracos: BracosDeArma: ## quem põe as mãos no arco, na besta e no escudo
 	get: return (modelo.animador as AnimadorClipes).bracos
@@ -64,11 +66,13 @@ var _metros := 0.0
 var _pulo := 0.0           ## antecipação do salto
 var _t_inter := 0.0
 var _hab := 0
+var untado_e := {}         ## o mesmo, na lâmina da mão esquerda
 var untado := {}           ## óleo/veneno passado na lâmina: {nat, forca, golpes}
 var interagivel: Interagivel
 var recurso: NoColeta      ## árvore, veio ou planta na mira
 var alvo_perto: Node3D     ## bicho na frente da câmera
 var rastro: RastroLamina
+var rastro_e: RastroLamina  ## o da mão esquerda: cada lâmina risca com a sua cor
 var _pedido := {}
 var _carga := 0.0
 var corda: CordaDoArco      ## corda viva do arco e da besta
@@ -115,6 +119,8 @@ func _ready() -> void:
 	relogio_cinto.position = modelo.refs.cinto_atras
 	rastro = RastroLamina.new()
 	add_child(rastro)
+	rastro_e = RastroLamina.new()
+	add_child(rastro_e)
 	camera = CameraJogador.new()
 	camera.dono = self
 	add_child(camera)
@@ -131,12 +137,20 @@ var _malha_e: MeshInstance3D      ## segunda arma, na mão esquerda
 
 ## A arma que está batendo agora: golpe com "~" é o da mão esquerda.
 func _da_vez() -> Dictionary: return Duplas.esquerda() if _mao_e() else Jogo.equipado("arma")
+## Golpe em que as duas lâminas cortam juntas.
+func _as_duas() -> bool: return bool(_golpe.get("as_duas", false)) and Duplas.ativa()
+## O óleo da lâmina: cada mão tem o seu.
+func oleo(a: Dictionary) -> Dictionary: return untado_e if Duplas.ativa() and a.get("uid", -1) == Duplas.esquerda().uid else untado
+func untar(o: Dictionary) -> void:
+	if Duplas.ativa() and int(untado.get("golpes", 0)) > 0 and int(untado_e.get("golpes", 0)) <= 0: untado_e = o
+	else: untado = o
 func _mao_e() -> bool: return str(_golpe.get("anim", "")).ends_with("~") and Duplas.ativa()
 
 func vestir() -> void:
 	var a := Jogo.equipado("arma")
 	_por_na_mao(a)
 	_malha_e = Duplas.vestir(modelo, _malha_e)
+	if not Duplas.ativa(): untado_e = {}
 	acumulo = 0
 	trajar(modelo, Jogo.equipado("escudo"), Jogo.equipado("peito"), Jogo.equipado("pes"), Jogo.equipado("cabeca"), Jogo.equipado("anel"))
 	relogio.vestir(Jogo.equipado("peito"))
@@ -630,10 +644,12 @@ func _physics_process(delta: float) -> void:
 	var corta: bool = estado == "golpe" and not _golpe.get("projetil", false) and _t * _vel_ataque() > float(_golpe.ativo[0]) - 0.05 and _t * _vel_ataque() < float(_golpe.ativo[1]) + 0.03
 	corta = corta or estado == "aereo" and _t > float(_golpe.ativo[0]) * 0.8
 	corta = corta or estado == "coletar" and prog > 0.36 and prog < 0.58 and _no_coleta and _no_coleta.def.ferramenta != ""
-	rastro.passar(delta, corta, ponta_arma(), ponta_arma(0.42))
+	var so_e := _mao_e() and estado == "golpe"
+	rastro.passar(delta, corta and not so_e, ponta_arma(), ponta_arma(0.42))
+	rastro_e.passar(delta, corta and (so_e or (_as_duas() and estado in ["golpe", "aereo"])), ponta_esquerda(), ponta_esquerda(0.42))
 	_t_pega = maxf(0.0, _t_pega - delta)
-	_arma_malha.visible = _adagas_fora < 1 and not _arma_no_ar
-	if is_instance_valid(_malha_e): _malha_e.visible = _malha_e.mesh != null and not estado in ["coletar", "pegar", "relogio"]
+	_arma_malha.visible = not _fora.d and not _arma_no_ar
+	if is_instance_valid(_malha_e): _malha_e.visible = _malha_e.mesh != null and not _fora.e and not estado in ["coletar", "pegar", "relogio"]
 	_ambiente(delta)
 
 static func v2_de(v: Vector3) -> float: return Vector2(v.x, v.z).length()
@@ -747,7 +763,7 @@ func _abrir_golpe(g: Dictionary, forte: bool, custo: float) -> bool:
 		return false
 	_golpe = g.duplicate()
 	_pesado = forte
-	_ja = []
+	_ja = []; _ja_e = []
 	_saiu = false
 	_onda_saiu = false
 	_combo = 0
@@ -756,7 +772,8 @@ func _abrir_golpe(g: Dictionary, forte: bool, custo: float) -> bool:
 
 func _aereo(forte: bool) -> void:
 	if not _abrir_golpe(Combate.golpes_da_arma(Jogo.equipado("arma")).mergulho if forte else Combate.golpes_da_arma(Jogo.equipado("arma")).aereo, forte, 16.0 if forte else 10.0): return
-	rastro.comecar(RastroLamina.cores_de(Jogo.equipado("arma"), untado), true)
+	if Duplas.ativa(): _golpe.as_duas = true      # no ar as duas descem juntas
+	_riscar(true)
 	if forte: velocity.y = maxf(velocity.y, 4.5)
 	_ir("aereo", 2.5)
 	Som.tocar("vento_forte" if forte else "vento", 0.9)
@@ -783,6 +800,9 @@ func _onda_no_chao(onde: Vector3, r: float, k: float, explode := false) -> void:
 		Efeitos.estouro(onde + Vector3.UP * 0.1, Color(Jogo.mundo.def.chao[1]).darkened(0.1), 14 if _pesado else 8, 5.0 if _pesado else 3.4, 0.13)
 		Efeitos.natureza(onde + Vector3.UP * 0.3, golpe.naturezas, untado, _pesado)
 		Som.tocar("acerto_forte", 0.75, 0.8)
+	if _as_duas(): _segunda(golpe, func(outro: Dictionary, ja: Array) -> int:
+		Efeitos.natureza(onde + Vector3.UP * 0.3, outro.naturezas, untado_e, _pesado)
+		return Combate.roda(self, onde, r, outro, ja))
 	var n := Combate.roda(self, onde, r, golpe, _ja)
 	if n > 0: _acertou(a, golpe, n)
 
@@ -796,8 +816,9 @@ func _investir(forte: bool) -> void:
 	rotation.y = atan2(-d.x, -d.z)
 	_iframes = maxf(_iframes, 0.22)
 	_ir("golpe", float(_golpe.dur))
-	rastro.comecar(RastroLamina.cores_de(Jogo.equipado("arma"), untado), true)
-	rastro.vida = 0.42
+	if Duplas.ativa(): _golpe.as_duas = true
+	_riscar(true)
+	rastro.vida = 0.42; rastro_e.vida = 0.42
 	Som.tocar("vento_forte", 1.35)
 	_poeira(8, 3.6)
 
@@ -828,8 +849,12 @@ func _vel_ataque() -> float:
 
 ## Ponta de verdade da arma na mão (k = 1) ou um ponto no meio do cabo para a ponta.
 func ponta_arma(k := 1.0) -> Vector3:
-	if _mao_e() and estado == "golpe" and is_instance_valid(_malha_e) and _malha_e.mesh: return _malha_e.global_transform * Vector3(0, _malha_e.mesh.get_aabb().end.y * k, 0)
+	if _mao_e() and estado == "golpe": return ponta_esquerda(k)
 	return _arma_no.global_transform * Vector3(0, _comprimento * k, 0)
+
+func ponta_esquerda(k := 1.0) -> Vector3:
+	if is_instance_valid(_malha_e) and _malha_e.mesh: return _malha_e.global_transform * Vector3(0, _malha_e.mesh.get_aabb().end.y * k, 0)
+	return modelo.mao_e.global_position
 
 func _carregar(acao: String) -> void:
 	var a := Jogo.equipado("arma")
@@ -899,11 +924,17 @@ func _atacar(forte: bool, no_ponto := false) -> void:
 		Jogo.avisar("A corda está vazia. Falta o que atirar.")
 		Som.tocar("nao")
 		return
-	_ja = []
+	_ja = []; _ja_e = []
 	_saiu = false
 	_gastar(custo)
-	rastro.comecar(RastroLamina.cores_de(_da_vez(), untado), forte)
+	_riscar(forte)
 	_ir("golpe", float(_golpe.dur))
+
+## Começa o rastro de quem vai cortar: uma mão, a outra, ou as duas com cores próprias.
+func _riscar(forte: bool) -> void:
+	var e := Duplas.esquerda()
+	if not _mao_e(): rastro.comecar(RastroLamina.cores_de(Jogo.equipado("arma"), untado), forte)
+	if _mao_e() or _as_duas(): rastro_e.comecar(RastroLamina.cores_de(e, untado_e), forte)
 
 func _flecha() -> Dictionary:
 	var m := Jogo.equipado("municao")
@@ -919,11 +950,12 @@ func montar_golpe(a: Dictionary, mult: float, forte: bool) -> Dictionary:
 	for esp: String in ["anel", "peito", "pes", "cabeca"]:
 		for e: Dictionary in Jogo.equipado(esp).get("efeitos", []):
 			if e.id == "aura": nat[e.nat] = float(nat.get(e.nat, 0.0)) + float(e.forca) * 0.4
-	if int(untado.get("golpes", 0)) > 0 and untado.nat != "": nat[untado.nat] = float(nat.get(untado.nat, 0.0)) + float(untado.forca)
+	var ol := oleo(a)
+	if int(ol.get("golpes", 0)) > 0 and ol.nat != "": nat[ol.nat] = float(nat.get(ol.nat, 0.0)) + float(ol.forca)
 	if a.get("maldito", false): dano *= 1.3
 	dano *= vampiro.dano()
 	if Criativo.tem("dano"): dano = 9999.0
-	return {"chipre": FabricaItem.efeito(a, "amizade"), "dano": dano * mult * Evolucao.mult_dano(), "naturezas": nat, "origem": global_position, "autor": self, "empurra": (7.0 if forte else 2.2) + (6.0 if int(untado.get("golpes", 0)) > 0 and untado.get("slime", false) else 0.0), "cor": RastroLamina.cores_de(a, untado)[0], "pesado": forte, "estilo": Combate.familia(a), "untado": untado, "angulo": randf_range(-0.5, 0.5)}
+	return {"chipre": FabricaItem.efeito(a, "amizade"), "dano": dano * mult * Evolucao.mult_dano(), "naturezas": nat, "origem": global_position, "autor": self, "empurra": (7.0 if forte else 2.2) + (6.0 if int(ol.get("golpes", 0)) > 0 and ol.get("slime", false) else 0.0), "cor": RastroLamina.cores_de(a, ol)[0], "pesado": forte, "estilo": Combate.familia(a), "untado": ol, "angulo": randf_range(-0.5, 0.5)}
 
 func _acertar(g: Dictionary) -> void:
 	var a := _da_vez()
@@ -938,10 +970,10 @@ func _acertar(g: Dictionary) -> void:
 		Som.tocar("vento_forte" if _pesado else "vento", clampf(float(a.get("atributos", {}).get("vel", 1.2)), 0.7, 1.4))
 	var golpe := montar_golpe(a, float(g.mult), _pesado)
 	if _mao_e(): golpe.dano = float(golpe.dano) * Duplas.ESQUERDA
-	elif g.get("as_duas", false) and Duplas.ativa(): golpe.dano = float(golpe.dano) + float(montar_golpe(Duplas.esquerda(), float(g.mult), _pesado).dano) * 0.5
 	golpe.quebra = g.get("quebra", false)
 	golpe.ergue = g.get("ergue", 0.0)
 	if g.get("atravessa", false): golpe.empurra = 0.6
+	if _as_duas(): _segunda(golpe, func(outro: Dictionary, ja: Array) -> int: return Combate.leque(self, float(Dados.tipos[Duplas.esquerda().tipo].alcance), float(g.arco), outro, ja))
 	if randf() < Evolucao.chance_critico() or g.get("contra", false): golpe.dano = float(golpe.dano) * 1.6; golpe.critico = true
 	var alcance := float(Dados.tipos[a.tipo].alcance) if not a.is_empty() else 1.4
 	# Lâmina torta puxa para o lado.
@@ -957,6 +989,18 @@ func _acertar(g: Dictionary) -> void:
 			_gastar_arma(a, 0.7)
 	if n > 0: _acertou(a, golpe, n)
 
+## A lâmina da esquerda no golpe das duas: dano, natureza, óleo, sede e desgaste são os dela, não os da direita.
+var _ja_e: Array = []
+func _segunda(molde: Dictionary, bate: Callable) -> void:
+	var e := Duplas.esquerda()
+	var outro := montar_golpe(e, float(_golpe.mult) * JUNTAS, _pesado)
+	for k: String in ["quebra", "ergue", "empurra", "origem"]: outro[k] = molde.get(k, outro.get(k, 0.0))
+	var guarda := _ja; _ja = _ja_e
+	var n: int = bate.call(outro, _ja_e)
+	if n > 0: _acertou(e, outro, n)
+	_ja = guarda
+const JUNTAS := 0.5      ## na batida das duas, a segunda lâmina soma metade: é a mesma conta de antes, agora com efeito
+
 func _acertou(a: Dictionary, golpe: Dictionary, n: int) -> void:
 	Evolucao.praticar("lutador", 1.5 * n)
 	if _golpe.get("contra", false) and not _golpe.has("contou"):
@@ -967,11 +1011,12 @@ func _acertou(a: Dictionary, golpe: Dictionary, n: int) -> void:
 	Jogo.principal.congelar_impacto((0.12 if _golpe.get("cheio", false) or _golpe.get("contra", false) else 0.09) if _pesado else 0.045 if not golpe.get("critico", false) else 0.075)
 	if _pesado: Jogo.principal.tremer(0.30 if _golpe.get("cheio", false) else 0.22)
 	acumulo = mini(acumulo + 1, 5)
-	if int(untado.get("golpes", 0)) > 0: untado.golpes -= 1
+	var ol := oleo(a)
+	if int(ol.get("golpes", 0)) > 0: ol.golpes -= 1
 	var dreno := float(golpe.naturezas.get("demoniaco", 0.0))
 	if dreno > 0.1: curar(dreno * 2.0, false)
 	var ferido: Node3D = _ja.back() if not _ja.is_empty() and is_instance_valid(_ja.back()) and _ja.back() is Node3D else self
-	if ferido != self: beber(float(golpe.dano), ferido.global_position + Vector3.UP * 0.8)
+	if ferido != self: beber(float(golpe.dano), ferido.global_position + Vector3.UP * 0.8, a)
 	if a.has("lenda") and ferido != self: Lendas.ao_acertar(self, a, ferido, _pesado)
 	if a.is_empty(): return
 	for e: Dictionary in a.efeitos:
@@ -985,8 +1030,7 @@ func _acertou(a: Dictionary, golpe: Dictionary, n: int) -> void:
 
 ## Vampirismo do dente de morcego: parte do dano volta em vida, com teto por golpe e intervalo entre goles.
 var _t_sede := 0.0
-func beber(dano: float, ferida: Vector3) -> bool:
-	var a := Jogo.equipado("arma")
+func beber(dano: float, ferida: Vector3, a := Jogo.equipado("arma")) -> bool:
 	var sede := FabricaItem.efeito(a, "vampiro")
 	if sede <= 0.0 or morto or Time.get_ticks_msec() * 0.001 < _t_sede: return false
 	_t_sede = Time.get_ticks_msec() * 0.001 + FabricaItem.FOLEGO_SEDE
@@ -1116,12 +1160,12 @@ func _mostrar_bume() -> void:
 	if not l.is_empty(): _arma_malha.mesh = ModeloArma.malha(l[0]); _arma_malha.transform = ModeloArma.assento(l[0])
 
 ## Onde a mão direita está agora: é para lá que adaga e bumerangue voltam.
-func mao_que_pega() -> Vector3: return modelo.mao_d.global_position
+func mao_que_pega(esq := false) -> Vector3: return (modelo.mao_e if esq else modelo.mao_d).global_position
 
-func _pegou() -> void:
+func _pegou(esq := false) -> void:
 	_mostrar_bume()
 	Som.tocar("metal_mole", 1.6, 0.6); Acoes.vibrar(0.2, 0.05)
-	Efeitos.clarao(mao_que_pega(), Color("#fff0c8"), 0.5, 0.12)
+	Efeitos.clarao(mao_que_pega(esq), Color("#fff0c8"), 0.5, 0.12)
 	_t_pega = 0.22
 var _t_pega := 0.0
 var _arma_no_ar := false
@@ -1132,13 +1176,15 @@ func habilidades() -> Array:
 	var r: Array = []
 	if Vampiro.ativo(): r.append({"id": "morcego", "nome": "Virar morcego"})
 	if a.is_empty(): return r
-	if a.tipo == "adaga" or FabricaItem.efeito(a, "arremesso") > 0: r.append({"id": "arremesso", "nome": "Arremessar"})
+	if _voa(a) or _voa(Duplas.esquerda()): r.append({"id": "arremesso", "nome": "Arremessar"})
 	if FabricaItem.efeito(a, "caduceu") > 0:
 		r.append({"id": "tregua", "nome": "Trégua"})
 		r.append({"id": "sono", "nome": "Sono"})
 	if Dados.tipos[a.tipo].get("magico", false):
 		for m: Dictionary in Jogo.d.magias: r.append({"id": "magia", "nome": Magia.nome_magia(m), "magia": m})
 	return r
+
+static func _voa(a: Dictionary) -> bool: return not a.is_empty() and (a.tipo == "adaga" or FabricaItem.efeito(a, "arremesso") > 0)
 
 func _trocar_habilidade() -> void:
 	var h := habilidades()
@@ -1158,24 +1204,9 @@ func _habilidade() -> void:
 		"arremesso":
 			if _adagas_fora >= 1 or folego < 6.0: return
 			_gastar(10.0)
-			_adagas_fora += 1
-			var d := mira()
-			# Vai de ponta para a frente, sem girar; bate, e volta reto para a mão com o cabo na frente.
-			var p := Projetil.criar(ModeloArma.malha(a), mao_que_pega() + d * 0.3, d * 27.0)
-			var mi := p.get_child(0) as MeshInstance3D
-			mi.basis = Basis(Vector3.RIGHT, -PI / 2); mi.position = Vector3(0, 0, _comprimento * 0.4)
-			p.modo = "adaga"
-			p.raio = 0.4
-			p.vida = 0.62
-			p.volta = self
-			p.golpe = montar_golpe(a, 1.25, false)
-			p.golpe.naturezas.erase("vento")
-			p.add_child(_fita_adaga(p.golpe.cor))
-			p.ao_acertar = func(_pos: Vector3, alvo: Node) -> void:
-				if alvo: Som.em("acerto", p.global_position, 1.4); _acertou(a, p.golpe, 1)
-			p.tree_exited.connect(func() -> void:
-				_adagas_fora = maxi(0, _adagas_fora - 1)
-				if is_inside_tree(): _pegou())
+			# Uma em cada mão: saem juntas, cada uma da sua, e cada uma volta para a sua.
+			if _voa(a): _arremessar(a, false)
+			if _voa(Duplas.esquerda()): _arremessar(Duplas.esquerda(), true)
 			_ir("lancar", 0.22)
 			Som.tocar("vento", 1.3)
 		"magia":
@@ -1189,6 +1220,28 @@ func _habilidade() -> void:
 			_ir("lancar", 0.5)
 			if x.id == "tregua": Lancador.tregua(self)
 			else: Lancador.sono(self)
+
+func _arremessar(a: Dictionary, esq: bool) -> void:
+	var mao := "e" if esq else "d"; var d := mira()
+	_fora[mao] = true
+	# Vai de ponta para a frente, sem girar; bate, e volta reto para a mão com o cabo na frente.
+	var malha := ModeloArma.malha(a)
+	var p := Projetil.criar(malha, mao_que_pega(esq) + d * 0.3, d * 27.0)
+	var mi := p.get_child(0) as MeshInstance3D
+	mi.basis = Basis(Vector3.RIGHT, -PI / 2); mi.position = Vector3(0, 0, (malha.get_aabb().end.y if esq else _comprimento) * 0.4)
+	p.modo = "adaga"
+	p.mao_esquerda = esq
+	p.raio = 0.4
+	p.vida = 0.62
+	p.volta = self
+	p.golpe = montar_golpe(a, 1.25, false)
+	p.golpe.naturezas.erase("vento")
+	p.add_child(_fita_adaga(p.golpe.cor))
+	p.ao_acertar = func(_pos: Vector3, alvo: Node) -> void:
+		if alvo: Som.em("acerto", p.global_position, 1.4); _acertou(a, p.golpe, 1)
+	p.tree_exited.connect(func() -> void:
+		_fora[mao] = false
+		if is_inside_tree(): _pegou(esq))
 
 func _passar_escudo(delta: float) -> void:
 	if escudo_magico.is_empty():
@@ -1525,14 +1578,14 @@ func usar_consumivel(chave: String) -> void:
 			Jogo.d.mana = minf(Evolucao.mana_max(), float(Jogo.d.mana) + 14.0 * pot)
 			exaustao = 0.0
 			Som.tocar("magia")
-		"untar_veneno": untado = {"nat": "veneno", "forca": 0.4 + 0.3 * pot, "golpes": 12}; Jogo.avisar("A lâmina ficou brilhando de roxo.")
-		"untar_fogo": untado = {"nat": "fogo", "forca": 0.4 + 0.3 * pot, "golpes": 12}; Jogo.avisar("A lâmina pega fogo sem se consumir.")
+		"untar_veneno": untar({"nat": "veneno", "forca": 0.4 + 0.3 * pot, "golpes": 12}); Jogo.avisar("A lâmina ficou brilhando de roxo.")
+		"untar_fogo": untar({"nat": "fogo", "forca": 0.4 + 0.3 * pot, "golpes": 12}); Jogo.avisar("A lâmina pega fogo sem se consumir.")
 		"resistir_gelo": estados.por("resistir_gelo", 60.0 * pot); Som.tocar("cura")
 		"resistir_fogo": estados.por("resistir_fogo", 60.0 * pot); Som.tocar("cura")
 		"explodir": _jogar_frasco(pot)
 		"bumerangue": _jogar_bumerangue()
 		"untar_slime":
-			untado = {"nat": "", "forca": 0.0, "golpes": 14, "slime": true}
+			untar({"nat": "", "forca": 0.0, "golpes": 14, "slime": true})
 			Som.tocar("respingo")
 			Jogo.avisar("A lâmina ficou grudenta. Agora ela empurra.")
 		"sonho":

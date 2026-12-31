@@ -10,7 +10,7 @@ static func erguer(mundo: Mundo, e: Dictionary) -> void:
 	match str(e.tipo):
 		"forja":
 			if mundo.id == "gaia":
-				mundo.add_child(Oficina.new())
+				mundo._ja([func() -> void: mundo.add_child(Oficina.new())])
 				var a := Oficina.ponto(Vector3(-1.6, 0, 0.2)); var b := Oficina.ponto(Vector3(1.6, 0, 0.2))
 				mundo.chao.gasta(Vector2(a.x, a.z), Vector2(b.x, b.z), 3.4)
 			var f := ForjaCasa.new()

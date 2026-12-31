@@ -15,7 +15,11 @@ func juntar(m: Mundo) -> void:
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_custom_data = true
 	multimesh.mesh = q
-	multimesh.instance_count = _nos.size()
+	var mata := _mata(m)
+	multimesh.instance_count = _nos.size() + mata.size()
+	for i in mata.size():
+		multimesh.set_instance_custom_data(_nos.size() + i, Color((i % 4) / 4.0, 0, 0, 0))
+		multimesh.set_instance_transform(_nos.size() + i, mata[i])
 	for i in _nos.size():
 		_nos[i].no_bosque = i
 		multimesh.set_instance_custom_data(i, Color(_nos[i].variante / 4.0, 0, 0, 0))
@@ -26,7 +30,21 @@ func juntar(m: Mundo) -> void:
 	mt.set_shader_parameter("inicio", LONGE)
 	material_override = mt
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	custom_aabb = AABB(Vector3.ONE * -200, Vector3.ONE * 400)
+	custom_aabb = AABB(Vector3.ONE * -400, Vector3.ONE * 800)
+
+## A mata do outro lado da beira: só imagem, em moitas, onde ninguém chega. Dois triângulos por árvore.
+func _mata(m: Mundo) -> Array[Transform3D]:
+	var r := RandomNumberGenerator.new(); r.seed = hash([m.id, "mata"]); var ts: Array[Transform3D] = []
+	if not m.def.has("antes"): return ts
+	var viz: int = Jogo.terra.lado_vizinho(m.id) if Jogo.terra else 0
+	for i in 46:
+		var c := Vector2.from_angle(TAU * (i + r.randf()) / 46.0) * m.tam * r.randf_range(0.51, 0.72)
+		for k in r.randi_range(2, 7):
+			var p := c + Vector2.from_angle(k * 2.4) * (2.6 + 2.1 * k)
+			if p.length() < m.tam * 0.49 or p.y * viz > m.tam * 0.5 + 34.0: continue
+			if Jogo.terra and Jogo.terra.ombro(m.id, p).y < 40.0: continue
+			ts.append(Transform3D(Basis.from_scale(Vector3.ONE * r.randf_range(0.85, 1.45)), Vector3(p.x, m.chao.longe_daqui(p) - 0.5, p.y)))
+	return ts
 
 func mostrar(n: NoColeta, sim: bool) -> void:
 	multimesh.set_instance_transform(n.no_bosque, Transform3D(Basis.from_scale(Vector3.ONE * (n.tamanho if sim else 0.0)), n.position))

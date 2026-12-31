@@ -12,8 +12,7 @@ extends Node3D
 ##  SOLTA metros      o velho sai da memória, também aos poucos
 
 const CARREGA := 64.0
-const SOLTA := 92.0
-const VISTA := 96.0            ## desfiladeiro que existe além do jogador
+const SOLTA := 150.0       ## a vila de um mundo maior fica a uns 137 m da boca: ir até ela e voltar não reconstrói o vizinho
 const ESCONDE := 0.72          ## fração do caminho em que a curva já tapou o mundo de trás
 
 var ativo: Mundo
@@ -85,7 +84,7 @@ func altura(p: Vector2) -> float:
 ## O pé do paredão que entra na terra dos mundos, perto das bocas.
 func encosta(p: Vector2) -> float:
 	var q := _no_passo(p); var t := passo.onde(q)
-	return passo.altura(q) if t > -0.2 and t < 1.2 and absf(q.x) < 34.0 else -99.0
+	return passo.altura(q) if t > -0.2 and t < 1.2 and absf(q.x) < 60.0 else -99.0
 
 ## As bocas do desfiladeiro neste mundo: ali não nasce nada.
 func bocas(id: String) -> Array[Vector2]:
@@ -95,18 +94,19 @@ func bocas(id: String) -> Array[Vector2]:
 		if l.b == id: r.append(Dados.v2(l.para))
 	return r
 
-## Montanha do fundo que cairia dentro do desfiladeiro ou do mundo vizinho não se desenha.
-func corta(id: String, tri: Array) -> bool:
-	if passo == null: return false
-	var g: Vector2 = _geo.get(id, Vector2.ZERO)
-	var o: String = str(liga.b if liga.a == id else liga.a); var c: Vector2 = (_geo[o] as Vector2) - g
-	var ini: Vector2 = (_geo[liga.a] as Vector2) + Dados.v2(liga.de) - g
-	for v: Vector3 in tri:
-		var p := Vector2(v.x, v.z)
-		if p.distance_to(c) < float(Dados.mundos[o].tamanho) * 0.56: return true
-		var q := p - ini; var t := passo.onde(q)
-		if t > -0.3 and t < 1.3 and absf(q.x - passo.eixo(t)) < passo.meia(t) + 13.0: return true
-	return false
+## Altura do morro da passagem para quem monta a terra em volta deste mundo, com ou sem o vizinho no lugar.
+## x = altura do morro, y = metros até o pé de dentro (negativo: é o caminho, ali não vai terra nenhuma).
+func ombro(id: String, p: Vector2) -> Vector2:
+	if passo == null or not id in [liga.a, liga.b]: return Vector2(-99, 99)
+	var q := p - (Dados.v2(liga.de) if liga.a == id else Dados.v2(liga.para) + Vector2(0, float(liga.comp)))
+	var t := passo.onde(q)
+	if t < -0.2 or t > 1.2: return Vector2(-99, 99)
+	return Vector2(passo.altura(q), absf(q.x - passo.eixo(t)) - passo.meia(t))
+
+## Para que lado deste mundo fica o vizinho: a terra em volta para no meio do desfiladeiro.
+func lado_vizinho(id: String) -> int:
+	if passo == null: return 0
+	return -1 if liga.a == id else 1
 
 ## Onde quem anda pode estar: no círculo do mundo, no desfiladeiro, ou no círculo do vizinho.
 func limitar(p: Vector2, folga: float) -> Vector2:
@@ -126,7 +126,7 @@ func limitar(p: Vector2, folga: float) -> Vector2:
 func firmar() -> void:
 	if passo and is_instance_valid(Jogo.jogador):
 		var p := _no_passo(Vector2(Jogo.jogador.global_position.x, Jogo.jogador.global_position.z))
-		for i in passo.quantos() * 2: passo.cuidar(p, VISTA)
+		for i in passo.quantos() * 2: passo.cuidar(p, 9999.0)
 
 # ---------------------------------------------------------------- o que existe agora
 func _process(delta: float) -> void:
@@ -138,9 +138,8 @@ func _process(delta: float) -> void:
 	var t := caminho(p); var meu := t if ativo.id == liga.a else 1.0 - t      # quanto já andei para o outro lado
 	var dist := 0.0 if meu > 0.0 else p.distance_to(boca)
 	var ini := Time.get_ticks_usec()
-	passo.visible = dist < VISTA + 50.0
 	passo.miudo(dist < 62.0)
-	passo.cuidar(_no_passo(p), VISTA)
+	passo.cuidar(_no_passo(p), 9999.0)
 	if dist < CARREGA and aberto() and not is_instance_valid(vizinho): _chamar(str(liga.b if ativo.id == liga.a else liga.a))
 	elif dist > SOLTA and is_instance_valid(vizinho): _soltar()
 	var folga := 3500 if meu < 0.0 else 6000 if meu < 0.35 else 14000

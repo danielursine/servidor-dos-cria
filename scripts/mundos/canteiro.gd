@@ -10,6 +10,8 @@ const VOLTA := 9.0     ## em volta do olho entra tudo, até o que está atrás
 const LONGE := 20.0    ## daqui para lá a pedra é a simples
 var _grupos := {}      ## malha -> [MultiMeshInstance3D, nós]
 var _campos: Array = []
+const CELA := 28.0     ## o mundo em quadros: quadro longe ou atrás da câmera nem é percorrido
+var _celas := {}       ## Vector2i -> verdadeiro se o quadro interessa agora
 var _enfeites: Enfeites
 var _t := 0.0
 var _rumo := Vector3.ZERO
@@ -20,12 +22,15 @@ func juntar(m: Mundo) -> void:
 		var peca := n.em_grupo()
 		var g: Array = _grupos.get(peca.mesh, [])
 		if g.is_empty():
-			g = [_novo(peca, peca.mesh), [], _novo(peca, n.simples()) if n.simples() else null]
+			g = [_novo(peca, peca.mesh), {}, _novo(peca, n.simples()) if n.simples() else null, 0]
 			_grupos[peca.mesh] = g
-		g[1].append(n)
+		var ca := Vector2i((Vector2(n.position.x, n.position.z) / CELA).floor())
+		if not g[1].has(ca): g[1][ca] = []
+		g[1][ca].append(n); _celas[ca] = true
+		g[3] += 1
 	for g: Array in _grupos.values():
-		g[0].multimesh.instance_count = g[1].size()
-		if g[2]: g[2].multimesh.instance_count = g[1].size()
+		g[0].multimesh.instance_count = g[3]
+		if g[2]: g[2].multimesh.instance_count = g[3]
 	refazer()
 
 func _novo(peca: MeshInstance3D, malha: Mesh) -> MultiMeshInstance3D:
@@ -56,10 +61,14 @@ func refazer() -> void:
 	var aqui := Vector2(olho.x, olho.z)
 	var abre := 0.55      # cosseno: 57 graus para cada lado, mais a folga
 	if cam and cam.fov > 80.0: abre = 0.3
+	var perto: Array[Vector2i] = []
+	for ca: Vector2i in _celas:
+		var v := (Vector2(ca) + Vector2(0.5, 0.5)) * CELA - aqui; var d := v.length()
+		if d < 88.0 + CELA * 0.71 and (d < VOLTA + CELA * 0.71 or frente == Vector2.ZERO or v.dot(frente) > d * abre - 5.0 - CELA * 1.3): perto.append(ca)
 	for g: Array in _grupos.values():
 		var mm: MultiMesh = g[0].multimesh
 		var i := 0; var j := 0
-		for n: NoColeta in g[1]:
+		for ca in perto: for n: NoColeta in g[1].get(ca, []):
 			var junta := n.sossegada()
 			if n._renasce <= 0.0: n.em_grupo().visible = not junta
 			if not junta: continue

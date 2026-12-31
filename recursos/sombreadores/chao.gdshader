@@ -29,16 +29,27 @@ void vertex() {
 
 void fragment() {
 	vec2 p = mundo.xz;
-	vec4 m = texture(mapa, p / tamanho + 0.5);
+	vec2 dentro = step(abs(p), vec2(tamanho * 0.5 - 0.3));
+	vec4 m = texture(mapa, p / tamanho + 0.5) * dentro.x * dentro.y;      // fora do mapa não há nada pintado
 	vec4 r1 = texture(ruido, p / 23.0);
 	vec4 r2 = texture(ruido, p / 6.1 + 0.37);
 	float perto = 1.0 - smoothstep(16.0, 50.0, longe);
-	vec3 tb = texture(base, p / 5.0, g_miudo).rgb;
-	vec3 te = texture(estrada, p / (prata ? 4.2 : 3.6), g_miudo).rgb;
+	// Escala por material: pedra de caminho do tamanho de um pé e meio, chão com o risco da textura e não da lente.
+	float me = prata ? 2.7 : (marmore > 0.5 ? 2.5 : 3.0);
+	float mb = prata ? 3.6 : 4.2;
+	vec3 tb = texture(base, p / mb, g_miudo).rgb;
+	// Segunda leitura virada e maior, em manchas: quebra a repetição de longe.
+	vec2 giro = vec2(p.x * 0.80 - p.y * 0.60, p.x * 0.60 + p.y * 0.80);
+	tb = mix(tb, texture(base, giro / (mb * 2.3) + 0.31, g_miudo).rgb, smoothstep(0.42, 0.62, r1.b) * 0.75);
+	// Ladeira: a pintura desce pelo lado, em vez de esticar de cima.
+	vec3 nl = normalize(normal_m);
+	float ladeira = 1.0 - smoothstep(0.78, 0.93, nl.y);
+	if (ladeira > 0.01) tb = mix(tb, texture(base, (abs(nl.x) > abs(nl.z) ? mundo.zy : mundo.xy) / mb, g_miudo).rgb, ladeira);
+	vec3 te = texture(estrada, p / me, g_miudo).rgb;
 	float lb = lum(tb) / lum(media_base);
 	float le = lum(te) / lum(media_estrada);
-	vec3 rb = texture(relevo, vec3(p / 5.0, prata ? 2.0 : 0.0), g_miudo).rgb;
-	vec3 re = texture(relevo, vec3(p / (prata ? 4.2 : 3.6), prata ? 4.0 : 1.0), g_miudo).rgb;
+	vec3 rb = texture(relevo, vec3(p / mb, prata ? 2.0 : 0.0), g_miudo).rgb;
+	vec3 re = texture(relevo, vec3(p / me, prata ? 4.0 : 1.0), g_miudo).rgb;
 
 	// Base: a pintura dá o miúdo, a tinta de ruído dá a cor. De longe sobra só a mancha.
 	vec3 tinta = tinta_do_chao(p, m.a * (prata ? 0.35 : 0.8));
@@ -56,7 +67,7 @@ void fragment() {
 
 	if (prata) {
 		// Laje prateada à flor da terra.
-		vec3 tv = texture(variacao, p / 5.6, g_miudo).rgb;
+		vec3 tv = texture(variacao, p / 3.4, g_miudo).rgb;
 		float laje = smoothstep(0.62, 0.74, r1.g * 0.75 + r2.r * 0.35) * smoothstep(0.32, 0.48, lum(tv) - (tv.r - tv.b) * 0.35);
 		c = mix(c, mix(vec3(lum(tv)), tv, 0.35) * 1.05, laje);
 		rug = mix(rug, 0.55, laje);
@@ -65,9 +76,8 @@ void fragment() {
 		c = mix(c, vec3(0.27, 0.15, 0.15) * (0.55 + 0.75 * lb), basalto * 0.72);
 		c = mix(c, vec3(0.42, 0.24, 0.50) * (0.6 + 0.5 * lb), smoothstep(0.10, 0.32, nua) * (1.0 - smoothstep(0.35, 0.60, nua)) * smoothstep(0.50, 0.62, r2.r) * 0.75);
 		rug = mix(rug, 0.62, basalto);
-		// Rachadura escura, que some onde o povo pisa.
-		float rach = 1.0 - texture(ruido, p / 7.3 + r2.rg * 0.03).b;
-		c *= 1.0 - 0.55 * smoothstep(0.55, 0.95, rach) * smoothstep(0.35, 0.6, r1.r) * (1.0 - gasto) * (0.4 + 0.6 * perto);
+		// A rachadura já vem fina na pintura; aqui só uma sombra larga separa barro velho de barro novo.
+		c *= 1.0 - 0.16 * smoothstep(0.50, 0.70, r1.r) * (1.0 - gasto);
 		// Pó dourado encostado em parede, no pé da pedra e nas baixadas.
 		float po = smoothstep(0.30, 0.75, m.a * 0.8 + r1.r * 0.45 + solta * 0.4) * (1.0 - smoothstep(0.6, 0.98, m.a));
 		c = mix(c, vec3(0.80, 0.50, 0.17) * (0.8 + 0.2 * lb), po * 0.62);
@@ -153,6 +163,7 @@ void fragment() {
 			vec3 nm = normalize(vec3((r2.r - 0.5) * 0.10 + 0.02 * sin(TIME * 1.3 + p.x * 3.0), 1.0, (r2.g - 0.5) * 0.10 + 0.02 * sin(TIME * 1.1 + p.y * 3.4)));
 			vec3 dd = reflect(-olhar, nm); dd.y = abs(dd.y);
 			float raso = 1.0 - clamp(olhar.y, 0.0, 1.0);
+			espelha *= mix(0.30, 1.0, perto);      // de longe a poça é barro escuro, não papel branco
 			brilha = espelho(dd) * espelha * (0.30 + 0.70 * raso * raso) * mix(1.6, 1.0, g_dia);
 			c = mix(c, vec3(0.05, 0.06, 0.07), espelha * 0.85);
 			n = normalize(mix(n, nm, espelha));

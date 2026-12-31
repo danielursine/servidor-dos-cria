@@ -117,7 +117,7 @@ func montar(d: Dictionary) -> void:
 		add_child(l)
 		_lampadas.append([l, -1, 0.0])
 	_serra()
-	if str(def.get("id", "")) != "venus": _burgo()
+	if _quem() == "gaia": _burgo()
 	_global("g_vento", Vector4(a.vento[0], a.vento[1], a.vento[2], 0))
 	qualidade()
 
@@ -172,57 +172,47 @@ func _neblinar(ruido: Texture2D) -> void:
 		_bruma_chao.multimesh.set_instance_custom_data(i, Color(fposmod(i * 0.618, 1.0), 0.5 + 0.25 * (i % 3), 0.30 + 0.10 * (i % 3), lugares[i][2]))
 
 # ---------------------------------------------------------------- serra
-## Dois anéis de montanha em volta do mapa: o de perto com mata e encosta, o de longe quase ar.
+## Três camadas de silhueta, da mata baixa ao pico azulado. Cada bioma tem a sua forma: Gaia em crista,
+## Mercúrio em mesa cortada, Vênus em morro redondo. É pano de fundo: a terra que se vê perto é do Chao.
+const CAMADAS := [[172.0, 21.0, 84], [214.0, 46.0, 60], [262.0, 80.0, 44]]      ## [raio, altura, facetas na volta]
+var _fundo: MeshInstance3D
 func _serra() -> void:
-	var tam: float = def.tamanho
 	var a: Dictionary = def.ambiente
 	var rd := FastNoiseLite.new()
-	rd.seed = int(def.relevo.semente) + 40
-	rd.frequency = 1.0
-	rd.fractal_type = FastNoiseLite.FRACTAL_RIDGED
-	rd.fractal_octaves = 3
-	var v := PackedVector3Array(); var no := PackedVector3Array(); var c := PackedColorArray(); var ix := PackedInt32Array()
-	const VOLTA := 120
-	for anel in 2:
-		var r0 := tam * (0.53 if anel == 0 else 0.80); var larg := tam * (0.20 if anel == 0 else 0.22)
-		var h0: float = float(a.serra[3]) * (0.62 if anel == 0 else 1.25)
+	rd.seed = int(def.relevo.semente) + 40; rd.frequency = 1.0
+	var r := RandomNumberGenerator.new(); r.seed = int(def.relevo.semente) + 41
+	var porte := float(a.serra[3]) / 30.0; var id := _quem()
+	var v := PackedVector3Array(); var no := PackedVector3Array(); var c := PackedColorArray()
+	for k in CAMADAS.size():
+		var raio: float = CAMADAS[k][0]; var alto: float = CAMADAS[k][1] * porte; var voltas: int = CAMADAS[k][2]
 		var pts: Array = []
-		for j in 6:
-			var linha: Array[Vector3] = []
-			for i in VOLTA:
-				var ang := TAU * i / VOLTA
-				var u := j / 5.0
-				var d := Vector2(cos(ang), sin(ang))
-				var q := d * (2.1 + anel * 1.7)
-				var k := rd.get_noise_3d(q.x, q.y, u * 0.55 + anel * 9.0) * 0.5 + 0.5
-				var perfil := sin(PI * pow(u, 0.72)) if u < 1.0 else 0.0
-				var h := h0 * perfil * (0.30 + 0.95 * k) - 2.5
-				var rr := r0 + larg * u + rd.get_noise_2d(q.x * 2.0, q.y * 2.0 + j * 0.7) * larg * 0.10
-				linha.append(Vector3(d.x * rr, h, d.y * rr))
-			pts.append(linha)
-		# Face reta como tudo no jogo; só o lado que se vê.
-		for j in 4:
-			for i in VOLTA:
-				var k := (i + 1) % VOLTA
-				for t: Array in [[pts[j][i], pts[j][k], pts[j + 1][k]], [pts[j][i], pts[j + 1][k], pts[j + 1][i]]]:
+		for i in voltas:
+			var ang := TAU * (i + r.randf_range(-0.28, 0.28)) / voltas; var d := Vector3(cos(ang), 0, sin(ang))
+			var h := rd.get_noise_3d(d.x * (2.0 + k), d.z * (2.0 + k), k * 7.0) * 0.5 + 0.5
+			if id == "mercurio": h = snappedf(smoothstep(0.30, 0.66, h), 0.34) * 0.72 + 0.26 + r.randf() * 0.05
+			elif id == "venus": h = 0.34 + 0.62 * h
+			else: h = 0.22 + 0.55 * h + (0.34 if i % 2 == 0 else 0.0) * (0.4 + 0.6 * k * 0.5) * r.randf_range(0.5, 1.0)
+			var quebra := r.randf_range(0.40, 0.62) if id != "mercurio" else 0.80
+			pts.append([d * (raio - 26.0) + Vector3(0, -9, 0), d * (raio - r.randf_range(7.0, 15.0)) + Vector3(0, alto * h * quebra, 0), d * raio + Vector3(0, alto * h, 0)])
+		for i in voltas:
+			var p: Array = pts[i]; var q: Array = pts[(i + 1) % voltas]
+			for f in 2:
+				for t: Array in ([[p[f], q[f], q[f + 1]], [p[f], q[f + 1], p[f + 1]]] if (i + f) % 2 else [[p[f], q[f], p[f + 1]], [q[f], q[f + 1], p[f + 1]]]):
 					var n: Vector3 = ((t[2] - t[0]) as Vector3).cross(t[1] - t[0]).normalized()
-					if n.y < 0.0: n = -n; t = [t[0], t[2], t[1]]
-					if Jogo.terra and Jogo.terra.corta(_quem(), t): continue
-					for p: Vector3 in t: ix.append(v.size()); v.append(p); no.append(n); c.append(Color(anel, 0, 0))
+					if n.dot(Vector3(t[0].x, 0, t[0].z)) > 0.0: n = -n
+					var s := r.randf()
+					for u: Vector3 in t: v.append(u); no.append(n); c.append(Color(k * 0.5, s, clampf(u.y / alto, 0.0, 1.0)))
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_NORMAL] = no; arr[Mesh.ARRAY_COLOR] = c; arr[Mesh.ARRAY_INDEX] = ix
+	arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_NORMAL] = no; arr[Mesh.ARRAY_COLOR] = c
 	var am := ArrayMesh.new()
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	var mi := MeshInstance3D.new()
-	mi.mesh = am
+	_fundo = MeshInstance3D.new()
+	_fundo.mesh = am
 	var mt := _mat("serra")
-	mt.set_shader_parameter("ruido", load("res://recursos/texturas/comum/ruido.png"))
 	for k: Array in [["baixa", 0], ["media", 1], ["rocha", 2]]: mt.set_shader_parameter(k[0], Color(a.serra[k[1]]))
-	mt.set_shader_parameter("alto", float(a.serra[3]))
-	mi.material_override = mt
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
+	_fundo.material_override = mt
+	_solto(_fundo)
 
 ## A vila torta no alto da serra, debaixo da lua: só silhueta e janela acesa, uma malha, uma chamada.
 func _burgo() -> void:
@@ -261,7 +251,7 @@ func _burgo() -> void:
 	var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	var mi := MeshInstance3D.new(); mi.mesh = am; mi.material_override = _mat("burgo")
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.position = Vector3(float(def.tamanho) * -0.24, float(def.ambiente.serra[3]) * 0.42, float(def.tamanho) * 0.72)
+	mi.position = Vector3(-44, 13, 176)
 	mi.scale = Vector3.ONE * 0.74; mi.extra_cull_margin = 60.0
 	add_child(mi)
 
@@ -295,7 +285,7 @@ func ligar(sim: bool, de: Ambiente = null) -> void:
 	ligado = sim
 	if de: _nublado = de._nublado; _bruma = de._bruma; _sopro = de._sopro; _relogio = de._relogio
 	_we.environment = amb if sim else null
-	sol.visible = sim; _domo.visible = sim
+	sol.visible = sim; _domo.visible = sim; _fundo.visible = sim
 	if sim: qualidade()
 	else:
 		_veu.visible = false

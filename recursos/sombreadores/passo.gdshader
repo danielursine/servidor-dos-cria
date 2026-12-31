@@ -24,19 +24,20 @@ void fragment() {
 	if (COLOR.r > 0.5) {
 		// Paredão: textura no plano de quem olha, camadas deitadas e musgo ou areia onde a pedra deita.
 		vec2 q = abs(n.x) > abs(n.z) ? p.zy : p.xy;
-		vec3 a = texture(pedra_a, q / 4.2, g_miudo).rgb * vec3(1.25, 1.22, 1.12);
-		vec3 b = texture(pedra_b, q / 4.6, g_miudo).rgb;
+		vec3 a = texture(pedra_a, q / 3.4, g_miudo).rgb * vec3(1.25, 1.22, 1.12);
+		vec3 b = mix(vec3(lum(texture(pedra_b, q / 3.6, g_miudo).rgb)) * vec3(1.12, 0.86, 0.76), texture(pedra_b, q / 3.6, g_miudo).rgb, 0.55);
 		c = mix(a, b, m);
 		float faixa = texture(ruido, vec2(q.x * 0.012, q.y * 0.16)).r;
 		c *= 0.62 + 0.62 * smoothstep(0.30, 0.72, faixa);
-		vec3 topo = mix(vec3(0.24, 0.37, 0.15), vec3(0.72, 0.36, 0.17), m) * (0.7 + 0.6 * r2.g);
+		// Onde a pedra deita cresce o chão do bioma, com a mesma pintura do vale: nada de mancha lisa.
+		vec3 topo = mix(texture(chao_a, p.xz / 4.2, g_miudo).rgb * vec3(0.62, 0.52, 0.44), texture(chao_b, p.xz / 3.6, g_miudo).rgb * vec3(0.78, 0.84, 0.92), m) * (0.72 + 0.56 * r1.g);
 		c = mix(c, topo, smoothstep(0.42, 0.66, n.y + (r2.g - 0.5) * 0.35));
 		c *= mix(0.62, 1.0, smoothstep(0.0, 3.2, p.y));      // sombra no pé
 	} else {
-		vec3 a = texture(chao_a, p.xz / 5.0, g_miudo).rgb * vec3(0.62, 0.62, 0.52);
-		vec3 b = texture(chao_b, p.xz / 5.0, g_miudo).rgb * vec3(0.92, 0.88, 0.84);
-		vec3 ea = texture(estrada_a, p.xz / 3.6, g_miudo).rgb * vec3(1.0, 0.98, 0.95);
-		vec3 eb = texture(estrada_b, p.xz / 4.2, g_miudo).rgb * vec3(0.88, 0.86, 0.86);
+		vec3 a = texture(chao_a, p.xz / 4.2, g_miudo).rgb * vec3(0.62, 0.62, 0.52);
+		vec3 b = texture(chao_b, p.xz / 3.6, g_miudo).rgb * vec3(0.92, 0.88, 0.84);
+		vec3 ea = texture(estrada_a, p.xz / 3.0, g_miudo).rgb * vec3(1.0, 0.98, 0.95);
+		vec3 eb = texture(estrada_b, p.xz / 2.7, g_miudo).rgb * vec3(0.88, 0.86, 0.86);
 		float rua = smoothstep(0.18, 0.50, COLOR.g + (r2.g - 0.5) * 0.5);
 		c = mix(mix(a, b, m), mix(ea, eb, smoothstep(0.35, 0.65, m)), rua) * (0.82 + 0.36 * r1.r);
 		c = mix(c, c * vec3(0.42, 0.44, 0.44), smoothstep(0.0, 0.45, COLOR.b));

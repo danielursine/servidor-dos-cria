@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["terra", "fama", "gaveta", "gatilho", "placa_chefe", "dados", "sombreadores", "relogio", "vigia", "serrilhado", "sono", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "nivel", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "orientacao", "moldes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "telhado", "duplas", "controle_novo", "save", "prontos", "lendas", "criativo"]:
+	for f: String in ["terra", "regioes", "fama", "gaveta", "gatilho", "placa_chefe", "dados", "sombreadores", "relogio", "vigia", "serrilhado", "sono", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "nivel", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "orientacao", "moldes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "telhado", "duplas", "controle_novo", "save", "prontos", "lendas", "criativo"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -1285,6 +1285,7 @@ func t_duplas() -> void:
 	Jogo.equipar(a2); ok(not Duplas.ativa() and int(Jogo.d.equipado.arma) == int(a1.uid), "guardar a da esquerda não mexe na direita")
 	Duplas.por(a2); var antes: Variant = Jogo.d.equipado.arma; Jogo.d.equipado.arma = a2.uid; Duplas.conferir(antes)
 	ok(int(Jogo.d.equipado.arma2) == int(a1.uid), "pegar a da esquerda troca as duas de mão")
+	var alvo := Projetil.new(); alvo.mao_esquerda = true; ok(not Projetil.new().mao_esquerda and alvo.mao_esquerda, "cada adaga sabe a mão de onde saiu"); alvo.free()
 	Jogo.equipar(m1); ok(not Duplas.ativa(), "montante na mão guarda a segunda arma")
 	Jogo.d.equipado = {"arma": a1.uid, "arma2": a2.uid}; Jogo.equipar(esc); ok(not Duplas.ativa(), "escudo no braço guarda a segunda arma")
 	Jogo.d.equipado = {"arma": a1.uid, "arma2": a2.uid}; Jogo.remover_item(int(a2.uid)); ok(not Duplas.ativa(), "vender a segunda arma tira da mão")
@@ -1656,6 +1657,28 @@ func bater_no_molde(s: SessaoForja, golpes: int, j := 2) -> Dictionary:
 
 
 ## Terra aberta: desfiladeiro igual para a mesma semente, porta fechada até a primeira peça, bocas que casam.
+## Biomas maiores: quadras por semente, sempre iguais, fora da estrada e com vereda.
+func t_regioes() -> void:
+	for id: String in ["gaia", "mercurio", "venus"]:
+		var d := Regioes.com(id); var antes := str(d.lugares) + str(d.plantar) + str(d.enfeitar)
+		Regioes._guarda.erase(id); var e := Regioes.com(id)
+		ok(antes == str(e.lugares) + str(e.plantar) + str(e.enfeitar), id + ": mesma semente, mesmos lugares")
+		ok(d.lugares.size() >= 14, id + ": lugares novos em volta", d.lugares.size())
+		var temas := {}; var perto := 99.0; var fora := 0.0
+		for l: Array in d.lugares: temas[l[1]] = true; perto = minf(perto, Regioes._longe_de(l[0], d)); fora = maxf(fora, l[0].length())
+		ok(temas.size() >= 5, id + ": temas variados", temas.keys())
+		ok(perto > 8.0, id + ": nenhum lugar em cima de estrada ou água", perto)
+		ok(fora < float(d.tamanho) * 0.46, id + ": todos ao alcance de quem anda", fora)
+		ok(d.veredas.size() > d.lugares.size() * 2, id + ": vereda até cada um", d.veredas.size())
+		ok(Dados.mundos[id].mobs.size() <= d.mobs.size() and not Dados.mundos[id].has("lugares"), id + ": o desenhado à mão não muda")
+	# Mapa de save antigo: o que foi andado fica no mesmo ponto do mundo maior.
+	Jogo.nova_partida(-1, "Teste", {})
+	var v := PackedByteArray(); v.resize(Minimapa.N * Minimapa.N)
+	var velho := func(p: Vector2) -> int: var c := Vector2i(((p / 160.0 + Vector2.ONE * 0.5) * Minimapa.N).floor()); return c.y * Minimapa.N + c.x
+	for y in range(-2, 3): for x in range(-2, 3): v[velho.call(Vector2(40 + x * 2.5, -22 + y * 2.5))] = 255
+	Jogo.d.explorado = {"gaia": v}
+	ok(Minimapa.conhecido("gaia", Vector2(40, -22), 280.0) and not Minimapa.conhecido("gaia", Vector2(70, -38), 280.0), "mapa explorado do save antigo continua no lugar")
+
 func t_terra() -> void:
 	var fora_do_apk := FileAccess.get_file_as_string("res://export_presets.cfg")
 	for l: Dictionary in Dados.terra.passos:
@@ -1683,8 +1706,17 @@ func t_terra() -> void:
 		ok(solto, "nada nasce no ar")
 		var fora := a.segurar(Vector2(60, -40))
 		ok(a.dentro(fora, 0.44), "ninguém sai pela parede", fora)
-		for i in 60: a.cuidar(Vector2(0, 400), 64.0)
-		ok(a._pedacos.is_empty(), "pedaço longe sai da memória", a._pedacos.size())
+		ok(a._pedacos.size() == a.quantos(), "o morro da passagem existe inteiro, não pisca de longe", a._pedacos.size())
+		# A faixa verde da 0.14: encosta que terminava no ar. Toda beirada do paredão tem de acabar debaixo da terra.
+		var no_ar := 0.0; var comprido := 0.0
+		for n: Node3D in a._pedacos.values():
+			var f: PackedVector3Array = ((n.get_child(0) as MeshInstance3D).mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			for q: Vector3 in f:
+				var t := -q.z / a.comp
+				if absf(q.x - a.eixo(t)) > a.meia(t) + Passo.PE - 0.5: no_ar = maxf(no_ar, q.y)
+			for k in range(0, f.size(), 3): comprido = maxf(comprido, maxf(f[k].distance_to(f[k + 1]), maxf(f[k + 1].distance_to(f[k + 2]), f[k + 2].distance_to(f[k]))))
+		ok(no_ar < 0.6, "paredão termina no chão dos dois lados", no_ar)
+		ok(comprido < 20.0, "nenhum triângulo esticado no desfiladeiro", comprido)
 		a.queue_free(); b.queue_free()
 	Jogo.d.mundos_livres = ["gaia"]; Jogo.d.contadores["pecas_forjadas"] = 0
 	ok(not Jogo.passagem_aberta("gaia", "mercurio"), "fechado antes da primeira peça")

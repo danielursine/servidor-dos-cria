@@ -3,7 +3,7 @@ extends Node3D
 ## Constrói um bioma inteiro a partir de dados/mundos.json: relevo, estradas, líquidos,
 ## construções, coleta, bichos, runas, passagens e o céu (Sol e Lua).
 
-const CEL := 72
+const CEL := 100
 
 var id := ""
 var def := {}
@@ -61,7 +61,7 @@ func daqui(p: Vector3) -> Vector3: return p - position
 ## O cenário inteiro, sem bicho nem gente.
 func preparar(mid: String) -> void:
 	id = mid
-	def = Dados.mundos[mid]
+	def = Regioes.com(mid)
 	tam = def.tamanho
 	set_process(ativo())
 	_ruido.seed = int(def.relevo.semente)
@@ -70,7 +70,7 @@ func preparar(mid: String) -> void:
 	_fila = [_relevo, _estradas_e_liquidos, _ar]
 	for e: Dictionary in def.estruturas: _fila.append(_erguer_uma.bind(e))
 	_fila.append_array([_arcos, _margens, _espalhar])
-	_fila.append_array([func() -> void: enfeites.semear(self), _acabar_chao, _agrupar])
+	_fila.append_array([func() -> void: _ja(enfeites.semear(self)), _acabar_chao, _agrupar])
 
 func _ar() -> void:
 	ambiente = Ambiente.new()
@@ -200,7 +200,15 @@ func _altura_bruta(x: float, z: float) -> float:
 	for m: Array in def.montes:
 		var k := 1.0 - smoothstep(float(m[2]) * 0.58, float(m[2]), p.distance_to(Vector2(m[0], m[1])))
 		h = lerpf(h, float(m[3]), k)
-	return h
+	return h + _beira(p)
+
+## A terra sobe de leve onde o jogador não passa mais: beira de vale, não parede.
+func _beira(p: Vector2) -> float:
+	var r := p.length() / tam
+	if r < 0.44: return 0.0
+	var k := smoothstep(0.44, 0.56, r) * (2.2 + 2.6 * (_ruido.get_noise_2d(p.x * 0.7, p.y * 0.7 + 90.0) * 0.5 + 0.5))
+	if Jogo.terra: for b: Vector2 in Jogo.terra.bocas(id): k *= smoothstep(9.0, 34.0, absf(p.x - b.x)) if signf(p.y) == signf(b.y) and absf(p.y) > tam * 0.36 else 1.0
+	return k
 
 func _relevo() -> void:
 	_passo = tam / CEL
@@ -217,15 +225,18 @@ func _linhas(de: int, ate: int) -> void:
 
 func _malhar() -> void:
 	chao = Chao.new(self)
-	chao.malhar(_alt, CEL)
-	pronto_chao = true
+	var e: Array[Callable] = []
+	for j in Chao.FATIAS: for i in Chao.FATIAS: e.append(chao.malhar.bind(_alt, CEL, i, j))
+	e.append(func() -> void: pronto_chao = true)
+	e.append(chao.arredor)
+	_ja(e)
 
 ## Altura do chão, na mesma triangulação da malha.
 ## Fora do quadrado deste mundo responde a Terra: desfiladeiro ou o vizinho.
 func altura(x: float, z: float) -> float:
 	if Jogo.terra and Jogo.terra.passo:
 		var fora := absf(x) > tam * 0.5 or absf(z) > tam * 0.5
-		if fora or absf(z) > tam * 0.5 - 17.0:
+		if fora or absf(z) > tam * 0.5 - 18.0:
 			var p := Vector2(x + position.x, z + position.z)
 			if fora: return Jogo.terra.altura(p)
 			return maxf(_altura(x, z), Jogo.terra.encosta(p))
@@ -255,6 +266,7 @@ func _estradas_e_liquidos() -> void:
 		for i in n: et.append(chao.faixa.bind(Chao.ESTRADA, a.lerp(b, float(i) / n), a.lerp(b, (i + 1.0) / n), float(e[4]) * 0.5))
 	_ja(et)
 	for t: Array in def.get("trilhas", []): chao.gasta(Vector2(t[0], t[1]), Vector2(t[2], t[3]), float(t[4]), float(t[5]))
+	for i in range(0, def.veredas.size(), 6): _fila.push_front(_pisar.bind(i))
 	for r: Array in def.riachos:
 		for i in r.size() - 1:
 			var a := Dados.v2(r[i]); var b := Dados.v2(r[i + 1])
@@ -265,6 +277,11 @@ func _estradas_e_liquidos() -> void:
 		perigos.append([c, c, float(pc[2]) * 0.93])
 		# Três lóbulos: poça de contorno solto, sempre dentro do raio que machuca.
 		for i in 3: chao.faixa(Chao.LIQUIDO, c, c + Vector2.from_angle(i * 2.1 + c.x) * float(pc[2]) * 0.16, float(pc[2]) * 0.86, 1.2)
+
+func _pisar(de: int) -> void:
+	for k in range(de, mini(de + 6, def.veredas.size())):
+		var v: Array = def.veredas[k]; var largo: bool = v[0].distance_to(v[1]) < 0.2
+		chao.gasta(v[0], v[1], 3.4 if largo else 1.35, 0.62 if largo else 0.85)
 
 ## Beira de pedra, estaca com pano laranja e vapor: o perigo se lê de longe, antes de pisar.
 func _margens() -> void:
@@ -388,21 +405,28 @@ func _espalhar() -> void:
 			n.montar("cogumelo_sonho", 100 + i * 7)
 	var etapas: Array[Callable] = []
 	for c: Dictionary in def.coleta: for i in int(c.qtd): etapas.append(_brotar.bind(c, r))
+	for q: Array in def.plantar: etapas.append(_plantar.bind(q))
 	etapas.append(_colhidos)
 	_ja(etapas)
+
+## Planta de quadra: tem lugar certo; se caiu na estrada ou na água, não nasce.
+func _plantar(q: Array) -> void: if livre(q[1], 0.8): _fincar(q[0], q[1], q[2])
 
 func _brotar(c: Dictionary, r: RandomNumberGenerator) -> void:
 	for tenta in 14:
 		var p := Vector2.from_angle(r.randf() * TAU) * r.randf_range(float(c.rmin), float(c.rmax))
 		if not livre(p, 1.6): continue
-		var n := NoColeta.new()
-		add_child(n)
-		n.position = no_chao(p)
-		n.montar(c.id, r.randi() % 1000)
-		_ocupado.append([p, n.raio + 0.6])
-		if n.def.ferramenta != "": chao.sombra(p, n.raio * 1.5 + 0.9, 0.85)
-		if n.def.ferramenta != "": solidos.append([p, n.raio, n])
+		_fincar(c.id, p, r.randi() % 1000)
 		return
+
+func _fincar(tipo: String, p: Vector2, semente: int) -> void:
+	var n := NoColeta.new()
+	add_child(n)
+	n.position = no_chao(p)
+	n.montar(tipo, semente)
+	_ocupado.append([p, n.raio + 0.6])
+	if n.def.ferramenta != "": chao.sombra(p, n.raio * 1.5 + 0.9, 0.85)
+	if n.def.ferramenta != "": solidos.append([p, n.raio, n])
 
 ## O que foi colhido antes de sair da memória continua colhido, descontado o tempo que passou.
 func _colhidos() -> void:

@@ -4958,6 +4958,10 @@ func c_anda() -> void:
 	await levar(0, 20, 0.0); await seg(1.0); print("longe da boca, vizinho ", te.vizinho)
 	await levar(0, 74, PI); te.pior_passo = 0.0
 	print("volta ", await _correr_passo(-0.2, [0.8]), " s; mundo ", Jogo.mundo.id, " d.mundo ", Jogo.d.mundo, " pior ", te.pior_passo, " pos ", Jogo.jogador.global_position)
+	for w: Mundo in [Jogo.mundo, te.vizinho]:
+		if not is_instance_valid(w): continue
+		var ms: Array = w._marcos.keys(); ms.sort_custom(func(x: String, y: String) -> bool: return w._marcos[x] > w._marcos[y])
+		print("etapas de ", w.id, ": ", ms.slice(0, 9).map(func(k: String) -> String: return "%s %.0f" % [k, w._marcos[k]]))
 	print("tela preta em quadros: ", _escuro_visto, " bichos ", Jogo.mundo.get_children().filter(func(n: Node) -> bool: return n is Mob).size())
 
 func c_k4() -> void:
@@ -4990,3 +4994,73 @@ func c_k6() -> void:
 		await acao("desviar" if k % 9 == 8 else "atacar", 0.06); await seg(0.24)
 	for q: String in ["mover_frente", "correr"]: Input.action_release(q)
 	Input.action_press("ver_vida"); await seg(2.2); Input.action_release("ver_vida"); await seg(0.6); _fim_cena()
+
+## O mesmo passeio antes e depois: de longe, de lado e no chão de cada mundo.
+const PASSEIO := {"gaia": [[0, 14, 0.0], [0, -30, 0.0], [-34, -52, -1.2], [36, -54, 1.0], [-50, 10, 1.6], [10, 40, 3.14], [0, -104, 0.0], [70, -80, -0.6], [96, 20, -1.57]], "mercurio": [[0, 70, 3.14], [30, 40, 0.6], [0, 20, 0.0], [-40, 20, 1.6], [0, 60, 0.0], [40, 72, 2.4], [0, 118, 3.14], [-90, 60, 1.0], [100, -40, -1.2]], "venus": [[0, 40, 0.0], [20, 10, 1.5], [-40, 0, 1.6], [0, 100, 3.14], [90, 20, 0.5], [-80, -60, 2.0]]}
+func c_belo() -> void:
+	for m: String in PASSEIO:
+		if not so.has(m): continue
+		await comecar(m, 10.0 if not so.has("noite") else 22.0); _limpar_bichos()
+		for i in PASSEIO[m].size():
+			var q: Array = PASSEIO[m][i]
+			await levar(q[0], q[1], q[2]); await seg(0.7)
+			print("BELO ", m, " ", i, " ", await _medir_quadro())
+			await foto("%s_%d%s" % [m, i, "n" if so.has("noite") else ""])
+
+## Duas adagas: efeito, dano e desgaste de cada mão; e as duas voando. k7 é o filme, "maos" só confere.
+func _par_de_adagas() -> Jogador:
+	var a := _arma_de("adaga", "minerio_ferro"); var b := _arma_de("adaga", "minerio_mercurio")
+	Jogo.d.equipado = {"arma": a.uid}; Duplas.por(b)
+	var j: Jogador = Jogo.jogador; j.untado = {}; j.untado_e = {}
+	j.untar({"nat": "fogo", "forca": 0.8, "golpes": 60}); j.untar({"nat": "veneno", "forca": 0.8, "golpes": 60})
+	return j
+func c_maos() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos(); await levar(0, 16.0, PI)
+	var j := _par_de_adagas(); var a := Jogo.equipado("arma"); var b := Duplas.esquerda()
+	print("OLEO direita ", j.untado.nat, " esquerda ", j.untado_e.nat)
+	var m: Mob = Jogo.mundo.nascer("javali", Jogo.mundo.no_chao(Vector2(0, 17.4))); m.vida = 900.0; await seg(0.2)
+	for i in 5:
+		j.folego = 100.0; m.vida = 900.0; m.estados.limpar() if m.estados.has_method("limpar") else null
+		m.global_position = Jogo.mundo.no_chao(Vector2(0, 17.4)); j.global_position = Jogo.mundo.no_chao(Vector2(0, 16.0)); j.rotation.y = PI
+		var ga := FabricaItem.desgaste(a); var gb := FabricaItem.desgaste(b); var oa := int(j.untado.golpes); var ob := int(j.untado_e.golpes)
+		j._combo = i; j._t_combo = 1.0; j.estado = "golpe"; j._atacar(false)
+		await seg(0.75)
+		print("GOLPE %d %s tirou %.1f | gastou direita %s esquerda %s | óleo direita -%d esquerda -%d | no alvo %s" % [i, j._golpe.anim, 900.0 - m.vida, FabricaItem.desgaste(a) > ga, FabricaItem.desgaste(b) > gb, oa - int(j.untado.golpes), ob - int(j.untado_e.golpes), m.estados.ativos if "ativos" in m.estados else ""])
+	m.vida = 900.0; m.global_position = Jogo.mundo.no_chao(Vector2(0, 24.0)); j.global_position = Jogo.mundo.no_chao(Vector2(0, 16.0)); j.rotation.y = PI; j.camera.guinada = PI; j.folego = 100.0; j._ir("livre"); await seg(0.3)
+	var oa := int(j.untado.golpes); var ob := int(j.untado_e.golpes)
+	j._hab = 0; j._habilidade(); var saiu := j._adagas_fora; var viu := []; var volta := {}
+	for i in 240:
+		await get_tree().physics_frame
+		for p in Jogo.mundo.get_children():
+			if p is Projetil and p.modo == "adaga": viu.append([p.mao_esquerda, p._voltando]); volta[p.mao_esquerda] = p.global_position.distance_to(p.mao_de(j))
+		if i == 9: await foto("voo")
+		if j._adagas_fora == 0: break
+	print("ARREMESSO saíram ", saiu, " voltaram ", saiu - j._adagas_fora, " última distância da mão certa ", volta, " tirou %.1f" % (900.0 - m.vida), " óleo -", oa - int(j.untado.golpes), " -", ob - int(j.untado_e.golpes), " visíveis ", j._arma_malha.visible, " ", j._malha_e.visible)
+
+func c_k7() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos(); await levar(0, 16.0, PI); Jogo.ui.visible = false
+	var j := _par_de_adagas(); var cam := _camera(50.0)
+	var m: Mob = Jogo.mundo.nascer("javali", Jogo.mundo.no_chao(Vector2(0, 17.6))); m.vida = 900.0; await seg(0.3)
+	cam.global_position = Jogo.mundo.no_chao(Vector2(3.6, 15.2), 1.9); cam.look_at(Jogo.mundo.no_chao(Vector2(0, 16.9), 0.9))
+	_corta()
+	for i in 5:
+		m.vida = 900.0; j.folego = 100.0; m.global_position = Jogo.mundo.no_chao(Vector2(0, 17.5)); j.rotation.y = PI
+		j._combo = i; j._t_combo = 1.0; j.estado = "golpe"; j._atacar(false); await seg(0.62)
+	m.global_position = Jogo.mundo.no_chao(Vector2(0, 25.0)); j.global_position = Jogo.mundo.no_chao(Vector2(0, 16.0)); j.rotation.y = PI; j.camera.guinada = PI; j._ir("livre")
+	cam.global_position = Jogo.mundo.no_chao(Vector2(0.9, 12.4), 2.5); cam.look_at(Jogo.mundo.no_chao(Vector2(0, 21.0), 0.9))
+	await seg(0.4)
+	for k in 2:
+		m.vida = 900.0; m.global_position = Jogo.mundo.no_chao(Vector2(0, 25.0)); j.rotation.y = PI; j.folego = 100.0; j._hab = 0; j._habilidade(); await seg(1.6)
+
+## 0.15: a travessia nos mundos maiores, em duas metades filmadas ao mesmo tempo.
+func c_k8() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos(); Jogo.d.contadores["pecas_forjadas"] = 1
+	await levar(0, -112, 0.0); await seg(0.6)
+	_corta(); await _correr_passo(0.5); _fim_cena()
+
+func c_k9() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos(); Jogo.d.contadores["pecas_forjadas"] = 1
+	var v := _ao_longo(0.42); var q := _ao_longo(0.48)
+	Jogo.jogador.global_position = Vector3(v.x, Jogo.mundo.altura(v.x, v.y) + 0.2, v.y); Jogo.jogador.camera.guinada = atan2(-(q.x - v.x), -(q.y - v.y))
+	await seg(2.5)
+	_corta(); await _correr_passo(1.3); _fim_cena()

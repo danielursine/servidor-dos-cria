@@ -5,8 +5,8 @@ extends RefCounted
 ## Mundo registra o que encosta no chão com sombra_*() e gasta() e chama pronto() no fim.
 ## Medidas em metros; o mapa tem N x N pontos sobre o mundo inteiro.
 
-const N := 512
-const FATIAS := 3             ## o terreno em 3x3 pedaços: o que está atrás da câmera não é desenhado
+const N := 896
+const FATIAS := 4             ## o terreno em 4x4 pedaços: o que está atrás da câmera não é desenhado
 enum { ESTRADA, GASTO, LIQUIDO, SOMBRA }
 
 var mundo: Mundo
@@ -21,44 +21,92 @@ func _init(m: Mundo) -> void:
 	mapa.resize(N * N * 4)
 
 # ---------------------------------------------------------------- terreno
-func malhar(alt: PackedFloat32Array, cel: int) -> void:
+## Um pedaço do terreno, com malha e colisão próprias: cada um é uma etapa do carregamento.
+func malhar(alt: PackedFloat32Array, cel: int, fi: int, fj: int) -> void:
 	var passo := mundo.tam / cel
 	var w := cel + 1
 	var corpo := StaticBody3D.new()
 	mundo.add_child(corpo)
 	var faces := PackedVector3Array()
 	var n := cel / FATIAS
-	for fj in FATIAS:
-		for fi in FATIAS:
-			var v := PackedVector3Array(); var no := PackedVector3Array(); var ix := PackedInt32Array()
-			for j in n + 1:
-				for i in n + 1:
-					var x := fi * n + i; var y := fj * n + j
-					v.append(Vector3(x * passo - mundo.tam * 0.5, alt[y * w + x], y * passo - mundo.tam * 0.5))
-					var dx := alt[y * w + mini(x + 1, cel)] - alt[y * w + maxi(x - 1, 0)]
-					var dz := alt[mini(y + 1, cel) * w + x] - alt[maxi(y - 1, 0) * w + x]
-					no.append(Vector3(-dx, passo * 2.0, -dz).normalized())
-			for j in n:
-				for i in n:
-					var a := j * (n + 1) + i
-					for k: int in [a, a + 1, a + n + 2, a, a + n + 2, a + n + 1]:
-						ix.append(k)
-						faces.append(v[k])
-			var arr := []
-			arr.resize(Mesh.ARRAY_MAX)
-			arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_NORMAL] = no; arr[Mesh.ARRAY_INDEX] = ix
-			var am := ArrayMesh.new()
-			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-			var mi := MeshInstance3D.new()
-			mi.mesh = am
-			mi.material_override = material
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mundo.add_child(mi)
+	var v := PackedVector3Array(); var no := PackedVector3Array(); var ix := PackedInt32Array()
+	for j in n + 1:
+		for i in n + 1:
+			var x := fi * n + i; var y := fj * n + j
+			v.append(Vector3(x * passo - mundo.tam * 0.5, alt[y * w + x], y * passo - mundo.tam * 0.5))
+			var dx := alt[y * w + mini(x + 1, cel)] - alt[y * w + maxi(x - 1, 0)]
+			var dz := alt[mini(y + 1, cel) * w + x] - alt[maxi(y - 1, 0) * w + x]
+			no.append(Vector3(-dx, passo * 2.0, -dz).normalized())
+	for j in n:
+		for i in n:
+			var a := j * (n + 1) + i
+			for k: int in [a, a + 1, a + n + 2, a, a + n + 2, a + n + 1]:
+				ix.append(k)
+				faces.append(v[k])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_NORMAL] = no; arr[Mesh.ARRAY_INDEX] = ix
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mi := MeshInstance3D.new()
+	mi.mesh = am
+	mi.material_override = material
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mundo.add_child(mi)
 	var cs := CollisionShape3D.new()
 	var forma := ConcavePolygonShape3D.new()
 	forma.set_faces(faces)
 	cs.shape = forma
 	corpo.add_child(cs)
+
+## A terra que continua para lá do mapa: sai da beira na mesma cor e vai subindo em morro baixo, com mata por
+## cima (Bosque). É o que se vê entre o último passo do jogador e as camadas do fundo. Sem colisão.
+const FILEIRAS := [0.984, 1.05, 1.13, 1.23, 1.36, 1.52]
+func arredor() -> void:
+	const LADO := 40
+	var s := mundo.tam * 0.5; var pts: Array = []; var viz: int = Jogo.terra.lado_vizinho(mundo.id) if Jogo.terra else 0
+	for f in FILEIRAS.size():
+		var linha: Array[Vector3] = []
+		for i in LADO * 4:
+			var u := (i % LADO) / float(LADO) * 2.0 - 1.0
+			var d: Vector2 = [Vector2(u, -1), Vector2(1, u), Vector2(-u, 1), Vector2(-1, -u)][i / LADO]
+			var p: Vector2 = d * s * float(FILEIRAS[f])
+			if viz != 0: p.y = clampf(p.y, -s - 38.0, INF) if viz < 0 else clampf(p.y, -INF, s + 38.0)
+			var h := longe_daqui(p)
+			if f == 0: h -= 0.35       # a primeira fileira passa por baixo da beira: não fica fresta
+			linha.append(Vector3(p.x, h, p.y))
+		pts.append(linha)
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for f in FILEIRAS.size():
+		for p: Vector3 in pts[f]: st.add_vertex(p)
+	var n := LADO * 4
+	for f in FILEIRAS.size() - 1:
+		for i in n:
+			var k := (i + 1) % n
+			for t: Array in [[f * n + i, (f + 1) * n + k, f * n + k], [f * n + i, (f + 1) * n + i, (f + 1) * n + k]]:
+				var no_caminho := false
+				for q: int in t:
+					var p: Vector3 = pts[q / n][q % n]
+					if Jogo.terra and Jogo.terra.ombro(mundo.id, Vector2(p.x, p.z)).y < 5.0: no_caminho = true
+				if not no_caminho: for q: int in t: st.add_index(q)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit(); mi.material_override = material
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mundo.add_child(mi)
+
+## Altura da terra de fora do mapa. Emenda na beira e, perto do desfiladeiro, encosta nas costas do paredão.
+func longe_daqui(p: Vector2) -> float:
+	var s := mundo.tam * 0.5; var fora := maxf(absf(p.x), absf(p.y)) / s
+	if fora <= 1.0: return mundo._altura(p.x, p.y)
+	var beira := p / fora; var base := mundo._altura(beira.x, beira.y)
+	var k := smoothstep(1.0, 1.5, fora)
+	var morro := 1.5 + 13.0 * smoothstep(0.30, 0.80, mundo._ruido.get_noise_2d(p.x * 0.55 + 300.0, p.y * 0.55) * 0.5 + 0.5)
+	var h := lerpf(base, morro, k)
+	if Jogo.terra:
+		var o: Vector2 = Jogo.terra.ombro(mundo.id, p)
+		if o.y > 9.0 and o.y < 70.0: h = maxf(h, minf(13.0, maxf(o.x, 13.0)) * (1.0 - smoothstep(26.0, 70.0, o.y)))
+	return h
 
 # ---------------------------------------------------------------- mapa
 func _pintar(canal: int, q: Rect2, quanto: Callable) -> void:

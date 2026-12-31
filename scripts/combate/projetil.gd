@@ -15,6 +15,7 @@ var gira := 0.0
 var atravessa := false        ## bumerangue: não para em quem acerta e fere também na volta
 var _voltando := false
 var _ja: Array = []
+var mao_esquerda := false    ## de que mão saiu: é para ela que volta
 var modo := ""               ## "flecha" (crava ou quebra), "adaga" (vai e volta reta), "bume" (curva larga girando)
 var item_voo := {}
 var _t := 0.0
@@ -32,7 +33,7 @@ func _barra(ate: Vector3) -> Dictionary:
 	var q := PhysicsRayQueryParameters3D.create(global_position, ate, 1); q.hit_from_inside = false
 	return get_world_3d().direct_space_state.intersect_ray(q)
 
-static func mao_de(n: Node3D) -> Vector3: return (n as Jogador).mao_que_pega() if n is Jogador else n.global_position + Vector3.UP
+func mao_de(n: Node3D) -> Vector3: return (n as Jogador).mao_que_pega(mao_esquerda) if n is Jogador else n.global_position + Vector3.UP
 
 func _voar_bume(delta: float) -> void:
 	_t += delta / _dura
@@ -78,7 +79,7 @@ func _voar_adaga(delta: float) -> void:
 
 func _virar_adaga(n := Vector3.UP) -> void:
 	_voltando = true; _ja.clear(); vida = 3.0
-	vel = vel.bounce(n).normalized() * 5.0 + Vector3.UP * 3.5 + global_basis.x * 3.0
+	vel = vel.bounce(n).normalized() * 5.0 + Vector3.UP * 3.5 + global_basis.x * (-3.0 if mao_esquerda else 3.0)
 	Som.em("vento", global_position, 1.5)
 
 static func criar(malha: Mesh, pos: Vector3, v: Vector3) -> Projetil:

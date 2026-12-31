@@ -8,7 +8,9 @@ var _nos := {}                 ## tipo -> MultiMeshInstance3D
 const ALCANCE := {"flor": 26.0, "raiz": 24.0, "pedra": 58.0, "ruina": 58.0, "seca": 64.0, "fungo": 60.0, "cristal": 60.0}
 const SOLIDOS := ["pedra", "seca", "ruina", "fungo", "cristal"]      ## têm colisão: não somem com a qualidade
 
-func semear(m: Mundo) -> void:
+## Devolve as etapas, na ordem: o sorteio é um só, então a ordem não pode mudar.
+func semear(m: Mundo) -> Array[Callable]:
+	var etapas: Array[Callable] = []
 	var prata: bool = m.id == "mercurio"
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(m.id) + 77
@@ -19,45 +21,58 @@ func semear(m: Mundo) -> void:
 		var b := Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, r.randf() * TAU)
 		lugares[tipo].append(Transform3D(b.scaled_local(Vector3.ONE * esc), m.no_chao(p)))
 		if folga > 0.0: m._ocupado.append([p, folga])
+	var pousar := func(tipo: String, p: Vector2, e: float, folga: float, i: int) -> void:
+		por.call(tipo, p, folga * e * 0.7, e)
+		m.chao.sombra(p, 1.9 * e, 0.8)
+		if tipo in SOLIDOS:
+			var no := Node3D.new()
+			m.add_child(no)
+			no.position = m.no_chao(p)
+			no.rotation.y = lugares[tipo][-1].basis.get_euler().y
+			for cx: Array in {"pedra": [[Vector3(0, 0.55, 0), Vector3(1.25, 1.5, 1.0), 0]], "seca": [[Vector3(0, 0.8, 0), Vector3(0.6, 1.8, 0.6), 0]],
+				"fungo": [[Vector3(0, 0.8, 0), Vector3(0.5, 1.7, 0.5), 0], [Vector3(0.75, 0.5, 0.35), Vector3(0.36, 1.1, 0.36), 0]], "cristal": [[Vector3(0, 0.6, 0), Vector3(0.95, 1.5, 0.95), 0]],
+				"ruina": [[Vector3(0, 0.6, 0), Vector3(0.85, 1.3, 0.85), 0], [Vector3(1.05, 0.35, 0.85) + Basis(Vector3.UP, deg_to_rad(35)) * Vector3(0, 0, 0.5), Vector3(0.74, 0.8, 1.05), 35], [Vector3(-0.95, 0.25, 0.7), Vector3(0.95, 0.7, 0.5), -30]]}[tipo]:
+				Estruturas.parede(no, cx[0] * e, cx[1] * e, cx[2])
+			m.solidos.append([p, 0.8 * e, no])
+			if tipo in ["fungo", "cristal"]:      # é ele que acende a noite
+				no.set_meta("luz_fria", true)
+				var luz: Color = luzes(m.id)[i % 2 if tipo == "cristal" else 0]
+				m.ambiente.acender(no, Vector3(0, 1.3 * e, 0), luz, 0.05, 1.0, 6.5, 0.0, 3.4)
+				fadas.append([no.position, luzes(m.id)[(i + 1) % 3]])
 	for q: Array in [["pedra", 16, 15.0, 1.5], ["ruina", 9, 20.0, 2.2], ["seca", 8, 24.0, 1.3], ["fungo", 11, 17.0, 1.7], ["cristal", 11, 19.0, 1.4]]:
 		if q[0] == "seca" and m.id == "venus": continue
-		for i in q[1]:
-			for tenta in 12:
-				var p := Vector2.from_angle(r.randf() * TAU) * sqrt(r.randf_range(0.05, 1.0)) * m.tam * 0.44
-				if p.length() < q[2] or not m.livre(p, q[3]): continue
-				var e := r.randf_range(0.75, 1.3)
-				por.call(q[0], p, q[3] * e * 0.7, e)
-				m.chao.sombra(p, 1.9 * e, 0.8)
-				if q[0] in SOLIDOS:
-					var no := Node3D.new()
-					m.add_child(no)
-					no.position = m.no_chao(p)
-					no.rotation.y = lugares[q[0]][-1].basis.get_euler().y
-					for cx: Array in {"pedra": [[Vector3(0, 0.55, 0), Vector3(1.25, 1.5, 1.0), 0]], "seca": [[Vector3(0, 0.8, 0), Vector3(0.6, 1.8, 0.6), 0]],
-						"fungo": [[Vector3(0, 0.8, 0), Vector3(0.5, 1.7, 0.5), 0], [Vector3(0.75, 0.5, 0.35), Vector3(0.36, 1.1, 0.36), 0]], "cristal": [[Vector3(0, 0.6, 0), Vector3(0.95, 1.5, 0.95), 0]],
-						"ruina": [[Vector3(0, 0.6, 0), Vector3(0.85, 1.3, 0.85), 0], [Vector3(1.05, 0.35, 0.85) + Basis(Vector3.UP, deg_to_rad(35)) * Vector3(0, 0, 0.5), Vector3(0.74, 0.8, 1.05), 35], [Vector3(-0.95, 0.25, 0.7), Vector3(0.95, 0.7, 0.5), -30]]}[q[0]]:
-						Estruturas.parede(no, cx[0] * e, cx[1] * e, cx[2])
-					m.solidos.append([p, 0.8 * e, no])
-					if q[0] in ["fungo", "cristal"]:      # é ele que acende a noite
-						no.set_meta("luz_fria", true)
-						var luz: Color = luzes(m.id)[i % 2 if q[0] == "cristal" else 0]
-						m.ambiente.acender(no, Vector3(0, 1.3 * e, 0), luz, 0.05, 1.0, 6.5, 0.0, 3.4)
-						fadas.append([no.position, luzes(m.id)[(i + 1) % 3]])
-				break
-	# Flor estranha gosta de água, ruína e pé de pedra.
-	var ninhos: Array = m.def.pocas.map(func(c: Array) -> Array: return [Vector2(c[0], c[1]), float(c[2]) + 1.4])
-	for k: String in ["pedra", "ruina", "seca"]:
-		for t: Transform3D in lugares[k]: ninhos.append([Vector2(t.origin.x, t.origin.z), 1.7])
-	for i in 54:
-		var n: Array = ninhos[i % ninhos.size()]
-		var p: Vector2 = n[0] + Vector2.from_angle(r.randf() * TAU) * (float(n[1]) + r.randf() * 1.6)
-		if m._na_estrada(p) or p.length() > m.tam * 0.46: continue
-		por.call("flor", p, 0.0, r.randf_range(0.7, 1.25))
-	for n in m.find_children("*", "NoColeta", false, false):
-		if n.def.forma == "arvore": por.call("raiz", Vector2(n.position.x, n.position.z), 0.0, n.tamanho)
-	for tipo: String in lugares:
+		etapas.append(func() -> void:
+			for i in q[1]:
+				for tenta in 12:
+					var p := Vector2.from_angle(r.randf() * TAU) * sqrt(r.randf_range(0.05, 1.0)) * float(m.def.get("antes", m.tam)) * 0.44
+					if p.length() < q[2] or not m.livre(p, q[3]): continue
+					pousar.call(q[0], p, r.randf_range(0.75, 1.3), q[3], i)
+					break)
+	# As quadras em volta, cada enfeite no lugar que a semente deu; pedra grande marca a beira do vale.
+	var quantos: int = m.def.get("enfeitar", []).size()
+	for de in range(0, quantos, 14): etapas.append(func() -> void:
+		for i in range(de, mini(de + 14, quantos)):
+			var q: Array = m.def.enfeitar[i]
+			if (q[0] != "seca" or m.id != "venus") and m.livre(q[1], 0.6): pousar.call(q[0], q[1], q[2], 1.2, i))
+	for i in 46 if m.def.has("antes") else 0: etapas.append(func() -> void:
+		var p := Vector2.from_angle(TAU * (i + r.randf() * 0.7) / 46.0) * m.tam * r.randf_range(0.466, 0.492)
+		if m._na_estrada(p) or (Jogo.terra and Jogo.terra.bocas(m.id).any(func(b: Vector2) -> bool: return b.distance_to(p) < 26.0)): return
+		pousar.call("pedra" if i % 3 else "seca" if m.id != "venus" else "ruina", p, r.randf_range(1.5, 2.6), 1.0, i))
+	etapas.append(func() -> void:
+		# Flor estranha gosta de água, ruína e pé de pedra.
+		var ninhos: Array = m.def.pocas.map(func(c: Array) -> Array: return [Vector2(c[0], c[1]), float(c[2]) + 1.4])
+		for k: String in ["pedra", "ruina", "seca"]:
+			for t: Transform3D in lugares[k]: ninhos.append([Vector2(t.origin.x, t.origin.z), 1.7])
+		for i in 54 + 2 * m.def.get("enfeitar", []).size():
+			var n: Array = ninhos[i % ninhos.size()]
+			var p: Vector2 = n[0] + Vector2.from_angle(r.randf() * TAU) * (float(n[1]) + r.randf() * 1.6)
+			if m._na_estrada(p) or p.length() > m.tam * 0.46: continue
+			por.call("flor", p, 0.0, r.randf_range(0.7, 1.25))
+		for n in m.find_children("*", "NoColeta", false, false):
+			if n.def.forma == "arvore": por.call("raiz", Vector2(n.position.x, n.position.z), 0.0, n.tamanho))
+	for tipo: String in lugares: etapas.append(func() -> void:
 		var ts: Array = lugares[tipo]
-		if ts.is_empty(): continue
+		if ts.is_empty(): return
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = peca(tipo, prata)
@@ -70,9 +85,9 @@ func semear(m: Mundo) -> void:
 		m.add_child(mi)
 		_nos[tipo] = mi
 		mi.custom_aabb = AABB(Vector3.ONE * -400, Vector3.ONE * 800)
-		campos.append([mi, ts, ALCANCE.get(tipo, 40.0), tipo in SOLIDOS])
-
-	_voar(m, fadas)
+		campos.append([mi, ts, ALCANCE.get(tipo, 40.0), tipo in SOLIDOS]))
+	etapas.append(_voar.bind(m, fadas))
+	return etapas
 
 ## Luz de noite de cada mundo: a do cogumelo, a do cristal e a da fada.
 static func luzes(id: String) -> Array:

@@ -9,6 +9,7 @@ const FILAS := 8                ## fileiras de chão por pedaço
 const PONTE := 0.27             ## onde o riacho corta, em fração do caminho
 const ARCO := 0.5               ## a fronteira
 const CURVA := 13.0
+const PE := 36.0                ## do pé de dentro ao pé de fora do paredão
 var def := {}
 var comp := 80.0
 var _r := FastNoiseLite.new()
@@ -59,7 +60,7 @@ func _parede(u: float, p: Vector2) -> float:
 	var t := onde(p)
 	var porte := smoothstep(-0.20, 0.10, t) * smoothstep(1.20, 0.90, t)
 	var h := 0.0
-	for q: Array in [[0.0, 0.0, 1.6, 4.6], [1.6, 4.6, 4.2, 10.0], [4.2, 10.0, 9.5, 17.0], [9.5, 17.0, 17.0, 13.0]]:
+	for q: Array in [[0.0, 0.0, 1.6, 4.6], [1.6, 4.6, 4.2, 10.0], [4.2, 10.0, 9.5, 17.0], [9.5, 17.0, 17.0, 15.0], [17.0, 15.0, 26.0, 8.0], [26.0, 8.0, 36.0, -5.0]]:
 		if u >= q[0]: h = lerpf(q[1], q[3], clampf((u - q[0]) / (q[2] - q[0]), 0.0, 1.0))
 	return h * porte * (1.0 + 0.32 * _r.get_noise_2d(p.x * 0.8 + 40.0, p.y * 0.8))
 
@@ -73,14 +74,13 @@ func segurar(p: Vector2, folga := 0.45) -> Vector2:
 	return Vector2(clampf(q.x, eixo(t) - m, eixo(t) + m), q.y)
 
 # ---------------------------------------------------------------- pedaços
-## Levanta o que está perto e derruba o que ficou longe; no máximo um pedaço por quadro.
+## Levanta o que está perto, no máximo um pedaço por quadro. Rocha é leve (menos de 300 triângulos o pedaço)
+## e fica: se sumisse de longe, o morro da passagem piscaria no horizonte.
 func cuidar(p: Vector2, longe: float) -> void:
 	for i in quantos():
 		var meio := (i - 0.5) * PEDACO
 		var d := absf(-p.y - meio) - PEDACO * 0.5
 		if d < longe and not _pedacos.has(i): _erguer(i); return
-		if d > longe + 14.0 and _pedacos.has(i):
-			_pedacos[i].queue_free(); _pedacos.erase(i); _lugares.erase(i); _plantar(); return
 
 ## De longe fica só a rocha: planta, ponte e enfeite entram quando se chega perto.
 func miudo(sim: bool) -> void:
@@ -92,20 +92,21 @@ func miudo(sim: bool) -> void:
 func _erguer(i: int) -> void:
 	var n := Node3D.new(); n.name = "pedaco%d" % i
 	var z0 := (i - 1) * PEDACO
-	var us := [-17.0, -9.5, -4.2, -1.6, 0.0]
+	# O paredão é um morro inteiro: sobe, tem costas e termina debaixo da terra. Encosta que acaba no ar vira faixa.
+	var us := [-PE, -26.0, -17.0, -9.5, -4.2, -1.6, 0.0]
 	var linhas: Array = []
 	for f in FILAS + 1:
 		var z := -(z0 + PEDACO * f / FILAS); var t := -z / comp
 		var e := eixo(t); var m := meia(t); var linha: Array = []
 		for u: float in us: linha.append(Vector2(e - m + u, z))
 		for k: float in [-0.62, -0.22, 0.22, 0.62]: linha.append(Vector2(e + m * k, z))
-		for q in 5: linha.append(Vector2(e + m - float(us[4 - q]), z))
+		for q in 7: linha.append(Vector2(e + m - float(us[6 - q]), z))
 		linhas.append(linha.map(func(p: Vector2) -> Vector3: return Vector3(p.x, altura(p), p.y)))
 	var v := PackedVector3Array(); var no := PackedVector3Array(); var c := PackedColorArray()
 	for f in FILAS:
-		for k in 13:
+		for k in 17:
 			var a: Vector3 = linhas[f][k]; var b: Vector3 = linhas[f][k + 1]; var d: Vector3 = linhas[f + 1][k + 1]; var g: Vector3 = linhas[f + 1][k]
-			var chao := k >= 4 and k <= 8
+			var chao := k >= 6 and k <= 10
 			for tr: Array in [[a, b, d], [a, d, g]]:
 				var nm := ((tr[2] - tr[0]) as Vector3).cross(tr[1] - tr[0]).normalized()
 				if nm.y < 0.0: nm = -nm; tr = [tr[0], tr[2], tr[1]]
