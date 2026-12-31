@@ -5064,3 +5064,9 @@ func c_k9() -> void:
 	Jogo.jogador.global_position = Vector3(v.x, Jogo.mundo.altura(v.x, v.y) + 0.2, v.y); Jogo.jogador.camera.guinada = atan2(-(q.x - v.x), -(q.y - v.y))
 	await seg(2.5)
 	_corta(); await _correr_passo(1.3); _fim_cena()
+
+## A emenda do chão nas duas bocas do desfiladeiro, de perto.
+func c_emenda() -> void:
+	await comecar("mercurio" if so.has("mercurio") else "gaia", 10.0); _limpar_bichos(); Jogo.d.contadores["pecas_forjadas"] = 1; Jogo.d.mundos_livres = ["gaia", "mercurio"]
+	var s := 1.0 if so.has("mercurio") else -1.0
+	await levar(1.0, s * (Jogo.mundo.tam * 0.5 - 6.0), PI if s > 0 else 0.0); await seg(1.5); await foto("mercurio" if s > 0 else "gaia")

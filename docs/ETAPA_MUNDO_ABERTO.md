@@ -10,6 +10,7 @@ Plano geral: `PROMPT_25_PLANO_MUNDO_ABERTO.md`.
 - **Peso no pior ângulo, Alto (triângulos / chamadas):** Gaia (0, 14) 167.532/103 para 169.386/105. Mercúrio (0, -12) 165.974/113 para 175.590/123. Vênus (20, 10) 212.703/104 para 217.825/109.
 - **Carregamento:** terreno e enfeites viraram etapas menores. A obra da forja ainda é uma etapa só, de uns 90 ms aqui; por isso `SOLTA` foi de 92 para 150 m, e ir à vila vizinha e voltar não a reconstrói.
 - **Duas adagas:** cada mão tem dano, natureza, óleo, desgaste e rastro próprios. No golpe das duas juntas a esquerda bate por si, com metade do dano (a conta que já valia). O primeiro óleo vai na direita, o segundo na esquerda. Duas adagas arremessadas saem juntas e cada uma volta para a sua mão; a trajetória aprovada não mudou.
+- **Medido aqui, não no celular:** maior etapa por quadro 40 ms na ida e 4 ms na volta.
 - **Provas:** `cenario=belo` (`so=gaia`, `mercurio`, `venus`, com `noite`), `cenario=maos`, `cenario=anda`, filmes `k7`, `k8`, `k9`, testes `terra` e `regioes`.
 - **De fora:** Mercúrio → Vênus ainda por portal; chamadas do desfiladeiro não baixaram; a obra da forja em etapas.
 

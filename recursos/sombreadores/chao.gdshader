@@ -29,8 +29,8 @@ void vertex() {
 
 void fragment() {
 	vec2 p = mundo.xz;
-	vec2 dentro = step(abs(p), vec2(tamanho * 0.5 - 0.3));
-	vec4 m = texture(mapa, p / tamanho + 0.5) * dentro.x * dentro.y;      // fora do mapa não há nada pintado
+	vec2 dentro = step(abs(p), vec2(tamanho * 0.5 + 0.15));
+	vec4 m = texture(mapa, clamp(p / tamanho + 0.5, 0.001, 0.999)) * dentro.x * dentro.y;      // fora do mapa não há nada pintado
 	vec4 r1 = texture(ruido, p / 23.0);
 	vec4 r2 = texture(ruido, p / 6.1 + 0.37);
 	float perto = 1.0 - smoothstep(16.0, 50.0, longe);
