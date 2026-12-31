@@ -150,6 +150,8 @@ func _tela() -> void:
 	texto(esq, ["Paisagem normal: fica sempre deste lado.", "Paisagem invertida: dê meia-volta no celular. Fica sempre desse outro lado.", "Automática: segue o lado em que você segura o celular."][lado], 20, Color(Tema.TINTA, 0.8))
 	_liga("Efeitos de tela", "efeitos_tela", esq)
 	for l: Array in [["Tremida", "tremida"], ["Micro pausa na pancada", "hitstop"], ["Clarão de dano", "flash"], ["Aberração na pancada", "aberracao"]]: _barra(l[0], l[1], 0.0, 1.0, 0.1, _porcento, _provar.bind(l[1]), esq)
+	_escolha("TV antiga (CRT)", "crt", Crt.NOMES)
+	if int(Jogo.opcoes.crt) > 0: _liga("Curvar a tela de leve", "crt_curva")
 	_barra("Vinheta", "vinheta", 0.0, 1.0, 0.1, _porcento)
 	_barra("Brilho em volta das luzes", "brilho", 0.0, 1.5, 0.1, _porcento)
 	_barra("Névoa e cor do bioma", "nevoa", 0.0, 1.0, 0.1, _porcento)

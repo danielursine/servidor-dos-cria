@@ -19,6 +19,7 @@ func _ready() -> void:
 	Jogo.ui = self
 	layer = 10
 	process_mode = PROCESS_MODE_ALWAYS
+	add_child(Crt.new())
 	tela = EfeitosTela.new()
 	add_child(tela)
 	medidor = Medidor.new()

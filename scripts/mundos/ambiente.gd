@@ -385,6 +385,13 @@ static func _juntar(a: Variant, b: Variant, k: float) -> Variant:
 	if a is String: return Color(a).lerp(Color(b), k) if a.begins_with("#") else a
 	return lerpf(float(a), float(b), k) if a is float or a is int else a
 
+## A cara da lua e do sol: chefe em luta, campo mágico, Vênus, madrugada. O resto do tempo, a de sempre.
+static func humor() -> int:
+	if not BarraDeChefe.em_briga().is_empty(): return 1
+	if campo > 0.4: return 3
+	if is_instance_valid(Jogo.mundo) and Jogo.mundo.id == "venus": return 2
+	return 4 if float(Jogo.d.hora) >= 2.0 and float(Jogo.d.hora) < 7.0 else 0
+
 func pintar() -> void:
 	if not ligado: return
 	var c := cores()
@@ -448,6 +455,8 @@ func pintar() -> void:
 		amb.fog_depth_begin = lerpf(2.0, 9.0, claro); amb.fog_depth_end = lerpf(17.0, 40.0, claro)
 	_ceu.set_shader_parameter("cor_astro", cor.lightened(0.15))
 	_ceu.set_shader_parameter("crepusculo", crep)
+	_ceu.set_shader_parameter("humor", Ambiente.humor())
+	_ceu.set_shader_parameter("magia", campo)
 	# Sol e lua se desenham mais baixos que a luz deles: grandes, rentes à serra, à vista de quem anda.
 	_ceu.set_shader_parameter("lua", 1.0 if s < 0.0 else 0.0)
 	_ceu.set_shader_parameter("lua_dir", Vector3(dir.x * 0.42, 0.30, 0.80).normalized())

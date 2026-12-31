@@ -81,6 +81,7 @@ func _ar() -> void:
 	for e: Dictionary in def.estruturas:
 		_ocupado.append([Dados.v2(e.pos), {"forja": 13.0, "toca_serpente": 22.0, "torre_prata": 6.0, "ruina": 7.0, "gruta": 10.0, "templo": 16.5, "stoa": 9.0, "terraco": 9.5, "fonte_afrodite": 6.0, "arvore_gigante": 17.0, "coluna": 1.6, "vaso": 1.2}.get(e.tipo, 4.5)])
 	if Jogo.terra: for b: Vector2 in Jogo.terra.bocas(id): _ocupado.append([b, 17.0])
+	if id == "gaia": _ocupado.append([NoiteDaVila.TORRE, 3.6])
 	if def.has("campo_cogumelo"): _ocupado.append([CampoCogumelo.centro(self), float(def.campo_cogumelo.raio) + 1.0])
 
 func _erguer_uma(e: Dictionary) -> void: Estruturas.erguer(self, e)
@@ -92,7 +93,9 @@ func _arcos() -> void:
 		canteiros.no(self).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		canteiros = null
 
-func _campo() -> void: if def.has("campo_cogumelo"): CampoCogumelo.erguer(self)
+func _campo() -> void:
+	if def.has("campo_cogumelo"): CampoCogumelo.erguer(self)
+	if id == "gaia": NoiteDaVila.erguer(self)
 
 func _acabar_chao() -> void:
 	chao.pronto()

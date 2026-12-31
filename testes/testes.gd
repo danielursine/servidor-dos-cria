@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["som", "romantica", "cogumelos", "terra", "agua", "casas", "toca", "venus_vivo", "regioes", "fama", "gaveta", "gatilho", "placa_chefe", "dados", "sombreadores", "relogio", "vigia", "serrilhado", "sono", "sons", "chifre", "forja_quebra", "metal_vivo", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "nivel", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "orientacao", "moldes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "telhado", "duplas", "controle_novo", "save", "prontos", "lendas", "criativo"]:
+	for f: String in ["visual", "som", "romantica", "cogumelos", "terra", "agua", "casas", "toca", "venus_vivo", "regioes", "fama", "gaveta", "gatilho", "placa_chefe", "dados", "sombreadores", "relogio", "vigia", "serrilhado", "sono", "sons", "chifre", "forja_quebra", "metal_vivo", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "nivel", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "orientacao", "moldes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "telhado", "duplas", "controle_novo", "save", "prontos", "lendas", "criativo"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -2039,3 +2039,19 @@ func t_cogumelos() -> void:
 		if vira.dot(quer) < -0.98: vira = vira.rotated(Vector3.UP, 0.25)
 		vira = vira.lerp(quer, 5.0 / 60.0).normalized()
 	ok(vira.dot(quer) > 0.95, "de costas ele se vira", vira)
+
+# --- visual de conto escuro: CRT, cara da lua, vila
+func t_visual() -> void:
+	var antes: Dictionary = Jogo.opcoes.duplicate()
+	ok(Crt.NOMES.size() == 4 and Crt.NIVEL.size() == 4, "quatro níveis de CRT")
+	Jogo.opcoes.efeitos_tela = true; Jogo.opcoes.qualidade = Ajustes.AUTOMATICO + 1 if Ajustes.AUTOMATICO == 0 else 0
+	for n in 4: Jogo.opcoes.crt = n; ok(Crt.nivel() == n, "CRT obedece a opção", n)
+	for n in range(2, 4): ok(Crt.NIVEL[n].linha > Crt.NIVEL[n - 1].linha and Crt.NIVEL[n].canto > Crt.NIVEL[n - 1].canto, "cada nível é mais forte que o outro", n)
+	Jogo.opcoes.efeitos_tela = false; ok(Crt.nivel() == 0, "efeitos de tela desligados levam a CRT junto")
+	var c := Crt.new(); add_child(c); ok(c.layer < 5, "CRT fica abaixo do que se lê"); c._process(0.1); ok(not c.visible, "CRT desligada não desenha nada"); c.queue_free()
+	Jogo.opcoes = antes
+	var campo := Ambiente.campo; var hora: float = Jogo.d.get("hora", 12.0); Ambiente.campo = 1.0; ok(Ambiente.humor() == 3, "no campo a lua fica com olho em espiral")
+	Ambiente.campo = 0.0; Jogo.d.hora = 4.0
+	if not is_instance_valid(Jogo.mundo) or Jogo.mundo.id != "venus": ok(Ambiente.humor() == 4, "de madrugada a lua tem sono")
+	Jogo.d.hora = hora; Ambiente.campo = campo
+	ok(NoiteDaVila.tocha().get_surface_count() > 0 and NoiteDaVila.malha_torre().get_surface_count() > 0, "tocha e torre têm malha")

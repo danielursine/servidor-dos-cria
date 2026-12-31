@@ -36,3 +36,14 @@ Em Gaia, a sudoeste da forja: a trilha sai de perto do slime e vai até (-30, 76
 - **Duendes e Jambo**: base de gente do jogo (Quaternius, CC0), encolhida. Falta um modelo de duende com licença.
 - **Chapéu Andante**: malha do projeto feita por código. Falta um cogumelo com pernas riggado.
 - **Ícones** da erva, palha, temperos, garrafa e back usam ícones que já existiam.
+
+
+# Parte visual: conto escuro e CRT
+
+As imagens de referência não chegaram; foi feito pela descrição escrita. Aprovação visual é só do Daniel.
+
+- **Lua e sol**: maiores, piscam, dão piscadela e olham para os lados. A cara muda: chefe em luta (olho aceso), Vênus (olho de coração e bochecha), campo dos cogumelos (espiral), madrugada (sono), resto do tempo (malícia de sempre). `Ambiente.humor()` e `ceu.gdshader`.
+- **Olhos no céu**: só no Campo dos Chapéus (`magia`).
+- **Vila de Gaia**: calçada de pedra na rua, seis tochas acesas e uma torre torta de telhado pontudo (`noite_da_vila.gd`). A emenda reta que aparecia no céu roxo sumiu.
+- **CRT** (Opções, Tela): desligada, leve, média, forte, e curva da tela à parte. Linha, vinheta, brilho quente, grão, cor que escapa, cor cheia, pixel e pontilhado de PS1. Fica abaixo da HUD, dos menus e da ficha. Vem na leve; no gráfico Automático desliga sozinha se o aparelho sofrer. `crt.gd`, `crt.gdshader`.
+- **Custo no pior ângulo da vila, à noite**: 159 para 162 chamadas, 171 mil para 188 mil triângulos. CRT forte somou uns 2% no computador de teste, que não tem placa de vídeo. O valor no S21+ só o aparelho diz.

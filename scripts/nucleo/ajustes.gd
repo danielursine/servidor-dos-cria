@@ -14,13 +14,13 @@ const PADRAO := {
 	"tamanho_toque": 1.0, "opacidade_toque": 1.0, "toque_pos": {}, "toque_jeito": 2,
 	"qualidade": AUTOMATICO, "degrau": 0, "fps": 60, "ver_fps": false,
 	"escala_3d": 1.0, "sombras": 2, "efeitos": 2, "grama": 2, "particulas": 2, "texturas": 2, "visao": 2, "fumaca": 2,
-	"efeitos_tela": true, "vinheta": 1.0, "brilho": 1.0, "orientacao": VIRA_SOZINHA, "aberracao": 0.5, "tremida": 1.0, "hitstop": 1.0, "flash": 1.0, "nevoa": 1.0, "sonho": 1.0}
+	"efeitos_tela": true, "vinheta": 1.0, "brilho": 1.0, "orientacao": VIRA_SOZINHA, "aberracao": 0.5, "tremida": 1.0, "hitstop": 1.0, "flash": 1.0, "nevoa": 1.0, "sonho": 1.0, "crt": 1, "crt_curva": false}
 
 ## Que chaves cada página devolve ao padrão.
 const DE_CONTROLES := ["sensibilidade", "inverter_y", "inverter_x", "vibracao", "mapa", "mapa_jeito"]
 const DE_TOQUE := ["tamanho_toque", "opacidade_toque", "toque_pos", "toque_jeito"]
 const DE_GRAFICO := ["qualidade", "degrau", "fps", "ver_fps", "escala_3d", "sombras", "efeitos", "grama", "particulas", "texturas", "visao", "fumaca"]
-const DE_TELA := ["orientacao", "efeitos_tela", "vinheta", "brilho", "aberracao", "tremida", "hitstop", "flash", "nevoa", "sonho"]
+const DE_TELA := ["orientacao", "efeitos_tela", "vinheta", "brilho", "aberracao", "tremida", "hitstop", "flash", "nevoa", "sonho", "crt", "crt_curva"]
 const DE_SOM := ["volume", "vol_musica", "vol_ambiente", "vol_efeitos", "mudo"]
 const FINOS := ["escala_3d", "sombras", "efeitos", "grama", "particulas", "texturas", "visao", "fumaca"]
 

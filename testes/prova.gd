@@ -149,3 +149,23 @@ func c_campo() -> void:
 	await abre("O back: cor mais viva, bicho mais alto, detalhe no mato. Nada de vantagem em briga"); await seg(1.2); j.usar_consumivel("back:1"); await seg(4.0); j.camera.guinada = 2.9; await anda("mover_frente", 2.5); print("INFO brisa ", Brisa.forca()); await fecha()
 	Brisa.apagar(); await levar(-3.0, 9.6, 0.4); await seg(0.5); j.usar_consumivel("duende:2"); await seg(1.0); _mirar_em(GarrafaDeDuende.fora); j.rotation.y = j.camera.guinada
 	await abre("Na porta da forja, a sorte vale para quem trabalha ali"); await seg(3.0); print("INFO forja ", Duende.na_forja(), " ativo ", Duende.ativo()); await fecha()
+
+## Custo do visual: chamadas, triângulos e tempo de quadro. O computador daqui não tem placa de vídeo: só a comparação entre linhas vale.
+func c_custo() -> void:
+	await comecar("gaia", 21.5); _limpar_bichos(); var pior := 0.0; var ang := 0.0
+	await levar(33.0, -14.0, 0.0); RenderingServer.render_loop_enabled = true
+	for k in 12:
+		Jogo.jogador.camera.guinada = k * TAU / 12.0; await quadros(6); var pr := float(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+		if pr > pior: pior = pr; ang = k * TAU / 12.0
+	Jogo.jogador.camera.guinada = ang; await quadros(30)
+	for n in 4:
+		Jogo.opcoes.crt = n; await quadros(8); var t0 := Time.get_ticks_usec()
+		for k in 24: await get_tree().process_frame
+		print("CUSTO crt=%d ms=%.1f chamadas=%d tri=%d" % [n, (Time.get_ticks_usec() - t0) / 24000.0, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
+	Jogo.opcoes.crt = 2; await foto("vila")
+	Jogo.jogador.camera.guinada = atan2(-3.0, -60.0) ; Jogo.jogador.camera.inclina = 0.1; await levar(24, 10, 0.0); await seg(1.5); await foto("lua")
+	var c := CampoCogumelo.centro(Jogo.mundo); await levar(c.x + 3, c.y + 1, 0.0); await seg(2.0); await foto("campo")
+
+func quadros(n: int) -> void:
+	RenderingServer.render_loop_enabled = true
+	for k in n: await get_tree().process_frame
