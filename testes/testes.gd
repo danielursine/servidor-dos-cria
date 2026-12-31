@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["terra", "agua", "casas", "toca", "venus_vivo", "regioes", "fama", "gaveta", "gatilho", "placa_chefe", "dados", "sombreadores", "relogio", "vigia", "serrilhado", "sono", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "nivel", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "orientacao", "moldes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "telhado", "duplas", "controle_novo", "save", "prontos", "lendas", "criativo"]:
+	for f: String in ["terra", "agua", "casas", "toca", "venus_vivo", "regioes", "fama", "gaveta", "gatilho", "placa_chefe", "dados", "sombreadores", "relogio", "vigia", "serrilhado", "sono", "sons", "chifre", "forja_quebra", "metal_vivo", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "nivel", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "orientacao", "moldes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "telhado", "duplas", "controle_novo", "save", "prontos", "lendas", "criativo"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -1811,3 +1811,137 @@ func t_venus_vivo() -> void:
 	for q: Array in v.aguas[0].fundo: ok(Agua.margem(v, Vector2(q[1], q[2])) > 0.0, "flor fora da água", [q, Agua.margem(v, Vector2(q[1], q[2]))])
 	for m: Mesh in [ModeloRomantico.florete(), ModeloRomantico.faca(), ModeloRomantico.petala(), Espinho.moita(), Fadas.malha(), Colmeia.malha()]: ok(m.get_faces().size() / 3 < 2200 and m.get_surface_count() == 1, "malha leve", m.get_faces().size() / 3)
 	ok(not Conquistas.descrever(Dados.conquistas.espelho.efeito).is_empty(), "conquista do Narciso se explica")
+
+# ---------------------------------------------------------------- metal vivo (0.21)
+func metal(mats: Array, giz := "") -> MetalVivo:
+	var s := MetalVivo.nova()
+	var fil := 2 if mats.size() > 4 else 1
+	for i in mats.size():
+		var f: Dictionary = Dados.material(mats[i]).forma
+		s.colocados.append({"mat": mats[i], "pos": Vector2((i / fil) * float(f.comp) * 0.94, (i % fil) * float(f.larg) * 0.95), "rot": 0.0})
+	s.firmar(); s.medir(); s.giz = giz; s.acender()
+	return s
+
+func aquecer_tudo(s: MetalVivo, ate := 0.85) -> float:
+	var t := 0.0
+	for q in 6000:
+		var e := Leitura.extremos(s)
+		var frio := e.x
+		for i in range(e.x, e.y + 1): if s.v[i] > 0.0 and s.calor[i] < s.calor[frio]: frio = i
+		if s.estado(frio) >= ate: break
+		s.aquecer_em(0.02, clampf(frio, e.x + 3, e.y - 3), true, true); t += 0.02
+	return t
+
+## Ferreiro que olha o giz: onde está largo, insiste; onde falta corpo, espalha.
+func ferreiro(s: MetalVivo, golpes: int, forca := 0.6) -> int:
+	var idas := 0; var dados_ := 0; var feitos: Array[int] = [-9]
+	while dados_ < golpes and not s.quebrou():
+		aquecer_tudo(s); idas += 1
+		while dados_ < golpes and not s.quebrou():
+			var e := Leitura.extremos(s)
+			var r := s.risco_giz()
+			var pior := 0.0; var onde := (e.x + e.y) / 2
+			for i in range(e.x, e.y + 1):
+				var d := s.w[i] - r[i] if r[i] > 0.0 else 0.1
+				if d < 0.0 and absi(feitos[-1] - i) < 4: continue      # para engrossar, muda de lugar
+				if absf(d) - s.cansaco[i] * 0.05 > pior: pior = absf(d) - s.cansaco[i] * 0.05; onde = i
+			if s.estado(onde) < 0.1: break
+			var vezes := 4 if r[onde] <= 0.0 or s.w[onde] > r[onde] else 1
+			for k in vezes:
+				if s.estado(onde) < 0.0: break
+				s.martelar(s.x_de(clampi(onde, 1, 38)), s.c[onde], forca); dados_ += 1; feitos.append(onde)
+				for q in 18: s.aquecer_em(0.02, 0, false, false)
+	return idas
+
+func t_metal_vivo() -> void:
+	# Calor por área: só esquenta quem está na brasa.
+	var s := metal(["minerio_ferro"])
+	var e := Leitura.extremos(s)
+	for q in 150: s.aquecer_em(0.02, e.x + 3, true, true)
+	ok(s.estado(e.x + 3) > 0.0 and s.estado(e.y) < -0.8, "esquenta só onde está na brasa", [s.estado(e.x + 3), s.estado(e.y)])
+	print("  fogo inteiro de um lingote: %.1f s; de três: %.1f s" % [aquecer_tudo(metal(["minerio_ferro"])), aquecer_tudo(metal(["minerio_ferro", "minerio_ferro", "minerio_ferro"]))])
+	# Insistir na ponta fecha a ponta de verdade: a lâmina não termina em toco.
+	var bico := metal(["minerio_ferro", "minerio_ferro"]); var largo := bico.w[Leitura.extremos(bico).y]
+	for q in 9:
+		aquecer_tudo(bico)
+		var fim := Leitura.extremos(bico).y
+		bico.martelar(bico.x_de(fim - 1), bico.c[fim - 1], 0.6)
+	var y := Leitura.extremos(bico).y
+	ok(bico.v[y] / bico.w[y] < bico.v[y - 6] / bico.w[y - 6], "a ponta não vira toco alto", [bico.v[y] / bico.w[y], bico.v[y - 6] / bico.w[y - 6]])
+	ok(bico.w[y] < largo * 0.35 and bico.w[y] < bico.w[y - 4] * 0.75, "a ponta fecha", [largo, Array(bico.w).slice(y - 7, y + 1)])
+	# Frio resiste e trinca; quente cede.
+	var frio := metal(["minerio_ferro"]); var meio := (e.x + e.y) / 2
+	var w0 := frio.w[meio]
+	var ev := frio.martelar(frio.x_de(meio), frio.c[meio], 0.6)
+	ok(ev.frio and frio.trinca > 0.05 and absf(frio.w[meio] - w0) < 0.05, "frio não cede e trinca", [frio.trinca, frio.w[meio] - w0])
+	var n := 1
+	while not frio.quebrou() and n < 30: frio.martelar(frio.x_de(meio), frio.c[meio], 0.6); n += 1
+	ok(n >= 3 and n <= 9, "a trinca avisa antes de partir", n)
+	# Mesmo lugar estica e afina; espalhado engrossa e encurta.
+	var a := metal(["minerio_ferro"]); var b := metal(["minerio_ferro"])
+	aquecer_tudo(a); aquecer_tudo(b)
+	var va := a.volume()
+	var ca := (Leitura.extremos(a).y - Leitura.extremos(a).x + 1) * a.dx
+	for q in 10:
+		a.martelar(a.x_de(meio), a.c[meio], 0.7)
+		b.martelar(b.x_de(e.x + 2 + (q * 7) % (e.y - e.x - 3)), 0.0, 0.7)
+	var ca2 := (Leitura.extremos(a).y - Leitura.extremos(a).x + 1) * a.dx
+	var cb2 := (Leitura.extremos(b).y - Leitura.extremos(b).x + 1) * b.dx
+	ok(ca2 > ca * 1.12 and a.w[meio] < w0 * 0.85, "insistir estica e afina", [ca, ca2, w0, a.w[meio]])
+	ok(cb2 <= ca + 0.01 and b.w[meio] > w0 * 1.08, "espalhar junta e engrossa", [ca, cb2, w0, b.w[meio]])
+	ok(absf(a.volume() - va) < va * 0.01, "matéria não some", [va, a.volume()])
+	# Trinca fecha a quente com batida leve.
+	var so := metal(["minerio_ferro"]); so.martelar(so.x_de(meio), so.c[meio], 0.6); so.martelar(so.x_de(meio), so.c[meio], 0.6)
+	var t0 := so.trinca
+	aquecer_tudo(so, 0.7)
+	var sd := so.martelar(so.x_de(meio), so.c[meio], 0.4)
+	ok(sd.solda and so.trinca < t0 * 0.6, "batida leve fecha trinca quente", [t0, so.trinca])
+	# Beirada entorta.
+	var cu := metal(["minerio_ferro", "minerio_ferro"]); aquecer_tudo(cu); var ec := Leitura.extremos(cu)
+	for q in 8: cu.martelar(cu.x_de((ec.x + ec.y) / 2 + q % 3), cu.c[(ec.x + ec.y) / 2 + q % 3] + cu.w[(ec.x + ec.y) / 2] * 0.95, 0.8)
+	ok(absf(Leitura.curvatura(Array(cu.c), Array(cu.w), cu.dx * 40)) > 0.03, "bater na beirada faz curva", Leitura.curvatura(Array(cu.c), Array(cu.w), cu.dx * 40))
+	# Um ferreiro atento faz de cada quantidade uma arma que se reconhece.
+	for q: Array in [[1, "adaga", ["adaga"]], [2, "", ["espada_curta", "adaga"]], [3, "", ["espada"]], [6, "", ["espadao"]], [1, "machado", ["machado"]], [1, "lanca", ["lanca", "adaga"]]]:
+		var l: Array = []; for k in int(q[0]): l.append("minerio_ferro")
+		var f := metal(l, q[1])
+		var idas := 0
+		if q[1] == "machado":         # espalha de um lado, insiste do outro
+			for g in 40:
+				var ex := Leitura.extremos(f)
+				if g % 10 == 0: aquecer_tudo(f)
+				var onde: int = ex.y - [1, 5, 8][g % 3] if g % 10 < 6 else ex.x + 2 + (g / 10) % 2 * 3
+				f.martelar(f.x_de(onde), f.c[onde], 0.7)
+		else: idas = ferreiro(f, 26 + int(q[0]) * 4)
+		var lido := Leitura.ler(f)
+		print("  %d ferro giz '%s': %s cert %.2f forma %.2f sustento %.2f trinca %.2f idas %d comp %.0f golpes %d" % [q[0], q[1], lido.tipo, lido.certeza, f.forma(), Leitura.sustento(f).valor, f.trinca, idas, lido.comp, f.golpes])
+		ok(lido.tipo in q[2] and not f.quebrou(), "%d ferro vira %s" % [q[0], q[2][0]], lido.tipo)
+		ok(f.forma() > (0.55 if q[1] == "machado" else 0.7), "o giz leva à forma", f.forma())
+	# Têmpera: rápida dá dano, devagar dá velocidade.
+	var it := {}
+	for l: String in ["agua", "neve", "oleo", ""]:
+		Jogo.rng.seed = 5
+		var f := metal(["minerio_ferro", "minerio_ferro"]); ferreiro(f, 34); aquecer_tudo(f, 0.6)
+		if l == "": f.ao_ar()
+		else: f.banhar(l, MetalVivo.IDEAL)
+		f.lixa.fill(1.2)
+		var r := f.concluir()
+		if not r.ok: print("  %s: %s trinca %.2f" % [l, r.causa, f.trinca]); continue
+		it[l] = FabricaItem.novo_item(r.tipo, {"lamina": r.parte})
+		print("  banho '%s': dano %.1f vel %.2f conforto %.2f trinca %.2f nota %.2f q %d %s chance %.2f" % [l, it[l].atributos.dano, it[l].atributos.vel, it[l].atributos.conforto, f.trinca, r.nota, r.parte.qualidade, f.notas, f.chance_lendaria()])
+	ok(it.agua.atributos.dano / Dados.qualidade(it.agua.qualidade).mult > it.oleo.atributos.dano / Dados.qualidade(it.oleo.qualidade).mult * 1.05 and it.oleo.atributos.vel > it.agua.atributos.vel * 1.04, "rápida morde, devagar é ligeira")
+	# Lendária: só sem erro, e ainda assim rara. Um erro de etapa e o teto é S.
+	var conta := {"certo": 0, "erro": 0, "epico": 0}
+	for k in 60:
+		for modo: String in ["certo", "erro"]:
+			var f := metal(["minerio_ferro", "minerio_ferro"]); ferreiro(f, 34); aquecer_tudo(f, 0.6)
+			f.banhar("oleo", MetalVivo.IDEAL + (0.0 if modo == "certo" else f.folga_banho("oleo") * 1.3)); f.lixa.fill(1.2)
+			var r := f.concluir()
+			if r.ok and int(r.parte.qualidade) == 5: conta[modo] += 1
+			if r.ok and modo == "certo" and int(r.parte.qualidade) == 4: conta.epico += 1
+	print("  lendárias em 60: ", conta)
+	ok(conta.erro == 0 and conta.certo >= 3 and conta.certo <= 30 and conta.epico >= 20, "lendária é rara e não perdoa erro", conta)
+	ok(MetalVivo.nota_lixa(0.0) == 0.0 and MetalVivo.nota_lixa(1.2) == 1.0 and MetalVivo.nota_lixa(2.6) < 0.4, "rebolo: pouco, no ponto, demais")
+	# Peça antiga, sem têmpera guardada, continua com os mesmos números.
+	var velha := FabricaItem.inicial("machado", Dados.forja.inicial.machado); var d0: float = velha.atributos.dano
+	FabricaItem.recalcular(velha)
+	ok(velha.atributos.dano == d0 and not velha.partes.cabeca.has("tempera"), "peça antiga não muda")

@@ -17,14 +17,13 @@ func _ready() -> void:
 		f._soltar_material()
 		f._ao_fogo()
 		for k in 12:
-			f.s.compasso.batida += 0.7
+			f._foco = randf_range(-1, 1)
 			f._soprar()
 			await _seg(0.05)
 		if f.fase == TelaForja.F.FOGO: f._ir(TelaForja.F.BIGORNA)
 		for k in 34:
 			if f.fase != TelaForja.F.BIGORNA: break
-			f.s.compasso.batida += randf_range(0.3, 0.8)
-			f._solto = true
+			f._queda = 1.0
 			f._cursor = f.sugestao() if k % 5 else f._dentro(Vector2(randf_range(-60, 60), randf_range(-30, 30)))
 			f._bater(TelaForja.PESADA if k % 3 == 0 else TelaForja.LEVE)
 			await _seg(0.05)
@@ -36,6 +35,7 @@ func _ready() -> void:
 			await _seg(randf_range(0.2, 1.5))
 			f._sair_do_liquido()
 			await _seg(1.7)
+			if f.fase == TelaForja.F.REFINO: f._concluir()
 		if f.fase == TelaForja.F.ACABAR:
 			f._montar_final()
 			await _seg(0.2)

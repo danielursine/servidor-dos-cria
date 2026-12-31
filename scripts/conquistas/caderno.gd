@@ -21,3 +21,9 @@ static func conhece(cat: String, chave: String) -> bool:
 		if e.chave == k:
 			return true
 	return false
+
+## Página que se reescreve: guarda só a versão mais nova.
+static func reescrever(cat: String, chave: String, texto: String) -> void:
+	var k := cat + ":" + chave
+	Jogo.d.caderno = Jogo.d.caderno.filter(func(e: Dictionary) -> bool: return e.chave != k)
+	Jogo.d.caderno.append({"chave": k, "cat": cat, "texto": texto, "dia": int(Jogo.d.dia)})

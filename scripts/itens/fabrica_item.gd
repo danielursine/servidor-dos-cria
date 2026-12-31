@@ -78,6 +78,7 @@ static func recalcular(it: Dictionary) -> void:
 			n += 1
 	if n > 0:
 		q = clampi(q + int(round(soma / n * 0.34)), 1, 5)
+		if int(pr.qualidade) == 5 and pr.has("tempera"): q = 5      # lâmina lendária não vira épica por causa do cabo
 	it.qualidade = q
 	var ql := Dados.qualidade(q)
 	var mult: float = ql.mult
@@ -140,6 +141,12 @@ static func recalcular(it: Dictionary) -> void:
 		elif Dados.forja.inicial.get(it.get("origem", ""), {}).has("dano"):
 			s.dano = float(Dados.forja.inicial[it.origem].dano)
 		s.vel = snappedf(float(t.vel) * clampf(0.72 + conforto * 0.36 - (peso - 0.7) * 0.22, 0.6, 1.5), 0.01)
+	# Têmpera: banho rápido endurece e morde mais; devagar fica flexível, ligeira e boa de segurar.
+	var tp := float(pr.get("tempera", 0.0))
+	if tp != 0.0 and s.has("dano"):
+		s.dano = snappedf(float(s.dano) * (1.0 + maxf(tp, 0.0) * 0.14 - maxf(-tp, 0.0) * 0.07), 0.1)
+		s.vel = snappedf(float(s.vel) * (1.0 + maxf(-tp, 0.0) * 0.10 - maxf(tp, 0.0) * 0.03), 0.01)
+		s.conforto = clampf(float(s.conforto) + maxf(-tp, 0.0) * 0.10, 0.5, 1.4)
 	var ft: Dictionary = Dados.forja.feitios.get(str(pr.get("feitio", "")), {})
 	if not ft.is_empty() and s.has("dano"):
 		s.dano = snappedf(float(s.dano) * float(ft.dano), 0.1)
@@ -407,6 +414,8 @@ static func descrever(it: Dictionary) -> String:
 	n.append("pesa muito" if a.peso > 1.1 else "leve" if a.peso < 0.45 else "peso justo")
 	if it.has("municao"): n.append("%d flechas" % int(it.municao))
 	l.append(", ".join(n))
+	var tp := float(it.partes[id_principal(it.tipo)].get("tempera", 0.0))
+	if absf(tp) > 0.15 and a.has("dano"): l.append("• Têmpera rápida: dura, morde mais." if tp > 0.0 else "• Têmpera devagar: flexível, ligeira e boa de segurar.")
 	for e: Dictionary in it.efeitos:
 		if e.id == "vampiro" and Caderno.conhece("forja", "vampirismo"): l.append("• Vampirismo: um golpe devolve até %d de vida, uma vez a cada %s s." % [roundi(gole(it)), str(FOLEGO_SEDE).replace(".", ",")])
 		else: l.append("• " + str(e.texto))

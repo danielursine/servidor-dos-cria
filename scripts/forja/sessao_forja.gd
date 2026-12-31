@@ -524,6 +524,31 @@ func concluir(com: Dictionary = {}) -> Dictionary:
 			_queimar_natureza(mist.natureza)
 		return {"ok": false, "causa": causa, "texto": "A peça " + str(Dados.forja.causas.get(causa, "se desfez.")),
 			"escoria": Materiais.criar_escoria(mist, volume(), nome)}
+	var ql := _qualidade(f, su, com, lido)
+	var q: int = ql.q
+	var nota: float = ql.nota
+	var sorte: bool = ql.sorte
+	var estranha: bool = livre and float(lido.estranha) > 0.5
+	var defeitos: Array = []
+	if trinca > 0.38: defeitos.append("trincada")
+	if torto > 0.30 or _desvio() > 0.30: defeitos.append("torta")
+	if tempera < 0.4 and def.classe == "principal": defeitos.append("cega_rapido")
+	if queima > 0.45: defeitos.append("queimada")
+	if _tem_ponto_fraco(): defeitos.append("ponto_fraco")
+	if not livre and falta() > 0.32: defeitos.append("vazada")
+	if livre and str(su.motivo) in ["fina", "peso"] and not defeitos.has("ponto_fraco"): defeitos.append("ponto_fraco")
+	if float(mistura.instabilidade) + Materiais.tensao(_nat_final()) > 0.32: defeitos.append("instavel")
+	if q >= 4: defeitos = defeitos.filter(func(x: String) -> bool: return x == "instavel")
+	Evolucao.praticar("forja", 10.0 + q * 4.0)
+	Conquistas.contar("pecas_forjadas")
+	Materiais.somar_natureza(extra_nat, martelo.get("natureza", {}))
+	var pt := _criar_parte(q, defeitos)
+	if estranha: pt.estranha = true
+	return {"ok": true, "sorte": sorte, "parte": pt, "nota": nota, "tipo": tipo, "sustento": float(su.get("valor", 1.0)), "estranha": estranha}
+
+## Nota e qualidade da peça. {nota, q, sorte}
+func _qualidade(f: float, su: Dictionary, com: Dictionary, lido: Dictionary) -> Dictionary:
+	var tocou := compasso != null and compasso.julgados() > 0
 	var hab := Evolucao.nivel("forja")
 	var calor := soma_calor / maxf(golpes, 1) if golpes > 0 else 0.35
 	var forma_n := clampf(inverse_lerp(0.38, 0.95, f), 0.0, 1.0)
@@ -551,22 +576,7 @@ func concluir(com: Dictionary = {}) -> Dictionary:
 	# Formato que ninguém viu, bem batido e que se sustenta: às vezes nasce lenda.
 	var estranha: bool = livre and float(lido.estranha) > 0.5
 	if estranha and nota >= 0.78 and Jogo.rng.randf() < 0.4: q = 5
-	var defeitos: Array = []
-	if trinca > 0.38: defeitos.append("trincada")
-	if torto > 0.30 or _desvio() > 0.30: defeitos.append("torta")
-	if tempera < 0.4 and def.classe == "principal": defeitos.append("cega_rapido")
-	if queima > 0.45: defeitos.append("queimada")
-	if _tem_ponto_fraco(): defeitos.append("ponto_fraco")
-	if not livre and falta() > 0.32: defeitos.append("vazada")
-	if livre and str(su.motivo) in ["fina", "peso"] and not defeitos.has("ponto_fraco"): defeitos.append("ponto_fraco")
-	if float(mistura.instabilidade) + Materiais.tensao(_nat_final()) > 0.32: defeitos.append("instavel")
-	if q >= 4: defeitos = defeitos.filter(func(x: String) -> bool: return x == "instavel")
-	Evolucao.praticar("forja", 10.0 + q * 4.0)
-	Conquistas.contar("pecas_forjadas")
-	Materiais.somar_natureza(extra_nat, martelo.get("natureza", {}))
-	var pt := _criar_parte(q, defeitos)
-	if estranha: pt.estranha = true
-	return {"ok": true, "sorte": sorte, "parte": pt, "nota": nota, "tipo": tipo, "sustento": float(su.get("valor", 1.0)), "estranha": estranha}
+	return {"nota": nota, "q": q, "sorte": sorte}
 
 func _queimar_natureza(nat: Dictionary) -> void:
 	for n: String in nat:
