@@ -1,0 +1,12 @@
+{
+ "creditos": [
+  "Corpos e animações: Quaternius (CC0).",
+  "Mão do relógio: generic-hand, de webxr-input-profiles, Copyright (c) 2019 Amazon (MIT), adaptada.",
+  "Lebre, pomba e cordeiro: Polyfork, polyfork.dev (CC BY 4.0), recoloridos. Goblin: Polyfork.",
+  "Nautilia, The Evil Cutter: Sirolalo (CC BY), adaptada.",
+  "Astral Slime: Jek, @therealnicolaslaube (CC BY), adaptado.",
+  "Elemental Swords: Sketchfab, conceito de @kyrin21 (CC BY), adaptadas.",
+  "Letra da HUD: Jersey 15, The Soft Type Project Authors (SIL OFL 1.1)."
+ ],
+ "mit": "MIT License\n\nCopyright (c) 2019 Amazon\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is furnished\nto do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice (including the next\nparagraph) shall be included in all copies or substantial portions of the\nSoftware.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS\nFOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS\nOR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nWHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF\nOR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."
+}

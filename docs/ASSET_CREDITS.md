@@ -72,3 +72,5 @@ Os arquivos originais ficam fora do Git. O que está no repositório é a peça 
 | Sol e lua com rosto (`recursos/texturas/ceu/`) | desenho nosso, feito por `ferramentas/pintar_astros.py` | do projeto | céu. As imagens enviadas pelo Daniel serviram só de atmosfera e não estão no repositório |
 | Coração, relógio da vida, disco da hora, faísca, agachar, deslizar e moldura de chefe | desenho nosso, `ferramentas/pintar_hud_redonda.py` | do projeto | HUD |
 | Agachar, andar agachado e deslizar | Quaternius, Universal Animation Library 1 e 2 | CC0 1.0 | `recursos/personagem/movimentos.res` |
+| Mão que segura o relógio (`recursos/personagem/mao_relogio.glb`, 2.314 triângulos, 25 ossos) | Amazon, generic-hand, npm `@webxr-input-profiles/assets` 1.0.20 | MIT, Copyright (c) 2019 Amazon; aviso em `docs/licencas/` e em Configurações, Som e jogo, Créditos | adaptada por `ferramentas/preparar_mao.py`: hierarquia dos dedos, tom de pele por vértice; unhas, braçadeira e pose nossas |
+| Relógio de bolso, mostrador, placa da forja, flâmulas, taças | desenho nosso | do projeto | `relogio.gd`, `placa_forja.gd`, `ferramentas/pintar_relogio.py` |

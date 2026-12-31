@@ -5,7 +5,7 @@ Uma parte por vez, cada uma com foto, vídeo e APK, na ordem abaixo.
 | Parte | O que entra | Situação |
 |---|---|---|
 | A | Céu: sol e lua com rosto, noite roxa, luz de cogumelo/cristal/fada; mercúrio espelhado; bumerangue na mão; HUD v2; controles do GameSir; barra de vida de boss | 0.11, esperando a palavra do Daniel |
-| B | Mão do relógio, nome e fama da forja | |
+| B | Mão do relógio, nome e fama da forja | 0.12, esperando a palavra do Daniel |
 | C | Mundo aberto conectado, streaming | |
 | D | Boss Romântico Sombrio de Vênus | |
 | E | Caverna, aranha gigante, conjunto e espada, teia | |
@@ -30,3 +30,20 @@ Sol e lua são desenho nosso: da imagem vale a atmosfera, "não personagem/símb
 | Vênus | 295.283 | 309.883 | 132 | 136 |
 
 A HUD inteira custa 24 chamadas de desenho; na 0.10 eram 19. FPS e calor só no S21+.
+
+## Parte B, o que mudou
+- **Mão do relógio:** saiu a mão de blocos. Entrou uma mão de licença livre com ossos: palma atrás, quatro dedos sobre o aro, polegar na frente, unhas e braçadeira de couro. A cor da pele é a do aprendiz.
+- **Relógio:** a tampa abre e fecha junto com os dedos. Romanos de I a XX; ponteiro grande no coração atual, pequeno (azul) no número da vida, um número por coração de dez. Saíram a hora e o sol/lua.
+- **Nome:** escolhido no jogo novo e trocado na pausa ou na bancada. Aparece na placa, no mapa, na pausa, no diário e nos pedidos.
+- **Fama:** é da forja (`d.forja.fama`), separada da honra da pessoa (`d.reputacao`). Sobe com peça boa, preço justo e pedido entregue; cai com pedido esquecido e ajudante sem salário. São seis níveis, em `dados/fama.json`.
+- **O que a fama muda:** a placa em cada nível, flâmulas, a melhor peça exposta na parede, taças, fregueses de bolsa maior, falas da vila e dos fregueses com o nome.
+- **Pronto para mais de uma pessoa, sem multiplayer:** a forja tem número único que não muda com o nome, dono, e os feitos de cada pessoa separados. Todo o jogo a lê por `Fama.atual()`. Save antigo ganha o bloco e a fama que já tinha.
+
+### Peso no pior ângulo, forja completa, nível Alto
+| Lugar | Triângulos 0.11 | 0.12 | Chamadas 0.11 | 0.12 |
+|---|---|---|---|---|
+| Gaia, fama zero | 313.165 | 318.527 | 131 | 135 |
+| Gaia, fama máxima | não existia | 319.100 | | 135 |
+| Vênus | 309.883 | 303.889 | 136 | 130 |
+
+O sorteio de bichos e plantas faz o número variar entre uma medida e outra. FPS e calor só no S21+.

@@ -147,7 +147,7 @@ O primeiro confere as regras e termina com erro se algo falhar. O segundo joga s
 - Cor do bioma, vento e hora do dia são variáveis globais de sombreador (`g_...`, em `project.godot`), preenchidas pelo `Ambiente`.
 
 - **Objeto preto no celular?** A GPU Mali transforma potência de zero, `smoothstep` com limites trocados e divisão por quase zero em número inválido. Use `pot()` de `comum.gdshaderinc` no lugar de `pow()`; o teste `sombreadores` acusa o resto.
-- `scripts/personagem/relogio.gd` é o relógio aberto (cada número do mostrador vale um coração) e `relogio_cinto.gd`, a luz de vida nas costas. O mostrador sai de `ferramentas/pintar_relogio.py`.
+- `scripts/personagem/relogio.gd` é o relógio aberto (romanos de I a XX, um por coração; a mão está em `mao_do_relogio.gd`) e `relogio_cinto.gd`, a luz de vida nas costas. O mostrador sai de `ferramentas/pintar_relogio.py`.
 
 ## O que está pronto e o que é só estrutura
 
