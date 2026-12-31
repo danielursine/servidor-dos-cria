@@ -5526,21 +5526,33 @@ func _palco_narciso() -> Romantico:
 func c_q1() -> void:
 	var r: Romantico = await _palco_narciso()
 	await levar(38, -53, -1.0); _corta(); _dizer("Narciso vela o próprio reflexo no lago")
-	await _correr_ate([Vector2(46, -57)], 5.0); await _lutar(r, 13.0); _dizer("Fase 2: rosas teleguiadas e roseira que prende"); r.vida = float(r.def.vida) * 0.63; r._ferir(20.0); await _lutar(r, 14.0); _fim_cena()
+	await _correr_ate([Vector2(46, -57)], 5.0); await _lutar(r, 13.0); _fim_cena()
 
 func c_q2() -> void:
 	var r: Romantico = await _palco_narciso(); await levar(47, -58, -1.0); await _lutar(r, 1.0, false); r._para_fase(2); await _lutar(r, 2.5, false)
 	r.vida = float(r.def.vida) * 0.29; _corta(); _dizer("Na força bruta, a roseira toma o corpo: fase 3"); r._chipre = false; r._ferir(20.0); await _lutar(r, 15.0)
-	r.vida = 3.0; _dizer("Cai o coração petrificado e, às vezes, a Faca Pétala"); await _lutar(r, 6.0); _fim_cena()
+	_fim_cena()
 
 func c_q3() -> void:
 	var r: Romantico = await _palco_narciso(); await levar(47, -58, -1.0); await _lutar(r, 1.0, false); r._para_fase(2); await _lutar(r, 2.2, false)
 	r.vida = float(r.def.vida) * 0.285; _corta(); _dizer("Com minério de Vênus na lâmina, ele se rende na fase 2"); await _lutar(r, 1.0)
 	if is_instance_valid(r) and r.modo == "luta": r.levar_golpe({"dano": 60.0, "chipre": 1.0, "autor": Jogo.jogador, "origem": Jogo.jogador.global_position})
-	await _lutar(r, 11.5, false); var j: Jogador = Jogo.jogador
-	for x: Dictionary in Jogo.d.itens: if x.get("lenda", "") == "floreio": Jogo.equipar(x)
-	_dizer("Floreio: quem cai por ela vira abelha aliada"); var f := -j.global_basis.z
-	for i in 3: var b: Mob = Jogo.mundo.nascer("goblin", Jogo.mundo.no_chao(Vector2(j.global_position.x + f.x * 4.0 + i * 1.6 - 1.6, j.global_position.z + f.z * 4.0))); b._bravo = 20.0; b.vida = 14.0 if i == 0 else 60.0
+	await _lutar(r, 11.5, false); _fim_cena()
+
+func c_q5() -> void:
+	var r: Romantico = await _palco_narciso(); await levar(47, -58, -1.0); await _lutar(r, 1.0, false)
+	r.vida = float(r.def.vida) * 0.63; _corta(); _dizer("Fase 2: rosas teleguiadas e roseira que prende"); r._ferir(20.0); await _lutar(r, 11.0); _fim_cena()
+
+func c_q6() -> void:
+	var r: Romantico = await _palco_narciso(); await levar(47, -58, -1.0); await _lutar(r, 1.0, false); r._para_fase(3); await _lutar(r, 3.0, false)
+	r.vida = 3.0; _corta(); _dizer("Cai o Coração Petrificado e a Faca Pétala"); await _lutar(r, 6.0); _fim_cena()
+
+func c_q7() -> void:
+	await comecar("venus", 11.0); _limpar_bichos(); await seg(0.2); var j: Jogador = Jogo.jogador
+	var fl := Lendas.criar("floreio"); fl.uid = Jogo.novo_uid(); Jogo.d.itens.append(fl); Jogo.equipar(fl); await levar(44, -57, -1.0)
+	var f := -j.global_basis.z
+	for i in 3: var b: Mob = Jogo.mundo.nascer("goblin", Jogo.mundo.no_chao(Vector2(j.global_position.x + f.x * 3.4 + i * 1.6 - 1.6, j.global_position.z + f.z * 3.4))); b._bravo = 20.0; b.vida = 14.0 if i == 0 else 60.0
+	await seg(0.3); _corta(); _dizer("Floreio: quem cai por ela vira abelha aliada")
 	for i in 60 * 9:
 		await get_tree().physics_frame; Jogo.d.vida = 60.0
 		var a := Combate.mais_perto(j.global_position, -j.global_basis.z, 12.0, 360.0)

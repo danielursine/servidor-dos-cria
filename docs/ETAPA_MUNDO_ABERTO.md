@@ -10,7 +10,7 @@ Plano geral: `PROMPT_25_PLANO_MUNDO_ABERTO.md`.
 - **Noite** mais escura nos três mundos; cogumelo e cristal acendem mais.
 - **Testes que não rodavam:** `agua`, `casas` e `toca` estavam escritos e fora da lista desde a 0.17. Entraram agora. Acharam uma coluna no meio da galeria da toca e cinco pessoas em casa de três camas; os dois corrigidos.
 - **Peso no pior ângulo de Vênus, Alto (triângulos / chamadas):** 0.15 217.825/109, 0.16 214.414/106, 0.20 211.792/113. Lago com o chefe 104.576/109. Quatro abelhas chamadas de uma vez: 0,5 ms aqui.
-- **Provas:** `cenario=narciso`, `romantico` (`so=chipre`), `noite5` (`so=gaia|mercurio|venus`), `colmeia`; filmes `q1` a `q4`; teste `venus_vivo`.
+- **Provas:** `cenario=narciso`, `romantico` (`so=chipre`), `noite5` (`so=gaia|mercurio|venus`), `colmeia`; filmes `q1` a `q7`; teste `venus_vivo`.
 - **De fora:** abelha não poliniza nem constrói; o lago não reflete o Narciso de verdade.
 
 ## 0.19: caverna da aranha (etapa 4 do `PROMPT_27_CINCO_ETAPAS.md`)
