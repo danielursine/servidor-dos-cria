@@ -18,7 +18,8 @@ Sol e lua são desenho nosso: da imagem vale a atmosfera, "não personagem/símb
 - **Mercúrio:** metal espelhado que ondula, faz bolha e reflete o céu, de dia e à noite.
 - **Bumerangue:** seguro por um braço, dentro do punho.
 - **HUD v2:** um botão de consumível (toque usa, segurar ou arrastar troca); menu, bolsa e hora pequenos à esquerda; relógio da vida à direita, com o brilho do coração igual à vida.
-- **Controles:** a tabela nova está no README. Agachar (L3) é novo; correndo, vira deslizar.
+- **Controles:** a tabela nova está no README. Agachar é novo; correndo, vira deslizar.
+- **0.11.1, pedido do Daniel:** L3 e R3 agacham, RB trava a mira. Correr saiu do RB: rola no toque do B e, com o B seguro, sai correndo.
 - **Chefe:** barra grande no alto, com nome, nível e fases. Serpente e Bananarangue usam a mesma (`placa()` e o grupo "chefe").
 
 ### Peso no pior ângulo, com a forja completa, nível Alto

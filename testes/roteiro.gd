@@ -4524,3 +4524,20 @@ func c_bana20() -> void:
 	var b: Node3D = get_tree().get_nodes_in_group("chefe")[0]
 	await levar(b.global_position.x, b.global_position.z + 12.0, 0.0); await seg(1.6); await foto("a")
 	b.vida = float(b.def.vida) * 0.4; await seg(0.25); await foto("b")
+
+## Controle de verdade: B rola e, seguro, corre; R3 e L3 agacham; correndo, deslizam; RB trava a mira.
+func c_pad20() -> void:
+	RenderingServer.render_loop_enabled = false
+	await comecar("gaia", 12.0); _limpar_bichos(); await levar(4, 20, 0.0); var j: Jogador = Jogo.jogador
+	var bt := func(b: int, ap: bool) -> void:
+		var e := InputEventJoypadButton.new(); e.button_index = b; e.pressed = ap; Input.parse_input_event(e)
+	var eixo := InputEventJoypadMotion.new(); eixo.axis = JOY_AXIS_LEFT_X; eixo.axis_value = 1.0; Input.parse_input_event(eixo)
+	await seg(0.5); print("PAD andando %.1f" % Jogador.v2_de(j.velocity))
+	bt.call(JOY_BUTTON_B, true); await seg(0.1); print("PAD toque B: ", j.estado); await seg(1.2); print("PAD B seguro: %s %.1f" % [j.estado, Jogador.v2_de(j.velocity)])
+	bt.call(JOY_BUTTON_RIGHT_STICK, true); await seg(0.1); print("PAD R3 correndo: ", j.estado); bt.call(JOY_BUTTON_RIGHT_STICK, false); bt.call(JOY_BUTTON_B, false); await seg(1.2)
+	eixo = eixo.duplicate(); eixo.axis_value = 0.0; Input.parse_input_event(eixo); await seg(0.5); j.agachado = false
+	for b: int in [JOY_BUTTON_LEFT_STICK, JOY_BUTTON_RIGHT_STICK]:
+		bt.call(b, true); await seg(0.1); bt.call(b, false); await seg(0.2); print("PAD agachado ", j.agachado)
+	var m: Mob = Jogo.mundo.nascer("javali", j.global_position + j.camera.frente() * 4.0); await seg(0.3)
+	bt.call(JOY_BUTTON_RIGHT_SHOULDER, true); await seg(0.1); bt.call(JOY_BUTTON_RIGHT_SHOULDER, false); print("PAD RB travou ", j.alvo_travado, " ", j.alvo_travado == m, " ", Acoes.dispositivo)
+	await seg(0.4); await foto("mira")

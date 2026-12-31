@@ -1434,8 +1434,15 @@ func t_gatilho() -> void:
 		if Acoes.apertou(e, "atacar"): n += 1
 		if Acoes.soltou(e, "atacar"): s += 1
 	ok(n == 1 and s == 1, "um aperto de gatilho é uma pancada só", [n, s])
-	for par: Array in [["atacar", "RT"], ["aparar", "LT"], ["pular", "A"], ["desviar", "B"], ["pausar", "Start"], ["mapa", "Select"]]:
+	for par: Array in [["atacar", "RT"], ["aparar", "LT"], ["pular", "A"], ["desviar", "B"], ["pausar", "Start"], ["mapa", "Select"], ["travar_mira", "RB"]]:
 		ok(Acoes.nome_em(par[0], "controle") == par[1], "controle: %s no %s" % par, Acoes.nome_em(par[0], "controle"))
+
+	for b: int in [JOY_BUTTON_LEFT_STICK, JOY_BUTTON_RIGHT_STICK]:
+		var e := InputEventJoypadButton.new(); e.button_index = b; e.pressed = true
+		ok(e.is_action("agachar") and not e.is_action("travar_mira"), "os dois analógicos agacham")
+	var usados := {}
+	for a: String in Acoes.MAPA:
+		for b: int in Acoes.entradas(a).pad: ok(not usados.has(b), "um botão, uma ação", [a, usados.get(b)]); usados[b] = a
 
 func t_placa_chefe() -> void:
 	var c := CabecaSerpente.new(); ok(c != null, "cabeça existe"); c.free()

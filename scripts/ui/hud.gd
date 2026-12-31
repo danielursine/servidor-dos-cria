@@ -251,7 +251,7 @@ func _pintar_barras(f: FolhaSolta) -> void:
 	Arte.em(f, "losango_p", em.call(0.5, 15.0), 13, latao.lightened(0.2))
 	# Vento à esquerda, gema à direita.
 	var j: Jogador = Jogo.jogador
-	var corre: bool = j.estado == "rolar" or Input.is_action_pressed("correr") and _fol > 0.01
+	var corre: bool = j.estado == "rolar" or j.quer_correr() and _fol > 0.01
 	var w: Vector2 = em.call(0.0, 3.0) + Vector2(-17, -4)
 	if corre: Arte.em(f, "brilho", w, 58, Color(cor.lightened(0.3), 0.55))
 	Arte.em(f, "r_disco_p", w, 32); Arte.em(f, "r_correr", w, 21, Color.WHITE.lerp(cor.lightened(0.35), 0.55 if corre else 0.0))

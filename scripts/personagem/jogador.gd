@@ -81,6 +81,7 @@ var vampiro: Vampiro
 var _t_desvio := 0.0       ## pausa entre dois desvios automáticos
 var _quem: Node           ## quem bateu por último
 var _flutua := 0.0         ## quanto ainda plana neste pulo
+var _t_segura := 0.0       ## há quanto tempo o Rolar está apertado no controle
 var agachado := false      ## anda baixo e quieto: bicho só nota de perto
 var _corpo: CollisionShape3D
 var _baixo := false
@@ -380,7 +381,7 @@ func _physics_process(delta: float) -> void:
 	agil *= estados.lentidao() * vampiro.vel()
 	match estado:
 		"livre":
-			var correndo := Input.is_action_pressed("correr") and folego > 1.0 and dir.length() > 0.3
+			var correndo := quer_correr() and folego > 1.0 and dir.length() > 0.3
 			if correndo: agachado = false
 			var v := (Evolucao.vel_correr() if correndo else VEL_AGACHADO if agachado else VEL_ANDAR) * agil
 			vel_alvo = dir * v
@@ -647,7 +648,11 @@ func _ate_o_alvo(v: Vector3, delta: float) -> Vector3:
 func _virar(d: Vector3, delta: float, k: float) -> void:
 	if Vector2(d.x, d.z).length() > 0.01: rotation.y = lerp_angle(rotation.y, atan2(-d.x, -d.z), 1.0 - exp(-k * delta))
 
+## No controle correr não tem botão próprio: rola no toque e, se o dedo continuar no Rolar, sai correndo.
+func quer_correr() -> bool: return Input.is_action_pressed("correr") or _t_segura > 0.28
+
 func _ler_acoes() -> void:
+	_t_segura = _t_segura + get_physics_process_delta_time() if Acoes.dispositivo == "controle" and Input.is_action_pressed("desviar") else 0.0
 	for a: String in ["pular", "desviar", "atacar", "atacar_forte", "aparar", "interagir", "ver_vida", "agachar"]:
 		if Input.is_action_just_pressed(a): _guardar(a)
 	_ler_poder()
