@@ -2,6 +2,13 @@
 
 Plano geral: `PROMPT_25_PLANO_MUNDO_ABERTO.md`.
 
+## 0.16: Mercúrio → Vênus a pé (etapa 1 do `PROMPT_27_CINCO_ETAPAS.md`)
+- **Ligação:** segunda entrada em `dados/terra.json`. `Terra.passos` guarda todos os desfiladeiros de pé desde o começo; `_escolher` diz qual vale (o da boca mais perto). A saída de Mercúrio é pelo norte, atrás da torre; o requisito continua sendo a Serpente. Nenhum portal entre planetas.
+- **Chamadas:** desfiladeiro numa malha só, enfeites assados em três, e `Vulto` junta cada vila vista de longe numa malha. No caminho Gaia → Mercúrio o pior caiu de 172 chamadas (ver medida abaixo).
+- **Forja:** ao soltar Gaia, a forja sai da árvore inteira (`Terra.guardar`) e volta pronta (`devolver`). Quem começa em outro mundo já a ergue com a tela coberta. O tranco de 90 ms sumiu da lista de etapas.
+- **Peso no pior ângulo, Alto (triângulos / chamadas), 0.15 → 0.16:** Gaia 169.386/105 → 170.667/106. Mercúrio 175.590/123 → 167.975/134. Vênus 217.825/109 → 214.414/106. Desfiladeiro novo: até 182.825/146.
+- **Provas:** `cenario=terra` com `so=venus,0..2`, `cenario=anda2`, filme `ka`.
+
 ## 0.15: faixa verde, biomas maiores e duas adagas (pedido em `PROMPT_26_MUNDO_GRANDE.md`, espera o teste do Daniel)
 - **Faixa verde, causa:** a parede do desfiladeiro terminava no ar a 13 m do caminho, sem nada atrás. Vista da vila era uma fita esticada. Agora o morro é fechado e desce até o chão dos dois lados (`passo.gd`), e a terra continua fora do mapa (`Chao.arredor`). O teste `terra` reprova beirada no ar e triângulo com mais de 20 m no desfiladeiro.
 - **Tamanho:** Gaia 160 para 280 m, Mercúrio 190 para 300, Vênus 180 para 280. O desenhado à mão ficou onde estava; em volta, `regioes.gd` sorteia por semente mata, clareira, pedreira, roda de pedra, cogumelal, ruína e cristais, com vereda até cada um. O mapa explorado do save antigo é reposicionado.

@@ -35,12 +35,13 @@ func seg(t: float) -> void: await get_tree().create_timer(t, true, false, true).
 
 var _grava := false
 var _pausa := false       ## troca de cenário entre dois trechos do filme
+var _salto := 2                ## 1 foto a cada tantos quadros de jogo
 func _corta() -> void: _quadro = 0; _grava = true
 func _filmar() -> void:
 	# Os pedaços c_v1 a c_v6 só gravam depois do _corta(): a montagem do palco não entra.
 	while cenario.length() == 2 and not _grava: await get_tree().process_frame
 	while true:
-		for i in 2: await get_tree().process_frame
+		for i in _salto: await get_tree().process_frame
 		while _pausa: await get_tree().process_frame
 		RenderingServer.render_loop_enabled = true
 		await RenderingServer.frame_post_draw
@@ -4897,12 +4898,13 @@ func _ao_longo(t: float, lado := 0.0) -> Vector2:
 	return Vector2(pa.position.x + pa.eixo(t) + lado, pa.position.z - t * pa.comp)
 
 func c_terra() -> void:
-	await comecar()
+	await comecar("mercurio" if so.has("venus") else "gaia")
+	if so.has("venus"): Jogo.d.bosses.append("serpente_dupla"); await levar(0, -100, 0.0); await seg(0.3)
 	var te: Terra = Jogo.terra; var j: Jogador = Jogo.jogador; var pa := te.passo
 	var volta := so.has("volta")
 	print("TERRA fechada ", not te.aberto(), " limite ", te.limitar(Vector2(0, -90), 0.475))
 	for g: float in [0.0]:
-		await levar(0, -60, 0.0); await foto("terra_portao_fechado")
+		if not so.has("venus"): await levar(0, -60, 0.0); await foto("terra_portao_fechado")
 	Jogo.d.contadores["pecas_forjadas"] = 1
 	te.pior_passo = 0.0
 	await seg(1.0)
@@ -4923,6 +4925,35 @@ func c_terra() -> void:
 	print("ETAPAS ", Jogo.mundo.id, " ", Jogo.mundo._marcos)
 	await levar(0, 0); await seg(3.0)
 	print("TERRA longe: vizinho ", te.vizinho, " lixo ", te._lixo.size(), " lembra ", te.lembra.keys())
+
+## Quem desenha o quê no desfiladeiro: esconde um grupo por vez e diz quantas chamadas somem.
+func c_passo_custo() -> void:
+	await comecar(); Jogo.d.contadores["pecas_forjadas"] = 1; Jogo.d.bosses.append("serpente_dupla")
+	var j: Jogador = Jogo.jogador; await seg(0.5)
+	for t: float in [0.35, 0.47, 0.60, 0.66]:
+		var p := _ao_longo(t); var q := _ao_longo(t + 0.06); var g := atan2(-(q.x - p.x), -(q.y - p.y))
+		j.global_position = Vector3(p.x, Jogo.mundo.altura(p.x, p.y) + 0.3, p.y); j.rotation.y = g; j.camera.guinada = g; j.camera.global_position = j.global_position + Vector3.UP * 1.5
+		await seg(1.2)
+		var te: Terra = Jogo.terra; var tudo_: Array = await _medir_quadro(); var gr := {}
+		print("PASSO t=%.2f %s total %s visíveis %s %s" % [t, Jogo.mundo.id, tudo_, te.ativo.visible, te.vizinho.visible if te.vizinho else "-"])
+		for n: Node in te.find_children("*", "GeometryInstance3D", true, false) + Jogo.ui.find_children("*", "CanvasItem", false, false):
+			if not n.is_visible_in_tree(): continue
+			var c: Node = n; while c.get_parent() != te and not c.get_parent() is Mundo and not c.get_parent() is Passo and c != Jogo.ui and c.get_parent() != Jogo.ui: c = c.get_parent()
+			var pai: String = "ui" if c.get_parent() == Jogo.ui else "passo" if c.get_parent() is Passo else c.get_parent().id if c.get_parent() is Mundo else "terra"
+			var nome: String = pai + "/" + (str(c.get_script().get_global_name()) if c.get_script() else str(c.name).rstrip("0123456789@_"))
+			if c is Passo: nome = "passo/raiz"
+			if n is NoColeta or n.get_parent() is NoColeta: nome = pai + "/NoColeta"
+			if not gr.has(nome): gr[nome] = []
+			gr[nome].append(n)
+		get_tree().paused = true
+		var l: Array = []
+		for k: String in gr:
+			for n: Node in gr[k]: n.visible = false
+			var m: Array = await _medir_quadro(); l.append([tudo_[1] - m[1], tudo_[0] - m[0], k, gr[k].size()])
+			for n: Node in gr[k]: n.visible = true
+		get_tree().paused = false
+		l.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+		for x: Array in l.slice(0, 16): print("   ", x)
 
 ## Corre pelo desfiladeiro com as teclas de verdade até a fração `ate`; desliza nos pontos de `escorrega`.
 var _escuro_visto := 0
@@ -4963,6 +4994,47 @@ func c_anda() -> void:
 		var ms: Array = w._marcos.keys(); ms.sort_custom(func(x: String, y: String) -> bool: return w._marcos[x] > w._marcos[y])
 		print("etapas de ", w.id, ": ", ms.slice(0, 9).map(func(k: String) -> String: return "%s %.0f" % [k, w._marcos[k]]))
 	print("tela preta em quadros: ", _escuro_visto, " bichos ", Jogo.mundo.get_children().filter(func(n: Node) -> bool: return n is Mob).size())
+
+## Mercúrio -> Vênus -> Mercúrio -> perto de Gaia -> longe -> perto: nada de tela preta, e a forja volta sem ser refeita.
+func c_anda2() -> void:
+	await comecar("mercurio", 10.0); _limpar_bichos()
+	Jogo.d.bosses.append("serpente_dupla"); var te: Terra = Jogo.terra
+	await levar(0, -96, 0.0); await seg(0.3); te.pior_passo = 0.0
+	print("ida ", await _correr_passo(1.25, [0.1]), " s; mundo ", Jogo.mundo.id, " d.mundo ", Jogo.d.mundo, " livres ", Jogo.d.mundos_livres, " pior ", te.pior_passo, " pos ", Jogo.jogador.global_position)
+	te.pior_passo = 0.0
+	print("volta ", await _correr_passo(-0.3, [0.8]), " s; mundo ", Jogo.mundo.id, " pior ", te.pior_passo)
+	for k in 2:
+		te.pior_passo = 0.0; await levar(0, 100, PI); await seg(4.0)
+		print("perto de Gaia: vizinho ", te.vizinho.id if te.vizinho else "-", " falta ", te.vizinho.falta() if te.vizinho else "-", " pior ", te.pior_passo, " forja guardada ", te.guardados.keys())
+		if te.vizinho:
+			var w := te.vizinho; var ms: Array = w._marcos.keys(); ms.sort_custom(func(x: String, y: String) -> bool: return w._marcos[x] > w._marcos[y])
+			print("  etapas: ", ms.slice(0, 7).map(func(q: String) -> String: return "%s %.0f" % [q, w._marcos[q]]))
+		te.pior_passo = 0.0; await levar(0, -60, 0.0); await seg(2.0)
+		print("longe: vizinho ", te.vizinho.id if te.vizinho else "-", " pior ", te.pior_passo, " guardados ", te.guardados.keys())
+	print("tela preta em quadros: ", _escuro_visto)
+
+## Corre por pontos do mundo de agora, com as teclas de verdade.
+func _correr_ate(pts: Array, limite := 40.0) -> bool:
+	var j: Jogador = Jogo.jogador; var fim := Engine.get_process_frames() + int(limite * 60.0)
+	Input.action_press("mover_frente"); Input.action_press("correr")
+	for q: Vector2 in pts:
+		while Vector2(j.global_position.x, j.global_position.z).distance_to(q) > 1.6 and Engine.get_process_frames() < fim:
+			var d := q - Vector2(j.global_position.x, j.global_position.z)
+			j.camera.guinada = lerp_angle(j.camera.guinada, atan2(-d.x, -d.y), 0.07)
+			if p._ocupado: _escuro_visto += 1
+			await get_tree().process_frame
+	for a: String in ["mover_frente", "correr"]: Input.action_release(a)
+	return Engine.get_process_frames() < fim
+
+## 0.16: Gaia -> Mercúrio -> Vênus numa tomada só.
+func c_ka() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos(); _salto = 6
+	Jogo.d.contadores["pecas_forjadas"] = 1; Jogo.d.bosses.append("serpente_dupla")
+	await levar(0, -70, 0.0); await seg(0.6)
+	Jogo.terra.pior_passo = 0.0; _corta(); await _correr_passo(1.12)
+	print("mercúrio ", await _correr_ate([Vector2(0, 84), Vector2(0, -14), Vector2(3.4, -24), Vector2(5.2, -36), Vector2(9, -54), Vector2(9, -64), Vector2(-6, -92), Vector2(0, -122)], 70.0))
+	await _correr_passo(1.2); await _correr_ate([Vector2(6, 100), Vector2(0, 80), Vector2(0, 54)]); _fim_cena()
+	print("KA fim em ", Jogo.mundo.id, " ", Jogo.jogador.global_position, " preto ", _escuro_visto, " pior ", Jogo.terra.pior_passo)
 
 func c_k4() -> void:
 	await comecar("gaia", 10.0); _limpar_bichos()

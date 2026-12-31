@@ -102,6 +102,8 @@ func _agrupar() -> void:
 	canteiro = Canteiro.new()
 	add_child(canteiro)
 	canteiro.juntar(self)
+	var vulto := Vulto.new(); add_child(vulto)
+	_ja(vulto.etapas(self))
 	for n in get_children(): _fixos[n.get_instance_id()] = true
 	_relva(ativo())
 

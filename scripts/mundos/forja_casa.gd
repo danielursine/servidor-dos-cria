@@ -56,7 +56,16 @@ func _ready() -> void:
 	Jogo.vitrine_mudou.connect(_por_expostos)
 	refazer()
 
+## Fora da árvore ninguém refaz nada: fica anotado e a obra sai quando a forja voltar ao lugar.
+var _velha := false
+func voltou() -> void:
+	if _velha: _velha = false; refazer()
+	else:
+		_por_expostos(); _limpar_piso()
+		for n in find_children("*", "PlacaForja", true, false): n._refazer()
+
 func refazer() -> void:
+	if not is_inside_tree(): _velha = true; return
 	Jogo.mundo.ambiente.esquecer(self)
 	for f in get_children():
 		f.remove_from_group("interagivel")
@@ -72,9 +81,13 @@ func refazer() -> void:
 	if antes >= 0 and antes != _nivel: _inaugurar()
 
 func _limpar_piso() -> void:
-	if not is_inside_tree() or not Jogo.mundo.chao: return
+	if not is_inside_tree(): return
+	var m: Node = self
+	while m and not m is Mundo: m = m.get_parent()
+	if m == null or not m.chao: return
 	var c := to_global(Vector3(0, 0, (fundo + FRENTE) * 0.5))
-	Jogo.mundo.chao.piso(Vector4(c.x, c.z, hx + 0.45, (FRENTE - fundo) * 0.5 + 0.45))
+	c -= m.global_position
+	m.chao.piso(Vector4(c.x, c.z, hx + 0.45, (FRENTE - fundo) * 0.5 + 0.45))
 
 ## A obra acabou: poeira, clarão e ninguém preso dentro da parede nova.
 func _inaugurar() -> void:

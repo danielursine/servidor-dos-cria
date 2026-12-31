@@ -13,10 +13,16 @@ const PE := 36.0                ## do pé de dentro ao pé de fora do paredão
 var def := {}
 var comp := 80.0
 var _r := FastNoiseLite.new()
-var _pedacos := {}              ## número -> Node3D
 var _lugares := {}              ## número -> {tipo_prata: [Transform3D]}
-var _campos := {}               ## tipo_prata -> MultiMeshInstance3D
+var rocha: MeshInstance3D       ## chão e paredão inteiros numa malha só
 var _mat: ShaderMaterial
+## Tom de cada bioma na pintura do desfiladeiro: [pedra, quanto fica cinza, topo, chão, estrada].
+const TOM := {
+	"gaia": [Vector3(1.25, 1.22, 1.12), 0.0, Vector3(0.62, 0.52, 0.44), Vector3(0.62, 0.62, 0.52), Vector3(1.0, 0.98, 0.95)],
+	"mercurio": [Vector3(1.12, 0.86, 0.76), 0.45, Vector3(0.78, 0.84, 0.92), Vector3(0.92, 0.88, 0.84), Vector3(0.88, 0.86, 0.86)],
+	"venus": [Vector3(1.62, 1.22, 1.26), 0.55, Vector3(0.74, 0.70, 0.72), Vector3(0.78, 0.76, 0.76), Vector3(0.92, 0.86, 0.86)]}
+const PEDRA_DO_ARCO := {"gaia": ["gaia_pedra_cinza-quente", Color("#b9b09c")], "mercurio": ["mercurio_pedra_marco-gravado", Color("#cfc6c4")], "venus": ["gaia_pedra_cinza-quente", Color("#f0dcd8")]}
+const ARVORE := {"gaia": "carvalho", "mercurio": "arvore_prateada", "venus": "murta"}
 var _finos: Array[Node3D] = []
 var _miudo := true
 
@@ -32,6 +38,9 @@ func montar(d: Dictionary) -> void:
 		for q: String in k:
 			_mat.set_shader_parameter(q + "_a", load(d.pintura.a[q]))
 			_mat.set_shader_parameter(q + "_b", load(d.pintura.b[q]))
+	for lado: String in ["a", "b"]:
+		var tom: Array = TOM[d[lado]]
+		for i in 5: _mat.set_shader_parameter(["pedra_tom_", "pedra_cinza_", "topo_tom_", "chao_tom_", "estrada_tom_"][i] + lado, tom[i])
 	_ponte()
 	_arco()
 
@@ -74,23 +83,29 @@ func segurar(p: Vector2, folga := 0.45) -> Vector2:
 	return Vector2(clampf(q.x, eixo(t) - m, eixo(t) + m), q.y)
 
 # ---------------------------------------------------------------- pedaços
-## Levanta o que está perto, no máximo um pedaço por quadro. Rocha é leve (menos de 300 triângulos o pedaço)
-## e fica: se sumisse de longe, o morro da passagem piscaria no horizonte.
-func cuidar(p: Vector2, longe: float) -> void:
+## O desfiladeiro inteiro, com a tela coberta: rocha numa malha, enfeites em três. Fica até o fim da partida.
+func erguer() -> void:
+	var tudo_ := [PackedVector3Array(), PackedVector3Array(), PackedColorArray()]
 	for i in quantos():
-		var meio := (i - 0.5) * PEDACO
-		var d := absf(-p.y - meio) - PEDACO * 0.5
-		if d < longe and not _pedacos.has(i): _erguer(i); return
+		var q := _erguer(i)
+		for k in 3: tudo_[k].append_array(q[k])
+		_lugares[i] = _sortear(i, self)
+	var arr := []; arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = tudo_[0]; arr[Mesh.ARRAY_NORMAL] = tudo_[1]; arr[Mesh.ARRAY_COLOR] = tudo_[2]
+	var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	rocha = MeshInstance3D.new(); rocha.mesh = am; rocha.material_override = _mat; add_child(rocha)
+	var corpo := StaticBody3D.new(); var cs := CollisionShape3D.new(); var fo := ConcavePolygonShape3D.new()
+	fo.backface_collision = true; fo.set_faces(tudo_[0]); cs.shape = fo; corpo.add_child(cs); add_child(corpo)
+	_plantar()
 
 ## De longe fica só a rocha: planta, ponte e enfeite entram quando se chega perto.
 func miudo(sim: bool) -> void:
 	if sim == _miudo: return
 	_miudo = sim
 	for n in _finos: n.visible = sim
-	for ch: String in _campos: _campos[ch].visible = sim and _campos[ch].multimesh.instance_count > 0
 
-func _erguer(i: int) -> void:
-	var n := Node3D.new(); n.name = "pedaco%d" % i
+## Vértices, normais e cores de um pedaço.
+func _erguer(i: int) -> Array:
 	var z0 := (i - 1) * PEDACO
 	# O paredão é um morro inteiro: sobe, tem costas e termina debaixo da terra. Encosta que acaba no ar vira faixa.
 	var us := [-PE, -26.0, -17.0, -9.5, -4.2, -1.6, 0.0]
@@ -114,17 +129,7 @@ func _erguer(i: int) -> void:
 					v.append(q); no.append(nm if not chao else (nm + Vector3.UP * 2.0).normalized())
 					var t := -q.z / comp
 					c.append(Color(0.0 if chao else 1.0, clampf(1.0 - absf(q.x - eixo(t)) / (meia(t) * 0.75), 0.0, 1.0), clampf(-0.2 - q.y, 0.0, 1.0)))
-	var arr := []; arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_NORMAL] = no; arr[Mesh.ARRAY_COLOR] = c
-	var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	var mi := MeshInstance3D.new(); mi.mesh = am; mi.material_override = _mat
-	n.add_child(mi)
-	var corpo := StaticBody3D.new(); var cs := CollisionShape3D.new(); var fo := ConcavePolygonShape3D.new()
-	fo.backface_collision = true; fo.set_faces(v); cs.shape = fo; corpo.add_child(cs); n.add_child(corpo)
-	_pedacos[i] = n
-	add_child(n)
-	_lugares[i] = _sortear(i, n)
-	_plantar()
+	return [v, no, c]
 
 ## O que cresce em cada pedaço: a mesma semente dá sempre o mesmo lugar, venha-se de que lado vier.
 func _sortear(i: int, n: Node3D) -> Dictionary:
@@ -145,36 +150,31 @@ func _sortear(i: int, n: Node3D) -> Dictionary:
 			var o := Vector3(p.x, altura(p) - 0.05, p.y)
 			if tipo == "arvore":
 				var a := NoColeta.new(); n.add_child(a); a.position = o
-				a.montar("arvore_prateada" if prata else "carvalho", r.randi() % 1000, "mercurio" if prata else "gaia")
+				var bio: String = def.b if prata else def.a; a.montar(ARVORE[bio], r.randi() % 1000, bio)
+				_finos.append(a)
 				break
-			var ch := "%s_%s" % [tipo, prata]
+			var bioma: String = def.b if prata else def.a
+			var ch := "%s_%s" % ["ruina" if tipo == "seca" and bioma == "venus" else tipo, bioma == "mercurio"]
 			if not tudo_.has(ch): tudo_[ch] = []
 			tudo_[ch].append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * e), o))
 			if tipo in ["pedra", "ruina", "seca", "cristal", "fungo"]: Estruturas.parede(n, o + Vector3(0, 0.7, 0), Vector3(0.95, 1.7, 0.95) * e)
 			break
 	return tudo_
 
+## Tudo assado em três malhas: o que é de pedra em duas metades, a flor (que balança) inteira.
 func _plantar() -> void:
-	var soma := {}
+	var partes := {}
 	for i: int in _lugares:
 		for ch: String in _lugares[i]:
-			if not soma.has(ch): soma[ch] = []
-			soma[ch].append_array(_lugares[i][ch])
-	for ch: String in _campos: _campos[ch].visible = soma.has(ch) and _miudo
-	for ch: String in _campos: if not soma.has(ch): _campos[ch].multimesh.instance_count = 0
-	for ch: String in soma:
-		var mi: MultiMeshInstance3D = _campos.get(ch)
-		if mi == null:
-			mi = MultiMeshInstance3D.new(); mi.multimesh = MultiMesh.new()
-			mi.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-			var tipo := ch.get_slice("_", 0); var prata := ch.ends_with("true")
-			mi.multimesh.mesh = Enfeites.peca(tipo, prata)
-			mi.material_override = Enfeites.tinta(tipo)
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(mi); _campos[ch] = mi
-		var ts: Array = soma[ch]
-		mi.multimesh.instance_count = ts.size()
-		for k in ts.size(): mi.multimesh.set_instance_transform(k, ts[k])
+			var tipo := ch.get_slice("_", 0); var malha := Enfeites.peca(tipo, ch.ends_with("true"))
+			for tr: Transform3D in _lugares[i][ch]:
+				var onde_ := "flor" if tipo == "flor" else "ida" if tr.origin.z > -ARCO * comp else "volta"
+				if not partes.has(onde_): partes[onde_] = Fundir.new()
+				partes[onde_].somar(malha, 0, tr)
+	for k: String in partes:
+		var mi := MeshInstance3D.new(); mi.mesh = partes[k].pronta(); mi.material_override = Enfeites.tinta("flor" if k == "flor" else "pedra")
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visible = _miudo
+		add_child(mi); _finos.append(mi)
 
 # ---------------------------------------------------------------- desenhado à mão
 func _ponte() -> void:
@@ -224,7 +224,7 @@ func _arco() -> void:
 	var n := Node3D.new(); n.position = Vector3(eixo(ARCO), piso(Vector2(eixo(ARCO), z)), z); add_child(n)
 	n.rotation.y = -atan2(eixo(ARCO + 0.02) - eixo(ARCO - 0.02), 0.04 * comp)
 	var m := Malha.new(); m.sombras = [[-0.2, 1.4, 0.5]]
-	for q: Array in [[-1.0, "gaia_pedra_cinza-quente", Color("#b9b09c"), def.cores[0]], [1.0, "mercurio_pedra_marco-gravado", Color("#cfc6c4"), def.cores[1]]]:
+	for q: Array in [[-1.0] + PEDRA_DO_ARCO[def.a] + [def.cores[0]], [1.0] + PEDRA_DO_ARCO[def.b] + [def.cores[1]]]:
 		var s: float = q[0]; var cor: Color = q[2]
 		m.tex(q[1], 0.7)
 		m.em(Vector3(3.7 * s, 0.3, 0), Vector3(0, 6 * s, 0)).caixa(Vector3(2.1, 1.0, 2.0), cor.darkened(0.14))

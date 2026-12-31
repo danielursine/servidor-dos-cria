@@ -7,14 +7,16 @@ static func erguer(mundo: Mundo, e: Dictionary) -> void:
 	mundo.add_child(n)
 	n.position = Vector3(x, mundo.altura(x, z), z)
 	n.rotation_degrees.y = float(e.get("rot", 0))
+	if e.tipo != "forja": n.set_meta("construcao", true)
 	match str(e.tipo):
 		"forja":
 			if mundo.id == "gaia":
-				mundo._ja([func() -> void: mundo.add_child(Oficina.new())])
+				mundo._ja([func() -> void:
+					var de := mundo.no_chao(Vector2(Oficina.ONDE.x, Oficina.ONDE.z))
+					if Jogo.terra == null or Jogo.terra.devolver("oficina", mundo, de, mundo.ambiente) == null: mundo.add_child(Oficina.new())])
 				var a := Oficina.ponto(Vector3(-1.6, 0, 0.2)); var b := Oficina.ponto(Vector3(1.6, 0, 0.2))
 				mundo.chao.gasta(Vector2(a.x, a.z), Vector2(b.x, b.z), 3.4)
-			var f := ForjaCasa.new()
-			n.add_child(f)
+			if Jogo.terra == null or Jogo.terra.devolver("forja", n, Vector3.ZERO, mundo.ambiente) == null: n.add_child(ForjaCasa.new())
 		"casa": Casas.gaia(n, e)
 		"casa_prata": Casas.mercurio(n, e)
 		"torre_prata": _torre(n)

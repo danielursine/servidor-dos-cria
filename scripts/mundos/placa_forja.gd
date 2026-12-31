@@ -25,6 +25,7 @@ func _ready() -> void:
 	_refazer()
 
 func _refazer() -> void:
+	if not is_inside_tree(): return
 	Jogo.mundo.ambiente.esquecer(self)
 	for f in get_children(): f.queue_free()
 	var n := Fama.nivel(); var m := Malha.new(); m.varia = 0.03

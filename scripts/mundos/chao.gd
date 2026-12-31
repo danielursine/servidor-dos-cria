@@ -64,14 +64,14 @@ func malhar(alt: PackedFloat32Array, cel: int, fi: int, fj: int) -> void:
 const FILEIRAS := [0.984, 1.05, 1.13, 1.23, 1.36, 1.52]
 func arredor() -> void:
 	const LADO := 40
-	var s := mundo.tam * 0.5; var pts: Array = []; var viz: int = Jogo.terra.lado_vizinho(mundo.id) if Jogo.terra else 0
+	var s := mundo.tam * 0.5; var pts: Array = []; var viz: Vector2 = Jogo.terra.limites(mundo.id, s, 38.0) if Jogo.terra else Vector2(-INF, INF)
 	for f in FILEIRAS.size():
 		var linha: Array[Vector3] = []
 		for i in LADO * 4:
 			var u := (i % LADO) / float(LADO) * 2.0 - 1.0
 			var d: Vector2 = [Vector2(u, -1), Vector2(1, u), Vector2(-u, 1), Vector2(-1, -u)][i / LADO]
 			var p: Vector2 = d * s * float(FILEIRAS[f])
-			if viz != 0: p.y = clampf(p.y, -s - 38.0, INF) if viz < 0 else clampf(p.y, -INF, s + 38.0)
+			p.y = clampf(p.y, viz.x, viz.y)
 			var h := longe_daqui(p)
 			if f == 0: h -= 0.35       # a primeira fileira passa por baixo da beira: não fica fresta
 			linha.append(Vector3(p.x, h, p.y))

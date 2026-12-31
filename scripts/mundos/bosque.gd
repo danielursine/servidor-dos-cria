@@ -36,12 +36,12 @@ func juntar(m: Mundo) -> void:
 func _mata(m: Mundo) -> Array[Transform3D]:
 	var r := RandomNumberGenerator.new(); r.seed = hash([m.id, "mata"]); var ts: Array[Transform3D] = []
 	if not m.def.has("antes"): return ts
-	var viz: int = Jogo.terra.lado_vizinho(m.id) if Jogo.terra else 0
+	var viz: Vector2 = Jogo.terra.limites(m.id, m.tam * 0.5, 34.0) if Jogo.terra else Vector2(-INF, INF)
 	for i in 46:
 		var c := Vector2.from_angle(TAU * (i + r.randf()) / 46.0) * m.tam * r.randf_range(0.51, 0.72)
 		for k in r.randi_range(2, 7):
 			var p := c + Vector2.from_angle(k * 2.4) * (2.6 + 2.1 * k)
-			if p.length() < m.tam * 0.49 or p.y * viz > m.tam * 0.5 + 34.0: continue
+			if p.length() < m.tam * 0.49 or p.y < viz.x or p.y > viz.y: continue
 			if Jogo.terra and Jogo.terra.ombro(m.id, p).y < 40.0: continue
 			ts.append(Transform3D(Basis.from_scale(Vector3.ONE * r.randf_range(0.85, 1.45)), Vector3(p.x, m.chao.longe_daqui(p) - 0.5, p.y)))
 	return ts

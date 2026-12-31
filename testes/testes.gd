@@ -1690,8 +1690,7 @@ func t_terra() -> void:
 			ok(is_equal_approx(absf(float(ponta[1][1])), float(m.tamanho) * 0.5), "boca na borda de " + str(ponta[0]))
 		var a := Passo.new(); var b := Passo.new()
 		for p: Passo in [a, b]: add_child(p); p.montar(l)
-		for i in a.quantos(): a._erguer(i)
-		for i in range(b.quantos() - 1, -1, -1): b._erguer(i)      # vindo do outro lado
+		a.erguer(); b.erguer()
 		ok(str(a._lugares[2]) == str(b._lugares[2]) and str(a._lugares[4]) == str(b._lugares[4]), "mesma semente, mesmo enfeite, venha de que lado vier")
 		var degrau := 0.0; var aberto := true; var solto := true
 		for i in 400:
@@ -1706,11 +1705,11 @@ func t_terra() -> void:
 		ok(solto, "nada nasce no ar")
 		var fora := a.segurar(Vector2(60, -40))
 		ok(a.dentro(fora, 0.44), "ninguém sai pela parede", fora)
-		ok(a._pedacos.size() == a.quantos(), "o morro da passagem existe inteiro, não pisca de longe", a._pedacos.size())
+		ok(a.rocha.visible and a.rocha.mesh.get_surface_count() == 1, "o morro da passagem existe inteiro, numa malha só")
 		# A faixa verde da 0.14: encosta que terminava no ar. Toda beirada do paredão tem de acabar debaixo da terra.
 		var no_ar := 0.0; var comprido := 0.0
-		for n: Node3D in a._pedacos.values():
-			var f: PackedVector3Array = ((n.get_child(0) as MeshInstance3D).mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for n: MeshInstance3D in [a.rocha]:
+			var f: PackedVector3Array = (n.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 			for q: Vector3 in f:
 				var t := -q.z / a.comp
 				if absf(q.x - a.eixo(t)) > a.meia(t) + Passo.PE - 0.5: no_ar = maxf(no_ar, q.y)

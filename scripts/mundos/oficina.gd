@@ -23,7 +23,9 @@ func _ready() -> void:
 	Jogo.upgrades_mudaram.connect(_rever)
 	_rever()
 
+func voltou() -> void: _rever()
 func _rever() -> void:
+	if not is_inside_tree(): return
 	var n := 0 if Encomendas.turma().is_empty() and Jogo.d.entregas.is_empty() else Encomendas.bigornas()
 	if n == _n: return
 	_n = n

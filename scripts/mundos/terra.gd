@@ -17,8 +17,10 @@ const ESCONDE := 0.72          ## fração do caminho em que a curva já tapou o
 
 var ativo: Mundo
 var vizinho: Mundo
-var passo: Passo
-var liga := {}                 ## a ligação perto do mundo de agora
+var passos: Array[Passo] = []  ## um por ligação, todos de pé desde o começo
+var passo: Passo               ## o mais perto de quem joga
+var liga := {}                 ## a ligação dele
+var guardados := {}            ## o que é caro de erguer sai do mundo inteiro e volta igual: nome -> {no, fontes, bocas}
 var _geo := {}                 ## id -> canto do mundo na conta da Terra
 var _guarda: Array = []        ## pinturas pedidas em segundo plano, seguras até o vizinho nascer
 var _pedidas: Array = []
@@ -44,15 +46,15 @@ func _lugar(id: String) -> Vector3:
 
 ## Levanta de uma vez o mundo onde a partida começa: só com a tela coberta.
 func erguer(id: String) -> Mundo:
-	for l: Dictionary in ligacoes(): if id in [l.a, l.b]: liga = l
 	ativo = _novo()
 	ativo.id = id
 	Jogo.mundo = ativo
-	if not liga.is_empty():
-		passo = Passo.new()
-		add_child(passo)
-		passo.montar(liga)
-		_assentar()
+	for l: Dictionary in ligacoes():
+		var n := Passo.new()
+		add_child(n); n.montar(l); n.erguer(); passos.append(n)
+	_escolher(null)
+	_assentar()
+	if id != "gaia": _adiantar_forja()
 	ativo.montar(id)
 	return ativo
 
@@ -61,10 +63,23 @@ func _novo() -> Mundo:
 	add_child(m)
 	return m
 
+## A ligação que vale: a da boca mais perto. Com um vizinho de pé, é a dele até ele sair.
+func _escolher(p: Variant) -> void:
+	if passo and is_instance_valid(vizinho): return
+	var menor := INF; var antes := passo
+	for n in passos:
+		if not ativo.id in [n.def.a, n.def.b]: continue
+		var d := (p as Vector2).distance_to(Dados.v2(n.def.de if n.def.a == ativo.id else n.def.para)) if p is Vector2 else 0.0
+		if d < menor: menor = d; passo = n; liga = n.def
+	if antes and antes != passo: antes.miudo(false)
+
 func _assentar() -> void:
 	var o := _lugar(ativo.id)
 	for m: Mundo in [ativo, vizinho]: if is_instance_valid(m): m.position = _lugar(m.id) - o if m != ativo else Vector3.ZERO
-	if passo: var d := Dados.v2(liga.de); passo.position = _lugar(liga.a) + Vector3(d.x, 0, d.y) - o
+	for n in passos:
+		var d := Dados.v2(n.def.de); n.position = _lugar(n.def.a) + Vector3(d.x, 0, d.y) - o
+		n.visible = ativo.id in [n.def.a, n.def.b]
+		n.process_mode = PROCESS_MODE_INHERIT if n.visible else PROCESS_MODE_DISABLED
 
 # ---------------------------------------------------------------- perguntas
 func _no_passo(p: Vector2) -> Vector2: return p - Vector2(passo.position.x, passo.position.z)
@@ -80,11 +95,19 @@ func altura(p: Vector2) -> float:
 		if not is_instance_valid(m) or not m.pronto_chao: continue
 		var q := p - Vector2(m.position.x, m.position.z)
 		if absf(q.x) <= m.tam * 0.5 and absf(q.y) <= m.tam * 0.5: return maxf(m._altura(q.x, q.y), encosta(p))
-	return passo.altura(_no_passo(p))
+	var melhor := passo; var menor := INF
+	for n in passos:
+		var q := _em(n, p); var d := maxf(absf(q.x), absf(q.y + n.comp * 0.5))
+		if n.visible and d < menor: menor = d; melhor = n
+	return melhor.altura(_em(melhor, p))
+static func _em(n: Passo, p: Vector2) -> Vector2: return p - Vector2(n.position.x, n.position.z)
 ## O pé do paredão que entra na terra dos mundos, perto das bocas.
 func encosta(p: Vector2) -> float:
-	var q := _no_passo(p); var t := passo.onde(q)
-	return passo.altura(q) if t > -0.2 and t < 1.2 and absf(q.x) < 60.0 else -99.0
+	var h := -99.0
+	for n in passos:
+		var q := _em(n, p); var t := n.onde(q)
+		if n.visible and t > -0.2 and t < 1.2 and absf(q.x) < 60.0: h = maxf(h, n.altura(q))
+	return h
 
 ## As bocas do desfiladeiro neste mundo: ali não nasce nada.
 func bocas(id: String) -> Array[Vector2]:
@@ -97,24 +120,28 @@ func bocas(id: String) -> Array[Vector2]:
 ## Altura do morro da passagem para quem monta a terra em volta deste mundo, com ou sem o vizinho no lugar.
 ## x = altura do morro, y = metros até o pé de dentro (negativo: é o caminho, ali não vai terra nenhuma).
 func ombro(id: String, p: Vector2) -> Vector2:
-	if passo == null or not id in [liga.a, liga.b]: return Vector2(-99, 99)
-	var q := p - (Dados.v2(liga.de) if liga.a == id else Dados.v2(liga.para) + Vector2(0, float(liga.comp)))
-	var t := passo.onde(q)
-	if t < -0.2 or t > 1.2: return Vector2(-99, 99)
-	return Vector2(passo.altura(q), absf(q.x - passo.eixo(t)) - passo.meia(t))
+	for n in passos:
+		if not id in [n.def.a, n.def.b]: continue
+		var q := p - (Dados.v2(n.def.de) if n.def.a == id else Dados.v2(n.def.para) + Vector2(0, float(n.def.comp)))
+		var t := n.onde(q)
+		if t >= -0.2 and t <= 1.2: return Vector2(n.altura(q), absf(q.x - n.eixo(t)) - n.meia(t))
+	return Vector2(-99, 99)
 
-## Para que lado deste mundo fica o vizinho: a terra em volta para no meio do desfiladeiro.
-func lado_vizinho(id: String) -> int:
-	if passo == null: return 0
-	return -1 if liga.a == id else 1
+## Até onde vai a terra em volta deste mundo: para no meio do desfiladeiro, do lado em que houver um. x = menor z, y = maior.
+func limites(id: String, meio: float, folga: float) -> Vector2:
+	var r := Vector2(-INF, INF)
+	for l: Dictionary in ligacoes():
+		if l.a == id: r.x = -meio - folga
+		if l.b == id: r.y = meio + folga
+	return r
 
 ## Onde quem anda pode estar: no círculo do mundo, no desfiladeiro, ou no círculo do vizinho.
 func limitar(p: Vector2, folga: float) -> Vector2:
 	var r := ativo.tam * folga
 	if p.length() <= r or passo == null: return p.limit_length(r)
+	for n in passos: if n.visible and Jogo.passagem_aberta(str(n.def.a), str(n.def.b)) and n.dentro(_em(n, p)): return p
 	if not aberto(): return p.limit_length(r)
 	var q := _no_passo(p)
-	if passo.dentro(q): return p
 	if is_instance_valid(vizinho):
 		var c := Vector2(vizinho.position.x, vizinho.position.z)
 		if p.distance_to(c) <= vizinho.tam * folga: return p
@@ -122,11 +149,40 @@ func limitar(p: Vector2, folga: float) -> Vector2:
 	var b := passo.segurar(q) + Vector2(passo.position.x, passo.position.z)
 	return a if a.distance_to(p) <= b.distance_to(p) else b
 
-## Chão pronto debaixo de quem acabou de chegar: os pedaços em volta de uma vez.
+## Quem acabou de chegar: a ligação perto dele já vale no primeiro quadro.
 func firmar() -> void:
-	if passo and is_instance_valid(Jogo.jogador):
-		var p := _no_passo(Vector2(Jogo.jogador.global_position.x, Jogo.jogador.global_position.z))
-		for i in passo.quantos() * 2: passo.cuidar(p, 9999.0)
+	if is_instance_valid(Jogo.jogador): _escolher(Vector2(Jogo.jogador.global_position.x, Jogo.jogador.global_position.z))
+
+# ---------------------------------------------------------------- forja guardada
+## A forja leva perto de um décimo de segundo para erguer. Em vez de refazer a cada volta, ela sai da árvore
+## inteira e é devolvida no lugar. Quem começa a partida em outro mundo já a ergue com a tela coberta.
+func guardar(nome: String, n: Node3D, a: Ambiente) -> void:
+	var meu := func(f: Array) -> bool: return is_instance_valid(f[0]) and (f[0] == n or n.is_ancestor_of(f[0]))
+	guardados[nome] = {"no": n, "onde": n.global_position - (a.get_parent() as Node3D).global_position, "fontes": a._fontes.filter(meu), "bocas": a._bocas.filter(meu)}
+	n.get_parent().remove_child(n)
+
+## Devolve o nó já no pai novo, com as luzes e a fumaça dele, ou nada se não houver.
+func devolver(nome: String, pai: Node3D, onde: Vector3, a: Ambiente) -> Node3D:
+	if not guardados.has(nome): return null
+	var g: Dictionary = guardados[nome]; guardados.erase(nome)
+	if not is_instance_valid(g.no): return null
+	pai.add_child(g.no); g.no.position = onde
+	var d: Vector3 = g.no.global_position - (a.get_parent() as Node3D).global_position - g.onde
+	for q: Array in [[g.fontes, a._fontes], [g.bocas, a._bocas]]:
+		for f: Array in q[0]: f[1] += d; q[1].append(f)
+	a._sujo = true
+	if g.no.has_method("voltou"): g.no.voltou()
+	return g.no
+
+func _adiantar_forja() -> void:
+	var m := Mundo.new(); m.id = "gaia"; add_child(m); m.set_process(false)
+	m.ambiente = Ambiente.new(); m.add_child(m.ambiente)
+	var antes := Jogo.mundo; Jogo.mundo = m
+	var f := ForjaCasa.new(); m.add_child(f); guardar("forja", f, m.ambiente)
+	Jogo.mundo = antes; m.free()
+
+func _notification(o_que: int) -> void:
+	if o_que == NOTIFICATION_PREDELETE: for g: Dictionary in guardados.values(): if is_instance_valid(g.no): g.no.free()
 
 # ---------------------------------------------------------------- o que existe agora
 func _process(delta: float) -> void:
@@ -134,12 +190,12 @@ func _process(delta: float) -> void:
 	var j: Jogador = Jogo.jogador
 	if not is_instance_valid(j) or not j.is_inside_tree(): return
 	var p := Vector2(j.global_position.x, j.global_position.z)
+	_escolher(p)
 	var boca := Dados.v2(liga.de if ativo.id == liga.a else liga.para)
 	var t := caminho(p); var meu := t if ativo.id == liga.a else 1.0 - t      # quanto já andei para o outro lado
 	var dist := 0.0 if meu > 0.0 else p.distance_to(boca)
 	var ini := Time.get_ticks_usec()
 	passo.miudo(dist < 62.0)
-	passo.cuidar(_no_passo(p), 9999.0)
 	if dist < CARREGA and aberto() and not is_instance_valid(vizinho): _chamar(str(liga.b if ativo.id == liga.a else liga.a))
 	elif dist > SOLTA and is_instance_valid(vizinho): _soltar()
 	var folga := 3500 if meu < 0.0 else 6000 if meu < 0.35 else 14000
@@ -184,6 +240,8 @@ func _soltar() -> void:
 	_pinturas_prontas(true); _guarda.clear()
 	vizinho.largar()
 	vizinho.visible = false
+	for n in vizinho.find_children("*", "ForjaCasa", true, false): guardar("forja", n, vizinho.ambiente)
+	for n in vizinho.find_children("*", "Oficina", false, false): guardar("oficina", n, vizinho.ambiente)
 	_lixo.append(vizinho)
 	_lixo.append_array(vizinho.get_children())
 	vizinho = null
