@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["fama", "gaveta", "gatilho", "placa_chefe", "dados", "sombreadores", "relogio", "vigia", "serrilhado", "sono", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "nivel", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "telhado", "duplas", "controle_novo", "save", "prontos", "lendas", "criativo"]:
+	for f: String in ["fama", "gaveta", "gatilho", "placa_chefe", "dados", "sombreadores", "relogio", "vigia", "serrilhado", "sono", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "nivel", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "orientacao", "moldes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "telhado", "duplas", "controle_novo", "save", "prontos", "lendas", "criativo"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -1565,3 +1565,28 @@ func t_gatilho() -> void:
 func t_placa_chefe() -> void:
 	var c := CabecaSerpente.new(); ok(c != null, "cabeça existe"); c.free()
 	ok(BarraDeChefe.em_briga().is_empty(), "fora de briga não há barra")
+
+func t_orientacao() -> void:
+	ok(Ajustes.PADRAO.orientacao == Ajustes.VIRA_SOZINHA, "save antigo continua virando sozinho")
+	ok(Ajustes.virada(0) == DisplayServer.SCREEN_LANDSCAPE and Ajustes.virada(1) == DisplayServer.SCREEN_REVERSE_LANDSCAPE and Ajustes.virada(2) == DisplayServer.SCREEN_SENSOR_LANDSCAPE, "as três escolhas pedem o lado certo ao celular")
+	var antes := int(Jogo.opcoes.orientacao)
+	Jogo.opcoes.orientacao = Ajustes.INVERTIDA; Jogo.gravar_opcoes()
+	var c := ConfigFile.new(); c.load("user://opcoes.cfg")
+	ok(c.get_value("opcoes", "orientacao") == Ajustes.INVERTIDA, "a escolha fica gravada")
+	Jogo.opcoes.orientacao = 2; Jogo._ler_opcoes()
+	ok(int(Jogo.opcoes.orientacao) == Ajustes.INVERTIDA, "e volta quando o jogo abre de novo")
+	# O furo da câmera troca de beirada: 90 pontos do lado esquerdo viram 90 do lado direito.
+	var jan := Rect2(0, 0, 2400, 1080); var tela := Vector2(1600, 720)
+	ok(Arte.recuo(Rect2(90, 0, 2310, 1080), jan, tela) == Vector4(60, 0, 0, 0) and Arte.recuo(Rect2(0, 0, 2310, 1080), jan, tela) == Vector4(0, 0, 60, 0), "o recuo muda de lado com a tela")
+	var ui := Interface.new(); add_child(ui)
+	Acoes.dispositivo = "toque"
+	Arte.provar_recuo = Vector4(60, 0, 0, 0); ui.conferir_recuo()
+	var xe: float = ui.hud._mapa.position.x; var b0: Array = ui.toque._botoes.map(func(b: Array) -> Vector2: return b[1])
+	Arte.provar_recuo = Vector4(0, 0, 60, 0)
+	ok(ui.conferir_recuo() and not ui.conferir_recuo(), "a virada é notada uma vez só")
+	ok(is_equal_approx(xe - ui.hud._mapa.position.x, 60.0), "o mapa volta para a beirada livre", [xe, ui.hud._mapa.position.x])
+	ok(is_equal_approx(b0[0].x - ui.toque._botoes[0][1].x, 60.0), "o ataque foge do furo", [b0[0], ui.toque._botoes[0][1]])
+	Arte.provar_recuo = Vector4.ZERO; ui.free(); Jogo.ui = null
+	Jogo.opcoes.orientacao = antes; Jogo.gravar_opcoes()
+
+func t_moldes() -> void: pass

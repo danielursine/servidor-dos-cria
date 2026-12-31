@@ -23,6 +23,12 @@ var _mudou := false
 
 func _init() -> void: titulo = "Baú"
 
+var _folha_toda: Control
+## O celular virou de lado: o furo da câmera mudou de beirada.
+func recuar() -> void:
+	var b := Arte.seguro(self)
+	_folha_toda.offset_left = 24 + b.x; _folha_toda.offset_right = -24 - b.z
+
 func _ready() -> void:
 	theme = Tema.pegar()
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -33,10 +39,11 @@ func _ready() -> void:
 	fundo.color = Color(0.045, 0.045, 0.075, 0.90)
 	fundo.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(fundo)
-	var b := Arte.seguro(self)
 	var v := VBoxContainer.new()
+	_folha_toda = v
 	v.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	v.offset_left = 24 + b.x; v.offset_right = -24 - b.z; v.offset_top = 12; v.offset_bottom = -12
+	v.offset_top = 12; v.offset_bottom = -12
+	recuar()
 	v.add_theme_constant_override("separation", 7)
 	add_child(v)
 	topo = HBoxContainer.new()

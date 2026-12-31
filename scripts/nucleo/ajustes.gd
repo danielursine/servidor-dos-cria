@@ -4,6 +4,8 @@ extends RefCounted
 ## porque Baixo, Médio, Alto e Automático mandam nos ajustes finos sem apagar os do jogador.
 
 enum { BAIXO, MEDIO, ALTO, AUTOMATICO, PERSONALIZADO }
+enum { DEITADA, INVERTIDA, VIRA_SOZINHA }
+const ORIENTACOES := ["Paisagem normal", "Paisagem invertida", "Automática"]
 const NOMES := ["Baixo", "Médio", "Alto", "Automático", "Do meu jeito"]
 
 const PADRAO := {
@@ -12,13 +14,13 @@ const PADRAO := {
 	"tamanho_toque": 1.0, "opacidade_toque": 1.0, "toque_pos": {}, "toque_jeito": 2,
 	"qualidade": AUTOMATICO, "degrau": 0, "fps": 60, "ver_fps": false,
 	"escala_3d": 1.0, "sombras": 2, "efeitos": 2, "grama": 2, "particulas": 2, "texturas": 2, "visao": 2, "fumaca": 2,
-	"efeitos_tela": true, "vinheta": 1.0, "brilho": 1.0, "aberracao": 0.5, "tremida": 1.0, "hitstop": 1.0, "flash": 1.0, "nevoa": 1.0, "sonho": 1.0}
+	"efeitos_tela": true, "vinheta": 1.0, "brilho": 1.0, "orientacao": VIRA_SOZINHA, "aberracao": 0.5, "tremida": 1.0, "hitstop": 1.0, "flash": 1.0, "nevoa": 1.0, "sonho": 1.0}
 
 ## Que chaves cada página devolve ao padrão.
 const DE_CONTROLES := ["sensibilidade", "inverter_y", "inverter_x", "vibracao", "mapa", "mapa_jeito"]
 const DE_TOQUE := ["tamanho_toque", "opacidade_toque", "toque_pos", "toque_jeito"]
 const DE_GRAFICO := ["qualidade", "degrau", "fps", "ver_fps", "escala_3d", "sombras", "efeitos", "grama", "particulas", "texturas", "visao", "fumaca"]
-const DE_TELA := ["efeitos_tela", "vinheta", "brilho", "aberracao", "tremida", "hitstop", "flash", "nevoa", "sonho"]
+const DE_TELA := ["orientacao", "efeitos_tela", "vinheta", "brilho", "aberracao", "tremida", "hitstop", "flash", "nevoa", "sonho"]
 const FINOS := ["escala_3d", "sombras", "efeitos", "grama", "particulas", "texturas", "visao", "fumaca"]
 
 const NIVEIS := [
@@ -71,6 +73,16 @@ static func tela_3d(v: Viewport, esc: float) -> void:
 	if esc < 1.0 and v.msaa_3d != liso: v.msaa_3d = liso          # primeiro desliga, depois encolhe
 	if v.scaling_3d_scale != esc: v.scaling_3d_scale = esc
 	if v.msaa_3d != liso: v.msaa_3d = liso
+
+## Para que lado o celular deitado fica. Normal e invertida travam; Automática segue o sensor.
+static func virada(o: int) -> DisplayServer.ScreenOrientation:
+	match o:
+		DEITADA: return DisplayServer.SCREEN_LANDSCAPE
+		INVERTIDA: return DisplayServer.SCREEN_REVERSE_LANDSCAPE
+	return DisplayServer.SCREEN_SENSOR_LANDSCAPE
+
+static func virar(o: int) -> void:
+	if OS.has_feature("mobile") and DisplayServer.screen_get_orientation() != virada(o): DisplayServer.screen_set_orientation(virada(o))
 
 ## Quanto de um efeito de tela vale: o interruptor geral vezes a intensidade.
 static func tela(chave: String) -> float: return float(Jogo.opcoes[chave]) if Jogo.opcoes.efeitos_tela else 0.0

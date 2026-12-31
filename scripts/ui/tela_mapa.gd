@@ -50,8 +50,8 @@ func _ready() -> void:
 	centro = eu()
 	var col := VBoxContainer.new()
 	col.set_anchors_and_offsets_preset(PRESET_RIGHT_WIDE)
-	var b := Arte.seguro(self)
-	col.offset_left = -236 - b.z; col.offset_right = -24 - b.z; col.offset_top = 24; col.offset_bottom = -24
+	_col = col
+	col.offset_top = 24; col.offset_bottom = -24
 	col.add_theme_constant_override("separation", 10)
 	add_child(col)
 	for q: Array in [["Voltar", "sair", fechar], ["Aproximar", "travar", func() -> void: aproximar(0.75)], ["Afastar", "atravessar", func() -> void: aproximar(1.34)], ["Onde estou", "relogio", func() -> void: centro = eu(); _ajeitar()]]:
@@ -64,6 +64,13 @@ func _ready() -> void:
 		col.add_child(bt)
 	(col.get_child(0) as Button).grab_focus.call_deferred()
 	resized.connect(_ajeitar)
+	recuar()
+
+var _col: Control
+## O celular virou de lado: o furo da câmera mudou de beirada.
+func recuar() -> void:
+	var b := Arte.seguro(self)
+	_col.offset_left = -236 - b.z; _col.offset_right = -24 - b.z
 	_ajeitar()
 
 func eu() -> Vector2:

@@ -261,6 +261,7 @@ func aplicar_opcoes() -> void:
 	var esc := clampf(float(grafico.escala_3d), 0.5, 1.0)
 	Ajustes.tela_3d(get_viewport(), esc)
 	Engine.max_fps = int(opcoes.fps)
+	Ajustes.virar(int(opcoes.orientacao))
 	RenderingServer.global_shader_parameter_set("g_miudo", [2.2, 0.9, 0.0][int(grafico.texturas)])
 	RenderingServer.global_shader_parameter_set("g_brilho", Ajustes.tela("brilho"))
 	if is_instance_valid(ui) and ui.has_method("aplicar_opcoes"): ui.aplicar_opcoes()

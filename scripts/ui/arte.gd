@@ -120,7 +120,9 @@ static func de_frasco(chave: String) -> String: return DE_FRASCO.get(chave.get_s
 static func de_verbo(rotulo: String) -> Array: return DE_VERBO.get(rotulo.get_slice(" ", 0), ["usar", "Usar"])
 
 ## Recuo da tela por causa de furo de câmera e canto arredondado: esquerda, cima, direita, baixo.
+static var provar_recuo := Vector4.ZERO     ## só os testes mexem: finge um furo de câmera
 static func seguro(ci: Control) -> Vector4:
+	if provar_recuo != Vector4.ZERO: return provar_recuo
 	if not OS.has_feature("mobile"): return Vector4.ZERO
 	var jan := Rect2(DisplayServer.window_get_position(), DisplayServer.window_get_size())
 	return recuo(Rect2(DisplayServer.get_display_safe_area()), jan, ci.get_viewport_rect().size)

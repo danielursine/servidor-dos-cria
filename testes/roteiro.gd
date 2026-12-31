@@ -4750,3 +4750,19 @@ func c_gamesir() -> void:
 	for q: Array in [[JOY_AXIS_TRIGGER_LEFT, "aparar", "LT apara"], [JOY_AXIS_TRIGGER_RIGHT, "golpe", "RT ataca"]]:
 		var ev := InputEventJoypadMotion.new(); ev.axis = q[0]; ev.axis_value = 1.0; Input.parse_input_event(ev); await seg(0.12)
 		var foi: bool = j.estado == q[1]; ev = InputEventJoypadMotion.new(); ev.axis = q[0]; ev.axis_value = 0.0; Input.parse_input_event(ev); await seg(0.1); diz.call(foi or j.estado == q[1], q[2]); await seg(0.9)
+
+## Tela virada: o furo da câmera finge estar na esquerda (normal) e na direita (invertida), com tela aberta durante a virada.
+func c_lado() -> void:
+	await comecar("gaia", 10.0); await levar(28, 6, 0.6)
+	Acoes.dispositivo = "toque"; Acoes.dispositivo_mudou.emit("toque")
+	var furo := Panel.new(); var sb := StyleBoxFlat.new(); sb.bg_color = Color.BLACK; sb.set_corner_radius_all(14); furo.add_theme_stylebox_override("panel", sb); furo.size = Vector2(28, 28)
+	var cl := CanvasLayer.new(); cl.layer = 60; add_child(cl); cl.add_child(furo)
+	for q: Array in [["normal", Vector4(46, 0, 0, 0), 8.0], ["invertida", Vector4(0, 0, 46, 0), get_viewport().get_visible_rect().size.x - 36.0]]:
+		Arte.provar_recuo = q[1]; furo.position = Vector2(q[2], 346)
+		await seg(0.6); await foto("hud_" + q[0])
+	var t := TelaOpcoes.new(); t.aba = 3; Jogo.ui.abrir(t); await seg(0.4)
+	t._mudar(3); Jogo.opcoes.orientacao = Ajustes.INVERTIDA; t._foco = 6; t.refazer(); await seg(0.3); t.rolagem.scroll_vertical = 0; await seg(0.1); await foto("opcao")
+	await fechar()
+	Jogo.ui.abrir(TelaInventario.new()); await seg(0.4)
+	Arte.provar_recuo = Vector4(46, 0, 0, 0); furo.position.x = 8; await seg(0.5); await foto("bolsa_virou")
+	Arte.provar_recuo = Vector4.ZERO; Jogo.opcoes.orientacao = Ajustes.VIRA_SOZINHA

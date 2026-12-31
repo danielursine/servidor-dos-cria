@@ -23,6 +23,8 @@ func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	_folha = FolhaSolta.nova(self, _pintar)
 
+func redesenhar() -> void: _folha.queue_redraw()
+
 func centro() -> Vector2:
 	var b := Arte.seguro(self)
 	return Vector2(size.x - 62.0 - b.z, 318.0 + b.y)

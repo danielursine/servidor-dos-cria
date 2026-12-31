@@ -12,6 +12,8 @@ var tela: EfeitosTela           ## o que mexe na imagem do mundo, sempre por bai
 var medidor: Medidor
 var _fps: Label
 var _girar: Control
+var _recuo := Vector4.ZERO       ## beirada livre da última conta
+var _olha := 0.0
 
 func _ready() -> void:
 	Jogo.ui = self
@@ -81,7 +83,22 @@ func _mouse() -> void:
 	var quer := Input.MOUSE_MODE_CAPTURED if jogando and Acoes.dispositivo == "teclado" and not OS.has_feature("mobile") else Input.MOUSE_MODE_VISIBLE
 	if Input.mouse_mode != quer: Input.mouse_mode = quer
 
-func _process(_d: float) -> void:
+## Virar o celular 180 graus não muda o tamanho da tela, então ninguém avisa: confere de tempo em tempo
+## se o furo da câmera trocou de beirada e, se trocou, põe HUD, botões e telas no lugar certo.
+func conferir_recuo() -> bool:
+	var b := Arte.seguro(hud)
+	if b == _recuo: return false
+	_recuo = b
+	hud.arrumar()
+	toque._arrumar()
+	gaveta.redesenhar()
+	for t in telas.get_children():
+		if t.has_method("recuar"): t.recuar()
+	return true
+
+func _process(d: float) -> void:
+	_olha -= d
+	if _olha <= 0.0: _olha = 0.25; conferir_recuo()
 	var s := get_window().size
 	var em_pe := s.y > s.x
 	if em_pe != _girar.visible:

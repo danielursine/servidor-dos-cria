@@ -134,6 +134,20 @@ func _imagem() -> void:
 		["Textura", "texturas", ["lisa", "média", "detalhada"]], ["Luzes, relevo e ar", "efeitos", ["poucas", "médias", "todas"]]]: _escolha(l[0], l[1], l[2])
 
 func _tela() -> void:
+	cabeca(esq, "Lado do celular")
+	var lado := int(Jogo.opcoes.orientacao)
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 8)
+	esq.add_child(fila)
+	for i in Ajustes.ORIENTACOES.size():
+		var b := botao(fila, ["Normal", "Invertida", "Automática"][i], func() -> void:
+			Jogo.opcoes.orientacao = i
+			Jogo.gravar_opcoes()
+			refazer())
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		Painel.acender(b, lado == i)
+	texto(esq, ["Paisagem normal: fica sempre deste lado.", "Paisagem invertida: dê meia-volta no celular. Fica sempre desse outro lado.", "Automática: segue o lado em que você segura o celular."][lado], 20, Color(Tema.TINTA, 0.8))
 	_liga("Efeitos de tela", "efeitos_tela", esq)
 	for l: Array in [["Tremida", "tremida"], ["Micro pausa na pancada", "hitstop"], ["Clarão de dano", "flash"], ["Aberração na pancada", "aberracao"]]: _barra(l[0], l[1], 0.0, 1.0, 0.1, _porcento, _provar.bind(l[1]), esq)
 	_barra("Vinheta", "vinheta", 0.0, 1.0, 0.1, _porcento)
