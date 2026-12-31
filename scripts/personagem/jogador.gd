@@ -426,6 +426,7 @@ func _physics_process(delta: float) -> void:
 		if estado != "caido": modelo.animar("parado", 0, delta)
 		return
 	if not morto and estado != "dormindo": _ler_acoes(); _atender()
+	_reparar(delta)
 	_ver_teia()
 	var dir := _direcao()
 	var vel_alvo := Vector3.ZERO
@@ -1666,6 +1667,8 @@ func usar_consumivel(chave: String) -> void:
 		"mel":
 			curar(10.0 + 10.0 * pot); estados.tirar("envenenar"); folego = Evolucao.folego_max(); exaustao = 0.0; Jogo.dar("frasco_vazio", 1, true)
 		"fada": FadaSolta.alternar()
+		"duende": Duende.usar()
+		"back": fumar()
 		"untar_slime":
 			untar({"nat": "", "forca": 0.0, "golpes": 14, "slime": true})
 			Som.tocar("respingo")
@@ -1678,6 +1681,30 @@ func usar_consumivel(chave: String) -> void:
 		_:
 			estados.por("envenenar", 3.0)
 			Jogo.avisar("Era só lodo. E agora está no seu estômago.")
+
+## O back: só cor, luz e ouvido, por pouco mais de um minuto. Não mexe em dano, defesa, fôlego nem passo.
+func fumar() -> void:
+	Som.tocar("isqueiro"); Brisa.acender()
+	Jogo.avisar("As cores chegam mais perto. O resto continua do mesmo tamanho.", Color("#c8f0a0"))
+	Caderno.anotar("alquimia", "back", "Back de erva-risonha: por um minuto as cores vivem mais, os bichos cantam mais e o olho acha o que estava no mato. Não ajuda em briga nenhuma.")
+	for i in 3:
+		await get_tree().create_timer(0.5 if i == 0 else 1.5, false).timeout
+		if not is_inside_tree() or morto: return
+		Som.tocar("tragada" if i % 2 == 0 else "fumaca", 1.0, 0.8)
+		var boca := global_position + Vector3.UP * 1.55 - global_basis.z * 0.28
+		for k in 3: Efeitos.estouro(boca + Vector3.UP * 0.08 * k, Color("#d8e0d0").lerp(Color("#c0a8e0"), k * 0.3), 6, 0.7, 0.10, -0.9)
+
+## Enquanto a brisa dura, o que dá para colher por perto solta um brilho de vez em quando.
+var _t_brisa := 0.0
+func _reparar(delta: float) -> void:
+	if Brisa.forca() < 0.2 or Jogo.mundo.sala: return
+	_t_brisa -= delta
+	if _t_brisa > 0.0: return
+	_t_brisa = 1.3; var n := 0
+	for c: NoColeta in get_tree().get_nodes_in_group("coleta"):
+		if n >= 4: return
+		if c.def.ferramenta != "" or not c.vivo() or c.global_position.distance_to(global_position) > 14.0: continue
+		Efeitos.estouro(c.global_position + Vector3.UP * 0.5, Color("#ffe9a0"), 4, 0.9, 0.045, -0.9); n += 1
 
 func _sonhar(segundos: float) -> void:
 	Jogo.ui.tela.sonhar(segundos)

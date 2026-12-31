@@ -440,6 +440,7 @@ func _qualidade(f: float, su: Dictionary, com: Dictionary, lido: Dictionary) -> 
 	if q < maior and not com.is_empty() and Jogo.rng.randf() < float(com.get("forja_chance", 0.0)):
 		q = mini(maior, q + int(com.get("forja_estrelas", 1))); sorte = true
 	if q < maior and Sorte.tem() and Jogo.rng.randf() < 0.18: q += 1; sorte = true
+	if q < maior and Duende.ativo() and Jogo.rng.randf() < Duende.SORTE_FORJA: q += 1; sorte = true
 	# Lendária: nenhuma etapa falhou, a têmpera saiu no ponto, e ainda assim a sorte tem de querer.
 	if perfeita() and Jogo.rng.randf() < chance_lendaria(com): q = 5
 	return {"nota": nota, "q": q, "sorte": sorte}
@@ -449,7 +450,7 @@ func perfeita() -> bool:
 	return float(notas.get("tempera", 0.0)) >= NO_PONTO
 
 func chance_lendaria(com := {}) -> float:
-	return clampf(0.02 + teto * 0.14 + Evolucao.nivel("forja") * 0.06 + float(com.get("forja_chance", 0.0)) * 0.6 + (0.08 if Sorte.tem() else 0.0), 0.0, 0.6)
+	return clampf(0.02 + teto * 0.14 + Evolucao.nivel("forja") * 0.06 + float(com.get("forja_chance", 0.0)) * 0.6 + (0.08 if Sorte.tem() else 0.0) + (0.03 if Duende.ativo() else 0.0), 0.0, 0.6)
 
 func _criar_parte(q: int, defeitos: Array) -> Dictionary:
 	var pt := super(q, defeitos)

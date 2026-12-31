@@ -71,7 +71,7 @@ func preparar(mid: String) -> void:
 	_fila = [_relevo, _estradas_e_liquidos, _ar]
 	for e: Dictionary in def.estruturas: _fila.append(_erguer_uma.bind(e))
 	_fila.append_array([_arcos, _margens, func() -> void: _ja(Agua.etapas(self)), _espalhar])
-	_fila.append_array([func() -> void: _ja(enfeites.semear(self)), _acabar_chao, _agrupar])
+	_fila.append_array([func() -> void: _ja(enfeites.semear(self)), _campo, _acabar_chao, _agrupar])
 
 func _ar() -> void:
 	ambiente = Ambiente.new()
@@ -81,6 +81,7 @@ func _ar() -> void:
 	for e: Dictionary in def.estruturas:
 		_ocupado.append([Dados.v2(e.pos), {"forja": 13.0, "toca_serpente": 22.0, "torre_prata": 6.0, "ruina": 7.0, "gruta": 10.0, "templo": 16.5, "stoa": 9.0, "terraco": 9.5, "fonte_afrodite": 6.0, "arvore_gigante": 17.0, "coluna": 1.6, "vaso": 1.2}.get(e.tipo, 4.5)])
 	if Jogo.terra: for b: Vector2 in Jogo.terra.bocas(id): _ocupado.append([b, 17.0])
+	if def.has("campo_cogumelo"): _ocupado.append([CampoCogumelo.centro(self), float(def.campo_cogumelo.raio) + 1.0])
 
 func _erguer_uma(e: Dictionary) -> void: Estruturas.erguer(self, e)
 
@@ -90,6 +91,8 @@ func _arcos() -> void:
 	if canteiros:
 		canteiros.no(self).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		canteiros = null
+
+func _campo() -> void: if def.has("campo_cogumelo"): CampoCogumelo.erguer(self)
 
 func _acabar_chao() -> void:
 	chao.pronto()
@@ -126,6 +129,9 @@ func _povoar() -> Array[Callable]:
 			grupo.falta = velhos.falta.duplicate()
 			for v: Vector3 in velhos.vivos: r.append(_nascer_mob.bind(grupo, v))
 	r.append(_ladroes)
+	if def.has("campo_cogumelo"):
+		for i in Duende.TODOS.size(): r.append(func() -> void: if i != Duende.na_bolsa() and i != Duende.na_forja(): Duende.soltar(i, no_chao(CampoCogumelo.centro(self) + Vector2.from_angle(i * TAU / 4.0 + 1.2) * 6.5)))
+		r.append(GarrafaDeDuende.erguer)
 	r.append(_chefes)
 	if id == "venus": for i in 5: r.append(func() -> void: if ativo(): Abelha.aquecer(5))
 	for nid: String in Dados.npcs.moradores: r.append(_morador.bind(nid))
@@ -160,7 +166,7 @@ func _morador(nid: String) -> void:
 	n.montar(nid)
 
 # ---------------------------------------------------------------- dormir e acordar
-static func _vivo(n: Node) -> bool: return n is Mob or n is Npc or n is Cliente or n is Serpente or n is Bichinhos or n is Colmeia or n is Ilusao or n is CoracaoRaiz or n is Nuvem
+static func _vivo(n: Node) -> bool: return n is Mob or n is Npc or n is Cliente or n is Serpente or n is Bichinhos or n is Colmeia or n is Ilusao or n is CoracaoRaiz or n is Nuvem or n is Duende
 ## O que voa, cai ou some sozinho segue com o jogador na fronteira; construção, planta e bicho ficam.
 func passageiro(n: Node) -> bool: return n is Node3D and not _fixos.has(n.get_instance_id()) and not _vivo(n) and not n is NoColeta
 
@@ -522,14 +528,14 @@ func _nascer_mob(g: Dictionary, antes := Vector3.INF) -> void:
 		return
 	for tenta in 20:
 		var p: Vector2 = g.centro + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * g.raio
-		if not livre(p, 0.8): continue
+		if g.id != "cogumelo_vivo" and not livre(p, 0.8): continue      # o do campo nasce entre os chapéus
 		if is_instance_valid(Jogo.jogador) and no_chao(p).distance_to(Jogo.jogador.global_position) < 22.0: continue
 		_soltar_mob(g, no_chao(p))
 		return
 	g.falta.append(10.0)
 
 func _soltar_mob(g: Dictionary, p: Vector3) -> Mob:
-	var m: Mob = load("res://cenas/mob.tscn").instantiate()
+	var m: Mob = CogumeloVivo.new() if g.id == "cogumelo_vivo" else load("res://cenas/mob.tscn").instantiate()
 	add_child(m)
 	m.montar(g.id, p)
 	m.set_meta("grupo", _mobs.find(g))
@@ -546,6 +552,7 @@ func nascer(mid: String, p: Vector3) -> Node3D:
 		"aranha_rainha": b = AranhaRainha.new(); add_child(b); b.montar(mid, chao_p)
 		"abelha": b = Abelha.new(); add_child(b); b.montar(mid, chao_p); b._fim = 9999.0
 		"romantico": b = Romantico.new(); add_child(b); b.esperar(chao_p, Vector2(p.x, p.z + 8.0))
+		"cogumelo_vivo": b = CogumeloVivo.new(); add_child(b); b.montar(mid, chao_p)
 		"goblin": b = Goblin.new(); add_child(b); b.montar(mid, chao_p)
 		"morcego": b = Morcego.new(); add_child(b); b.soltar(chao_p)
 		"bananarangue":

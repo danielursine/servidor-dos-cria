@@ -10,6 +10,8 @@
   "bumerangue":{"nome":"Bumerangue de Banana","eixo":"-","cor":"#f0c040","valor":40,"uso":"bumerangue","volta":true,"unico":true},
   "glandula":{"nome":"Glândula de Slime","eixo":"-","cor":"#8ee05a","valor":16,"uso":"untar_slime","unico":true},
   "mel":{"nome":"Mel de Vênus","eixo":"-","cor":"#ffb52a","valor":20,"uso":"mel","unico":true},"fada":{"nome":"Fada no Jarro","eixo":"-","cor":"#ffe48a","valor":60,"uso":"fada","volta":true,"unico":true},"sonho":{"nome":"Elixir do Sonho","eixo":"sonho","cor":"#a24cff","valor":34,"uso":"sonho"},
+  "duende":{"nome":"Duende na Garrafa","eixo":"-","cor":"#8ad84a","valor":120,"uso":"duende","volta":true,"unico":true},
+  "back":{"nome":"Back de Erva-Risonha","eixo":"-","cor":"#8fbf5a","valor":18,"uso":"back","unico":true},
   "lodo":{"nome":"Lodo Esquisito","eixo":"","cor":"#6a6a4a","valor":3,"uso":"lodo"}},
  "opostos":[["vida","toxina"],["calor","frio"]],
  "palavras":{"vida":"cheira a mato depois da chuva","mana":"deixa um brilho nos dedos","toxina":"a língua adormece só de chegar perto","oleo":"escorre devagar, gorduroso","volatil":"chia sozinho","calor":"arde no nariz","frio":"embaça o vidro","sonho":"muda de cor quando ninguém olha"}

@@ -22,12 +22,20 @@ func _lista() -> void:
 	for k: String in ps:
 		if ps[k].mesa != mesa or ps[k].has("pede") and not Jogo.d.marcas.has(ps[k].pede): continue
 		botao(esq, nome_de(k, ps[k]), _abrir.bind(k, ps[k]), true, _resumo.bind(k, ps[k]), "forjar" if Marcenaria.conhece(k) else "material")
+	if mesa == "madeira" and (Jogo.qtd("erva_risonha") > 0 or Jogo.d.marcas.has("receita_back")):
+		botao(esq, "Enrolar um back (2 erva-risonha, 1 palha)", enrolar, TelaMarcenaria.da_back(), func() -> void: limpar_dir(); cabeca(dir, "Back de Erva-Risonha"); texto(dir, "Por um minuto o mundo fica mais bonito e mais barulhento. Não ajuda na briga. Tem %d de erva e %d de palha." % [Jogo.qtd("erva_risonha"), Jogo.qtd("palha_milho")]), "colher")
 	if mesa == "ferro":
 		for t: String in Jogo.d.receitas:
 			if t in ["arco", "besta", "flecha", "escudo", "amuleto"]: continue
 			var p := Marcenaria.da_receita(t)
 			botao(esq, p.nome, _abrir.bind(t, p), true, _resumo.bind(t, p), "forjar")
 		if Jogo.d.receitas.is_empty(): texto(dir, "Quem forja uma peça uma vez aprende o projeto. Depois ela volta aqui, para fazer de memória.")
+
+static func da_back() -> bool: return Jogo.qtd("erva_risonha") >= 2 and Jogo.qtd("palha_milho") >= 1
+func enrolar() -> void:
+	if not TelaMarcenaria.da_back(): return
+	Jogo.tirar("erva_risonha", 2); Jogo.tirar("palha_milho"); Jogo.dar_consumivel("back", 1); Jogo.d.marcas["receita_back"] = true
+	Som.tocar("folhas"); Som.tocar("pegar"); Jogo.avisar("Enrolado. Está na roda de itens.", Color("#c8f0a0")); refazer()
 
 func _resumo(k: String, p: Dictionary) -> void:
 	limpar_dir()

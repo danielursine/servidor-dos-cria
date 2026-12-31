@@ -35,6 +35,7 @@ static func _longe_de(p: Vector2, d: Dictionary) -> float:
 	for r: Array in d.riachos: for i in r.size() - 1: m = minf(m, Mundo._dist_seg(p, Dados.v2(r[i]), Dados.v2(r[i + 1])) - 2.0)
 	for q: Array in d.pocas: m = minf(m, p.distance_to(Vector2(q[0], q[1])) - float(q[2]))
 	m = minf(m, Agua.margem(d, p))
+	if d.has("campo_cogumelo"): m = minf(m, p.distance_to(Dados.v2(d.campo_cogumelo.pos)) - float(d.campo_cogumelo.raio) - 3.0)
 	for q: Dictionary in d.passagens: m = minf(m, p.distance_to(Dados.v2(q.pos)) - 8.0)
 	return m
 

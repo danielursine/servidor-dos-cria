@@ -22,3 +22,17 @@ O Romântico de Vênus já existia na 0.21 (Narciso, no lago). Foi completado, s
 - Queda: Coração Petrificado; a primeira vez dá a Faca Pétala, depois a faca ou a Floreio. A receita da Floreio libera na bancada.
 - Goblin não aparece mais durante luta de chefe.
 - Corpo: a mesma base do jogo (Quaternius, CC0). Enfeites da arena são malhas do projeto.
+
+## 3. Campo dos Chapéus, duendes e o back (terceiro commit)
+Em Gaia, a sudoeste da forja: a trilha sai de perto do slime e vai até (-30, 76).
+- Campo (`campo_cogumelo.gd`): chapéus gigantes, três casas de duende com janela acesa, névoa roxa e verde, esporo. O céu puxa para o roxo a qualquer hora.
+- Chapéu Andante (`cogumelo_vivo.gd`): incha por 0,95 s, estoura e solta fumaça. Zonzo: comando invertido, cor trocada, metade dos sons errada e mira tremendo, por até 3,6 s, com 5 s de respiro. Rolar evita. A visão se regula em Opções > Tela > Visão do cogumelo.
+- Duendes (`duende.gd`): quatro, com nome e fala. Agachado e com frasco vazio, dá para engarrafar um. Na bolsa, ou no toco da forja (usar a garrafa perto dela), a sorte é pequena: +5% de desvio, +15% na chance de queda, 12% de um item a mais, 7% de subir a qualidade na forja e +3% na lendária.
+- Jambo, duende vendedor: cogumelos, erva-risonha, palha, pimenta-da-jamaica, gengibre, tomilho e frasco.
+- Back: 2 erva-risonha e 1 palha, na mesa de madeira. 75 s de cor viva, bicho mais alto e brilho no que dá para colher. Não muda nenhum número de luta.
+- O save ganha só marcas e itens novos; o antigo abre igual.
+
+### Modelos provisórios
+- **Duendes e Jambo**: base de gente do jogo (Quaternius, CC0), encolhida. Falta um modelo de duende com licença.
+- **Chapéu Andante**: malha do projeto feita por código. Falta um cogumelo com pernas riggado.
+- **Ícones** da erva, palha, temperos, garrafa e back usam ícones que já existiam.

@@ -11,6 +11,7 @@ const LUZES := [2, 4, 6]      ## por qualidade: leve, média, alta
 
 static var na_forja := false    ## a bigorna de perto fica no escuro da oficina, só com a luz do fogo
 static var na_sala := false     ## dentro de casa: sem sol, luz de lareira e vela
+static var campo := 0.0          ## 0 fora; 1 no meio do campo de cogumelos: o céu puxa para o roxo a qualquer hora
 static var na_caverna := 0.0     ## 0 fora; 1 no breu; 2 no breu com luz na mão
 var def := {}
 var ligado := true             ## só o mundo de agora manda em sol, céu, névoa e cor global
@@ -390,12 +391,13 @@ func pintar() -> void:
 	var a: Dictionary = c.ambiente
 	var h := float(Jogo.d.hora)
 	var s := Jogo.forca_do_sol()
-	_dia = smoothstep(-0.12, 0.3, s)
+	_dia = smoothstep(-0.12, 0.3, s) * (1.0 - 0.62 * campo)
 	var crep := clampf(1.0 - absf(s - 0.05) * 3.6, 0.0, 1.0)
 	var topo := Color("#150f3c").lerp(Color(c.ceu[0]), _dia).lerp(Color("#5a4a90"), crep * 0.4)
 	var hor := Color("#43306f").lerp(Color(c.ceu[1]), _dia).lerp(Color("#ff9050"), crep * 0.6)
 	# A noite daqui é roxa: névoa que chega mais perto e fica rente ao chão (ver bruma.gdshader).
 	var nev := Color("#4a2f78").lerp(Color(a.nevoa[0]), _dia).lerp(Color("#e88858"), crep * 0.45)
+	if campo > 0.0: topo = topo.lerp(Color("#2a1064"), campo * 0.8); hor = hor.lerp(Color("#8a4ab8"), campo * 0.7); nev = nev.lerp(Color("#5e3a8c"), campo * 0.85)
 	# O clima chega devagar: nuvem apaga a cor, bruma encurta a vista, vento dobra a grama.
 	var cl: String = Jogo.clima()[0]
 	var passo := 1.0 if _nublado < 0.0 else 0.03

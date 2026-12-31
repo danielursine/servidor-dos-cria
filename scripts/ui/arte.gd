@@ -10,7 +10,7 @@ const AGUA := Color("#4fc3c0")
 ## Tipo de peça -> ícone.
 const DE_TIPO := {"bumerangue": "bumerangue", "adaga": "adaga", "lanca": "lanca", "martelo": "martelo", "machado": "machado", "picareta": "picareta", "arco": "arco", "besta": "arco",
 	"flecha": "flecha", "cajado": "cajado", "orbe": "cajado", "escudo": "aparar", "peitoral": "armadura", "manto": "armadura", "sandalias": "bota", "botas": "bota", "elmo": "elmo", "capuz": "capuz", "anel": "anel", "amuleto": "anel"}
-const DE_FRASCO := {"sonho": "pocao_veneno", "cura": "pocao", "mana": "pocao_mana", "veneno": "pocao_veneno", "oleo_ardente": "pocao_fogo", "explosivo": "pocao_fogo", "bumerangue": "bumerangue", "glandula": "glandula", "mel": "pocao_fogo", "fada": "pocao_mana"}
+const DE_FRASCO := {"sonho": "pocao_veneno", "cura": "pocao", "mana": "pocao_mana", "veneno": "pocao_veneno", "oleo_ardente": "pocao_fogo", "explosivo": "pocao_fogo", "bumerangue": "bumerangue", "glandula": "glandula", "mel": "pocao_fogo", "fada": "pocao_mana", "duende": "pocao_outra", "back": "colher"}
 ## Primeira palavra do que se pode fazer -> [ícone, palavra curta da placa].
 const DE_VERBO := {"Cortar": ["machado", "Cortar"], "Minerar": ["picareta", "Minerar"], "Colher": ["colher", "Colher"], "Falar": ["falar", "Falar"], "Forjar": ["forjar", "Forjar"],
 	"Abrir": ["abrir", "Abrir"], "Ler": ["diario", "Ler"], "Passar": ["diario", "Ler"], "Dormir": ["dormir", "Dormir"], "Atravessar": ["atravessar", "Atravessar"], "Tocar": ["atravessar", "Tocar"],

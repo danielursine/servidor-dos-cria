@@ -41,6 +41,7 @@ static func contexto() -> String:
 	if not c.is_empty() and not Jogo.jogador.morto: return "boss_romantico" if str(c.get("musica", "")) == "romantico" else "boss"
 	if Jogo.mundo.sala: return "taverna" if Jogo.mundo.sala.def.tipo == "taverna" else "vila"
 	if Ambiente.na_caverna > 0.0: return ""
+	if Ambiente.campo > 0.45: return "cogumelos"
 	if noite(): return "noite"
 	if Jogo.mundo.id == "gaia" and na_vila(): return "vila"
 	return {"gaia": "gaia_dia", "mercurio": "mercurio", "venus": "venus"}.get(Jogo.mundo.id, "noite")
@@ -62,7 +63,9 @@ static func fundo() -> Dictionary:
 		"mercurio": r = {"vento_oco": sopra + 0.25}
 		"venus": r = {"vento": sopra * 0.6, "jardim": 0.0 if n else 0.75}
 		_: r = {"vento": sopra, "floresta": 0.0 if n else 0.8}
-	if n: r["grilos"] = 0.35 if Jogo.mundo.id == "mercurio" else 0.85
+	if Ambiente.campo > 0.3: r = {"vento_oco": 0.25, "grilos": 0.45, "jardim": 0.25}
+	elif n: r["grilos"] = 0.35 if Jogo.mundo.id == "mercurio" else 0.85
+	if Brisa.forca() > 0.0: for k: String in ["floresta", "jardim", "grilos", "vento"]: if r.has(k): r[k] = float(r[k]) * (1.0 + 0.4 * Brisa.forca())
 	if Jogo.mundo.sala:
 		for k: String in r: r[k] = float(r[k]) * 0.5     # a parede tira volume; o filtro tira o agudo
 		r["conversa_dentro" if Jogo.mundo.sala.def.tipo == "taverna" else "fogo_dentro"] = 0.8 if Jogo.mundo.sala.def.tipo == "taverna" else 0.35
@@ -154,6 +157,7 @@ func _avulso() -> void:
 	if Jogo.mundo.sala:
 		if Jogo.mundo.sala.def.tipo == "taverna": Som.em("copo", p, randf_range(0.9, 1.15)); _solta = randf_range(2.0, 5.0)
 	elif Ambiente.na_caverna > 0.0: Som.em("gota", p, randf_range(0.8, 1.2)); _solta = randf_range(2.0, 5.0)
+	elif Ambiente.campo > 0.4: Som.em(["duende_ri", "gota", "rolha"].pick_random(), p, randf_range(0.8, 1.2)); _solta = randf_range(4.0, 9.0)
 	elif noite(): if Jogo.mundo.id != "mercurio": Som.em("coruja", p, randf_range(0.92, 1.05))
 	elif Jogo.mundo.id != "mercurio": Som.em("passaro", p, randf_range(0.9, 1.15) * (1.0 + 0.1 * Brisa.forca()))
 	if Brisa.forca() > 0.3: _solta *= 0.35      # quem fumou o back ouve mais bicho

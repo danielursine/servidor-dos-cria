@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["som", "romantica", "terra", "agua", "casas", "toca", "venus_vivo", "regioes", "fama", "gaveta", "gatilho", "placa_chefe", "dados", "sombreadores", "relogio", "vigia", "serrilhado", "sono", "sons", "chifre", "forja_quebra", "metal_vivo", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "nivel", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "orientacao", "moldes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "telhado", "duplas", "controle_novo", "save", "prontos", "lendas", "criativo"]:
+	for f: String in ["som", "romantica", "cogumelos", "terra", "agua", "casas", "toca", "venus_vivo", "regioes", "fama", "gaveta", "gatilho", "placa_chefe", "dados", "sombreadores", "relogio", "vigia", "serrilhado", "sono", "sons", "chifre", "forja_quebra", "metal_vivo", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "nivel", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "orientacao", "moldes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "telhado", "duplas", "controle_novo", "save", "prontos", "lendas", "criativo"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -2006,3 +2006,30 @@ func t_romantica() -> void:
 	ok(Jogador.RESPIRO >= 4000, "há respiro entre duas confusões")
 	for m: Mesh in [CoracaoRaiz.pedra(), CoracaoRaiz.raizes()]: ok(m.get_faces().size() / 3 < 1500, "malha leve do coração", m.get_faces().size() / 3)
 	ok(Romantico.CASCA < 0.6 and CoracaoRaiz.FORCA < float(Dados.mobs.romantico.vida) * 0.4, "o coração é mesmo o caminho mais curto")
+
+# ---------------------------------------------------------------- campo de cogumelos, duendes e o back
+func t_cogumelos() -> void:
+	var g: Dictionary = Dados.mundos.gaia; var c := Dados.v2(g.campo_cogumelo.pos); var r := float(g.campo_cogumelo.raio)
+	ok(Agua.margem(g, c) > r and c.length() + r < float(g.tamanho) * 0.47, "o campo cabe em terra firme", Agua.margem(g, c))
+	ok(not Regioes.com("gaia").lugares.any(func(l: Array) -> bool: return c.distance_to(l[0]) < r), "nenhuma quadra nasce em cima")
+	for k: String in ["erva_risonha", "palha_milho", "pimenta_jamaica", "gengibre", "tomilho"]: ok(Dados.materiais.has(k), "material " + k)
+	for k: String in ["duende", "back"]: ok(Dados.alquimia.resultados.has(k), "frasco " + k)
+	ok(Dados.npcs.moradores.jambo.loja.has("cogumelo") and Dados.npcs.moradores.jambo.loja.has("pimenta_jamaica"), "Jambo vende cogumelo e tempero")
+	ok(float(Dados.mobs.cogumelo_vivo.aviso) >= 0.8 and float(Dados.mobs.cogumelo_vivo.dano) <= 1.0, "o cogumelo avisa antes e quase não fere")
+	# Sorte do duende: pequena, só com ele na bolsa ou na forja, e uma vez só.
+	var d0 := Sorte.desvio_do_jogador(); var q0 := Sorte.queda(0.5)
+	ok(not Duende.ativo(), "sem duende, sem sorte")
+	Jogo.dar_consumivel("duende", 2); ok(Duende.na_bolsa() == 1 and Duende.ativo(), "duende na bolsa conta")
+	ok(is_equal_approx(Sorte.desvio_do_jogador() - d0, Duende.SORTE_DESVIO) and Sorte.queda(0.5) > q0 and Sorte.queda(0.5) < q0 * 1.3, "ajuda pouco no desvio e na queda", [Sorte.desvio_do_jogador() - d0, Sorte.queda(0.5)])
+	ok(Alquimia.gasta("duende:2") == false and Alquimia.gasta("back:1"), "a garrafa não se gasta; o back sim")
+	Jogo.d.consumiveis.clear(); Jogo.d.marcas["duende_forja"] = 3; Ambiente.na_forja = true; ok(Duende.ativo(), "na prateleira vale para quem forja"); Ambiente.na_forja = false; ok(not Duende.ativo(), "longe da forja não vale"); Jogo.d.marcas.erase("duende_forja")
+	# O back: enfeite puro.
+	ok(not TelaMarcenaria.da_back(), "sem erva não enrola"); Jogo.dar("erva_risonha", 2, true); Jogo.dar("palha_milho", 1, true); ok(TelaMarcenaria.da_back(), "com erva e palha enrola")
+	var antes := [Sorte.desvio_do_jogador(), Evolucao.vel_correr(), Evolucao.folego_max(), Evolucao.vida_max(), Evolucao.janela_aparar()]
+	Brisa.acender(); ok(Brisa.forca() > 0.9, "a brisa bate"); ok(antes == [Sorte.desvio_do_jogador(), Evolucao.vel_correr(), Evolucao.folego_max(), Evolucao.vida_max(), Evolucao.janela_aparar()], "e não muda número nenhum de luta"); Brisa.apagar(); ok(Brisa.forca() == 0.0, "e passa")
+	# Save de antes desta branch não tem nada disto e continua valendo.
+	var velho := Jogo.estado_novo(); ok(not velho.marcas.has("duende_forja") and velho.consumiveis.is_empty(), "save antigo não precisa de campo novo")
+	for m: Mesh in [CampoCogumelo.gigante(0), CampoCogumelo.casinha()]: ok(m.get_faces().size() / 3 < 1200, "malha leve do campo", m.get_faces().size() / 3)
+	var mc := ModeloCogumelo.new(); add_child(mc); mc.montar(Dados.mobs.cogumelo_vivo)
+	for e: String in ["parado", "andar", "aviso", "ataque", "tonto", "dormir", "morto"]: mc.animar(e, 1.0, 0.05)
+	ok(mc.get_child_count() > 0, "o cogumelo com pernas se monta e anima"); mc.free()

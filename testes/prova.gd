@@ -100,12 +100,50 @@ func c_romantica() -> void:
 	await abre("Queda: Coração Petrificado, Faca Pétala e a receita da Floreio"); await _lutar(r, 5.0); await fecha()
 	print("INFO itens ", Jogo.d.itens.map(func(x: Dictionary) -> String: return str(x.nome)), " receita ", Jogo.d.marcas.has("receita_floreio"))
 
-func c_foto_nuvem() -> void:
-	await comecar("venus", 19.0); _limpar_bichos(); await levar(50, -58, -0.9); var j: Jogador = Jogo.jogador
-	Nuvem.criar(j.global_position - j.global_basis.z * 4.0, 2.4, 9.0, Color("#ff7ab0"), {}); await seg(1.2); await foto("n0")
-	j.estados.por("enamorado", 3.0); await seg(0.8); await foto("n1"); j.estados.ativos.clear()
-	j.estados.por("zonzo", 3.0); await seg(0.8); await foto("n2"); j.estados.ativos.clear(); await seg(1.0)
-	Jogo.d.hora = 12.0; await seg(1.0); await foto("n3"); Brisa.acender(); await seg(1.0); await foto("n4"); Brisa.apagar()
-	var c := CoracaoRaiz.new(); var r: Romantico = Jogo.mundo.nascer("romantico", Jogo.mundo.no_chao(Vector2(55, -63))); await seg(0.3); r.modo = "luta"; r.fase = 3; r._mo().trocar(true); r.set_physics_process(false)
-	c.dono = r; Jogo.mundo.add_child(c); c.global_position = Jogo.mundo.no_chao(Vector2(52, -64)); await seg(1.0); Jogo.ui.visible = false
-	var cam := _camera(38.0); cam.global_position = c.global_position + Vector3(-3.0, 1.9, 4.6); cam.look_at(c.global_position + Vector3(0.8, 0.9, 0)); await foto("n5")
+func c_foto_campo() -> void:
+	await comecar("gaia", 15.0); var j: Jogador = Jogo.jogador; var c := CampoCogumelo.centro(Jogo.mundo)
+	await levar(c.x + 24, c.y - 26, 0.0); j.camera.guinada = atan2(24.0, -26.0); await seg(2.0); await foto("a_longe")
+	await levar(c.x + 13, c.y - 10, 0.0); j.camera.guinada = atan2(13.0, -10.0); await seg(3.0); await foto("b_dentro"); print("INFO campo ", Ambiente.campo, " música ", Som.trilha.agora, " duendes ", get_tree().root.find_children("*", "Duende", true, false).size(), " cogumelos ", get_tree().get_nodes_in_group("alvo").filter(func(m: Node) -> bool: return m is CogumeloVivo).size())
+	Jogo.ui.visible = false
+	var cam := _camera(36.0)
+	for n: Npc in Jogo.mundo.find_children("*", "Npc", true, false): if n.id == "jambo": var q := n.global_position + Vector3.UP * 0.6; cam.global_position = q - n.global_basis.z * 3.2 + Vector3.UP * 0.5; cam.look_at(q); await foto("c_jambo")
+	var ds := get_tree().root.find_children("*", "Duende", true, false)
+	if not ds.is_empty(): var q: Vector3 = ds[0].global_position + Vector3.UP * 0.45; ds[0].set_process(false); cam.global_position = q - ds[0].global_basis.z * 2.2 + Vector3.UP * 0.3; cam.look_at(q); await foto("d_duende")
+	var m: Mob = Jogo.mundo.nascer("cogumelo_vivo", Jogo.mundo.no_chao(c + Vector2(1, 3))); m.set_physics_process(false); m.modelo._mover("parado", 0, 0.1); m.modelo._posar(); m.rotation.y = 0.0
+	var q2 := m.global_position + Vector3.UP * 0.5; cam.global_position = q2 + Vector3(-1.0, 0.5, -2.4); cam.look_at(q2); await foto("e_mob")
+	for i in 30: m.modelo.animar("aviso", 0.0, 0.016)
+	await foto("f_mob_incha")
+	Jogo.d.marcas["duende_forja"] = 2; GarrafaDeDuende.erguer(); var g := GarrafaDeDuende.fora; await levar(-3, 9, 0.0); await seg(1.0); var q3 := g.global_position + Vector3.UP * 0.7
+	cam.global_position = q3 + Vector3(1.6, 0.7, 3.0); cam.look_at(q3); await foto("g_garrafa")
+	Jogo.d.hora = 23.0; await levar(c.x + 13, c.y - 10, 0.0); j.camera.guinada = atan2(13.0, -10.0); j.camera.cam.make_current(); Jogo.ui.visible = true; await seg(2.0); await foto("h_noite")
+
+## Etapa 3: o campo de cogumelos, a fumaça que confunde, os duendes, a garrafa, o Jambo, a mesa e o back.
+func c_campo() -> void:
+	await comecar("gaia", 17.0); var j: Jogador = Jogo.jogador; var c := CampoCogumelo.centro(Jogo.mundo)
+	for m: Node in get_tree().get_nodes_in_group("alvo"): if m is Mob: m.queue_free()
+	await levar(c.x + 22, c.y - 25, 0.0); j.camera.guinada = atan2(22.0, -25.0); await seg(4.0)
+	await abre("Campo dos Chapéus: o céu puxa para o roxo a qualquer hora"); await _correr_ate([c + Vector2(6, -8)], 4.5); await seg(0.8); await fecha()
+	await levar(c.x + 1, c.y - 1, 0.0); await seg(1.0)
+	var m: Mob = Jogo.mundo.nascer("cogumelo_vivo", j.global_position - j.global_basis.z * 6.0); m._acordar_bravo(20.0); j.camera.guinada = 0.0
+	await abre("Chapéu Andante: incha, estoura e a fumaça confunde por uns 3 segundos")
+	for i in 80: await get_tree().process_frame; _mirar_em(m, 0.2)
+	print("INFO estados ", j.estados.ativos, " trocado ", Som.trocado); Input.action_press("mover_frente"); await seg(1.6); Input.action_release("mover_frente"); print("INFO estados ", j.estados.ativos, " trocado ", Som.trocado); await seg(1.2); await fecha()
+	for i in 5: if is_instance_valid(m) and m.vivo(): m.levar_golpe({"dano": 30.0, "autor": j, "origem": j.global_position, "critico": true})
+	j.estados.ativos.clear(); await seg(1.5)
+	var ds: Array = get_tree().root.find_children("*", "Duende", true, false); var d: Duende = ds[1]; d._anda = false; d._t = 30.0
+	await levar(d.global_position.x + 1.3, d.global_position.z + 1.3, 0.0); _mirar_em(d); j.rotation.y = j.camera.guinada; await seg(0.6)
+	await abre("Conversar com um duende"); d._usar(); await seg(2.8); await fecha()
+	Jogo.dar("frasco_vazio", 1, true); j.agachado = true; d._t = 30.0; d._anda = false; await seg(0.3)
+	await abre("Agachado, com frasco vazio: ele topa entrar na garrafa"); print("INFO rótulo ", d._rotulo()); await seg(0.8); d._usar(); await seg(2.4); print("INFO bolsa ", Jogo.d.consumiveis, " ativo ", Duende.ativo()); await fecha()
+	var jb: Npc = null
+	for n: Npc in Jogo.mundo.find_children("*", "Npc", true, false): if n.id == "jambo": jb = n
+	Jogo.d.ouro = 200; var f := jb.global_position - jb.global_basis.z * 2.0; await levar(f.x, f.z, 0.0); _mirar_em(jb); j.rotation.y = j.camera.guinada; await seg(0.5)
+	await abre("Jambo vende cogumelo e tempero jamaicano"); await seg(1.5); Jogo.ui.abrir_loja("jambo"); await seg(2.6); await fechar(); await fecha()
+	Jogo.dar("erva_risonha", 2, true); Jogo.dar("palha_milho", 1, true); Jogo.ui.abrir_marcenaria(); await seg(0.6)
+	var t: TelaMarcenaria = null
+	for x in Jogo.ui.telas.get_children(): if x is TelaMarcenaria: t = x
+	await abre("Mesa de madeira: enrolar o back"); await seg(1.5); t.enrolar(); await seg(1.6); await fechar(); await fecha()
+	await levar(c.x + 4, c.y - 5, 0.0); j.camera.guinada = 2.4; await seg(0.8)
+	await abre("O back: cor mais viva, bicho mais alto, detalhe no mato. Nada de vantagem em briga"); await seg(1.2); j.usar_consumivel("back:1"); await seg(4.0); j.camera.guinada = 2.9; await anda("mover_frente", 2.5); print("INFO brisa ", Brisa.forca()); await fecha()
+	Brisa.apagar(); await levar(-3.0, 9.6, 0.4); await seg(0.5); j.usar_consumivel("duende:2"); await seg(1.0); _mirar_em(GarrafaDeDuende.fora); j.rotation.y = j.camera.guinada
+	await abre("Na porta da forja, a sorte vale para quem trabalha ali"); await seg(3.0); print("INFO forja ", Duende.na_forja(), " ativo ", Duende.ativo()); await fecha()
