@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["fama", "gaveta", "gatilho", "placa_chefe", "dados", "sombreadores", "relogio", "vigia", "serrilhado", "sono", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "nivel", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "orientacao", "moldes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "telhado", "duplas", "controle_novo", "save", "prontos", "lendas", "criativo"]:
+	for f: String in ["terra", "fama", "gaveta", "gatilho", "placa_chefe", "dados", "sombreadores", "relogio", "vigia", "serrilhado", "sono", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "nivel", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "orientacao", "moldes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "telhado", "duplas", "controle_novo", "save", "prontos", "lendas", "criativo"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -1653,3 +1653,38 @@ func bater_no_molde(s: SessaoForja, golpes: int, j := 2) -> Dictionary:
 		s.bater(p.x, p.y, 0.62, j); s.compasso.conta[j] += 1
 	f.free(); s.temperar("oleo", 0.0)
 	return s.concluir()
+
+
+## Terra aberta: desfiladeiro igual para a mesma semente, porta fechada até a primeira peça, bocas que casam.
+func t_terra() -> void:
+	for l: Dictionary in Dados.terra.passos:
+		for ponta: Array in [[l.a, l.de, l.b], [l.b, l.para, l.a]]:
+			var m: Dictionary = Dados.mundos[ponta[0]]
+			ok(m.passagens.any(func(p: Dictionary) -> bool: return p.destino == ponta[2] and p.get("a_pe", false)), "passagem a pé em " + str(ponta[0]))
+			ok(is_equal_approx(absf(float(ponta[1][1])), float(m.tamanho) * 0.5), "boca na borda de " + str(ponta[0]))
+		var a := Passo.new(); var b := Passo.new()
+		for p: Passo in [a, b]: add_child(p); p.montar(l)
+		for i in a.quantos(): a._erguer(i)
+		for i in range(b.quantos() - 1, -1, -1): b._erguer(i)      # vindo do outro lado
+		ok(str(a._lugares[2]) == str(b._lugares[2]) and str(a._lugares[4]) == str(b._lugares[4]), "mesma semente, mesmo enfeite, venha de que lado vier")
+		var degrau := 0.0; var aberto := true; var solto := true
+		for i in 400:
+			var t := i / 400.0; var p := Vector2(a.eixo(t), -t * a.comp); var q := Vector2(a.eixo(t + 0.0025), -(t + 0.0025) * a.comp)
+			if absf(t - Passo.PONTE) * a.comp > 5.0: degrau = maxf(degrau, absf(a.altura(p) - a.altura(q)))
+			aberto = aberto and a.dentro(p)
+			for tipo: String in a._lugares.get(int(t * a.comp / Passo.PEDACO) + 1, {}):
+				for tr: Transform3D in a._lugares[int(t * a.comp / Passo.PEDACO) + 1][tipo]:
+					if tr.origin.y > 90.0: solto = false
+		ok(degrau < 0.25, "caminho sem degrau", degrau)
+		ok(aberto, "o meio do caminho está sempre livre")
+		ok(solto, "nada nasce no ar")
+		var fora := a.segurar(Vector2(60, -40))
+		ok(a.dentro(fora, 0.44), "ninguém sai pela parede", fora)
+		for i in 60: a.cuidar(Vector2(0, 400), 64.0)
+		ok(a._pedacos.is_empty(), "pedaço longe sai da memória", a._pedacos.size())
+		a.queue_free(); b.queue_free()
+	Jogo.d.mundos_livres = ["gaia"]; Jogo.d.contadores["pecas_forjadas"] = 0
+	ok(not Jogo.passagem_aberta("gaia", "mercurio"), "fechado antes da primeira peça")
+	Jogo.d.contadores["pecas_forjadas"] = 1
+	ok(Jogo.passagem_aberta("gaia", "mercurio"), "aberto depois da primeira peça")
+	ok(not Jogo.passagem_aberta("mercurio", "venus"), "Vênus continua atrás da serpente")

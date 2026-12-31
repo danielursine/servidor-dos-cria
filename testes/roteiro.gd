@@ -4923,3 +4923,70 @@ func c_terra() -> void:
 	print("ETAPAS ", Jogo.mundo.id, " ", Jogo.mundo._marcos)
 	await levar(0, 0); await seg(3.0)
 	print("TERRA longe: vizinho ", te.vizinho, " lixo ", te._lixo.size(), " lembra ", te.lembra.keys())
+
+## Corre pelo desfiladeiro com as teclas de verdade até a fração `ate`; desliza nos pontos de `escorrega`.
+var _escuro_visto := 0
+var _pior_quadro := 0.0
+func _correr_passo(ate: float, escorrega: Array = []) -> float:
+	var te: Terra = Jogo.terra; var j: Jogador = Jogo.jogador; var ini := te.caminho(Vector2(j.global_position.x, j.global_position.z)); var s := signf(ate - ini)
+	Input.action_press("mover_frente"); Input.action_press("correr")
+	var t := ini; var parado := 0; var antes := Engine.get_process_frames()
+	while (ate - t) * s > 0.0 and Engine.get_process_frames() - antes < 3600:
+		var pa := te.passo; var q := t + 0.05 * s
+		var alvo := Vector2(pa.position.x + pa.eixo(q), pa.position.z - q * pa.comp); var d := alvo - Vector2(j.global_position.x, j.global_position.z)
+		j.camera.guinada = lerp_angle(j.camera.guinada, atan2(-d.x, -d.y), 0.07)
+		if p._ocupado: _escuro_visto += 1
+		if not escorrega.is_empty() and (t - float(escorrega[0])) * s > 0.0: escorrega.pop_front(); acao("agachar", 0.1)
+		await get_tree().process_frame
+		var n := te.caminho(Vector2(j.global_position.x, j.global_position.z)); parado = parado + 1 if absf(n - t) < 0.0002 else 0; t = n
+		if parado == 90: print("PRESO em ", t, " ", j.global_position, " ", j.estado)
+	for a: String in ["mover_frente", "correr"]: Input.action_release(a)
+	return (Engine.get_process_frames() - antes) / 60.0
+
+func c_anda() -> void:
+	await comecar(); _limpar_bichos()
+	Jogo.d.contadores["pecas_forjadas"] = 1
+	var te: Terra = Jogo.terra
+	await levar(0, -56, 0.0)
+	print("ida ", await _correr_passo(0.4, [0.1]), " s; mundo ", Jogo.mundo.id, " pior ", te.pior_passo)
+	Jogo.salvar(); var guardado: Vector3 = Jogo.jogador.global_position
+	p.voltar_menu(); await seg(1.5); p.continuar(SLOT); await seg(1.5)
+	te = Jogo.terra
+	print("VOLTOU no meio: ", Jogo.mundo.id, " ", guardado, " -> ", Jogo.jogador.global_position, " t ", te.caminho(Vector2(Jogo.jogador.global_position.x, Jogo.jogador.global_position.z)))
+	_escuro_visto = 0; te.pior_passo = 0.0
+	print("ida2 ", await _correr_passo(1.25), " s; mundo ", Jogo.mundo.id, " d.mundo ", Jogo.d.mundo, " livres ", Jogo.d.mundos_livres, " pior ", te.pior_passo, " pos ", Jogo.jogador.global_position)
+	await levar(0, 20, 0.0); await seg(1.0); print("longe da boca, vizinho ", te.vizinho)
+	await levar(0, 74, PI); te.pior_passo = 0.0
+	print("volta ", await _correr_passo(-0.2, [0.8]), " s; mundo ", Jogo.mundo.id, " d.mundo ", Jogo.d.mundo, " pior ", te.pior_passo, " pos ", Jogo.jogador.global_position)
+	print("tela preta em quadros: ", _escuro_visto, " bichos ", Jogo.mundo.get_children().filter(func(n: Node) -> bool: return n is Mob).size())
+
+func c_k4() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos()
+	Jogo.d.contadores["pecas_forjadas"] = 1
+	await levar(0, -62, 0.0); await seg(0.6)
+	_corta(); await _correr_passo(0.52, [0.08, 0.36]); _fim_cena()
+
+func c_k5() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos()
+	Jogo.d.contadores["pecas_forjadas"] = 1
+	var pa := Jogo.terra.passo; var v := _ao_longo(0.44)
+	Jogo.jogador.global_position = Vector3(v.x, Jogo.mundo.altura(v.x, v.y) + 0.2, v.y); var q := _ao_longo(0.5); Jogo.jogador.camera.guinada = atan2(-(q.x - v.x), -(q.y - v.y))
+	for i in 400: await get_tree().process_frame
+	_corta(); await _correr_passo(1.14, [0.7, 1.0]); _fim_cena()
+
+func c_k6() -> void:
+	await comecar("mercurio", 10.0); _limpar_bichos()
+	await levar(0, 74, 0.0)
+	var b: Array = []
+	for i in 2: b.append(Jogo.mundo.nascer("dodo", Vector3(-1.6 + 3.2 * i, 0, 65)))
+	await seg(0.5); _corta()
+	for k in 26:
+		var a: Node3D = Combate.mais_perto(Jogo.jogador.global_position, Jogo.jogador.camera.frente(), 30.0, 360.0)
+		if a == null: break
+		var d := a.global_position - Jogo.jogador.global_position
+		Jogo.jogador.camera.guinada = lerp_angle(Jogo.jogador.camera.guinada, atan2(-d.x, -d.z), 0.6)
+		if d.length() > 2.1: Input.action_press("mover_frente"); Input.action_press("correr"); await seg(0.12); continue
+		for q: String in ["mover_frente", "correr"]: Input.action_release(q)
+		await acao("desviar" if k % 9 == 8 else "atacar", 0.06); await seg(0.24)
+	for q: String in ["mover_frente", "correr"]: Input.action_release(q)
+	Input.action_press("ver_vida"); await seg(2.2); Input.action_release("ver_vida"); await seg(0.6); _fim_cena()

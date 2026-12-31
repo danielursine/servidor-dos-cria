@@ -310,9 +310,31 @@ static func _toca(n: Node3D) -> void:
 ## Gruta: morro oco com a boca virada para o +Z da peça. Casa de morcego e de cogumelo que brilha.
 const GRUTA_RAIO := 6.0
 const GRUTA_ALTO := 4.9
+const ROXO := Color("#a050ff")
+const AZUL := Color("#40a8ff")
+
 static func _gruta(mundo: Mundo, n: Node3D) -> void:
-	var prata: bool = mundo.id == "mercurio"
-	var m := Malha.new()
+	var m := Malha.new(); var prata: bool = mundo.id == "mercurio"
+	mundo.ambiente.acender(n, Vector3(-2.6, 1.5, -2.4), ROXO, 1.5, 1.9, 8.5, 0.0, 0.01)
+	mundo.ambiente.acender(n, Vector3(2.8, 1.2, -1.6), AZUL, 1.2, 1.6, 7.5, 0.0, 0.01)
+	mundo.grutas.append(n)
+	if mundo.ativo(): _gruta_malha(m, prata); _gruta_vestir(m, n); return
+	var obra := Obrando.new()      # o jogador está a caminho: esculpe em segundo plano
+	obra.fazer = _gruta_malha.bind(m, prata); obra.acabar = _gruta_vestir.bind(m, n)
+	n.add_child(obra)
+
+static func _gruta_vestir(m: Malha, n: Node3D) -> void:
+	var mi := m.no(n)
+	var b := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var f := ConcavePolygonShape3D.new()
+	f.backface_collision = true
+	f.set_faces(mi.mesh.get_faces())
+	cs.shape = f
+	b.add_child(cs)
+	n.add_child(b)
+
+static func _gruta_malha(m: Malha, prata: bool) -> void:
 	var rd := FastNoiseLite.new()
 	rd.seed = 9; rd.frequency = 0.34
 	var pedra := Color("#8a4a34") if prata else Color("#7d7c78")
@@ -370,7 +392,7 @@ static func _gruta(mundo: Mundo, n: Node3D) -> void:
 	# Cogumelo preso na parede: não se colhe, só ilumina o caminho.
 	m.tex()
 	m.sombras = []
-	var roxo := Color("#a050ff"); var azul := Color("#40a8ff")
+	var roxo := ROXO; var azul := AZUL
 	for i in 12:
 		var th := deg_to_rad(52.0 + i * 23.5)
 		var p := Vector3(sin(th) * 5.0, 0.7 + 1.0 * absf(sin(i * 2.3)), cos(th) * 5.0)
@@ -379,15 +401,3 @@ static func _gruta(mundo: Mundo, n: Node3D) -> void:
 			var o := p + Vector3(0.22 * (k - 1), 0.24 * (k % 2), 0).rotated(Vector3.UP, th)
 			m.tex().em(o, Vector3(12, rad_to_deg(th), 0)).cilindro(0.20 - 0.04 * k, 0.03, 0.13, 7, cor.darkened(0.25))
 			m.brasa().em(o - Vector3.UP * 0.03).cilindro(0.13 - 0.03 * k, 0.19 - 0.04 * k, 0.03, 7, cor)
-	var mi := m.no(n)
-	var b := StaticBody3D.new()
-	var cs := CollisionShape3D.new()
-	var f := ConcavePolygonShape3D.new()
-	f.backface_collision = true
-	f.set_faces(mi.mesh.get_faces())
-	cs.shape = f
-	b.add_child(cs)
-	n.add_child(b)
-	mundo.ambiente.acender(n, Vector3(-2.6, 1.5, -2.4), roxo, 1.5, 1.9, 8.5, 0.0, 0.01)
-	mundo.ambiente.acender(n, Vector3(2.8, 1.2, -1.6), azul, 1.2, 1.6, 7.5, 0.0, 0.01)
-	mundo.grutas.append(n)
