@@ -4,7 +4,8 @@ Base: corpo do MakeHuman (malha hm08, pesos e formas), CC0 1.0, na cópia que ve
 anny/data/mpfb2 (licença em LICENSE.md dela). É mão anatômica: três segmentos, nós, comprimentos diferentes e unha
 modelada no dorso da ponta. Aqui ela vira um homem jovem, perde o resto do corpo e ganha ossos com nome do jogo.
 Eixos de cada osso: -Z aponta para a ponta do dedo, +Y para o dorso (o lado da unha), X é o eixo da dobra.
-Uso (precisa de bpy 5): python preparar_mao.py /pasta/mpfb2 recursos/personagem/mao_relogio.glb"""
+O antebraço vai nu até o cotovelo: o aprendiz usa regata. Unha, vinco e nó são pintados em mao_pintura.png (alfa 0 = unha).
+Uso (precisa de bpy 5 e pillow): python preparar_mao.py /pasta/mpfb2 recursos/personagem/mao_relogio.glb"""
 import gzip, json, struct, sys
 import bpy
 import numpy as np
@@ -50,8 +51,7 @@ for osso, alvo in de.items():
 y = lugar["medio_1"] - lugar["punho"]; y /= np.linalg.norm(y); x = lugar["minimo_1"] - lugar["indicador_1"]; x -= y * (x @ y); x /= np.linalg.norm(x)
 R = np.stack([x, y, np.cross(x, y)]); meio = (lugar["punho"] + lugar["medio_1"]) / 2
 V = (V - meio) @ R.T; lugar = {k: R @ (p - meio) for k, p in lugar.items()}
-BASE = lugar["punho"][1] - 0.030      # onde o antebraço é cortado, dentro da braçadeira
-ok = [i for i, f in enumerate(F) if W[f].sum(1).min() > 0.02 and V[f][:, 1].max() > BASE - 0.01 and np.abs(V[f]).max() < 0.25]
+ok = [i for i, f in enumerate(F) if W[f].sum(1).min() > 0.35 and V[f][:, 1].max() > lugar["punho"][1] - 0.235 and np.abs(V[f][:, 0]).max() < 0.12]
 us = sorted({v for i in ok for v in F[i]}); m = {a: i for i, a in enumerate(us)}
 
 # Uma volta de subdivisão no Blender, com pesos e uv, para o contorno do dedo não ter quina.
@@ -72,11 +72,14 @@ W = np.zeros((len(pos), len(nomes)))
 for v in me.vertices:
     for g in v.groups: W[v.index, g.group] = g.weight
 W /= W.sum(1, keepdims=True)
-uv = np.zeros((len(pos), 2))
-for l in me.loops: uv[l.vertex_index] = me.uv_layers[0].data[l.index].uv
+# Cada canto com o seu uv: os vértices da costura se dividem.
+canto = np.array([me.uv_layers[0].data[k].uv for lt in me.loop_triangles for k in lt.loops]); chave = np.round(np.c_[ind, canto * 65536]).astype(np.int64)
+_, um, volta = np.unique(chave, axis=0, return_index=True, return_inverse=True); ind, orig = volta.ravel(), ind[um]; uv = canto[um]; pos, nor, W = pos[orig], nor[orig], W[orig]
 im = bpy.data.images.load(D + "textures/mpfb_fingernails.jpg"); larg, alt = im.size; px = np.array(im.pixels[:]).reshape(alt, larg, -1)[..., 0]
-unha = px[np.clip((uv[:, 1] * alt).astype(int), 0, alt - 1), np.clip((uv[:, 0] * larg).astype(int), 0, larg - 1)]
-print("unha", unha.min(), unha.max(), (unha > 0.5).sum())
+def mascara(u):      # bilinear, para a beira da unha não vir em degrau
+    x, y = u[..., 0] * larg - 0.5, u[..., 1] * alt - 0.5; i, j = np.clip(x.astype(int), 0, larg - 2), np.clip(y.astype(int), 0, alt - 2); a, b = x - i, y - j
+    return (px[j, i] * (1 - a) + px[j, i + 1] * a) * (1 - b) + (px[j + 1, i] * (1 - a) + px[j + 1, i + 1] * a) * b
+unha = mascara(uv); print("máscara", larg, alt)
 dono = np.array(nomes)[W.argmax(1)]
 
 # Ossos: a unha diz para onde é o dorso de cada dedo.
@@ -92,26 +95,103 @@ for d in DEDOS:
         g = np.eye(4); g[:3, :3] = np.stack([xx, yy, z], 1); g[:3, 3] = lugar[q]; glob[q] = g
 for q in glob: assert np.linalg.det(glob[q][:3, :3]) > 0.99, q
 
-# O dedo afina até a ponta: a partir da junta do meio, a seção encolhe em volta do osso.
+# O dedo não é um cilindro: junta mais larga, falange com cintura, ponta fina. A seção encolhe em volta do osso.
+CINTURA, PONTA = 0.82, 0.70
 for d in DEDOS:
-    a, b = ("1", "3") if d == "polegar" else ("2", "3")
-    for q, ini, fim in ((a, 1.0, 0.93), (b, 0.93, 0.80)):
-        g = glob[f"{d}_{q}"]; prox = glob[d + "_" + ("4" if q == "3" else "3")]; comp = np.linalg.norm(prox[:3, 3] - g[:3, 3]); l = (pos - g[:3, 3]) @ g[:3, :3]
-        u = np.clip(-l[:, 2] / comp, 0, 1); k = 1 + (ini + (fim - ini) * u - 1) * W[:, nomes.index(f"{d}_{q}")]
-        l[:, :2] *= k[:, None]; pos = l @ g[:3, :3].T + g[:3, 3]
+    cad = ["1", "3"] if d == "polegar" else ["1", "2", "3"]
+    for n, q in enumerate(cad):
+        g = glob[f"{d}_{q}"]; prox = glob[f"{d}_{cad[n + 1] if n + 1 < len(cad) else 4}"]; comp = np.linalg.norm(prox[:3, 3] - g[:3, 3]); l = (pos - g[:3, 3]) @ g[:3, :3]
+        u = np.clip(-l[:, 2] / comp, 0, 1.15); de, ate = 0.96 - 0.08 * n, (0.96 - 0.08 * (n + 1)) if n + 1 < len(cad) else PONTA
+        k = de + (ate - de) * u
+        if n + 1 < len(cad): k *= 1 - (1 - CINTURA) * np.sin(np.pi * np.clip(u, 0, 1)) ** 1.5
+        l[:, :2] *= (1 + (k - 1) * W[:, nomes.index(f"{d}_{q}")])[:, None]; pos = l @ g[:3, :3].T + g[:3, 3]
+# O sulco modelado em volta da unha vira dente depois da redução: a ponta é amaciada (Taubin) e a unha volta na pintura.
+tri = ind.reshape(-1, 3); chv = np.unique(orig, return_inverse=True)[1]; nv = chv.max() + 1; viz = np.zeros((nv, nv), bool)
+for a, b in ((0, 1), (1, 2), (2, 0)): viz[chv[tri[:, a]], chv[tri[:, b]]] = viz[chv[tri[:, b]], chv[tri[:, a]]] = True
+pv = np.zeros((nv, 3)); pv[chv] = pos; mexe = np.zeros(nv)
+for d in DEDOS:
+    b = glob[d + "_3"]; q = (dono == d + "_3") & (unha > 0.5); m = pos[q].mean(0); raio = np.linalg.norm(pos[q] - m, axis=1).max(); k = np.clip((1.75 - np.linalg.norm(pos - m, axis=1) / raio) / 0.5, 0, 1) * (dono == d + "_3"); mexe[chv] = np.maximum(mexe[chv], k)
+adj = viz / np.maximum(viz.sum(1, keepdims=True), 1)
+for _ in range(14):
+    for passo in (0.55, -0.50): pv += (adj @ pv - pv) * passo * mexe[:, None]
+pos = pv[chv]
+nf = np.cross(pos[tri[:, 1]] - pos[tri[:, 0]], pos[tri[:, 2]] - pos[tri[:, 0]])
+som = np.zeros((chv.max() + 1, 3)); [np.add.at(som, chv[tri[:, k]], nf) for k in range(3)]; nor = som[chv]; nor /= np.linalg.norm(nor, axis=1, keepdims=True)
 
-# Tom por vértice, multiplicado pela cor da pele no jogo: nó e ponta corados, vinco mais fundo; o alfa diz onde é unha (0).
-cor = np.ones((len(pos), 3)); corado = np.array([1.06, 0.80, 0.74])
-def mistura(k, c): global cor; cor = cor + (np.asarray(c) - cor) * np.clip(k, 0, 1)[:, None]
+# A unha é um oval de cantos retos no quadro da última falange, medido na unha modelada: contorno limpo e sempre no dorso da ponta.
+FORMA = {}
+def base_unha(d, p, y): b = glob[d + "_3"]; z = b[:3, 2]; y = y - z * (y @ z); y = y / np.linalg.norm(y); return (p - b[:3, 3]) @ np.stack([np.cross(y, z), y, z], 1)
 for d in DEDOS:
-    for k in ((1, 3) if d == "polegar" else (1, 2, 3)):
-        g = glob[f"{d}_{k}"]; l = (pos - g[:3, 3]) @ g[:3, :3]; perto = np.exp(-(l[:, 2] / 0.0055) ** 2) * (np.hypot(l[:, 0], l[:, 1]) < 0.016)
-        dorsal = np.clip((nor @ g[:3, 1]) * 1.2, 0, 1); mistura(perto * dorsal * 0.40, corado)
-        vinco = np.exp(-(l[:, 2] / 0.0018) ** 2) * (np.hypot(l[:, 0], l[:, 1]) < 0.016); mistura(vinco * np.clip(-(nor @ g[:3, 1]), 0, 1) * 0.5, [0.80, 0.58, 0.50])
-    g = glob[d + "_4"]; r = np.linalg.norm(pos - g[:3, 3], axis=1); mistura(np.clip(1 - r / 0.014, 0, 1) * 0.6, corado)
-mistura(np.clip(nor[:, 2], 0, 1) * (dono == "punho") * 0.30, [1.05, 0.88, 0.82])
-mistura(unha, [1.12, 0.96, 0.90])
-cor = np.clip(cor / 1.18, 0, 1)
+    q = (dono == d + "_3") & (unha > 0.5); yy = nor[q].mean(0); l = base_unha(d, pos, yy); zi, zf = np.percentile(-l[q, 2], [2, 98]); cx = (l[q, 0].min() + l[q, 0].max()) / 2; FORMA[d] = (yy, cx, zi, zi + (zf - zi) * 0.94, np.percentile(np.abs(l[q, 0] - cx), 97) * 0.90)
+    b = glob[d + "_3"]; y = yy - b[:3, 2] * (yy @ b[:3, 2]); y /= np.linalg.norm(y); R3 = np.stack([np.cross(y, b[:3, 2]), y, b[:3, 2]], 1); r = np.abs(l[q, 1]).max()
+    perto = (dono == d + "_3") & (-l[:, 2] > zi - 0.001) & (l[:, 1] > 0); n = np.c_[(l[:, 0] - cx) / r * 0.5, np.ones(len(l)), np.full(len(l), -0.12)]; n /= np.linalg.norm(n, axis=1, keepdims=True)
+    k = np.clip((nor @ y) * 3 - 0.9, 0, 1) * perto; novo = nor + (n @ R3.T - nor) * k[:, None]; nor = novo / np.linalg.norm(novo, axis=1, keepdims=True)
+def oval(d, p):      # 0 no meio, 1 na beira; v = da raiz (0) à ponta (1)
+    yy, cx, zi, zf, w = FORMA[d]; l = base_unha(d, p, yy); v = (-l[:, 2] - zi) / (zf - zi); u = (l[:, 0] - cx) / w
+    k = (np.abs(u) ** 2.8 + np.abs(v * 2 - 1) ** 2.8) ** (1 / 2.8); return np.where(l[:, 1] > 0.0, k, 9.0), v, np.abs(u), w
+
+# Folha de pintura: a ilha da mão embaixo, a do antebraço em cima. Tudo é pintado pelo lugar do ponto na mão, não à mão livre.
+LX, LY = 768, 1152; mo = uv[:, 1] < 0.5; m0, a0 = uv[mo].min(0), uv[~mo].min(0); esc = (LX - 16) / np.ptp(uv[mo][:, 0])
+folha = np.where(mo[:, None], (uv - m0) * esc + 8, (uv - a0) * esc * 0.86 + [8, np.ptp(uv[mo][:, 1]) * esc + 24]); print("folha usa", folha.max(0).round(), "de", (LX, LY))
+# Cada unha ganha uma ilha própria, vista de frente e com 9 texels por milímetro: no uv do corpo ela tem meia dúzia.
+faces = ind.reshape(-1, 3).copy(); cx0, cy0 = 390, 770
+for n, d in enumerate(DEDOS):
+    yy, cx, zi, zf, w = FORMA[d]; l = base_unha(d, pos, yy); k = oval(d, pos)[0]; fn = np.cross(pos[faces[:, 1]] - pos[faces[:, 0]], pos[faces[:, 2]] - pos[faces[:, 0]]); fn /= np.linalg.norm(fn, axis=1, keepdims=True) + 1e-12
+    yy = yy - glob[d + "_3"][:3, 2] * (yy @ glob[d + "_3"][:3, 2]); yy /= np.linalg.norm(yy); cent = pos[faces].mean(1); q = (k[faces].min(1) < 1.35) & (fn @ yy > 0.12); q = np.where(q)[0]
+    vs, novo = np.unique(faces[q], return_inverse=True); faces[q] = novo.reshape(-1, 3) + len(pos); lugar2 = np.c_[l[vs, 0] - cx, -l[vs, 2] - (zi + zf) / 2] * 9000; lugar2 = np.clip(lugar2 + [62, 90], 2, [122, 178]) + [cx0 + (n % 3) * 125, cy0 + (n // 3) * 186]
+    print(d, "ilha da unha", len(q), np.ptp(lugar2, 0).round())
+    pos, nor, W, uv, unha, orig = (np.concatenate([x, x[vs]]) for x in (pos, nor, W, uv, unha, orig)); dono = np.concatenate([dono, dono[vs]]); folha = np.concatenate([folha, lugar2])
+usa, ind = np.unique(faces, return_inverse=True); ind = ind.ravel(); tri = ind.reshape(-1, 3); pos, nor, W, uv, unha, folha, dono = (x[usa] for x in (pos, nor, W, uv, unha, folha, dono))
+buf = {k: np.zeros((LY, LX, c)) for k, c in (("p", 3), ("n", 3), ("w", len(nomes)), ("u", 2))}; cheio = np.zeros((LY, LX), int)
+for f in tri:
+    A = folha[f]; x0, y0 = np.floor(A.min(0)).astype(int) - 1; x1, y1 = np.ceil(A.max(0)).astype(int) + 2; X, Y = np.meshgrid(np.arange(x0, x1), np.arange(y0, y1)); P = np.stack([X + 0.5, Y + 0.5], -1)
+    M = np.array([A[1] - A[0], A[2] - A[0]]).T; det = np.linalg.det(M)
+    if abs(det) < 1e-9: continue
+    s = (P - A[0]) @ np.linalg.inv(M).T; bar = np.stack([1 - s.sum(-1), s[..., 0], s[..., 1]], -1); den = bar.min(-1) > -0.02
+    for k, dado in (("p", pos), ("n", nor), ("w", W), ("u", uv)): buf[k][Y[den], X[den]] = bar[den] @ dado[f]
+    cheio[Y[bar.min(-1) > 0.02], X[bar.min(-1) > 0.02]] += 1
+print("texel com duas faces:", (cheio > 1).sum(), "de", (cheio > 0).sum())
+tem = np.abs(buf["n"]).sum(-1) > 0; P, N, WW = buf["p"][tem], buf["n"][tem], buf["w"][tem]; quem = np.array(nomes)[WW.argmax(1)]
+tinta = np.ones((len(P), 3)); so_unha = np.zeros(len(P)); 
+def mistura(k, c): tinta[:] = tinta + (np.asarray(c) - tinta) * np.clip(k, 0, 1)[:, None]
+CORADO, FUNDO, RISCO = [1.08, 0.80, 0.72], [0.74, 0.55, 0.47], [0.60, 0.40, 0.33]
+def linha(d, larg): return np.exp(-(d / larg) ** 2)
+for d in DEDOS:
+    cad = ["0", "1", "3"] if d == "polegar" else ["1", "2", "3"]; meu = np.char.startswith(quem, d)
+    for q in cad[1:] if d == "polegar" else cad:
+        g = glob[f"{d}_{q}"]; l = (P - g[:3, 3]) @ g[:3, :3]; z = -l[:, 2]; raio = np.hypot(l[:, 0], l[:, 1]); perto = raio < 0.017; dorso = np.clip((N @ g[:3, 1]) * 1.6 - 0.2, 0, 1) * perto; palma = np.clip(-(N @ g[:3, 1]) * 1.6 - 0.2, 0, 1) * perto
+        mistura(linha(z, 0.0060) * dorso * 0.42, CORADO)
+        if q != "1" or d == "polegar":
+            # nó: três vincos em arco, o do meio mais fundo
+            for desl, f in ((-0.0030, 0.45), (0.0, 0.75), (0.0030, 0.45)):
+                arco = desl * (1 - 55 * np.abs(l[:, 0])) ; mistura(linha(z - arco, 0.00050) * dorso * f * (np.abs(l[:, 0]) < 0.0062), RISCO)
+            mistura(linha(np.abs(z) - 0.0062, 0.0016) * dorso * 0.22, FUNDO)
+        mistura(linha(z, 0.0007) * palma * 0.6 * meu, RISCO)
+    g = glob[d + "_4"]; r = np.linalg.norm(P - g[:3, 3], axis=1); mistura(np.clip(1 - r / 0.015, 0, 1) * 0.55 * meu, CORADO)
+    # unha: beira escura da carne, meia-lua clara, faixa livre na ponta
+    k, v, meia, w = oval(d, P); k = np.where(quem == d + "_3", k, 9.0); eu = np.clip((1.0 - k) * w / 0.00035 + 0.5, 0, 1); so_unha = np.maximum(so_unha, eu)
+    mistura(np.clip(1 - (k - 1) * w / 0.0011, 0, 1) * (1 - eu) * 0.62, RISCO)      # cutícula
+    mistura(eu, [1.10, 0.90, 0.83]); mistura(eu * np.clip((0.25 - 0.14 * meia ** 2 - v) / 0.05, 0, 1) * 0.6, [1.18, 1.08, 1.02]); mistura(eu * np.clip((v - 0.87 + 0.08 * meia ** 2) / 0.04, 0, 1) * 0.85, [1.22, 1.16, 1.06])
+    # vão entre os dedos
+    if d != "polegar":
+        g = glob[d + "_1"]; l = (P - g[:3, 3]) @ g[:3, :3]; lado = np.clip(np.abs(N @ g[:3, 0]) * 1.5 - 0.5, 0, 1); mistura(linha(-l[:, 2] - 0.016, 0.011) * lado * (np.hypot(l[:, 0], l[:, 1]) < 0.02) * 0.45, FUNDO)
+        # tendão no dorso, do punho ao nó
+        A, B = glob["punho"][:3, 3], g[:3, 3]; e = (B - A) / np.linalg.norm(B - A); s = (P - A) @ e; q = np.linalg.norm(((P - A) - s[:, None] * e)[:, :2], axis=1); vai = np.clip((s - 0.018) / 0.02, 0, 1) * np.clip((np.linalg.norm(B - A) - s) / 0.012, 0, 1) * np.clip(-N[:, 2] * 1.5, 0, 1)
+        mistura(linha(q, 0.0022) * vai * 0.18, [1.10, 1.02, 0.96]); mistura(linha(q - 0.0052, 0.0020) * vai * 0.20, FUNDO)
+corpo = WW[:, 0]; mistura(np.clip(N[:, 2], 0, 1) * corpo * np.clip((P[:, 1] - lugar["punho"][1]) / 0.02, 0, 1) * 0.30, [1.05, 0.86, 0.80])
+dobra = lugar["punho"][1] + 0.002; [mistura(linha(P[:, 1] - dobra - o - 1.6 * P[:, 0] ** 2, 0.0006) * np.clip(N[:, 2] * 1.5, 0, 1) * corpo * f, RISCO) for o, f in ((0, 0.6), (-0.0055, 0.35))]
+# mancha larga de sol e grão discreto, em degraus: a pele deixa de ser plástico
+def ruido(c): 
+    i = np.floor(c).astype(int); f = c - i; f = f * f * (3 - 2 * f); r = 0
+    for o in np.ndindex(2, 2, 2): r = r + np.prod(np.where(o, f, 1 - f), 1) * (np.sin((i + o) @ [127.1, 311.7, 74.7]) * 43758.5453 % 1)
+    return r
+tinta *= (1 + (ruido(P * 70) - 0.5) * 0.13 * (1 - so_unha) + (ruido(P * 420) - 0.5) * 0.07 * (1 - so_unha))[:, None]
+TETO = 1.25; img = np.zeros((LY, LX, 4)); img[tem, :3] = np.clip(tinta / TETO, 0, 1); img[tem, 3] = 1 - so_unha; vale = tem.copy()
+for _ in range(10):      # sangra para fora da ilha
+    for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        o = np.roll(np.roll(vale, a, 0), b, 1) & ~vale; img[o] = np.roll(np.roll(img, a, 0), b, 1)[o]; vale |= o
+from PIL import Image
+Image.fromarray((img * 255 + 0.5).astype("u1")).save(SAI.replace("mao_relogio.glb", "mao_pintura.png")); uv = folha / [LX, LY]; cor = np.ones((len(pos), 3))
 jo = np.argsort(-W, axis=1)[:, :4]; pe = np.take_along_axis(W, jo, 1); pe /= pe.sum(1, keepdims=True); jo = jo.astype("u1")
 
 def quat(m):
@@ -128,7 +208,7 @@ def poe(a, tipo, comp, alvo=None, lim=False):
     aces.append(q); return len(aces) - 1
 f = lambda a: np.ascontiguousarray(a, "<f4")
 prim = {"attributes": {"POSITION": poe(f(pos), "VEC3", 5126, 34962, True), "NORMAL": poe(f(nor), "VEC3", 5126, 34962), "TEXCOORD_0": poe(f(uv), "VEC2", 5126, 34962),
-    "COLOR_0": poe(f(np.c_[cor, 1 - unha]), "VEC4", 5126, 34962), "JOINTS_0": poe(jo, "VEC4", 5121, 34962), "WEIGHTS_0": poe(f(pe), "VEC4", 5126, 34962)}, "indices": poe(ind.astype("<u2"), "SCALAR", 5123, 34963), "material": 0}
+    "COLOR_0": poe(f(np.c_[cor, np.ones(len(cor))]), "VEC4", 5126, 34962), "JOINTS_0": poe(jo, "VEC4", 5121, 34962), "WEIGHTS_0": poe(f(pe), "VEC4", 5126, 34962)}, "indices": poe(ind.astype("<u2"), "SCALAR", 5123, 34963), "material": 0}
 nos = []
 for q in nomes:
     l = np.linalg.inv(glob[pai[q]]) @ glob[q] if q in pai else glob[q]

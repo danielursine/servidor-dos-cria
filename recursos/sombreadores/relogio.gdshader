@@ -1,16 +1,18 @@
 shader_type spatial;
 // Relógio de bolso, mão e braçadeira, sempre colados no olho. A luz é própria: a do mundo vira roxa de noite e
 // pintava ouro e pele de rosa. Só o quanto é dia (g_dia) vem de fora.
-// COLOR.rgb = cor da peça; COLOR.a: 1 = metal, 0 = fosco; na pele (pele = 1), 0 = unha.
+// COLOR.rgb = cor da peça; COLOR.a: 1 = metal, 0 = fosco. Na pele (pele = 1) quem pinta é a folha: rgb multiplica o tom, alfa 0 = unha.
 render_mode unshaded, fog_disabled;
 
 global uniform float g_dia;
 uniform vec4 tom : source_color = vec4(1.0);
 uniform float pele = 0.0;
+uniform sampler2D pintura : filter_linear_mipmap, repeat_disable;
 
 void fragment() {
 	vec3 n = normalize(NORMAL); vec3 v = normalize(VIEW);
-	vec3 c = COLOR.rgb * tom.rgb;
+	vec4 folha = texture(pintura, UV);
+	vec3 c = tom.rgb * mix(COLOR.rgb, folha.rgb * 1.25, pele);
 	const vec3 L = vec3(-0.42, 0.68, 0.60);
 	vec3 sol = mix(vec3(0.86, 0.79, 0.71), vec3(1.02, 0.98, 0.90), g_dia);
 	vec3 ceu = mix(vec3(0.29, 0.29, 0.30), vec3(0.42, 0.45, 0.50), g_dia);
@@ -25,7 +27,7 @@ void fragment() {
 	fosco += pele * c * vec3(0.16, 0.035, 0.015) * passa * mix(0.45, 1.0, g_dia);
 	fosco *= 1.0 - pele * 0.42 * beira * beira;
 	// Unha: mais clara que a pele à volta e com um brilho macio, mesmo virada para longe da luz.
-	float unha = pele * (1.0 - COLOR.a);
+	float unha = pele * (1.0 - folha.a);
 	float macio = smoothstep(0.55, 0.98, dot(reflect(-v, n), normalize(vec3(-0.15, 0.35, 0.90))));
 	fosco = mix(fosco, c * (amb + sol * max(cheia, 0.62) * 0.80) + vec3(0.10, 0.09, 0.08) * macio * mix(0.55, 1.0, g_dia), unha);
 	// Metal: chão escuro, horizonte claro e céu, lidos pelo reflexo.

@@ -27,18 +27,18 @@ var _aberta := 0.0
 func _ready() -> void:
 	var cena: Node3D = load(PECAS).instantiate()
 	var peca := {}
-	for n: String in ["Caixa", "Corrente", "Tampa", "Numero", "Coracao", "Pino", "Bracadeira"]:
+	for n: String in ["Caixa", "Corrente", "Tampa", "Numero", "Coracao", "Pino"]:
 		var m := cena.find_child(n, true, false) as MeshInstance3D
 		m.get_parent().remove_child(m); m.owner = null
 		m.material_override = material()
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		peca[n] = m
+	var ferro := (cena.find_child("Bracadeira", true, false) as MeshInstance3D).mesh
 	cena.free()
 	for n: String in ["Caixa", "Corrente", "Tampa", "Numero", "Coracao", "Pino"]: add_child(peca[n])
 	_tampa = peca.Tampa; _pequeno = peca.Numero; _grande = peca.Coracao
 	_pequeno.position.z = 0.0118; _grande.position.z = 0.0134; (peca.Pino as Node3D).position.z = 0.0140
-	_mao = MaoDoRelogio.new(); add_child(_mao)
-	_mao.vestir(peca.Bracadeira)
+	_mao = MaoDoRelogio.new(); _mao.bracadeira = ferro; add_child(_mao)
 	_louca = _disco("mostrador", Vector3(0, 0, 0.0090), RAIO).material_override
 	_trilho = Node3D.new()
 	add_child(_trilho)
@@ -120,6 +120,9 @@ func aberta() -> float: return _aberta
 
 ## Levou pancada: a câmera volta na hora, sem esperar a tampa.
 func largar() -> void: _aberta = 0.0
+
+## Braço nu, ou com a braçadeira do peitoral vestido.
+func vestir(peito: Dictionary) -> void: _mao.vestir(peito)
 
 ## A câmera diz quanto do caminho até o rosto já andou; a tampa e os dedos seguem com um pouco de atraso.
 func mostrar(k: float, quer: bool, delta: float) -> void:

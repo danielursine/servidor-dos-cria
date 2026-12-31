@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Modela no Blender o relógio de bolso, a corrente e a braçadeira de couro.
+"""Modela no Blender o relógio de bolso, a corrente e a braçadeira de ferro (só aparece com o peitoral de ferro vestido).
 Uso: python relogio_blender.py recursos/personagem/relogio_bolso.glb    (precisa de bpy 5)
 Frente para +Z, coroa em +Y; raio da caixa 0,084. A cor do vértice é a cor da peça; alfa 1 = metal, 0 = fosco."""
 import math, sys
@@ -7,7 +7,6 @@ import bpy, bmesh
 from mathutils import Matrix, Vector
 
 OURO, CLARO, FUNDO = (0.87, 0.70, 0.40), (0.96, 0.84, 0.58), (0.62, 0.46, 0.24)
-COURO, TIRA, LINHA = (0.66, 0.46, 0.32), (0.50, 0.33, 0.225), (0.82, 0.66, 0.46)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 cena = bpy.context.scene
 
@@ -136,22 +135,25 @@ for i, (a, b) in enumerate(zip(elos, elos[1:])):
     k.tubo(pts, 0.00115, OURO if i % 2 else CLARO, 4, True)
 k.pronta(tuple(A), 60)
 
-# ------------------------------------------------ braçadeira, nas medidas da mão (dedos em +Y, palma em +Z)
-b = Peca("Bracadeira"); achata = Matrix.Translation((-0.0015, 0, 0.0065)) @ Matrix.Diagonal((1, 1, 0.84, 1)); ALTO = -0.068
-def raio(y): return 0.0296 + (ALTO - y) * 0.085
-def anel(perfil, cor, metal=0.0): b.torno(perfil[::-1], cor, 28, achata @ EIXO_Y, metal)      # de baixo para cima: a face olha para fora
-anel([(0.0225, ALTO - 0.012), (0.0262, ALTO - 0.0005), (0.0284, ALTO + 0.0016), (0.0304, ALTO + 0.0003), (0.0308, ALTO - 0.0040), (raio(ALTO - 0.0055), ALTO - 0.0055)], LINHA)
-anel([(raio(ALTO - q), ALTO - q) for q in (0.0055, 0.025, 0.055, 0.090, 0.130, 0.175, 0.215)], COURO)
-for y in (ALTO - 0.018, ALTO - 0.058, ALTO - 0.100):
-    r = raio(y)
-    anel([(r - 0.0006, y + 0.0062), (r + 0.0014, y + 0.0056), (r + 0.0018, y), (r + 0.0018, y - 0.0050), (r + 0.0002, y - 0.0062)], TIRA)
-    q = Matrix.Translation((0.006, y, r * 0.84 + 0.0077))
-    b.tubo([q @ Vector(p) for p in ((-0.0062, -0.0072, 0), (0.0062, -0.0072, 0), (0.0062, 0.0072, 0), (-0.0062, 0.0072, 0))], 0.0011, OURO, 5, True)
-    b.tubo([q @ Vector((-0.0062, 0, 0.0008)), q @ Vector((0.0070, 0, 0.0012))], 0.0008, CLARO, 5)
-for x in (-0.0085, 0.0165):      # costura
-    for i in range(14):
-        y = ALTO - 0.009 - i * 0.0085; r = raio(y); z = math.sqrt(max(0, r * r - x * x)) * 0.84 + 0.0071
-        b.tubo([Vector((x, y, z)), Vector((x, y - 0.0045, z + 0.0002))], 0.0007, LINHA, 4, metal=0)
+# ------------------------------------------------ braçadeira de ferro, nas medidas da mão (dedos em +Y, palma em +Z)
+# A cor aqui só marca a zona; no jogo ela vira a cor da peça vestida: vermelho = chapa, verde = beira, azul = couro, amarelo = fivela.
+CHAPA, BEIRA, COURO, FIVELA = (1, 0, 0), (0, 1, 0), (0, 0, 1), (1, 1, 0)
+b = Peca("Bracadeira"); achata = Matrix.Translation((-0.0015, 0, 0.0065)) @ Matrix.Diagonal((1, 1, 0.86, 1)); ALTO = -0.082
+achata = Matrix(((1, 0, 0, 0), (0, 1, 0, 0), (0, -0.17, 1, 0.17 * ALTO), (0, 0, 0, 1))) @ achata      # acompanha a barriga do antebraço
+def raio(y): return 0.0312 + (ALTO - y) * 0.13
+def anel(perfil, cor, metal=0.0): b.torno(perfil[::-1], cor, 32, achata @ EIXO_Y, metal)      # de baixo para cima: a face olha para fora
+anel([(0.0235, ALTO - 0.014), (0.0275, ALTO - 0.001), (raio(ALTO) - 0.0012, ALTO + 0.0016), (raio(ALTO) + 0.0006, ALTO - 0.003)], COURO)
+# três lâminas, cada uma por cima da de baixo, com friso virado na beira
+for y0, y1, sobe in ((ALTO - 0.001, ALTO - 0.044, 0.0026), (ALTO - 0.040, ALTO - 0.092, 0.0013), (ALTO - 0.088, ALTO - 0.215, 0.0)):
+    r0, r1 = raio(y0) + sobe, raio(y1) + sobe * 0.6
+    anel([(r0 - 0.0022, y0 - 0.0004), (r0 + 0.0008, y0 + 0.0010), (r0 + 0.0021, y0 - 0.0008), (r0 + 0.0018, y0 - 0.0032), (r0 + 0.0003, y0 - 0.0044)], BEIRA, 1.0)
+    anel([(r0 + 0.0003, y0 - 0.0044), (r0 + (r1 - r0) * 0.5 + 0.0009, (y0 + y1) / 2), (r1, y1)], CHAPA, 1.0)
+for y in (ALTO - 0.026, ALTO - 0.070):
+    r = raio(y) + 0.0024
+    anel([(r - 0.0008, y + 0.0056), (r + 0.0012, y + 0.0050), (r + 0.0015, y), (r + 0.0013, y - 0.0048), (r - 0.0006, y - 0.0056)], COURO)
+    q = Matrix.Translation((0.006, y, r * 0.86 + 0.0077 + (ALTO - y) * 0.17))
+    b.tubo([q @ Vector(p) for p in ((-0.0060, -0.0068, 0), (0.0060, -0.0068, 0), (0.0060, 0.0068, 0), (-0.0060, 0.0068, 0))], 0.0011, FIVELA, 5, True)
+    b.tubo([q @ Vector((-0.0060, 0, 0.0008)), q @ Vector((0.0068, 0, 0.0012))], 0.0008, FIVELA, 5)
 b.pronta()
 
 bpy.ops.export_scene.gltf(filepath=sys.argv[-1], export_format="GLB", export_yup=False, export_vertex_color="MATERIAL", export_texcoords=False, export_animations=False)

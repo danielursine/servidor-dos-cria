@@ -139,6 +139,7 @@ func vestir() -> void:
 	_malha_e = Duplas.vestir(modelo, _malha_e)
 	acumulo = 0
 	trajar(modelo, Jogo.equipado("escudo"), Jogo.equipado("peito"), Jogo.equipado("pes"), Jogo.equipado("cabeca"), Jogo.equipado("anel"))
+	relogio.vestir(Jogo.equipado("peito"))
 	if Vampiro.ativo(): vampiro.nasceu()
 	Jogo.d.vida = minf(Jogo.d.vida, Evolucao.vida_max())
 

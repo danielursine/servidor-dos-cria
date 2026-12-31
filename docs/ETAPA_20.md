@@ -75,3 +75,13 @@ O ramo `claude/ferramentas-0.12` entrou inteiro no histórico. Onde os dois fize
 - **Relógio:** conjunto 14% menor na tela, tampa de perfil (81°), corrente pelo vão do polegar e por trás da mão, braçadeira nas medidas do pulso novo. Mostrador igual.
 - **Peso com ele aberto:** 11.517 triângulos e 20 chamadas a mais (antes 13.120 e 20). FPS e calor só no S21+.
 - **Provas:** `cenario=mao20` (agora com `lado`), filmes `g1` e `g3`, `testes/prova_relogio.tscn` (com `filme`: de perto, abre, vira de lado, fecha). O teste `relogio` mede na pele: dedo encosta no aro, não tapa número, unha virada para o olho, tampa não atravessa a mão em 21 pontos do caminho.
+
+## 0.12.1, pedido 25: mão pronta avaliada e mão nova (espera a palavra do Daniel; sem APK)
+- **Mão baixada (PSX FPS Arms):** posta no relógio com a pega resolvida e o tom do aprendiz. Reprovada: palma e dedos são caixas soltas, dois segmentos por dedo, nenhuma unha virada para a câmera. A licença também proíbe publicar o arquivo, mesmo adaptado.
+- **O que ela ensinou:** unha e vinco pintados. `ferramentas/preparar_mao.py` agora pinta `mao_pintura.png` (768 x 1152) pelo lugar de cada ponto na mão: unha com meia-lua, beira e cutícula numa ilha própria por dedo, vincos no nó, tendões, dobras do pulso.
+- **Dedo:** cintura entre as juntas e ponta a 70% da base, em vez de cilindro.
+- **Antebraço nu**, como a regata pede. Braçadeira de aço só com peitoral de ferro vestido (o único com braçadeira no corpo), nas cores da peça; tirou, volta o braço nu.
+- **Relógio, corrente e tampa:** iguais (tampa a 81°).
+- **Peso com ele aberto:** 9.661 triângulos e 19 chamadas a mais (antes 11.517 e 20). FPS e calor só no S21+.
+- **Provas:** `cenario=mao20`, filmes `g1` e `g3`, `testes/prova_relogio.tscn` (ganhou a foto `ferro` e `mao=/pasta/outra.glb` para comparar), teste `relogio`.
+- **Depois do sim dele, nesta ordem:** tela invertida, armadura completa legível, APK com a mesma assinatura, mundo conectado (`docs/PROMPT_25_PLANO_MUNDO_ABERTO.md`), água e nado, casas e taverna.

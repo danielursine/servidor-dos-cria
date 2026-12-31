@@ -1382,6 +1382,11 @@ func t_relogio() -> void:
 	while r.aberta() > 0.2: r.mostrar(1.0, false, 0.02)
 	ok(is_zero_approx(r._tampa.rotation.x), "quando a mão começa a descer a tampa já fechou", r._tampa.rotation.x)
 	ok(r.find_children("*", "OmniLight3D", true, false).is_empty(), "sem luz extra na mão")
+	# Regata: antebraço nu. Só o peitoral de ferro, que tem braçadeira no corpo, a põe aqui; tirou, o braço volta a ficar nu.
+	ok(not r._mao.vestida(), "de regata o antebraço é nu")
+	for q: Array in [["minerio_ferro", true], ["couro_javali", false], ["minerio_ferro", true]]:
+		r.vestir(Criativo.monta("peitoral", {"placas": q[0]}, 3)); ok(r._mao.vestida() == q[1], "braçadeira só com peitoral de ferro", q)
+	r.vestir({}); ok(not r._mao.vestida(), "tirou a armadura, braço nu")
 	r.free()
 	ok(RelogioDeCinto.forca(1.0, 3.0) > 0.95, "vida cheia: luz forte e parada")
 	var pouco: Array = range(40).map(func(i: int) -> float: return RelogioDeCinto.forca(0.1, i * 0.05))
