@@ -166,6 +166,7 @@ var eixo_rola := Vector3.RIGHT    ## RIGHT = cambalhota para a frente; BACK ou F
 var peso_pouso := 0.0             ## 0 a 1: quanto a aterrissagem afunda
 var vy := 0.0                     ## velocidade vertical (subindo ou caindo)
 var chao := Callable()            ## func(x, z) -> float: altura do terreno, para o pé acompanhar a ladeira
+var mergulho := 0.0               ## nado: -1 desce de cabeça, 1 sobe
 var fase := 0.0                   ## ciclo da passada, 0 a 1
 var tempo := 0.0
 var passo := -1.0                  ## metros que o clipe andou neste quadro; -1 = quem manda é o jogo

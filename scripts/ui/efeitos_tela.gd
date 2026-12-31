@@ -3,6 +3,7 @@ extends CanvasLayer
 ## Pulso de aberração nas pancadas e o sonho do cogumelo. Fica entre o mundo e o HUD.
 
 var _folha: ColorRect
+var _agua: ColorRect          ## o verde de quem mergulhou
 var _pulso := 0.0
 var _sonho := 0.0
 var _resta := 0.0              ## segundos de cogumelo
@@ -18,7 +19,11 @@ func _ready() -> void:
 	_folha.material = Ambiente._mat("tela")
 	_folha.visible = false
 	add_child(_folha)
+	_agua = ColorRect.new(); _agua.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); _agua.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_agua.material = Ambiente._mat("submerso"); _agua.visible = false
+	add_child(_agua)
 
+func molhar(sim: bool) -> void: if _agua.visible != sim: _agua.visible = sim
 func pulso(f: float) -> void: _pulso = maxf(_pulso, clampf(f, 0.0, 1.0))
 func sonhar(segundos: float) -> void: _resta = maxf(_resta, segundos)
 func acordar() -> void: _resta = minf(_resta, 0.8)

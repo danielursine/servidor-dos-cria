@@ -20,7 +20,7 @@ const GOLPES := {
 }
 const PASSOS := [["Walk_Loop", 0.84], ["Jog_Fwd_Loop", 4.60], ["Sprint_Loop", 7.08]]   ## clipe e velocidade natural, m/s
 const PEGADA := Basis(Vector3(0, -1, 0), Vector3(0, 0, -1), Vector3(1, 0, 0))   ## arma no quadro da mão: +Y sai pelo polegar, o fio segue os nós dos dedos
-const SOLTO_NO_AR := ["ar", "pular", "voar", "rolar", "caido", "derrubado", "dormir", "deslizar"]   ## no resto os pés pisam
+const SOLTO_NO_AR := ["ar", "pular", "voar", "rolar", "caido", "derrubado", "dormir", "deslizar", "nadar"]   ## no resto os pés pisam
 
 var mov: Movimentos
 var escala := 1.0                  ## tamanho da pessoa em relação ao aprendiz
@@ -45,6 +45,7 @@ var _chave := ""
 var _anim_arma := ""
 var _p_ant := 0.0
 var comp_e := 0.0                  ## arma na mão esquerda: do punho à ponta; 0 sem arma
+const NADO_Y := Vector2(0.56, 0.74)   ## o clipe nada rente ao chão; aqui o corpo sobe até a lâmina
 var _pulso := 0.0                  ## suaviza a mão da arma entre guarda e descanso
 
 func ligar(m: Movimentos, juntas: Dictionary) -> void:
@@ -182,6 +183,15 @@ func _escolher(estado: String, delta: float, prog: float, anim: String) -> bool:
 			if prog < 0.58: _toca("Slide_Start", lerpf(0.06, 0.83, prog / 0.58))
 			elif prog < 0.72: _toca("Slide_Loop", (prog - 0.58) * 2.0)
 			else: _toca("Slide_Exit", lerpf(0.0, 0.42, (prog - 0.72) / 0.28))
+			passo = -1.0
+			return true
+		"nadar":
+			var a := smoothstep(0.25, 1.6, _vel)
+			_toca("Swim_Idle_Loop", tempo)
+			fase = fposmod(fase + delta * (0.55 + _vel * 0.10), 1.0)
+			_mistura("Swim_Fwd_Loop", fase * mov.duracao("Swim_Fwd_Loop"), a)
+			_hq.y += lerpf(NADO_Y.x, NADO_Y.y, a)
+			if absf(mergulho) > 0.02: _alvo[0] = Quaternion(Vector3.RIGHT, mergulho * 0.75 * a) * _alvo[0]
 			passo = -1.0
 			return true
 		"cravar": _toca("Sword_Attack", lerpf(0.50, 1.15, prog)); passo = 0.0; return true

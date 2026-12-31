@@ -69,7 +69,7 @@ func preparar(mid: String) -> void:
 	_ruido.fractal_octaves = 2
 	_fila = [_relevo, _estradas_e_liquidos, _ar]
 	for e: Dictionary in def.estruturas: _fila.append(_erguer_uma.bind(e))
-	_fila.append_array([_arcos, _margens, _espalhar])
+	_fila.append_array([_arcos, _margens, func() -> void: _ja(Agua.etapas(self)), _espalhar])
 	_fila.append_array([func() -> void: _ja(enfeites.semear(self)), _acabar_chao, _agrupar])
 
 func _ar() -> void:
@@ -202,7 +202,7 @@ func _altura_bruta(x: float, z: float) -> float:
 	for m: Array in def.montes:
 		var k := 1.0 - smoothstep(float(m[2]) * 0.58, float(m[2]), p.distance_to(Vector2(m[0], m[1])))
 		h = lerpf(h, float(m[3]), k)
-	return h + _beira(p)
+	return Agua.cavar(def, p, h + _beira(p))
 
 ## A terra sobe de leve onde o jogador não passa mais: beira de vale, não parede.
 func _beira(p: Vector2) -> float:
@@ -267,6 +267,7 @@ func _estradas_e_liquidos() -> void:
 		var a := Vector2(e[0], e[1]); var b := Vector2(e[2], e[3]); var n := ceili(a.distance_to(b) / 40.0)
 		for i in n: et.append(chao.faixa.bind(Chao.ESTRADA, a.lerp(b, float(i) / n), a.lerp(b, (i + 1.0) / n), float(e[4]) * 0.5))
 	_ja(et)
+	_ja(Agua.pintar(self))
 	for t: Array in def.get("trilhas", []): chao.gasta(Vector2(t[0], t[1]), Vector2(t[2], t[3]), float(t[4]), float(t[5]))
 	for i in range(0, def.veredas.size(), 6): _fila.push_front(_pisar.bind(i))
 	for r: Array in def.riachos:
@@ -376,6 +377,11 @@ func em_perigo(p: Vector3) -> bool:
 		if _dist_seg(q, d[0], d[1]) < float(d[2]): return true
 	return false
 
+## Altura da lâmina de água funda neste ponto, ou Agua.FORA.
+func nivel_agua(x: float, z: float) -> float: return Agua.nivel(def, Vector2(x, z)) if def.has("aguas") else Agua.FORA
+## Bicho e gente a pé param onde a água passa do joelho.
+func alaga(p: Vector3) -> bool: return def.has("aguas") and nivel_agua(p.x, p.z) - _altura(p.x, p.z) > 0.55
+
 func _na_estrada(p: Vector2) -> bool:
 	for e: Array in def.estradas:
 		if _dist_seg(p, Vector2(e[0], e[1]), Vector2(e[2], e[3])) < float(e[4]) * 0.5: return true
@@ -385,7 +391,7 @@ static func _dist_seg(p: Vector2, a: Vector2, b: Vector2) -> float:
 	return p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b))
 
 func livre(p: Vector2, folga: float) -> bool:
-	if p.length() > tam * 0.46: return false
+	if p.length() > tam * 0.46 or def.has("aguas") and Agua.margem(def, p) < folga: return false
 	for o: Array in _ocupado:
 		if p.distance_to(o[0]) < float(o[1]) + folga: return false
 	for e: Array in def.estradas:

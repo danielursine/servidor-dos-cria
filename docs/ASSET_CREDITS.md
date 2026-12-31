@@ -15,6 +15,9 @@ Regra: só entra no jogo com licença lida no arquivo do pacote ou na página do
 | Jersey 15 (fonte de pixel da HUD), The Soft Type Project Authors | npm `@fontsource/jersey-15` | SIL OFL 1.1 | no projeto | no jogo |
 | Alegreya e IM Fell English (fontes) | ver arquivos | `recursos/fontes/LICENCA-*.txt` | no projeto | no jogo |
 
+Nado (0.17): clipes `Swim_Idle_Loop` e `Swim_Fwd_Loop` da Universal Animation Library 1 (Quaternius, CC0), convertidos por `ferramentas/personagem/aprendiz/passar.py`.
+
+
 O que a versão gratuita **não** traz, pela prancha oficial: corpo adolescente (só há o adulto atlético) e os outros 15 cabelos. São da versão paga e ficam de fora.
 
 Download daqui (testado em 29/12/2026): quaternius.com abre, mas o arquivo fica no itch.io, que barra acesso automático. kenney.nl e poly.pizza também recusaram. Não contornar: o Daniel baixa e envia. O zip vem do autor, não de cópia de terceiros.

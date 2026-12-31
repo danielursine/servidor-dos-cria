@@ -3948,7 +3948,8 @@ func c_peso_p19() -> void:
 	Jogo.upgrades_mudaram.emit()
 	if so.has("fama"):
 		var it := FabricaItem.novo_item("espada", {"lamina": FabricaItem.parte_crua("espada", "lamina", "minerio_ferro")}); it.qualidade = 4; Fama.peca(it); Jogo.d.forja.fama = 60.0; Jogo.forja_mudou.emit()
-	await levar(0 if m == "gaia" else 20, 14 if m == "gaia" else 10)
+	if so.has("lago"): await levar(-58, 28)
+	else: await levar(0 if m == "gaia" else 20, 14 if m == "gaia" else 10)
 	var pior := [0, 0]; var g := 0.0
 	for k in 8:
 		Jogo.jogador.camera.guinada = k * TAU / 8.0; await seg(0.4)
@@ -5025,6 +5026,61 @@ func _correr_ate(pts: Array, limite := 40.0) -> bool:
 			await get_tree().process_frame
 	for a: String in ["mover_frente", "correr"]: Input.action_release(a)
 	return Engine.get_process_frames() < fim
+
+## Sai da água por todos os lados: do meio do lago e do rio, sempre em linha reta, sem prender nem furar o chão com a lente.
+func c_nado() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos()
+	var j: Jogador = Jogo.jogador; var qual := int(so[0]) if not so.is_empty() else 0; var mau := 0; var lente := 9.0
+	for i in range(qual, 18, 2):
+		var de: Vector2 = [Vector2(-88, 37), Vector2(-70, -2), Vector2(-99, -40)][i / 6]; var ang := TAU * (i % 6) / 6.0 + 0.3
+		j.global_position = Vector3(de.x, -1.2, de.y); j.folego = 100.0; await seg(0.7)
+		var boia := j.estado; Input.action_press("desviar"); var fundo := 9.0
+		var ate := de + Vector2.from_angle(ang) * (38.0 if i < 6 else 17.0); var n := 0
+		var molhado: bool = Jogo.mundo.alaga(Vector3(ate.x, 0, ate.y)); var seco := 0      # rio acima: o ponto de chegada também é água
+		while n < 1500 and seco < 30 and Vector2(j.global_position.x, j.global_position.z).distance_to(ate) > 1.8:
+			seco = seco + 1 if j.estado == "livre" and j.imerso <= 0.0 else 0
+			if n == 60: Input.action_release("desviar")
+			var d := ate - Vector2(j.global_position.x, j.global_position.z); j.camera.guinada = lerp_angle(j.camera.guinada, atan2(-d.x, -d.y), 0.1)
+			Input.action_press("mover_frente"); await get_tree().process_frame; n += 1
+			var c := j.camera.cam.global_position; lente = minf(lente, c.y - Jogo.mundo.altura(c.x, c.z)); fundo = minf(fundo, j.global_position.y)
+		Input.action_release("mover_frente"); Input.action_release("desviar"); await seg(0.3)
+		var bom: bool = boia == "nadar" and n < 1500 and j.estado == ("nadar" if molhado else "livre"); mau += 0 if bom else 1
+		print("NADO %s %d de %s boia=%s fundo=%.1f em %.1f s fim=%s %s" % ["OK" if bom else "FALHA", i, de, boia, fundo, n / 60.0, j.estado, j.global_position])
+	print("NADO saídas ruins ", mau, " lente acima do chão no pior ", lente)
+
+## Filme da 0.17: trapiche, salto, nado, mergulho no quartzo, volta e saída; depois o mercúrio, que não é água.
+func c_kb() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos(); _salto = 3
+	var j: Jogador = Jogo.jogador; await levar(-52, 30, -80.0); j.camera.guinada = PI * 0.5; j.camera.inclina = -0.28; await seg(0.6); _corta()
+	_dizer("Lago fundo em Gaia: corro no trapiche e salto"); await _correr_ate([Vector2(-61, 33.4), Vector2(-71.5, 34.3)], 6.0)
+	Input.action_press("mover_frente"); Input.action_press("pular"); await seg(0.3); Input.action_release("pular"); await seg(1.0)
+	_dizer("Boiar e nadar: em cima o fôlego volta"); await seg(1.2); Input.action_release("mover_frente"); await seg(1.0); await _correr_ate([Vector2(-84, 40)], 6.0)
+	_dizer("Mergulho: segurar Rolar"); Input.action_press("desviar"); await seg(1.2); await _correr_ate([Vector2(-85, 43.8)], 5.0); await seg(0.8)
+	Input.action_release("desviar"); _dizer("Soltou, sobe sozinho; Pulo sobe mais rápido"); Input.action_press("pular"); await seg(1.6); Input.action_release("pular"); await seg(1.0)
+	_dizer("Saída pela margem"); await _correr_ate([Vector2(-84, 68)], 12.0); await seg(0.6); _pausa = true
+	await levar(-58, -4, 0.0); j.camera.guinada = PI * 0.5; await seg(0.6); _pausa = false
+	_dizer("O rio que sai do lago também tem fundo"); await _correr_ate([Vector2(-82, -5)], 12.0); await seg(0.5); _fim_cena()
+
+func c_kc() -> void:
+	await comecar("mercurio", 10.0); _limpar_bichos(); _salto = 3
+	var j: Jogador = Jogo.jogador; await levar(-18, 20, 0.0); j.camera.guinada = PI * 0.5; await seg(0.6); _corta()
+	_dizer("Mercúrio líquido não é água: não boia, queima e envenena"); await _correr_ate([Vector2(-30, 22)], 5.0); await seg(1.2); await _correr_ate([Vector2(-18, 20)], 5.0); _fim_cena()
+	print("KC estado ", j.estado, " coração ", Jogo.d.coracoes if Jogo.d.has("coracoes") else "")
+
+## 0.17: água funda. Fotos do lago, do rio, do nado e do mergulho.
+func c_agua() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos()
+	var j: Jogador = Jogo.jogador
+	await levar(-50, 24, -80.0); j.camera.inclina = -0.22; await seg(0.8); await foto("a_margem")
+	await levar(-52, 2, -80.0); j.camera.inclina = -0.40; await seg(0.5); await foto("b_rio")
+	await levar(-57, 33, -90.0); j.camera.inclina = -0.25; await seg(0.5); await _correr_ate([Vector2(-62, 33.5), Vector2(-71, 34.2)], 6.0); await foto("c_trapiche")
+	await _correr_ate([Vector2(-79, 36)], 4.0); await seg(0.2); print("NADO estado ", j.estado, " y ", j.global_position.y); await foto("d_boia")
+	Input.action_press("mover_frente"); await seg(1.2); await foto("e_nada"); 
+	j.camera.guinada += 1.5; await seg(0.6); await foto("f_lado"); Input.action_release("mover_frente")
+	Input.action_press("desviar"); await seg(0.5); await foto("g_desce"); Input.action_press("mover_frente"); await seg(1.0); await foto("h_fundo")
+	Input.action_release("mover_frente"); await seg(1.0); print("NADO fundo y ", j.global_position.y, " chao ", Jogo.mundo.altura(j.global_position.x, j.global_position.z), " folego ", j.folego, " cam ", j.camera.cam.global_position.y); await foto("i_leito")
+	Input.action_release("desviar"); await seg(4.0); print("NADO boia y ", j.global_position.y, " ", j.estado)
+	print("NADO margem ", await _correr_ate([Vector2(-84, 66)], 15.0), " ", j.estado, " ", j.global_position); await foto("j_sai")
 
 ## 0.16: Gaia -> Mercúrio -> Vênus numa tomada só.
 func c_ka() -> void:

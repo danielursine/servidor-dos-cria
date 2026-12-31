@@ -1679,6 +1679,27 @@ func t_regioes() -> void:
 	Jogo.d.explorado = {"gaia": v}
 	ok(Minimapa.conhecido("gaia", Vector2(40, -22), 280.0) and not Minimapa.conhecido("gaia", Vector2(70, -38), 280.0), "mapa explorado do save antigo continua no lugar")
 
+func t_agua() -> void:
+	for id: String in Dados.mundos:
+		var d: Dictionary = Dados.mundos[id]
+		for a: Dictionary in d.get("aguas", []):
+			for t: Array in a.trechos:
+				var p := Vector2(t[0], t[1]); var h := Agua.cavar(d, p, 3.0)
+				ok(float(a.nivel) - h > Agua.FUNDA + 0.6, "o meio da água não dá pé em " + id, h)
+				ok(Agua.nivel(d, p) == float(a.nivel), "lâmina no lugar")
+				ok(p.length() + 2.0 < float(d.tamanho) * 0.47, "água dentro do que se alcança", p)
+				# Da margem ao fundo sempre dá para andar: nenhuma parede.
+				var pior := 0.0; var fora := (Vector2(t[0], t[1]) - Vector2(t[2], t[3])).orthogonal().normalized()
+				for i in 60:
+					var q := p + fora * i * 0.5
+					pior = maxf(pior, absf(Agua.cavar(d, q + fora * 0.5, 0.0) - Agua.cavar(d, q, 0.0)) / 0.5)
+				ok(pior < 0.95, "margem que se sobe andando", pior)
+			for e: Array in d.estradas: ok(Agua.margem(d, Vector2(e[0], e[1])) > 1.5 and Agua.margem(d, Vector2(e[2], e[3])) > 1.5, "estrada seca")
+			for e: Dictionary in d.estruturas: ok(Agua.margem(d, Dados.v2(e.pos)) > 6.0, "construção em terra firme: " + str(e.tipo))
+	ok(not Dados.mundos.mercurio.has("aguas") and not Dados.mundos.mercurio.pocas.is_empty(), "mercúrio líquido continua sendo perigo, não água")
+	var c := Regioes.com("gaia")
+	for q: Array in c.lugares: ok(Agua.margem(c, q[0]) > 6.0, "lugar das quadras fora da água", q[0])
+
 func t_terra() -> void:
 	var fora_do_apk := FileAccess.get_file_as_string("res://export_presets.cfg")
 	for l: Dictionary in Dados.terra.passos:

@@ -172,7 +172,15 @@ void fragment() {
 		float beira = m.b + solta * 0.05;
 		c = mix(c, c * vec3(0.50, 0.58, 0.42), smoothstep(0.16, 0.44, beira));
 		rug = mix(rug, 0.45, smoothstep(0.25, 0.46, beira));
-		float liq = smoothstep(0.495, 0.530, beira);
+		float leito = 1.0 - smoothstep(-0.62, -0.30, mundo.y);      // debaixo da lâmina o chão é barro e areia, não poça
+		if (leito > 0.0) {
+			float dunas = 0.5 + 0.5 * sin(p.x * 1.9 + p.y * 1.1 + r2.r * 7.0);
+			vec3 areia = mix(vec3(0.40, 0.36, 0.24), vec3(0.17, 0.24, 0.19), (1.0 - smoothstep(-3.6, -0.6, mundo.y))) * (0.72 + 0.35 * lb * r1.g + 0.12 * dunas);
+			float raio = texture(ruido, p * 0.21 + vec2(TIME * 0.022, TIME * 0.017)).g + texture(ruido, p * 0.17 - vec2(TIME * 0.019, 0.0)).r;
+			areia += vec3(0.09, 0.13, 0.10) * smoothstep(1.02, 1.34, raio) * g_dia * perto;
+			c = mix(c, areia, leito); rug = mix(rug, 0.95, leito);
+		}
+		float liq = smoothstep(0.495, 0.530, beira) * (1.0 - leito);
 		if (liq > 0.0) {
 			vec3 nm;
 			vec3 olhar = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);

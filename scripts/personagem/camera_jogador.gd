@@ -132,7 +132,12 @@ func _process(delta: float) -> void:
 		terceira.origin = global_position + base.z * lerpf(_dist, perto_z, ombro) + base.x * 0.72 * ombro + Vector3.UP * 0.18 * ombro
 	# Em canto apertado a lente abre, para o personagem continuar inteiro na tela.
 	var lente := lerpf(78.0, 62.0, smoothstep(1.2, 3.6, _dist))
-	terceira.origin.y = maxf(terceira.origin.y, Jogo.mundo.altura(terceira.origin.x, terceira.origin.z) + 0.3)
+	# A lente nunca corta a lâmina da água: ou fica acima dela, ou, no mergulho, abaixo.
+	var piso: float = Jogo.mundo.altura(terceira.origin.x, terceira.origin.z) + 0.3
+	var agua: float = Jogo.mundo.nivel_agua(terceira.origin.x, terceira.origin.z)
+	if dono.submerso() and piso < agua - 0.35: terceira.origin.y = minf(terceira.origin.y, agua - 0.30)
+	elif agua > Agua.FORA: terceira.origin.y = maxf(terceira.origin.y, agua + 0.30)
+	terceira.origin.y = maxf(terceira.origin.y, piso)
 	# Ao soltar, a tampa fecha primeiro (menos de dois décimos) e só então a mão desce.
 	_k = move_toward(_k, 1.0 if no_relogio or dono.relogio.aberta() > 0.2 else 0.0, delta * 3.4)
 	var t := terceira
@@ -157,3 +162,4 @@ func _process(delta: float) -> void:
 		var ms := Time.get_ticks_msec() * 0.001
 		t.origin += t.basis * Vector3(sin(ms * 51.0) + sin(ms * 83.0) * 0.5, sin(ms * 67.0) + sin(ms * 37.0) * 0.5, 0) * minf(_tremor * _tremor * 0.4, 0.11)
 	cam.global_transform = t
+	Jogo.ui.tela.molhar(t.origin.y < agua and _k < 0.5)

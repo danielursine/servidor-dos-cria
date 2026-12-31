@@ -230,7 +230,7 @@ func _passa(d: Vector3, longe: float) -> bool:
 	if Jogo.jogador: q.exclude = [Jogo.jogador.get_rid()]
 	if not get_world_3d().direct_space_state.intersect_ray(q).is_empty(): return false
 	var f := global_position + d * longe
-	return not Jogo.mundo.em_perigo(f) and absf(Jogo.mundo.altura(f.x, f.z) - global_position.y) < 1.5
+	return not Jogo.mundo.em_perigo(f) and not Jogo.mundo.alaga(f) and absf(Jogo.mundo.altura(f.x, f.z) - global_position.y) < 1.5
 
 ## Guarda, ferreiro e quem mais briga trocam o jeito de segurar; no resto do tempo volta ao de sempre.
 func armar(luta: bool) -> void:

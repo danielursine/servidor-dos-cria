@@ -384,7 +384,8 @@ func _physics_process(delta: float) -> void:
 	if not congelado: vampiro.passar(delta)
 	if congelado:
 		velocity.x = 0; velocity.z = 0
-		if not is_on_floor(): velocity.y -= GRAVIDADE * delta
+		if estado == "nadar": velocity.y = 0.0
+		elif not is_on_floor(): velocity.y -= GRAVIDADE * delta
 		move_and_slide()
 		if estado != "caido": modelo.animar("parado", 0, delta)
 		return
@@ -396,9 +397,10 @@ func _physics_process(delta: float) -> void:
 	var nome_golpe := ""
 	var agil := 1.0
 	var acel := 30.0 if is_on_floor() else Evolucao.controle_ar()
+	_ver_agua()
 	for e: String in ["peito", "pes", "cabeca"]:
 		agil *= float(Jogo.equipado(e).get("atributos", {}).get("agilidade", 1.0))
-	agil *= estados.lentidao() * vampiro.vel()
+	agil *= estados.lentidao() * vampiro.vel() * (1.0 - 0.42 * clampf(imerso, 0.0, 1.0))
 	match estado:
 		"livre":
 			if dir.length() < 0.3 or folego <= 1.0: Acoes.parar_corrida()
@@ -416,6 +418,10 @@ func _physics_process(delta: float) -> void:
 			elif is_instance_valid(alvo_travado): _virar(alvo_travado.global_position - global_position, delta, 10.0)
 			anim = "agachado" if agachado else "andar" if Vector2(velocity.x, velocity.z).length() > 0.4 else "parado"
 			_agir()
+		"nadar":
+			anim = "nadar"
+			vel_alvo = _nadar(dir, delta)
+			acel = 7.5
 		"deslizar":
 			# Joga as pernas na frente: sai no embalo da corrida, raspa o chão e levanta andando.
 			anim = "deslizar"
@@ -590,6 +596,8 @@ func _physics_process(delta: float) -> void:
 		var teto: float = global_position.y - Jogo.mundo.altura(global_position.x, global_position.z)
 		var sobe := 5.5 if Input.is_action_pressed("pular") and teto < 13.0 else -6.0 if Input.is_action_pressed("aparar") or teto > 13.5 else 0.0
 		velocity.y = move_toward(velocity.y, sobe, 26.0 * delta)
+	elif estado == "nadar": pass          # quem decide é o empuxo, em _nadar()
+	elif estado == "coletar" and imerso > 1.0: velocity.y = 0.0
 	elif not is_on_floor():
 		# Soltar o pulo cedo dá um salto curto; cair é mais rápido que subir.
 		var pesa := CAI_MAIS if velocity.y < 0.0 or velocity.y > 3.0 and not Input.is_action_pressed("pular") and forca_voo <= 0.0 else 1.0
@@ -624,7 +632,7 @@ func _physics_process(delta: float) -> void:
 		if estado == "aereo" and _t >= float(_golpe.ativo[0]): _cravar()
 		else:
 			modelo.animador.impacto(clampf(-vy * 0.55, 0.0, 6.0))
-			if vy < -6.0:
+			if vy < -6.0 and imerso < 0.4:
 				Som.tocar("passo", 0.8, 1.6)
 				_poeira(7, 2.6)
 				modelo.animador.peso_pouso = clampf((-vy - 5.0) / 10.0, 0.0, 1.0)
@@ -1675,6 +1683,63 @@ func deslocar(d: Vector3) -> void:
 	camera.cam.global_position += d
 	get_tree().call_group("lembra_lugar", "deslocar", d)
 
+# ---------------------------------------------------------------- água funda
+const BOIA := 1.18              ## quanto do corpo fica embaixo quando boia
+var imerso := 0.0               ## metros de água acima do pé
+var _lamina := 0.0              ## altura da água aqui
+var _t_onda := 0.0
+
+## Quanto há de água neste ponto. Funda demais para o pé: passa a nadar, venha andando, caindo ou de um golpe.
+func _ver_agua() -> void:
+	var antes := imerso
+	_lamina = Jogo.mundo.nivel_agua(global_position.x, global_position.z)
+	imerso = maxf(0.0, _lamina - global_position.y)
+	if imerso <= 0.0: return
+	var prof: float = _lamina - Jogo.mundo.altura(global_position.x, global_position.z)
+	if antes <= 0.05 and velocity.y < -4.0: _respingo(18, 5.0, 1.0)
+	if estado in ["nadar", "morcego", "coletar", "dormindo"] or morto or velocity.y > 1.0 and estado == "livre": return
+	if imerso > 1.10 and prof > Agua.FUNDA:
+		_soltar_carga()
+		agachado = false; _pulo = 0.0
+		velocity.y *= 0.45
+		_ir("nadar")
+		Caderno.anotar("lugar", "nadar", "Água funda não machuca. Boio sozinho; segurando %s eu mergulho, com %s eu subo ou salto para fora. O fôlego só conta debaixo d’água." % [Acoes.icone("desviar"), Acoes.icone("pular")])
+
+func submerso() -> bool: return estado == "nadar" and imerso > 1.85
+
+func _respingo(n: int, vel: float, som := 0.6) -> void:
+	Efeitos.estouro(Vector3(global_position.x, _lamina + 0.05, global_position.z), Color("#d6efe9"), n, vel, 0.055, 6.0)
+	Som.tocar("respingo", randf_range(0.9, 1.15), som)
+
+## Braçada, mergulho e empuxo. Em cima o fôlego volta; embaixo ele escorre devagar e, no fim, só traz para cima.
+func _nadar(dir: Vector3, delta: float) -> Vector3:
+	var prof: float = _lamina - Jogo.mundo.altura(global_position.x, global_position.z)
+	if imerso <= 0.0 or prof < Agua.FUNDA - 0.22 and imerso < 1.3:      # deu pé
+		_ir("livre")
+		return dir * VEL_ANDAR * 0.7
+	var fundo := imerso > BOIA + 0.30
+	var desce := (Input.is_action_pressed("desviar") or Input.is_action_pressed("agachar")) and folego > 1.0 and _t > 0.15
+	var quer := 0.0
+	if desce: quer = -2.7; _folego_pausa = maxf(_folego_pausa, 0.25)
+	elif fundo: quer = 3.2 if Input.is_action_pressed("pular") or folego <= 1.0 else 0.9
+	else: quer = clampf((imerso - BOIA) * 3.4, -1.6, 1.6) + 0.10 * sin(_t * 1.9)
+	velocity.y = move_toward(velocity.y, quer, 13.0 * delta)
+	if fundo: _gastar(6.5 * delta, 0.25)
+	if not fundo and _t_buffer > 0.0 and _buffer == "pular" and folego > 5.0:
+		# Salto de golfinho: alcança o trapiche e a pedra da margem.
+		_buffer = ""; _gastar(6.0, 0.3); _respingo(14, 4.0, 0.8)
+		velocity.y = 9.2; _ir("livre")
+		return dir * 4.4
+	if _t_buffer > 0.0 and _buffer == "interagir" and interagivel: _buffer = ""; interagivel.usar(); return Vector3.ZERO
+	var rapido := Acoes.correndo() and folego > 1.0 and dir.length() > 0.3
+	if dir.length() < 0.3: Acoes.parar_corrida()
+	if rapido and not fundo: _gastar(Evolucao.gasto_correr() * 0.5 * delta, 0.2)
+	if dir.length() > 0.1: _virar(dir, delta, 5.0)
+	_t_onda -= delta * (0.4 + velocity.length() * 0.35)
+	if _t_onda <= 0.0 and not fundo and velocity.length() > 1.0: _t_onda = 0.55; _respingo(4, 1.6, 0.22)
+	modelo.animador.mergulho = lerpf(modelo.animador.mergulho, clampf(velocity.y / 3.0, -1.0, 1.0) if fundo or desce else 0.0, 1.0 - exp(-5.0 * delta))
+	return dir * (4.5 if rapido else 3.1)
+
 func _limites() -> void:
 	var p := Vector2(global_position.x, global_position.z)
 	var q: Vector2 = Jogo.terra.limitar(p, 0.475)
@@ -1701,7 +1766,7 @@ func _ambiente(delta: float) -> void:
 		_t_inter = 0.1
 		interagivel = null
 		var melhor := 1e9
-		if estado in ["livre", "coletar"]:
+		if estado in ["livre", "coletar", "nadar"]:
 			for n: Node in get_tree().get_nodes_in_group("interagivel"):
 				if not n.is_inside_tree(): continue
 				var d: Vector3 = n.global_position - global_position

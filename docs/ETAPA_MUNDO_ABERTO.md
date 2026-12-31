@@ -2,6 +2,14 @@
 
 Plano geral: `PROMPT_25_PLANO_MUNDO_ABERTO.md`.
 
+## 0.17: água funda e nado (etapa 2 do `PROMPT_27_CINCO_ETAPAS.md`)
+- **Água:** `dados/mundos.json`, chave `aguas` (nível, trechos com raio e fundo, trapiches, o que nasce no leito). `Agua.cavar` abre o leito no próprio terreno; `Agua` faz a lâmina numa malha só. Gaia ganhou um lago de 5 m de fundo a oeste e um rio que sai dele. Quadras, enfeites e plantas desviam sozinhos.
+- **Nado (`jogador.gd`, `_ver_agua` e `_nadar`):** passou de 1,25 m, boia. Segurar Rolar ou Agachar mergulha; Pulo sobe ou salta para o trapiche. Fôlego volta em cima, gasta só embaixo (uns 15 s) e, no fim, o corpo sobe sozinho, sem dano. Clipes de nado do UAL1 (CC0) somados a `movimentos.res`.
+- **Câmera:** a lente fica ou acima ou abaixo da lâmina, nunca cortando, e sempre a 0,3 m do leito.
+- **Bicho e gente a pé** param na margem (`Mundo.alaga`).
+- **Mercúrio líquido** segue em `pocas`/`riachos`: não boia, queima e envenena.
+- **Provas:** `cenario=nado` com `so=0` e `so=1` (18 travessias), `cenario=agua` (fotos), filmes `kb` e `kc`, `t_agua`.
+
 ## 0.16: Mercúrio → Vênus a pé (etapa 1 do `PROMPT_27_CINCO_ETAPAS.md`)
 - **Ligação:** segunda entrada em `dados/terra.json`. `Terra.passos` guarda todos os desfiladeiros de pé desde o começo; `_escolher` diz qual vale (o da boca mais perto). A saída de Mercúrio é pelo norte, atrás da torre; o requisito continua sendo a Serpente. Nenhum portal entre planetas.
 - **Chamadas:** desfiladeiro numa malha só, enfeites assados em três, e `Vulto` junta cada vila vista de longe numa malha. No caminho Gaia → Mercúrio o pior caiu de 172 chamadas (ver medida abaixo).

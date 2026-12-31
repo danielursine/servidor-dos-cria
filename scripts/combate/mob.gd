@@ -214,6 +214,14 @@ func _sacudir(delta: float) -> void:
 	modelo.transform.basis = b * Basis.from_scale(Vector3(1.0 - _molda * 0.6, 1.0 + _molda, 1.0 - _molda * 0.6) * float(def.escala))
 
 func _vel_real(v: float, delta: float) -> void:
+	# Bicho de chão não entra onde não dá pé: para na margem e olha, ou contorna.
+	if _alt_voo <= 0.0 and not def.get("ave", false) and Jogo.mundo.alaga(global_position + _dir * (v * delta + raio + 0.3)):
+		if Jogo.mundo.alaga(global_position): _dir = (casa - global_position).normalized()
+		else:
+			var lado := _dir.rotated(Vector3.UP, 1.4)
+			if Jogo.mundo.alaga(global_position + lado * (raio + 0.5)): lado = -lado
+			if estado != E.FUGIR or Jogo.mundo.alaga(global_position + lado * (raio + 0.5)): return
+			_dir = lado
 	global_position += _dir * v * delta
 
 func _trombou() -> bool:
