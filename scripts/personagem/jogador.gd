@@ -1256,7 +1256,7 @@ func levar_golpe(g: Dictionary) -> String:
 	_tomar(float(g.dano), g.get("naturezas", {}))
 	relogio_cinto.apanhou()
 	if not morto:
-		relogio.visible = false
+		relogio.visible = false; relogio.largar()
 		camera.no_relogio = false
 		vestir_ferramenta("")
 		if float(g.get("empurra", 3.0)) >= 8.0:

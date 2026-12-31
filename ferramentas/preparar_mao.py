@@ -2,7 +2,7 @@
 """Prepara a mão que segura o relógio de bolso.
 Base: @webxr-input-profiles/assets 1.0.20 (npm), generic-hand/left.glb, MIT, Copyright (c) 2019 Amazon.
 O original tem os 25 ossos soltos, um ao lado do outro; aqui viram dedos de verdade (osso pai e filho), a palma
-olha para +Z com os dedos em +Y, e os vértices ganham tom: unha clara, nó do dedo e palma corados, vinco escuro.
+olha para +Z com os dedos em +Y, e os vértices ganham tom: unha clara, com lâmina própria, nó do dedo e palma corados, vinco escuro.
 Uso: python3 -I ferramentas/preparar_mao.py left.glb recursos/personagem/mao_relogio.glb"""
 import json, struct, sys
 import numpy as np
@@ -55,6 +55,60 @@ for d in DEDOS.values():
     for k in "01234":
         if d + "_" + k in glob: pai[d + "_" + k] = antes; antes = d + "_" + k
 
+# ---- superfície lisa: uma volta de subdivisão de Loop, levando pesos e uv junto; a ponta do dedo deixa de ter quina.
+pesos = np.zeros((len(pos), len(nomes)))
+for k in range(4): np.add.at(pesos, (np.arange(len(pos)), jo[:, k]), pe[:, k])
+_, um, volta = np.unique(np.round(pos, 6), axis=0, return_index=True, return_inverse=True); volta = volta.ravel()
+P, U, W = pos[um], uv[um], pesos[um] / pesos[um].sum(1, keepdims=True)
+T = volta[ind].reshape(-1, 3); T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 2] != T[:, 0])]
+def liso(P, U, W, T):
+    ar = {}
+    for a, b, c in T:
+        for u, v, o in ((a, b, c), (b, c, a), (c, a, b)): ar.setdefault((min(u, v), max(u, v)), []).append(o)
+    n = len(P); ch = list(ar); no = {e: n + i for i, e in enumerate(ch)}; viz = [set() for _ in range(n)]; borda = [[] for _ in range(n)]
+    for (a, b), o in ar.items():
+        viz[a].add(b); viz[b].add(a)
+        if len(o) == 1: borda[a].append(b); borda[b].append(a)
+    novo = [(P[a] + P[b]) * 0.375 + (P[o[0]] + P[o[1]]) * 0.125 if len(o) == 2 else (P[a] + P[b]) / 2 for (a, b), o in ar.items()]
+    velho = []
+    for i in range(n):
+        if borda[i]: velho.append(P[i] * 0.75 + P[borda[i]].mean(0) * 0.25)
+        else:
+            k = len(viz[i]); q = 3 / 16 if k == 3 else 3 / (8 * k); velho.append(P[i] * (1 - k * q) + P[list(viz[i])].sum(0) * q)
+    meio = lambda X: np.r_[X, np.stack([(X[a] + X[b]) / 2 for a, b in ch])]
+    TT = [t for a, b, c in T for ab, bc, ca in [(no[min(a, b), max(a, b)], no[min(b, c), max(b, c)], no[min(c, a), max(c, a)])] for t in ((a, ab, ca), (ab, b, bc), (ca, bc, c), (ab, bc, ca))]
+    return np.array(velho + novo), meio(U), meio(W), np.array(TT)
+def normais(P, T):
+    f = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); m = np.zeros_like(P)
+    for k in range(3): np.add.at(m, T[:, k], f)
+    return m / np.maximum(np.linalg.norm(m, axis=1, keepdims=True), 1e-12)
+P, U, W, T = liso(P, U, W, T)
+
+# ---- unhas: lâmina curva pousada nas costas da ponta, com o canto redondo; fica por cima da pele meio décimo de milímetro.
+def acerta(o, d):
+    a, b, c = P[T[:, 0]], P[T[:, 1]], P[T[:, 2]]; e1, e2 = b - a, c - a; h = np.cross(d, e2); det = (e1 * h).sum(1); bom = np.abs(det) > 1e-14; det = np.where(bom, det, 1)
+    s = o - a; u = (s * h).sum(1) / det; q = np.cross(s, e1); v = (q @ d) / det; k = (e2 * q).sum(1) / det
+    k = np.where(bom & (u >= 0) & (v >= 0) & (u + v <= 1) & (k > 0), k, np.inf); return o + d * k.min() if np.isfinite(k.min()) else None
+UP, UT, UW = [], [], []
+for d, larg, comp in (("polegar", 0.0122, 0.0140), ("indicador", 0.0092, 0.0112), ("medio", 0.0095, 0.0116), ("anelar", 0.0088, 0.0108), ("minimo", 0.0074, 0.0092)):
+    ponta, junta = glob[d + "_4"][:3, 3], glob[d + "_3"]; ax = ponta - junta[:3, 3]; ax /= np.linalg.norm(ax)
+    cima = junta[:3, 1] - ax * (junta[:3, 1] @ ax); cima /= np.linalg.norm(cima); sd = np.cross(ax, cima); b0 = len(UP); nu, nv = 9, 7
+    for i in range(nu):
+        for k in range(nv):
+            u = i / (nu - 1) * 2 - 1; v = k / (nv - 1) * 2 - 1; fora = max(abs(u), abs(v))
+            r = fora / max(1e-9, (abs(u) ** 4 + abs(v) ** 4) ** 0.25) if fora else 0; x, y = u * r, v * r      # quadrado de canto redondo
+            q = ponta + ax * comp * (y * 0.5 - 0.12) + sd * x * larg * 0.5; s = acerta(q + cima * 0.03, -cima); s = q if s is None else s
+            UP.append(s + cima * (0.00045 if fora < 0.99 else -0.00025)); w0 = np.zeros(len(nomes)); w0[nomes.index(d + "_3")] = 1; UW.append(w0)
+    for i in range(nu - 1):
+        for k in range(nv - 1):
+            a = b0 + i * nv + k; c = [a, a + nv, a + nv + 1, a + 1]; n0 = np.cross(np.array(UP[c[1]]) - UP[c[0]], np.array(UP[c[3]]) - UP[c[0]])
+            if n0 @ cima < 0: c = c[::-1]
+            UT += [(c[0], c[1], c[2]), (c[0], c[2], c[3])]
+UP, UT, UW = np.array(UP), np.array(UT), np.array(UW)
+nor = np.r_[normais(P, T), normais(UP, UT)]; ehunha = np.r_[np.zeros(len(P), bool), np.ones(len(UP), bool)]
+T = np.r_[T, UT + len(P)]; pos = np.r_[P, UP]; uv = np.r_[U, np.zeros((len(UP), 2))]; W = np.r_[W, UW]; ind = T.ravel()
+jo = np.argsort(-W, axis=1)[:, :4]; pe = np.take_along_axis(W, jo, 1); pe /= pe.sum(1, keepdims=True); jo = jo.astype("u1")
+
 # Tom por vértice, multiplicado pela cor da pele no jogo.
 cor = np.ones((len(pos), 3)); corado = np.array([1.05, 0.86, 0.82])
 def mistura(k, c): global cor; cor = cor + (np.asarray(c) - cor) * np.clip(k, 0, 1)[:, None]
@@ -70,6 +124,7 @@ for d in DEDOS.values():
         mistura(meu * np.clip(1 - r / 0.013, 0, 1) * 0.55, corado * 0.9)      # nó e vinco
 palma = np.clip(nor[:, 2], 0, 1) * np.isin(dono, [q for q in nomes if q[-1] in "0o"])
 mistura(palma * 0.35, [1.04, 0.90, 0.86])
+cor[ehunha] = [1.05, 0.93, 0.90]
 cor = np.clip(cor / 1.05, 0, 1)
 
 partes, vistas, aces = [], [], []

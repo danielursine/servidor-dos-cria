@@ -11,6 +11,8 @@ const MASCARA := 1 | 8         ## 1 = tudo que é sólido; 8 = só para a câmer
 var dono: Jogador
 var guinada := 0.0
 var inclina := -0.30
+## O relógio aberto na frente do olho: menor e mais baixo, com o mundo livre em volta.
+const NO_OLHO := Transform3D(Vector3(0.42, 0, 0), Vector3(0, 0.42, 0), Vector3(0, 0, 0.42), Vector3(0.004, -0.008, -0.205))
 var no_relogio := false
 var cam: Camera3D
 var distancia_foto := 0.0     ## maior que zero: os cenários de teste escolhem a distância
@@ -131,7 +133,8 @@ func _process(delta: float) -> void:
 	# Em canto apertado a lente abre, para o personagem continuar inteiro na tela.
 	var lente := lerpf(78.0, 62.0, smoothstep(1.2, 3.6, _dist))
 	terceira.origin.y = maxf(terceira.origin.y, Jogo.mundo.altura(terceira.origin.x, terceira.origin.z) + 0.3)
-	_k = move_toward(_k, 1.0 if no_relogio else 0.0, delta * 3.4)
+	# Ao soltar, a tampa fecha primeiro (menos de dois décimos) e só então a mão desce.
+	_k = move_toward(_k, 1.0 if no_relogio or dono.relogio.aberta() > 0.2 else 0.0, delta * 3.4)
 	var t := terceira
 	if _k > 0.0:
 		var k := smoothstep(0.0, 1.0, _k)
@@ -141,7 +144,7 @@ func _process(delta: float) -> void:
 		cam.fov = lerpf(lente, 46.0, k)
 		# O relógio pertence à tela: sempre inteiro, com o mundo aparecendo em volta. Fica em meia
 		# escala e bem perto do olho para nunca entrar numa parede.
-		var r := Transform3D(Basis.from_euler(Vector3(-0.06, 0.05, 0.02) * 1.0).scaled(Vector3.ONE * 0.5), Vector3(0.008, -0.012 - (1.0 - k) * 0.16, -0.205))
+		var r := NO_OLHO.translated(Vector3(0, -(1.0 - k) * 0.16, 0))
 		dono.relogio.global_transform = t * r
 		dono.relogio.mostrar(_k, no_relogio, delta)
 	dono.relogio.visible = _k > 0.35

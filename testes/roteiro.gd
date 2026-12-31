@@ -4575,15 +4575,23 @@ func c_nome20() -> void:
 		n.estado(n.id).falas = 2; n.falar(); await seg(0.5); print("FALA ", Fama.fala_vila(1), " / ", Fama.fala_cliente()); await foto("conversa"); fecha.call(); await seg(0.3)
 		var c := Cliente.pegar(); c.comecar(Vector3.ZERO); await levar(9.5, 4.5, 0.0); c.position = Vector3(8.6, 0, 1.0); Efeitos.fala(c, Fama.fala_cliente(), 2.3, 6.0); await _quadros(20); await foto("fregues")
 
-func c_g1() -> void:
-	await comecar("gaia", 15.0); _limpar_bichos(); await levar(4, 20, 0.0); Acoes.trocar("controle"); await _quadros(40)
-	_corta(); _dizer("Relógio de vida: a mão abre a tampa"); await _quadros(30)
-	Input.action_press("ver_vida"); await _quadros(150)
-	_dizer("Ponteiro preto: o coração. Azul: o número da vida")
-	for v: float in [47.0, 32.0, 14.0]: Jogo.d.vida = v; await _quadros(70)
-	_dizer("Curando"); for i in 100: Jogo.d.vida = lerpf(14.0, 60.0, i / 99.0); await get_tree().process_frame
-	await _quadros(30); Input.action_release("ver_vida"); _dizer("Solta e guarda"); await _quadros(50)
-	Jogo.d.hora = 22.5; await _quadros(20); _dizer("De noite"); Input.action_press("ver_vida"); await _quadros(120); Input.action_release("ver_vida"); await _quadros(40)
+## Quanto o relógio aberto custa, no mesmo lugar e ângulo.
+func c_peso_relogio() -> void:
+	await comecar("gaia", 12.0); _limpar_bichos(); await levar(4, 20, 0.0)
+	Input.action_press("ver_vida"); await seg(1.5); print("PESO relógio aberto ", await _medir_quadro())
+	Jogo.jogador.camera.set_process(false); Jogo.jogador.camera.set_physics_process(false)
+	Jogo.jogador.relogio.visible = false; await seg(0.3); print("PESO sem ele ", await _medir_quadro())
+
+## Relógio de vida: abre, cai a vida, fecha. g1 de dia, g3 de noite (rodam juntos).
+func c_g1() -> void: await _abre_e_fecha(15.0, "De dia")
+func c_g3() -> void: await _abre_e_fecha(23.0, "De noite")
+
+func _abre_e_fecha(hora: float, quando: String) -> void:
+	await comecar("gaia", hora); _limpar_bichos(); await levar(4, 20, 0.0); Acoes.trocar("controle"); await _quadros(40)
+	_corta(); _dizer(quando + ": a tampa abre com o dedo"); await _quadros(12)
+	Input.action_press("ver_vida"); await _quadros(100)
+	_dizer("Preto: o coração. Azul: o número da vida"); Jogo.d.vida = 23.0; await _quadros(80)
+	Input.action_release("ver_vida"); _dizer("Solta e fecha"); await _quadros(40)
 
 func c_g2() -> void:
 	await comecar("gaia", 11.0); _limpar_bichos(); Fama.batizar("Forja de Teste"); Jogo.ui.visible = false; await levar(1.2, 9.0, 0.0); await _quadros(60)

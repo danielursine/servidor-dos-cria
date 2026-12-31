@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pinta o mostrador do relógio de bolso: romanos de I a XX, trilho dos corações e bigorna.
+"""Pinta o mostrador do relógio de bolso: romanos de I a XX e trilho dos corações.
 Uso: python3 ferramentas/pintar_relogio.py    (precisa de pillow, numpy, fonttools e brotli)"""
 import io, math, os
 import numpy as np
@@ -37,14 +37,15 @@ def mostrador():
         a = i / (n * 5) * math.tau; g = i % 5 == 0
         p = lambda q: (m + math.sin(a) * q * m, m - math.cos(a) * q * m)
         d.line([p(0.925), p(0.970)], fill=tinta, width=12 if g else 4)
-    # Trilho dos corações: esmalte escuro entre dois filetes de ouro.
-    esmalte = Image.new("L", (G, G), 0); de = ImageDraw.Draw(esmalte)
-    de.ellipse([m - 0.665 * m, m - 0.665 * m, m + 0.665 * m, m + 0.665 * m], fill=225); de.ellipse([m - 0.415 * m, m - 0.415 * m, m + 0.415 * m, m + 0.415 * m], fill=0)
-    im.paste((46, 24, 30), (0, 0), esmalte); d = ImageDraw.Draw(im)
-    anel(0.680, ouro, 9); anel(0.415, ouro, 8); anel(0.400, tinta, 3)
-    # Bigorna de Hefesto gravada no miolo.
-    e = lambda pts: d.polygon([(m + x * m, m + y * m) for x, y in pts], fill=(205, 172, 112))
-    e([(-0.24, -0.12), (0.20, -0.12), (0.20, 0.0), (0.09, 0.03), (0.07, 0.11), (0.16, 0.17), (0.16, 0.23), (-0.16, 0.23), (-0.16, 0.17), (-0.07, 0.11), (-0.09, 0.03), (-0.17, 0.0), (-0.31, -0.08)])
+    # Trilho dos corações: a mesma louça, um tom mais quente, entre dois filetes de ouro.
+    faixa = Image.new("L", (G, G), 0); de = ImageDraw.Draw(faixa)
+    de.ellipse([m - 0.665 * m, m - 0.665 * m, m + 0.665 * m, m + 0.665 * m], fill=90); de.ellipse([m - 0.415 * m, m - 0.415 * m, m + 0.415 * m, m + 0.415 * m], fill=0)
+    im.paste((205, 172, 112), (0, 0), faixa); d = ImageDraw.Draw(im)
+    anel(0.680, ouro, 9); anel(0.415, ouro, 6)
+    # Miolo com raios finos gravados, quase da cor da louça.
+    for i in range(72):
+        a = i / 72 * math.tau
+        d.line([(m + math.sin(a) * q * m, m - math.cos(a) * q * m) for q in (0.09, 0.385)], fill=(214, 190, 140), width=3)
     f = fonte(88)
     for i, t in enumerate("XX I II III IV V VI VII VIII IX X XI XII XIII XIV XV XVI XVII XVIII XIX".split()):
         q = Image.new("L", (460, 160), 0)

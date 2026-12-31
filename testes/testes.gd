@@ -1349,6 +1349,24 @@ func t_relogio() -> void:
 	for n: int in [1, 6, 9, 20]: ok(absf(RelogioDeBolso.angulo_do_coracao(0, n)) <= PI and is_equal_approx(RelogioDeBolso.angulo_do_coracao(0, n), -RelogioDeBolso.angulo_do_coracao(n - 1, n)), "corações centrados no alto e sem fechar a volta", n)
 	ok(RelogioDeBolso.hora_escrita(19.7) == "19:42", "hora escrita", RelogioDeBolso.hora_escrita(19.7))
 	ok(RelogioDeBolso.hora_escrita(0.0) == "00:00", "meia-noite")
+	# A mão: ponta de dedo pousada no aro, fora do mostrador, com a tampa aberta e fechada; a tampa não varre os dedos.
+	Jogo.estado_novo()
+	var r := RelogioDeBolso.new(); add_child(r)
+	for k: float in [0.0, 0.5, 1.0]:
+		r._mao.por_pose(k)
+		for d: String in MaoDoRelogio.DEDOS + ["polegar"]:
+			var os := r._mao._osso; var p: Vector3 = r.global_transform.affine_inverse() * os.global_transform * os.get_bone_global_pose(os.find_bone(d + "_4")).origin
+			var raio := Vector2(p.x, p.y).length()
+			ok(raio > RelogioDeBolso.RAIO + 0.006 and raio < 0.102 and p.z > 0.012 and p.z < 0.034, "dedo no aro", [d, k, raio, p.z])
+	for b in 3:
+		var v: PackedVector3Array = (r._tampa as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		r._tampa.rotation.x = deg_to_rad(RelogioDeBolso.ABRE * b * 0.5)
+		var alto := -9.0
+		for q in v: alto = maxf(alto, (r._tampa.transform * q).z)
+		ok(alto < 0.20, "a tampa não chega no olho", alto)
+	r.mostrar(1.0, true, 1.0); ok(r.aberta() == 1.0, "abre"); r.mostrar(1.0, false, 0.2); ok(r.aberta() <= 0.2, "fecha antes de a mão descer")
+	ok(r.find_children("*", "OmniLight3D", true, false).is_empty(), "sem luz extra na mão")
+	r.free()
 	ok(RelogioDeCinto.forca(1.0, 3.0) > 0.95, "vida cheia: luz forte e parada")
 	var pouco: Array = range(40).map(func(i: int) -> float: return RelogioDeCinto.forca(0.1, i * 0.05))
 	ok(pouco.max() < 0.5 and pouco.max() - pouco.min() > 0.15, "vida baixa: luz fraca e pulsando")

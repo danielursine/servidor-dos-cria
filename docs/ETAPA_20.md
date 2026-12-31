@@ -55,3 +55,14 @@ O ramo `claude/ferramentas-0.12` entrou inteiro no histórico. Onde os dois fize
 - **Controle:** RT ataca, LT mira ou apara, RB trava, R3 agacha e desliza, L3 alterna correr (soltar o analógico desliga), B só rola, A pula. Troca antiga que usava L3, R3 ou RB volta ao padrão (`Acoes.migrar_mapa`).
 - **Provas:** `cenario=gamesir` (só eventos de botão), `duplas`, `telhados` (192 provas; `so=gaia,par`, `so=gaia,impar`, `so=mercurio` dividem). No GameSir de verdade, só o Daniel confirma.
 - **Links de outros motores:** o ramo desligou os atalhos de Unity, Unreal e three.js em `.claude/skills`; as skills continuam em `.agents/skills`.
+
+## 0.12.1, mensagens 2, 3 e 4 do pedido 23: mão, relógio e noite
+**Defeitos achados na versão reprovada:** dedos encobertos pela caixa, só com a ponta gorda à vista; polegar reto por cima do aro; unha enfiada na carne; corrente de anéis de seis lados soltos no ar; tampa do tamanho do relógio aberta de frente para o olho; relógio facetado; bigorna chapada no miolo; ouro e pele pintados de rosa pela luz roxa da noite.
+- **Mão:** a mesma base MIT, agora alisada e com unhas pousadas na pele. `ferramentas/pose_da_mao.py` resolve a pose: ponta de cada dedo no aro, polegar na lateral.
+- **Relógio, corrente e braçadeira:** modelados no Blender por `ferramentas/relogio_blender.py`. Elo oval encadeado que cai pelo peso; tampa com dobradiça embaixo, quase de perfil quando aberta, martelo gravado por fora. Sem bigorna.
+- **Mostrador:** I a XX, corações sobre louça clara, ponteiro preto curto no coração, azul comprido no número.
+- **Luz:** `relogio.gdshader` tem luz própria; do mundo só vem o quanto é dia. A lâmpada extra da noite saiu.
+- **Movimento:** ao soltar, a tampa fecha e só depois a mão desce. Pancada larga na hora.
+- **Tamanho:** 16% menor na tela.
+- **Peso com ele aberto:** 13.120 triângulos e 20 chamadas a mais; guardado, nada. FPS e calor só no S21+.
+- **Provas:** `cenario=mao20` (fotos), filmes `g1` e `g3`, `peso_relogio`, `testes/prova_relogio.tscn` (só o relógio, 4 s), teste `relogio`.
