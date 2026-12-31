@@ -102,7 +102,7 @@ static func _chale(n: Node3D, o: Obra, telha: Color, venez: Color) -> void:
 	var topo := o.chamine(Vector3(1.9, y + h, -1.1), 2.7)
 	o.erguer(n)
 	Obra.fumaca(n, topo)
-	Estruturas.parede(n, Vector3(0, 1.6, 0), Vector3(w + 0.3, 3.2, p + 0.3))
+	Estruturas.parede(n, Vector3(0, 1.45, 0), Vector3(w + 0.3, 2.9, p + 0.3))      # para abaixo do beiral
 
 static func _sobrado(n: Node3D, o: Obra, telha: Color, venez: Color) -> void:
 	var w := 4.8; var p := 4.6; var y := 0.36; var h := 2.6; var w2 := 5.4; var p2 := 5.2; var h2 := 2.3; var alt := 2.5
@@ -127,7 +127,6 @@ static func _sobrado(n: Node3D, o: Obra, telha: Color, venez: Color) -> void:
 	Obra.fumaca(n, topo)
 	Estruturas.parede(n, Vector3(0, 1.4, 0), Vector3(w + 0.3, 2.8, p + 0.3))
 	Estruturas.parede(n, Vector3(0, 4.2, 0), Vector3(w2, 2.8, p2))
-	Estruturas.parede(n, Vector3(1.75, 2.0, -p * 0.5 - 0.55), Vector3(1.25, 4.8, 1.1))      # chaminé
 
 static func _em_l(n: Node3D, o: Obra, telha: Color, venez: Color) -> void:
 	var w := 6.8; var p := 4.2; var y := 0.36; var h := 2.55; var alt := 1.9
@@ -154,6 +153,7 @@ static func _em_l(n: Node3D, o: Obra, telha: Color, venez: Color) -> void:
 	var a := Vector3(-0.35, 2.42, zf + 0.35); var b := Vector3(3.55, 2.42, zf + 0.35); var c := Vector3(3.55, 2.92, p * 0.5 + 0.5); var dd := Vector3(-0.35, 2.92, p * 0.5 + 0.5)
 	o.m.quad(a + Vector3.UP * 0.1, b + Vector3.UP * 0.1, c + Vector3.UP * 0.1, dd + Vector3.UP * 0.1, telha, Vector3(1.6, 0, 3))
 	o.m.tex(o.madeira, 0.8).quad(a, b, c, dd, o.viga, Vector3(1.6, 9, 3))
+	o.laje([a, b, c, dd], Vector3(0, 0.1, 0))
 	o.m.tex().quad(a, b, b + Vector3.UP * 0.1, a + Vector3.UP * 0.1, Obra.cor("#7a2a1e"), Vector3(1.6, 2.4, 0))
 	o.m.quad(b, c, c + Vector3.UP * 0.1, b + Vector3.UP * 0.1, Obra.cor("#7a2a1e"), Vector3(0, 2.5, 3))
 	# Banco na varanda.
@@ -163,8 +163,8 @@ static func _em_l(n: Node3D, o: Obra, telha: Color, venez: Color) -> void:
 	var topo := o.chamine(Vector3(2.1, y + h, -0.9), 2.5)
 	o.erguer(n)
 	Obra.fumaca(n, topo)
-	Estruturas.parede(n, Vector3(0, 1.6, 0), Vector3(w + 0.3, 3.2, p + 0.3))
-	Estruturas.parede(n, Vector3(-1.9, 1.6, p * 0.5 + 0.9), Vector3(wa + 0.3, 3.2, 1.9))
+	Estruturas.parede(n, Vector3(0, 1.45, 0), Vector3(w + 0.3, 2.9, p + 0.3))      # para abaixo do beiral
+	Estruturas.parede(n, Vector3(-1.9, 1.45, p * 0.5 + 0.9), Vector3(wa + 0.3, 2.9, 1.9))
 	Estruturas.parede(n, Vector3(1.6, -0.1, p * 0.5 + 0.95), Vector3(3.7, 0.56, 1.7))
 	for x: float in [0.0, 3.2]: Estruturas.parede(n, Vector3(x, 1.2, zf), Vector3(0.2, 2.4, 0.2))
 	Estruturas.parede(n, Vector3(-1.78, 0.1, 4.28), Vector3(1.2, 0.8, 0.7))
@@ -298,7 +298,7 @@ static func _armazem(n: Node3D, o: Obra) -> void:
 	_saco(o.d, Vector3(1.75, 0, z + 0.65), 0.34); _saco(o.d, Vector3(2.35, 0, z + 0.7), 0.3)
 	_barril(o.d, Vector3(2.3, 0, z + 1.35), 0.3, 0.8, "mercurio_madeira_meio-prateada", Color("#a89c96"))
 	o.erguer(n)
-	Estruturas.parede(n, Vector3(0, 1.8, 0), Vector3(w + 0.34, 3.6, p + 0.34))
+	Estruturas.parede(n, Vector3(0, 1.69, 0), Vector3(w + 0.34, 3.38, p + 0.34))
 	Estruturas.parede(n, Vector3(-1.9, 0.5, z + 0.78), Vector3(1.4, 1.1, 0.95))
 	Estruturas.parede(n, Vector3(2.1, 0.45, z + 0.95), Vector3(1.2, 1.0, 1.3))
 

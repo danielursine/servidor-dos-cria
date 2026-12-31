@@ -85,7 +85,7 @@ func _inaugurar() -> void:
 
 func _predio() -> void:
 	_sombra = Malha.new()
-	var o := Obra.new()
+	var o := Obra.new(); o.oco = true
 	var m := o.m; var d := o.d
 	var i := Malha.new(); i.varia = 0.02          # móveis: malha à parte, com sombra, que some de longe
 	o.viga = [Color("#7a5236"), Color("#6b4630"), Color("#5a3a2a")][_nivel]

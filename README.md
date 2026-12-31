@@ -25,8 +25,8 @@ Feito em **Godot 4.5** (GDScript, renderizador Compatibility). Cenário, bichos,
 | Mirar o arco / aparar | LT | Q | Aparar |
 | Pular / confirmar | A | Espaço | Pular |
 | Rolar / voltar | B | C ou Ctrl | Rolar |
-| Agachar; correndo, deslizar | L3 ou R3 | Z | Agachar |
-| Correr | Segurar B (rola e sai correndo) | Shift | Puxar o analógico além da borda |
+| Agachar; correndo, deslizar | R3 | Z | Agachar |
+| Correr (um clique liga) | L3 | Shift | Puxar o analógico além da borda |
 | Usar, falar, coletar | Y | E | Usar (aparece perto de algo) |
 | Poder da arma ou magia (segurar troca) | LB | F | Poder |
 | Trocar arma (segurar abre a roda) | Direcional para baixo | 1 | Arma |

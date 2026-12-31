@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["fama", "gaveta", "gatilho", "placa_chefe", "dados", "sombreadores", "relogio", "vigia", "serrilhado", "sono", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "nivel", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "save", "prontos", "lendas", "criativo"]:
+	for f: String in ["fama", "gaveta", "gatilho", "placa_chefe", "dados", "sombreadores", "relogio", "vigia", "serrilhado", "sono", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "nivel", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "telhado", "duplas", "controle_novo", "save", "prontos", "lendas", "criativo"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -759,7 +759,7 @@ func t_golpes() -> void:
 			lista = b.leves + [b.pesado]
 			for k: String in ["ritmo", "perfeito"]: if b.has(k): lista.append(b[k])
 		for g: Dictionary in lista:
-			ok(Animador.ACOES.has(g.anim) and float(g.ativo[0]) < float(g.ativo[1]) and float(g.ativo[1]) <= float(g.dur), "%s: golpe %s possível" % [f, g.anim])
+			ok(Animador.ACOES.has(str(g.anim).trim_suffix("~")) and float(g.ativo[0]) < float(g.ativo[1]) and float(g.ativo[1]) <= float(g.dur), "%s: golpe %s possível" % [f, g.anim])
 	var it := FabricaItem.inicial("martelo_hefesto", Dados.forja.inicial.martelo_hefesto)
 	ok(Combate.familia(it) == "martelo" and Combate.familia({}) == "adaga", "família pelo que está na mão")
 	var m := Combate.golpes_da_arma(it)
@@ -1253,6 +1253,59 @@ func t_casa() -> void:
 		var antes: int = Jogo.d.upgrades.size(); SaveSistema.migrar(Jogo.d)
 		ok(Jogo.d.upgrades.size() == antes, "migrar de novo não muda nada")
 
+## O telhado barra o corpo e nenhuma água passa do que o ferreiro sobe andando (50 graus).
+func t_telhado() -> void:
+	for q: Array in [["duas", 0.0], ["duas", 90.0], ["quatro", 0.0]]:
+		var o := Obra.new(); o.em(Vector3.ZERO, q[1])
+		if q[0] == "duas": o.duas_aguas(6.0, 4.8, 3.0, 2.1, Casas.TELHA, Color.WHITE, Color.WHITE)
+		else: o.quatro_aguas(5.4, 4.8, 5.9, 2.2, Casas.PRATA, Color.WHITE, Color.WHITE)
+		ok(o._agua.size() == (3 if q[0] == "duas" else 1), "telhado %s: pedaços" % q[0], o._agua.size())
+		var teto := -INF
+		for p in o._agua: for v in p: teto = maxf(teto, v.y)
+		ok(teto > 5.0 and teto < 8.5, "telhado %s vai até a cumeeira" % q[0], teto)
+	var f := Obra.new(); f.oco = true; f.duas_aguas(6.0, 4.8, 3.0, 2.1, Casas.TELHA, Color.WHITE, Color.WHITE)
+	ok(f._agua.size() == 2, "forja aberta: só a casca, sem sótão maciço")
+	for p: Array in ForjaCasa.PLANTA: ok(rad_to_deg(atan2(p[3], (ForjaCasa.FRENTE - p[1] + 0.3) * 0.5)) < 50.0, "telhado da forja se sobe andando")
+
+func t_duplas() -> void:
+	Jogo.nova_partida(-1, "Teste", {})
+	var da := func(tp: String, m := "minerio_ferro") -> Dictionary:
+		var it := Criativo.simples(tp, m); it.uid = int(Jogo.d.prox_uid); Jogo.d.prox_uid = it.uid + 1; Jogo.d.itens.append(it); return it
+	var a1: Dictionary = da.call("adaga"); var a2: Dictionary = da.call("adaga"); var m1: Dictionary = da.call("espadao"); var m2: Dictionary = da.call("espadao")
+	var e1: Dictionary = da.call("espada"); var e2: Dictionary = da.call("espada", "minerio_mercurio"); var e3: Dictionary = da.call("espada", "minerio_mercurio"); var esc: Dictionary = da.call("escudo", "madeira_carvalho")
+	ok(Duplas.motivo(a1, a2) == "" and Duplas.motivo(m1, m2) != "" and Duplas.motivo(a1, m1) != "", "duas adagas sim, duas gigantes não")
+	ok(Duplas.motivo(e1, a1) == "" and Duplas.motivo(e2, e3) != "", "espada com adaga sim; duas espadas de mercúrio pesam demais", [Duplas.carga(e1), Duplas.carga(e2)])
+	ok(Duplas.motivo({}, a1) != "" and Duplas.motivo(a1, a1) != "", "precisa de outra arma na direita")
+	Jogo.d.equipado = {"arma": a1.uid, "escudo": esc.uid}
+	ok(Duplas.por(a2) and Duplas.ativa() and not Jogo.d.equipado.has("escudo"), "segunda arma toma o lugar do escudo")
+	ok(Duplas.ritmo() == 1.0, "par leve não atrasa", Duplas.ritmo())
+	var mv := Combate.golpes_da_arma(Jogo.equipado("arma"))
+	ok(mv.leves.size() == 5 and mv.leves.any(func(g: Dictionary) -> bool: return str(g.anim).ends_with("~")), "combo de duas mãos usa a esquerda")
+	for g: Dictionary in mv.leves + [mv.pesado, mv.perfeito, mv.ritmo]: ok(AnimadorClipes.GOLPES.has(str(g.anim).trim_suffix("~")) and g.ativo[1] < g.dur, "golpe %s tem clipe" % g.anim)
+	Jogo.equipar(a2); ok(not Duplas.ativa() and int(Jogo.d.equipado.arma) == int(a1.uid), "guardar a da esquerda não mexe na direita")
+	Duplas.por(a2); var antes: Variant = Jogo.d.equipado.arma; Jogo.d.equipado.arma = a2.uid; Duplas.conferir(antes)
+	ok(int(Jogo.d.equipado.arma2) == int(a1.uid), "pegar a da esquerda troca as duas de mão")
+	Jogo.equipar(m1); ok(not Duplas.ativa(), "montante na mão guarda a segunda arma")
+	Jogo.d.equipado = {"arma": a1.uid, "arma2": a2.uid}; Jogo.equipar(esc); ok(not Duplas.ativa(), "escudo no braço guarda a segunda arma")
+	Jogo.d.equipado = {"arma": a1.uid, "arma2": a2.uid}; Jogo.remover_item(int(a2.uid)); ok(not Duplas.ativa(), "vender a segunda arma tira da mão")
+
+func t_controle_novo() -> void:
+	var antes := Acoes.trocas.duplicate(true); var disp := Acoes.dispositivo
+	Acoes.aplicar_mapa({})
+	ok(Acoes.entradas("agachar").pad == [JOY_BUTTON_RIGHT_STICK] and Acoes.entradas("travar_mira").pad == [JOY_BUTTON_RIGHT_SHOULDER] and Acoes.entradas("correr").pad == [JOY_BUTTON_LEFT_STICK], "R3 agacha, RB mira, L3 corre")
+	var vistos := []
+	for a: String in Acoes.MAPA: for b: int in Acoes.entradas(a).pad: ok(not b in vistos, "botão sem repetir em " + a); vistos.append(b)
+	var velho := {"pular": {"pad": [JOY_BUTTON_B], "eixo": [], "tecla": [KEY_SPACE], "mouse": []}, "desviar": {"pad": [JOY_BUTTON_A], "eixo": [], "tecla": [KEY_C], "mouse": []}, "correr": {"pad": [JOY_BUTTON_RIGHT_STICK], "eixo": [], "tecla": [KEY_X], "mouse": []}}
+	var n := Acoes.migrar_mapa(velho)
+	ok(n.pular.pad == [JOY_BUTTON_B] and not n.correr.has("pad") and n.correr.tecla == [KEY_X], "troca antiga fica, só L3, R3 e RB vão ao padrão novo", n)
+	var preso := Acoes.migrar_mapa({"pular": {"pad": [JOY_BUTTON_X], "eixo": [], "tecla": [KEY_SPACE], "mouse": []}, "atacar_forte": {"pad": [JOY_BUTTON_LEFT_STICK], "eixo": [], "tecla": [KEY_K], "mouse": []}})
+	ok(not preso.pular.has("pad") and preso.pular.tecla == [KEY_SPACE], "se sobrar botão repetido, o controle volta ao padrão", preso)
+	Acoes.dispositivo = "controle"; Acoes.parar_corrida()
+	var e := InputEventJoypadButton.new(); e.button_index = JOY_BUTTON_LEFT_STICK; e.pressed = true
+	Acoes._input(e); ok(Acoes.correndo(), "um clique no L3 liga a corrida")
+	Acoes._input(e); ok(not Acoes.correndo(), "outro clique desliga")
+	Acoes.aplicar_mapa(antes); Acoes.dispositivo = disp
+
 func t_save() -> void:
 	Jogo.nova_partida(2, "Teste", {"cabelo": 2})
 	Jogo.dar("garra_dodo", 3, true)
@@ -1463,12 +1516,9 @@ func t_gatilho() -> void:
 		if Acoes.apertou(e, "atacar"): n += 1
 		if Acoes.soltou(e, "atacar"): s += 1
 	ok(n == 1 and s == 1, "um aperto de gatilho é uma pancada só", [n, s])
-	for par: Array in [["atacar", "RT"], ["aparar", "LT"], ["pular", "A"], ["desviar", "B"], ["pausar", "Start"], ["mapa", "Select"], ["travar_mira", "RB"]]:
+	for par: Array in [["atacar", "RT"], ["aparar", "LT"], ["pular", "A"], ["desviar", "B"], ["pausar", "Start"], ["mapa", "Select"], ["travar_mira", "RB"], ["agachar", "R3"], ["correr", "L3"]]:
 		ok(Acoes.nome_em(par[0], "controle") == par[1], "controle: %s no %s" % par, Acoes.nome_em(par[0], "controle"))
 
-	for b: int in [JOY_BUTTON_LEFT_STICK, JOY_BUTTON_RIGHT_STICK]:
-		var e := InputEventJoypadButton.new(); e.button_index = b; e.pressed = true
-		ok(e.is_action("agachar") and not e.is_action("travar_mira"), "os dois analógicos agacham")
 	var usados := {}
 	for a: String in Acoes.MAPA:
 		for b: int in Acoes.entradas(a).pad: ok(not usados.has(b), "um botão, uma ação", [a, usados.get(b)]); usados[b] = a

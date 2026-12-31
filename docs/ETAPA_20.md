@@ -5,7 +5,7 @@ Uma parte por vez, cada uma com foto, vídeo e APK, na ordem abaixo.
 | Parte | O que entra | Situação |
 |---|---|---|
 | A | Céu: sol e lua com rosto, noite roxa, luz de cogumelo/cristal/fada; mercúrio espelhado; bumerangue na mão; HUD v2; controles do GameSir; barra de vida de boss | 0.11, esperando a palavra do Daniel |
-| B | Mão do relógio, nome e fama da forja | 0.12, esperando a palavra do Daniel |
+| B | Mão do relógio, nome e fama da forja | 0.12: relógio e mão reprovados, refazer; correções em `PROMPT_23_CORRECAO_0121.md` |
 | C | Mundo aberto conectado, streaming | |
 | D | Boss Romântico Sombrio de Vênus | |
 | E | Caverna, aranha gigante, conjunto e espada, teia | |
@@ -47,3 +47,11 @@ A HUD inteira custa 24 chamadas de desenho; na 0.10 eram 19. FPS e calor só no 
 | Vênus | 309.883 | 303.889 | 136 | 130 |
 
 O sorteio de bichos e plantas faz o número variar entre uma medida e outra. FPS e calor só no S21+.
+
+## 0.12.1, mensagem 1 do pedido 23: ramos juntos e controles
+O ramo `claude/ferramentas-0.12` entrou inteiro no histórico. Onde os dois fizeram a mesma coisa (nome e fama, placa, mão do relógio), ficou a versão que o Daniel já tinha no APK 0.12; a outra está no ramo.
+- **Veio do ramo:** telhados sólidos (`Obra._agua`, grupo "telhado"; casa fechada tem sótão maciço, a forja só a casca, chaminé barra), HUD sem o fio entre os botões, armas duplas (`scripts/combate/duplas.gd`), skills de Blender e `godot-captura`.
+- **Armas duplas:** adaga, espada curta, espada e machado, pela soma da carga (tamanho x material). Até 1,4 não atrasa; em 2,9 o ritmo cai para 0,78; acima não deixa. Montante, martelo, lança e arco pedem as duas mãos. Ocupa a mão do escudo.
+- **Controle:** RT ataca, LT mira ou apara, RB trava, R3 agacha e desliza, L3 alterna correr (soltar o analógico desliga), B só rola, A pula. Troca antiga que usava L3, R3 ou RB volta ao padrão (`Acoes.migrar_mapa`).
+- **Provas:** `cenario=gamesir` (só eventos de botão), `duplas`, `telhados` (192 provas; `so=gaia,par`, `so=gaia,impar`, `so=mercurio` dividem). No GameSir de verdade, só o Daniel confirma.
+- **Links de outros motores:** o ramo desligou os atalhos de Unity, Unreal e three.js em `.claude/skills`; as skills continuam em `.agents/skills`.

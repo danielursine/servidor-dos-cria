@@ -73,7 +73,7 @@ func _controles() -> void:
 	for a: String in Acoes.MAPA:
 		if a.begins_with("camera_") or (a.begins_with("mover_") and disp == "controle"): continue
 		var b := botao(esq, Acoes.nome_em(a, "toque"), _capturar.bind(a))
-		var l := Tema.rotulo(" ou ".join(Acoes.nomes_de(a, disp)) if not Acoes.nomes_de(a, disp).is_empty() else "segurar " + Acoes.nome_em("desviar", disp), 26, Color("#ffd98a"), Tema.negrito())
+		var l := Tema.rotulo(" ou ".join(Acoes.nomes_de(a, disp)) if not Acoes.nomes_de(a, disp).is_empty() else "sem botão", 26, Color("#ffd98a"), Tema.negrito())
 		l.set_anchors_and_offsets_preset(PRESET_RIGHT_WIDE)
 		l.grow_horizontal = GROW_DIRECTION_BEGIN
 		l.offset_right = -18

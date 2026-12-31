@@ -12,6 +12,8 @@ var madeira := "gaia_madeira_casa"
 var viga := Color("#6b4630")
 var folha_porta := Color("#8a5632")
 var vidro := cor("#ffbe55")
+var oco := false              ## telhado que se vê por dentro (forja): só a casca barra; nas casas fechadas o sótão é maciço
+var _agua: Array[PackedVector3Array] = []      ## pedaços convexos do telhado, já na moldura da peça
 
 ## Cor lisa de uma peça.
 static func cor(hex: String) -> Color: return Color(hex)
@@ -158,6 +160,8 @@ func duas_aguas(w: float, prof: float, y: float, alt: float, tex: String, c: Col
 		m.tex(forro, 0.7)
 		for q: float in [-1.0, 1.0]:
 			viga_de(m, Vector3(lx * q, baixo - 0.05, (lz + 0.03) * s), Vector3(lx * q, y + alt + up.y * 0.8, 0), 0.24, viga, 0.09)
+		laje([a, b, f, g], up)
+	if not oco: _agua.append(m.base * PackedVector3Array([Vector3(-w * 0.5, y, -prof * 0.5), Vector3(w * 0.5, y, -prof * 0.5), Vector3(w * 0.5, y, prof * 0.5), Vector3(-w * 0.5, y, prof * 0.5), Vector3(-w * 0.5, y + alt, 0), Vector3(w * 0.5, y + alt, 0)]))
 	# Cumeeira: canudos de barro, um depois do outro.
 	m.tex()
 	var cc := cumeeira if cumeeira.a > 0.0 else borda.lightened(0.1)
@@ -165,6 +169,18 @@ func duas_aguas(w: float, prof: float, y: float, alt: float, tex: String, c: Col
 	for i in n:
 		var x := -lx + (i + 0.5) * lx * 2.0 / n
 		m.em(Vector3(x - lx / n * 1.06, y + alt + up.y * 0.72, 0), Vector3(0, 0, -90)).cilindro(0.15, 0.125, lx * 2.12 / n, 7, cc.lightened(0.10 * (i % 2)))
+
+## Água do telhado que barra o corpo: segue a inclinação pintada, para andar, pular e deslizar em cima.
+func laje(cantos: Array, grossura: Vector3) -> void:
+	var p := PackedVector3Array()
+	for c: Vector3 in cantos: p.append(m.base * c); p.append(m.base * (c + grossura))
+	_agua.append(p)
+
+## Bloco de pé que barra (chaminé).
+func pilar(p: Vector3, tam: Vector3) -> void:
+	var c: Array = []
+	for x: float in [-0.5, 0.5]: for z: float in [-0.5, 0.5]: c.append(p + Vector3(x * tam.x, 0, z * tam.z))
+	laje(c, Vector3(0, tam.y, 0))
 
 ## Empena triangular que fecha a parede até a cumeeira. lado: -1 ou 1 em X.
 func empena(w: float, prof: float, y: float, alt: float, lado: float, tex: String, c: Color) -> void:
@@ -180,6 +196,7 @@ func quatro_aguas(w: float, prof: float, y: float, alt: float, tex: String, c: C
 	var p := [Vector3(-lx, y, -lz), Vector3(lx, y, -lz), Vector3(lx, y, lz), Vector3(-lx, y, lz)]
 	var g := Vector3(-k, y + alt, 0); var f := Vector3(k, y + alt, 0)
 	var o := Vector3(0, y, 0)
+	_agua.append(m.base * PackedVector3Array(p + [p[0] + e, p[1] + e, p[2] + e, p[3] + e, g + e, f + e]))
 	m.em(Vector3.ZERO).tex(tex, 0.6)
 	m.quad(p[3] + e, p[2] + e, f + e, g + e, c, o); m.quad(p[1] + e, p[0] + e, g + e, f + e, c, o)
 	m.tri(p[2] + e, p[1] + e, f + e, c.darkened(0.04), o); m.tri(p[0] + e, p[3] + e, g + e, c.darkened(0.04), o)
@@ -207,6 +224,7 @@ func toldo(pos: Vector3, giro: float, larg: float, prof: float, queda: float, c1
 func chamine(p: Vector3, alt: float, lado := 0.8, tex := "gaia_pedra_cinza-quente", c := Color("#9a8f84")) -> Vector3:
 	m.tex(tex, 0.6)
 	bloco(m, p, Vector3(lado, alt, lado * 0.85), c, 0.04)
+	pilar(p, Vector3(lado, alt + 0.36, lado * 0.85))
 	bloco(m, p + Vector3.UP * alt, Vector3(lado + 0.2, 0.16, lado * 0.85 + 0.2), c.lightened(0.12), 0.05)
 	bloco(m, p + Vector3.UP * (alt + 0.16), Vector3(lado * 0.72, 0.2, lado * 0.6), c, 0.04)
 	m.tex().em(p + Vector3.UP * (alt + 0.365)).caixa(Vector3(lado * 0.5, 0.01, lado * 0.4), cor("#1a1412"))
@@ -215,6 +233,12 @@ func chamine(p: Vector3, alt: float, lado := 0.8, tex := "gaia_pedra_cinza-quent
 ## Entrega as malhas ao nó. A de miudezas some a 42 m e não projeta sombra.
 func erguer(n: Node3D) -> void:
 	Estruturas.barrar_camera_de(m.no(n))
+	if not _agua.is_empty():
+		var corpo := StaticBody3D.new(); corpo.add_to_group("telhado")
+		for p in _agua:
+			var fo := ConvexPolygonShape3D.new(); fo.points = p
+			var cs := CollisionShape3D.new(); cs.shape = fo; corpo.add_child(cs)
+		n.add_child(corpo)
 	var mi := d.no(n)
 	mi.visibility_range_end = 42.0
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

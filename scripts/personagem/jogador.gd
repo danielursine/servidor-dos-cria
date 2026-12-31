@@ -81,7 +81,6 @@ var vampiro: Vampiro
 var _t_desvio := 0.0       ## pausa entre dois desvios automáticos
 var _quem: Node           ## quem bateu por último
 var _flutua := 0.0         ## quanto ainda plana neste pulo
-var _t_segura := 0.0       ## há quanto tempo o Rolar está apertado no controle
 var agachado := false      ## anda baixo e quieto: bicho só nota de perto
 var _corpo: CollisionShape3D
 var _baixo := false
@@ -128,9 +127,16 @@ func _ready() -> void:
 	vestir()
 
 # ---------------------------------------------------------------- equipamento
+var _malha_e: MeshInstance3D      ## segunda arma, na mão esquerda
+
+## A arma que está batendo agora: golpe com "~" é o da mão esquerda.
+func _da_vez() -> Dictionary: return Duplas.esquerda() if _mao_e() else Jogo.equipado("arma")
+func _mao_e() -> bool: return str(_golpe.get("anim", "")).ends_with("~") and Duplas.ativa()
+
 func vestir() -> void:
 	var a := Jogo.equipado("arma")
 	_por_na_mao(a)
+	_malha_e = Duplas.vestir(modelo, _malha_e)
 	acumulo = 0
 	trajar(modelo, Jogo.equipado("escudo"), Jogo.equipado("peito"), Jogo.equipado("pes"), Jogo.equipado("cabeca"), Jogo.equipado("anel"))
 	if Vampiro.ativo(): vampiro.nasceu()
@@ -381,7 +387,8 @@ func _physics_process(delta: float) -> void:
 	agil *= estados.lentidao() * vampiro.vel()
 	match estado:
 		"livre":
-			var correndo := quer_correr() and folego > 1.0 and dir.length() > 0.3
+			if dir.length() < 0.3 or folego <= 1.0: Acoes.parar_corrida()
+			var correndo := Acoes.correndo() and folego > 1.0 and dir.length() > 0.3
 			if correndo: agachado = false
 			var v := (Evolucao.vel_correr() if correndo else VEL_AGACHADO if agachado else VEL_ANDAR) * agil
 			vel_alvo = dir * v
@@ -626,6 +633,7 @@ func _physics_process(delta: float) -> void:
 	rastro.passar(delta, corta, ponta_arma(), ponta_arma(0.42))
 	_t_pega = maxf(0.0, _t_pega - delta)
 	_arma_malha.visible = _adagas_fora < 1 and not _arma_no_ar
+	if is_instance_valid(_malha_e): _malha_e.visible = _malha_e.mesh != null and not estado in ["coletar", "pegar", "relogio"]
 	_ambiente(delta)
 
 static func v2_de(v: Vector3) -> float: return Vector2(v.x, v.z).length()
@@ -648,11 +656,8 @@ func _ate_o_alvo(v: Vector3, delta: float) -> Vector3:
 func _virar(d: Vector3, delta: float, k: float) -> void:
 	if Vector2(d.x, d.z).length() > 0.01: rotation.y = lerp_angle(rotation.y, atan2(-d.x, -d.z), 1.0 - exp(-k * delta))
 
-## No controle correr não tem botão próprio: rola no toque e, se o dedo continuar no Rolar, sai correndo.
-func quer_correr() -> bool: return Input.is_action_pressed("correr") or _t_segura > 0.28
 
 func _ler_acoes() -> void:
-	_t_segura = _t_segura + get_physics_process_delta_time() if Acoes.dispositivo == "controle" and Input.is_action_pressed("desviar") else 0.0
 	for a: String in ["pular", "desviar", "atacar", "atacar_forte", "aparar", "interagir", "ver_vida", "agachar"]:
 		if Input.is_action_just_pressed(a): _guardar(a)
 	_ler_poder()
@@ -818,10 +823,13 @@ func _dir_golpe(dir: Vector3) -> Vector3:
 
 func _vel_ataque() -> float:
 	var a := Jogo.equipado("arma")
+	if Duplas.ativa(): return (float(a.atributos.get("vel", 1.0)) + float(Duplas.esquerda().atributos.get("vel", 1.0))) * 0.5 * Duplas.ritmo()
 	return float(a.atributos.get("vel", 1.0)) if not a.is_empty() else 1.2
 
 ## Ponta de verdade da arma na mão (k = 1) ou um ponto no meio do cabo para a ponta.
-func ponta_arma(k := 1.0) -> Vector3: return _arma_no.global_transform * Vector3(0, _comprimento * k, 0)
+func ponta_arma(k := 1.0) -> Vector3:
+	if _mao_e() and estado == "golpe" and is_instance_valid(_malha_e) and _malha_e.mesh: return _malha_e.global_transform * Vector3(0, _malha_e.mesh.get_aabb().end.y * k, 0)
+	return _arma_no.global_transform * Vector3(0, _comprimento * k, 0)
 
 func _carregar(acao: String) -> void:
 	var a := Jogo.equipado("arma")
@@ -894,7 +902,7 @@ func _atacar(forte: bool, no_ponto := false) -> void:
 	_ja = []
 	_saiu = false
 	_gastar(custo)
-	rastro.comecar(RastroLamina.cores_de(a, untado), forte)
+	rastro.comecar(RastroLamina.cores_de(_da_vez(), untado), forte)
 	_ir("golpe", float(_golpe.dur))
 
 func _flecha() -> Dictionary:
@@ -918,7 +926,7 @@ func montar_golpe(a: Dictionary, mult: float, forte: bool) -> Dictionary:
 	return {"chipre": FabricaItem.efeito(a, "amizade"), "dano": dano * mult * Evolucao.mult_dano(), "naturezas": nat, "origem": global_position, "autor": self, "empurra": (7.0 if forte else 2.2) + (6.0 if int(untado.get("golpes", 0)) > 0 and untado.get("slime", false) else 0.0), "cor": RastroLamina.cores_de(a, untado)[0], "pesado": forte, "estilo": Combate.familia(a), "untado": untado, "angulo": randf_range(-0.5, 0.5)}
 
 func _acertar(g: Dictionary) -> void:
-	var a := Jogo.equipado("arma")
+	var a := _da_vez()
 	if g.get("projetil", false):
 		if not _saiu:
 			_saiu = true
@@ -929,6 +937,8 @@ func _acertar(g: Dictionary) -> void:
 		if _pesado and a.has("lenda"): Lendas.ao_descer(self, a)
 		Som.tocar("vento_forte" if _pesado else "vento", clampf(float(a.get("atributos", {}).get("vel", 1.2)), 0.7, 1.4))
 	var golpe := montar_golpe(a, float(g.mult), _pesado)
+	if _mao_e(): golpe.dano = float(golpe.dano) * Duplas.ESQUERDA
+	elif g.get("as_duas", false) and Duplas.ativa(): golpe.dano = float(golpe.dano) + float(montar_golpe(Duplas.esquerda(), float(g.mult), _pesado).dano) * 0.5
 	golpe.quebra = g.get("quebra", false)
 	golpe.ergue = g.get("ergue", 0.0)
 	if g.get("atravessa", false): golpe.empurra = 0.6
@@ -1475,7 +1485,9 @@ func _atender() -> void:
 func empunhar(uid: int) -> void:
 	var it := Jogo.item(uid)
 	if it.is_empty(): return
+	var antes: Variant = Jogo.d.equipado.get("arma")
 	Jogo.d.equipado["arma"] = uid
+	Duplas.conferir(antes)
 	_hab = 0
 	Jogo.equipamento_mudou.emit()
 	Jogo.avisar(it.nome)
@@ -1488,7 +1500,7 @@ func progresso_no() -> float:
 func carga_visivel() -> float: return snappedf(clampf(_carga / CARGA_CHEIA, 0.0, 1.0), 0.04) if estado == "carregar" else 0.0
 
 func trocar_arma() -> void:
-	var armas: Array = Jogo.d.itens.filter(func(i: Dictionary) -> bool: return Dados.tipos[i.tipo].espaco == "arma")
+	var armas: Array = Jogo.d.itens.filter(func(i: Dictionary) -> bool: return Dados.tipos[i.tipo].espaco == "arma" and int(i.uid) != int(Jogo.d.equipado.get("arma2", -1)))
 	if armas.size() < 2 or estado != "livre": return
 	var i := 0
 	for k in armas.size():

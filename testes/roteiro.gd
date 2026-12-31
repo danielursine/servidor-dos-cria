@@ -4527,23 +4527,6 @@ func c_bana20() -> void:
 	await levar(b.global_position.x, b.global_position.z + 12.0, 0.0); await seg(1.6); await foto("a")
 	b.vida = float(b.def.vida) * 0.4; await seg(0.25); await foto("b")
 
-## Controle de verdade: B rola e, seguro, corre; R3 e L3 agacham; correndo, deslizam; RB trava a mira.
-func c_pad20() -> void:
-	RenderingServer.render_loop_enabled = false
-	await comecar("gaia", 12.0); _limpar_bichos(); await levar(4, 20, 0.0); var j: Jogador = Jogo.jogador
-	var bt := func(b: int, ap: bool) -> void:
-		var e := InputEventJoypadButton.new(); e.button_index = b; e.pressed = ap; Input.parse_input_event(e)
-	var eixo := InputEventJoypadMotion.new(); eixo.axis = JOY_AXIS_LEFT_X; eixo.axis_value = 1.0; Input.parse_input_event(eixo)
-	await seg(0.5); print("PAD andando %.1f" % Jogador.v2_de(j.velocity))
-	bt.call(JOY_BUTTON_B, true); await seg(0.1); print("PAD toque B: ", j.estado); await seg(1.2); print("PAD B seguro: %s %.1f" % [j.estado, Jogador.v2_de(j.velocity)])
-	bt.call(JOY_BUTTON_RIGHT_STICK, true); await seg(0.1); print("PAD R3 correndo: ", j.estado); bt.call(JOY_BUTTON_RIGHT_STICK, false); bt.call(JOY_BUTTON_B, false); await seg(1.2)
-	eixo = eixo.duplicate(); eixo.axis_value = 0.0; Input.parse_input_event(eixo); await seg(0.5); j.agachado = false
-	for b: int in [JOY_BUTTON_LEFT_STICK, JOY_BUTTON_RIGHT_STICK]:
-		bt.call(b, true); await seg(0.1); bt.call(b, false); await seg(0.2); print("PAD agachado ", j.agachado)
-	var m: Mob = Jogo.mundo.nascer("javali", j.global_position + j.camera.frente() * 4.0); await seg(0.3)
-	bt.call(JOY_BUTTON_RIGHT_SHOULDER, true); await seg(0.1); bt.call(JOY_BUTTON_RIGHT_SHOULDER, false); print("PAD RB travou ", j.alvo_travado, " ", j.alvo_travado == m, " ", Acoes.dispositivo)
-	await seg(0.4); await foto("mira")
-
 ## Relógio na mão: fechado, abrindo, aberto de dia e de noite, vida cheia e baixa.
 func c_mao20() -> void:
 	RenderingServer.render_loop_enabled = false
@@ -4617,3 +4600,144 @@ func c_creditos20() -> void:
 	await comecar("gaia", 11.0); var t := TelaOpcoes.new(); t.aba = 4; Jogo.ui.abrir(t); await seg(0.4)
 	for b: Node in t.find_children("*", "Button", true, false): if (b as Button).text == "Créditos e licenças": (b as Button).pressed.emit(); break
 	await seg(0.3); await foto("1")
+# ---------------------------------------------------------------- 0.12
+## Solta o ferreiro em cada telhado, anda, pula e desliza nos quatro rumos. Acusa quem atravessa, afunda ou prende.
+func c_telhados() -> void:
+	var ruins := 0; var provas := 0
+	for mu: String in ["gaia", "mercurio"]:
+		if so.size() and not mu in so: continue
+		await comecar(mu, 10.0); _limpar_bichos()
+		Acoes.trocar("toque"); Jogo.ui.visible = _filme
+		var vistos := {}
+		var voltas := 3 if mu == "gaia" else 1
+		for volta in voltas:
+			if volta > 0: Jogo.d.upgrades.append(["", "oficina", "grande_forja"][volta]); Jogo.upgrades_mudaram.emit(); await seg(0.6)
+			for tl: StaticBody3D in get_tree().get_nodes_in_group("telhado"):
+				if tl.is_queued_for_deletion() or not tl.is_inside_tree(): continue
+				var casa: Node3D = tl.get_parent()
+				var j: Jogador = Jogo.jogador; var e := j.get_world_3d().direct_space_state
+				var cx := AABB(); var pri := true
+				for cs: CollisionShape3D in tl.get_children(): for v: Vector3 in (cs.shape as ConvexPolygonShape3D).points:
+					if pri: cx = AABB(v, Vector3.ZERO); pri = false
+					else: cx = cx.expand(v)
+				var chave := ("forja_n%d" % ForjaCasa.nivel() if casa is ForjaCasa else "casa") + "_%dx%dx%d" % [roundi(cx.size.x * 10), roundi(cx.size.z * 10), roundi(cx.end.y * 10)]
+				if vistos.has(chave) or volta > 0 and not casa is ForjaCasa: continue
+				vistos[chave] = true
+				var piso := func(p: Vector3) -> float:
+					var r := e.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 14.0, p + Vector3.DOWN * 14.0, 1, [j.get_rid()]))
+					return r.position.y if not r.is_empty() else -99.0
+				if so.has("par") and vistos.size() % 2 == 1 or so.has("impar") and vistos.size() % 2 == 0: continue
+				var mal := []
+				for lado: Vector2 in [Vector2(0.3, 0.3), Vector2(-0.3, -0.3), Vector2(0.0, 0.33), Vector2(0.33, 0.0)]:
+					var c := casa.to_global(cx.get_center() + Vector3(cx.size.x * lado.x, 0, cx.size.z * lado.y))
+					for g in 4:
+						provas += 1
+						j.global_position = Vector3(c.x, piso.call(c) + 0.6, c.z); j.velocity = Vector3.ZERO; j.agachado = false
+						if j.estado != "livre": j._ir("livre")
+						j.camera.guinada = casa.global_rotation.y + g * PI * 0.5; j.rotation.y = j.camera.guinada
+						await seg(0.5)
+						var ini := j.global_position; var y0: float = piso.call(ini)
+						if absf(ini.y - y0) > 0.35: mal.append("caiu ao soltar %.2f" % (ini.y - y0))
+						Acoes.direcao_toque = Vector2(0, -1); Input.action_press("correr")
+						var fundo := 0.0; var andou := 0.0; var onde := ""
+						for k in 80:
+							if k == 25: j._buffer = "pular"; j._t_buffer = 0.2; Input.action_press("pular")
+							if k == 29: Input.action_release("pular")
+							if k == 60: Input.action_press("agachar")
+							if k == 63: Input.action_release("agachar")
+							await get_tree().physics_frame
+							var fd := j.global_position.y - float(piso.call(j.global_position))
+							if fd < -0.35:      # debaixo do beiral do vizinho, já no chão, não é atravessar
+								var rr := e.intersect_ray(PhysicsRayQueryParameters3D.create(j.global_position + Vector3.UP * 14.0, j.global_position + Vector3.DOWN * 14.0, 1, [j.get_rid()]))
+								if rr.collider.get_parent() != casa: fd = 0.0
+								elif onde == "": onde = "k%d local %s" % [k, casa.to_local(j.global_position).snappedf(0.1)]
+							fundo = minf(fundo, fd); andou = maxf(andou, Vector2(j.global_position.x - ini.x, j.global_position.z - ini.z).length())
+						Acoes.direcao_toque = Vector2.ZERO; Input.action_release("correr")
+						if fundo < -0.35: mal.append("afundou %.2f lado %s rumo %d %s" % [fundo, lado, g, onde])
+						if andou < 0.9: mal.append("preso %.2f lado %s rumo %d" % [andou, lado, g])
+				ruins += mal.size()
+				print("TELHADO %s %s: %s" % [mu, chave, "ok" if mal.is_empty() else str(mal)])
+				var c2 := casa.to_global(cx.get_center() + Vector3(cx.size.x * 0.2, 0, cx.size.z * 0.25))
+				j.global_position = Vector3(c2.x, piso.call(c2) + 0.2, c2.z); j.velocity = Vector3.ZERO; j._empurra = Vector3.ZERO; j._ir("livre"); j._pulo = 0.0; j.camera.guinada = casa.global_rotation.y + 0.6; j.rotation.y = casa.global_rotation.y + 2.0
+				await seg(0.9)
+				if j.global_position.y < cx.position.y + casa.global_position.y - 0.3: ruins += 1; print("NÃO FICOU ", casa.to_local(j.global_position), " solto em ", casa.to_local(c2), " ", j.estado)
+				await foto("%s_%s" % [mu, chave])
+	print("TELHADOS: %d provas, %d ruins" % [provas, ruins])
+
+## Filme curto da 0.12: HUD limpa, relógio, placa e telhado.
+func c_t1() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos(); Acoes.trocar("toque")
+	var j: Jogador = Jogo.jogador; Fama.batizar("Brasa Velha"); Fama.ganhar(7.0)
+	await levar(0, 13.0, 0.0); await seg(2.5); _corta()
+	_dizer("Botões soltos, sem fio, e a placa com o nome da forja")
+	Acoes.direcao_toque = Vector2(0, -1); await seg(1.8); Acoes.direcao_toque = Vector2.ZERO; await seg(0.8)
+	_pausa = true; await levar(20, 20, 2.0); Jogo.d.vida = 37.0; _pausa = false
+	_dizer("Mão nova: fecha os dedos, abre a tampa, I a XX")
+	Input.action_press("ver_vida"); await seg(2.6)
+	for v: float in [58.0, 12.0]: Jogo.d.vida = v; await seg(1.1)
+	Input.action_release("ver_vida"); await seg(0.7); Jogo.d.vida = 60.0
+	for tl: StaticBody3D in get_tree().get_nodes_in_group("telhado"):
+		var casa: Node3D = tl.get_parent()
+		if not casa is ForjaCasa: continue
+		_pausa = true; Jogo.d.upgrades.append("oficina"); Jogo.upgrades_mudaram.emit(); await seg(0.8)
+		j.global_position = casa.to_global(Vector3(-4.6, 6.4, 1.2)); j.velocity = Vector3.ZERO; j.rotation.y = casa.global_rotation.y - PI * 0.5; j.camera.guinada = j.rotation.y + 0.9
+		await seg(1.0); _pausa = false
+		_dizer("Andar, pular e deslizar no telhado")
+		var rumo := func(g: float) -> void: Acoes.direcao_toque = Vector2(0, -1).rotated(j.camera.guinada - g)
+		rumo.call(casa.global_rotation.y - PI * 0.5); await seg(1.0)
+		Input.action_press("pular"); await seg(0.12); Input.action_release("pular"); await seg(0.9)
+		rumo.call(casa.global_rotation.y); await seg(0.7)
+		rumo.call(casa.global_rotation.y + PI * 0.5); Input.action_press("correr"); await seg(0.6); Input.action_press("agachar"); await seg(0.1); Input.action_release("agachar"); await seg(1.0)
+		rumo.call(casa.global_rotation.y + PI); await seg(1.4); Input.action_release("correr"); Acoes.direcao_toque = Vector2.ZERO; await seg(0.8)
+		break
+
+func _arma_de(tipo: String, mat: String) -> Dictionary:
+	var it := Criativo.simples(tipo, mat); it.uid = int(Jogo.d.prox_uid); Jogo.d.prox_uid = it.uid + 1; Jogo.d.itens.append(it); return it
+
+## Duas armas: parado, andando, cada golpe do combo no meio do corte, bolsa. Diz quem fere e de que mão.
+func c_duplas() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos()
+	var a := _arma_de("adaga", "minerio_ferro"); var b := _arma_de("adaga", "minerio_mercurio")
+	Jogo.d.equipado = {"arma": a.uid}; Duplas.por(b)
+	await levar(0, 16.0, PI); Jogo.ui.visible = false
+	var j: Jogador = Jogo.jogador
+	var olhar := func(g: float) -> void: j.camera.guinada = j.rotation.y + g
+	olhar.call(PI - 0.5); await seg(1.2); await foto("frente")
+	olhar.call(0.4); await seg(0.8); await foto("costas")
+	for i in 5:
+		j.folego = 100.0; olhar.call(PI - 0.6); await seg(0.05)
+		j._combo = i; j._t_combo = 1.0; j.estado = "golpe"; j._atacar(false)      # como quem emenda o combo
+		var g: Dictionary = j._golpe; var meio: float = (float(g.ativo[0]) + float(g.ativo[1])) * 0.5 / j._vel_ataque()
+		await seg(meio); await foto("golpe%d_%s" % [i, str(g.anim).replace("~", "_esq")]); await seg(1.0)
+	Acoes.direcao_toque = Vector2(0, -1); Input.action_press("correr"); await seg(0.8); await foto("correndo"); Input.action_release("correr"); Acoes.direcao_toque = Vector2.ZERO; await seg(0.6)
+	var e1 := _arma_de("espada", "minerio_ferro"); var e2 := _arma_de("espada_curta", "minerio_ferro"); Jogo.equipar(e1); print("ESPADAS ", Duplas.por(e2), " ritmo ", Duplas.ritmo())
+	olhar.call(PI - 0.5); await seg(0.8); await foto("espadas")
+	var m1 := _arma_de("espadao", "minerio_ferro"); print("MONTANTE na esquerda: ", Duplas.motivo(Jogo.equipado("arma"), m1))
+	Jogo.ui.visible = true; var inv := TelaInventario.new(); Jogo.ui.abrir(inv); await seg(0.6); inv._mostrar(Arte.ficha(a)); await seg(0.4); await foto("bolsa")
+	inv._na_esquerda(a); await seg(0.4); print("BOLSA pôs a adaga na esquerda: ", int(Jogo.d.equipado.get("arma2", -1)) == int(a.uid))
+
+## Só com botão de controle, como no GameSir: L3 corre, R3 desliza e agacha, RB trava, B rola.
+func c_gamesir() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos(); await levar(-14.0, 12.0, PI * 0.5)
+	var j: Jogador = Jogo.jogador; Acoes.trocar("controle")
+	var falha := 0; var diz := func(c: bool, n: String) -> void: print(("OK " if c else "RUIM ") + n, "  estado=", j.estado, " v=%.1f" % Jogador.v2_de(j.velocity))
+	var alavanca := func(v: float) -> void: var ev := InputEventJoypadMotion.new(); ev.axis = JOY_AXIS_LEFT_Y; ev.axis_value = v; Input.parse_input_event(ev)
+	var toca := func(b: JoyButton) -> void: apertar_pad(b, true); await seg(0.08); apertar_pad(b, false)
+	alavanca.call(-1.0); await seg(0.5); diz.call(Jogador.v2_de(j.velocity) < 4.2, "anda")
+	await toca.call(JOY_BUTTON_LEFT_STICK); await seg(0.6); diz.call(Jogador.v2_de(j.velocity) > 5.5, "um clique no L3 corre")
+	await toca.call(JOY_BUTTON_RIGHT_STICK); await seg(0.05); diz.call(j.estado == "deslizar", "R3 correndo desliza"); await foto("desliza")
+	await seg(1.0); diz.call(Jogador.v2_de(j.velocity) > 5.5, "sai do deslize correndo")
+	await toca.call(JOY_BUTTON_B); await seg(0.05); diz.call(j.estado == "rolar", "B correndo rola"); await seg(0.9)
+	await toca.call(JOY_BUTTON_LEFT_STICK); await seg(0.5); diz.call(not Acoes.correndo(), "outro clique no L3 volta a andar")
+	apertar_pad(JOY_BUTTON_B, true); await seg(1.3); diz.call(Jogador.v2_de(j.velocity) < 4.2, "B seguro só rola, não corre"); apertar_pad(JOY_BUTTON_B, false)
+	await toca.call(JOY_BUTTON_LEFT_STICK); await seg(0.3)
+	alavanca.call(0.0); await seg(0.7); diz.call(not Acoes.correndo(), "soltou o analógico, parou de correr")
+	await toca.call(JOY_BUTTON_RIGHT_STICK); await seg(0.3); diz.call(j.agachado, "R3 parado agacha")
+	await toca.call(JOY_BUTTON_RIGHT_STICK); await seg(0.3); diz.call(not j.agachado, "R3 de novo levanta")
+	Criativo.criar_bicho("javali"); await seg(0.6)
+	await toca.call(JOY_BUTTON_RIGHT_SHOULDER); await seg(0.2); diz.call(is_instance_valid(j.alvo_travado), "RB trava a mira"); await foto("mira")
+	await toca.call(JOY_BUTTON_RIGHT_SHOULDER); await seg(0.2); diz.call(not is_instance_valid(j.alvo_travado), "RB de novo solta")
+	await seg(0.4); await toca.call(JOY_BUTTON_A); await seg(0.12); diz.call(not j.is_on_floor(), "A pula"); await seg(1.0)
+	for q: Array in [[JOY_AXIS_TRIGGER_LEFT, "aparar", "LT apara"], [JOY_AXIS_TRIGGER_RIGHT, "golpe", "RT ataca"]]:
+		var ev := InputEventJoypadMotion.new(); ev.axis = q[0]; ev.axis_value = 1.0; Input.parse_input_event(ev); await seg(0.12)
+		var foi: bool = j.estado == q[1]; ev = InputEventJoypadMotion.new(); ev.axis = q[0]; ev.axis_value = 0.0; Input.parse_input_event(ev); await seg(0.1); diz.call(foi or j.estado == q[1], q[2]); await seg(0.9)

@@ -229,6 +229,9 @@ func _equipar(it: Dictionary) -> void:
 	Som.tocar("menu", 1.2)
 	refazer()
 
+func _na_esquerda(it: Dictionary) -> void:
+	if Duplas.por(it): Som.tocar("menu", 1.2); refazer()
+
 func _materiais() -> void:
 	_conta.text = "Materiais   %d" % Jogo.d.materiais.size()
 	_nova_grade()
@@ -303,6 +306,7 @@ func _botoes_ficha(bs: Container, d: Dictionary) -> void:
 	var it: Dictionary = d.get("item", {})
 	if not it.is_empty():
 		if it.tipo != "flecha": _acao(bs, "Guardar" if d.uso else "Equipar", "forjar", true, _equipar.bind(it))
+		if Duplas.TAMANHO.has(it.tipo) and not Jogo.esta_equipado(int(it.uid)): _acao(bs, "Mão esquerda", "espada", Duplas.motivo(Jogo.equipado("arma"), it) == "", _na_esquerda.bind(it))
 		_acao(bs, "Detalhes" if not _detalhe else "Ver no corpo", "diario", false, _detalhar)
 	elif d.has("chave"): _acao(bs, "Está à mão" if d.uso else "Pôr à mão", "usar", not d.uso, _a_mao.bind(d.chave))
 	elif d.has("mat") and Dados.material(d.mat).has("comer") and is_instance_valid(Jogo.jogador):
