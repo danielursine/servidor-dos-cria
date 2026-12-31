@@ -57,7 +57,7 @@ void fragment() {
 	// O astro é uma figura pintada (sol que ri, lua que espreita): um quadrado de textura preso à direção dele.
 	vec3 u = normalize(cross(vec3(0.0, 1.0, 0.0), astro)); vec3 v = cross(astro, u);
 	float gira = sin(TIME * 0.21) * 0.035;                    // balança devagar, como quem respira
-	vec2 q = mat2(vec2(cos(gira), sin(gira)), vec2(-sin(gira), cos(gira))) * vec2(-dot(d, u), dot(d, v)) / tamanho;
+	vec2 q = mat2(vec2(cos(gira), sin(gira)), vec2(-sin(gira), cos(gira))) * vec2(-dot(d, u), dot(d, v)) / (tamanho * mix(1.28, 1.0, lua));     // o sol tem raio comprido: cresce para a cara caber no olho de quem joga
 	float r = length(q);
 	float frente = smoothstep(0.0, 0.42, dot(d, astro));     // some aos poucos: sem emenda no céu
 	float noite = 1.0 - g_dia;
@@ -96,7 +96,10 @@ void fragment() {
 		float pisca = smoothstep(0.0, 0.016, f - 0.05) * (1.0 - smoothstep(0.030, 0.050, f - 0.05)); float so_um = step(0.62, vez) * (1.0 - smoothstep(0.10, 0.12, f - 0.05)) * smoothstep(0.0, 0.016, f - 0.05);
 		float base = humor == 4 ? 0.52 + 0.06 * sin(TIME * 0.4) : humor == 3 ? 0.0 : humor == 2 ? 0.16 : 0.37;
 		if (lua > 0.5) { cf = olho(cf, uvq, vec2(0.582, 0.578), vec2(0.052, 0.036), max(base, pisca), vec3(0.44, 0.40, 0.64), 1.0); cf = olho(cf, uvq, vec2(0.793, 0.512), vec2(0.050, 0.035), max(base, max(pisca, so_um)), vec3(0.48, 0.44, 0.68), -1.0); }
-		else { cf = olho(cf, uvq, vec2(0.420, 0.436), vec2(0.045, 0.034), max(base * 0.6, pisca), vec3(0.86, 0.50, 0.16), 1.0); cf = olho(cf, uvq, vec2(0.606, 0.424), vec2(0.045, 0.034), max(base * 0.6, max(pisca, so_um)), vec3(0.86, 0.50, 0.16), -1.0); }
+		else if (humor != 0 && humor != 4 || pisca + so_um > 0.02) {
+			// O olho pesado já vem na pintura: aqui só a piscada e o humor do lugar.
+			vec3 pp = vec3(0.90, 0.62, 0.15); cf = olho(cf, uvq, vec2(0.416, 0.466), vec2(0.046, 0.031), max(0.42, pisca), pp, 1.0); cf = olho(cf, uvq, vec2(0.571, 0.466), vec2(0.046, 0.031), max(0.42, max(pisca, so_um)), pp, -1.0);
+		}
 		if (humor == 1) cf = mix(cf, cf * vec3(1.15, 0.72, 0.80), 0.55);
 		if (humor == 2) cf += vec3(0.28, 0.02, 0.10) * (1.0 - smoothstep(0.02, 0.09, min(distance(uvq, vec2(0.60, 0.66)), distance(uvq, vec2(0.86, 0.60)))));
 		if (lua < 0.5) cf = mix(cf, cf * vec3(1.0, 0.66, 0.50), crepusculo * 0.7);
