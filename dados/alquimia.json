@@ -9,7 +9,7 @@
   "explosivo":{"nome":"Frasco Explosivo","eixo":"volatil","cor":"#ff5a2a","valor":26,"uso":"explodir"},
   "bumerangue":{"nome":"Bumerangue de Banana","eixo":"-","cor":"#f0c040","valor":40,"uso":"bumerangue","volta":true,"unico":true},
   "glandula":{"nome":"Glândula de Slime","eixo":"-","cor":"#8ee05a","valor":16,"uso":"untar_slime","unico":true},
-  "sonho":{"nome":"Elixir do Sonho","eixo":"sonho","cor":"#a24cff","valor":34,"uso":"sonho"},
+  "mel":{"nome":"Mel de Vênus","eixo":"-","cor":"#ffb52a","valor":20,"uso":"mel","unico":true},"fada":{"nome":"Fada no Jarro","eixo":"-","cor":"#ffe48a","valor":60,"uso":"fada","volta":true,"unico":true},"sonho":{"nome":"Elixir do Sonho","eixo":"sonho","cor":"#a24cff","valor":34,"uso":"sonho"},
   "lodo":{"nome":"Lodo Esquisito","eixo":"","cor":"#6a6a4a","valor":3,"uso":"lodo"}},
  "opostos":[["vida","toxina"],["calor","frio"]],
  "palavras":{"vida":"cheira a mato depois da chuva","mana":"deixa um brilho nos dedos","toxina":"a língua adormece só de chegar perto","oleo":"escorre devagar, gorduroso","volatil":"chia sozinho","calor":"arde no nariz","frio":"embaça o vidro","sonho":"muda de cor quando ninguém olha"}

@@ -13,6 +13,7 @@ func atualizar() -> void:
 			botao(esq, "Montar com partes soltas", func() -> void: _ir("montar"), Jogo.d.partes.any(_eh_principal))
 			botao(esq, "Corrente e projetos de memória", func() -> void: Jogo.ui.abrir(TelaMarcenaria.new("ferro")))
 			if Jogo.d.marcas.has("couro_cifrado") and not Jogo.d.marcas.has("lanca_teias"): botao(esq, "Decifrar o couro da toca (3 sedas)", _decifrar, Jogo.qtd("seda_aranha") >= 3)
+			if Jogo.d.marcas.has("receita_floreio"): botao(esq, "Forjar Floreio (3 ferrões, 2 Chipre, 1 rosa)", _floreio, _tem_floreio())
 			botao(esq, "Melhorar a forja", func() -> void: _ir("upgrades"))
 			botao(esq, "Nome, placa e fama", func() -> void: Jogo.ui.abrir(TelaFama.new()))
 			texto(dir, "Partes soltas: %d" % Jogo.d.partes.size(), 22)
@@ -61,6 +62,12 @@ func _decifrar() -> void:
 	Som.tocar("conquista"); Jogo.avisar("Lança-teias pronto: use no botão de poder.", Color("#efeaff")); Jogo.avisar("Projeto na mesa de madeira: Colar da Aranha", Color("#ffe27a"))
 	Caderno.anotar("projeto", "lanca_teias", "Lança-teias: seda enrolada no pulso. Prende quem está longe. Grandes poderes, grandes responsabilidades.")
 	Jogo.salvar(); refazer()
+
+func _tem_floreio() -> bool: return Jogo.qtd("ferrao") >= 3 and Jogo.qtd("chipre") >= 2 and Jogo.qtd("rosa_carmim") >= 1
+func _floreio() -> void:
+	if not _tem_floreio(): return
+	Jogo.tirar("ferrao", 3); Jogo.tirar("chipre", 2); Jogo.tirar("rosa_carmim")
+	Romantico._dar("floreio"); Evolucao.praticar("ferreiro", 20.0); Jogo.salvar(); refazer()
 
 func _ir(m: String) -> void:
 	modo = m

@@ -362,6 +362,17 @@ func _botao(ang: float, y: float, off: float, cor: Color) -> void:
 ## Decote em V com cordão.
 func _abertura(cor: Color) -> void:
 	var ls: Array = []; var ws: Array = []; var ms: Array = []
+	if ap.get("aberta", false):      # camisa aberta até a cintura
+		for q: Array in [[0.985, 0.03], [1.06, 0.20], [1.14, 0.33], [1.22, 0.42], [1.30, 0.50], [1.36, 0.60], [1.405, 0.85]]:
+			var l: Array = []
+			for k: float in [-1.0, -0.5, 0.0, 0.5, 1.0]: l.append(_na_frente(q[1] * k, q[0], 0.006))
+			ls.append(l); ws.append(_w_tronco(q[0])); ms.append(Vector3(0, q[0], 0.05))
+		grade(ls, [pele.darkened(0.03)], ws, ms, false)
+		for k: float in [-1.0, 1.0]:      # lapela, peitoral e o vinco do meio
+			mecha(_na_frente(0.04 * k, 0.99, 0.008), _na_frente(0.40 * k, 1.18, 0.022), _na_frente(0.86 * k, 1.41, 0.008), 0.017, roupa2, [["peito", 0.7], ["tronco", 0.3]], [0.5, 1, 1, 0.8])
+			mecha(_na_frente(0.05 * k, 1.232, 0.007), _na_frente(0.22 * k, 1.214, 0.010), _na_frente(0.42 * k, 1.245, 0.006), 0.005, pele.darkened(0.20), [["peito", 1.0]], [0.4, 1, 0.8, 0.2])
+		mecha(_na_frente(0.0, 1.03, 0.006), _na_frente(0.0, 1.12, 0.009), _na_frente(0.0, 1.24, 0.007), 0.0045, pele.darkened(0.16), [["peito", 0.5], ["tronco", 0.5]], [0.4, 1, 0.8, 0.2])
+		return
 	for q: Array in [[1.25, 0.012], [1.31, 0.10], [1.36, 0.24], [1.405, 0.5]]:
 		var l: Array = []
 		for k: float in [-1.0, 0.0, 1.0]: l.append(_na_frente(q[1] * k, q[0], 0.006))
@@ -778,6 +789,57 @@ func _enfeites() -> void:
 	if ap.has("cachecol"): _cachecol(Color(ap.cachecol))
 	if ap.has("chapeu"): _chapeu(str(ap.chapeu))
 	for i: String in ap.get("itens", []): _item(i)
+	if ap.get("elfo", false):
+		for s: float in [-1.0, 1.0]: _m(Vector3(0.082 * s, 0.135, 0.004), Vector3(0.112 * s, 0.165, 0.018), Vector3(0.158 * s, 0.232, 0.050), 0.026, pele, [0.7, 1.0, 0.6, 0.05], 0.45)
+	if ap.has("venda"): _venda(Color(ap.venda))
+	if ap.has("rosas"):
+		for q: Array in [[Vector3(0.082, 0.205, -0.045), 0.040, Vector3(-20, 0, -70)], [Vector3(0.094, 0.170, -0.005), 0.032, Vector3(0, 0, -85)], [Vector3(0.060, 0.246, -0.055), 0.030, Vector3(-40, 0, -45)], [Vector3(-0.092, 0.195, -0.010), 0.034, Vector3(0, 0, 80)], [Vector3(-0.072, 0.238, -0.025), 0.026, Vector3(-20, 0, 50)]]:
+			var m := _nova(); m.varia = 0.03
+			Espinho.rosa(m, (q[0] as Vector3) * _cb, float(q[1]) * _cb, Color(ap.rosas), q[2])
+			m.em((q[0] as Vector3) * _cb, (q[2] as Vector3) + Vector3(0, 40, 0)).chapa(PackedVector2Array([Vector2(0, 0), Vector2(0.03, 0.006), Vector2(0.055, 0), Vector2(0.03, -0.012)]), 0.004, Color("#3a6a3c"))
+			peca(m, "cabeca")
+	if ap.get("raizes", false): _roseira()
+
+## Faixa sobre os olhos, com o nó e as duas pontas atrás.
+func _venda(cor: Color) -> void:
+	var a: Array = []; var w := [["cabeca", 1.0]]; var k := _cb / esc
+	for q: Array in [[0.118, 0.006], [0.122, 0.013], [0.150, 0.015], [0.178, 0.013], [0.182, 0.006]]:
+		var r := _raio_cab(q[0])
+		a.append([_na_cabeca(Vector3(0, q[0], r[2])), (r[0] + q[1]) * k, (r[1] + q[1]) * k, cor if q[0] < 0.17 else cor.lightened(0.08), w])
+	tubo(a, 14)
+	for s: float in [-1.0, 1.0]: _m(Vector3(0.006 * s, 0.150, 0.128), Vector3(0.040 * s, 0.09, 0.170), Vector3(0.055 * s, -0.08, 0.160), 0.020, cor.darkened(0.08 if s > 0 else 0.0), [0.6, 1.0, 1.0, 0.7], 0.35)
+
+## Fase 3 do Romântico: raiz e espinho por fora, carne de cristal, buraco no peito.
+func _roseira() -> void:
+	var raiz := Color("#4a2c34"); var claro := Color("#6a4448"); var ponta := Color("#d0b098")
+	for s: float in [-1.0, 1.0]:
+		var l := "d" if s > 0 else "e"
+		for i in 4:      # cinta de raiz no tronco
+			var y := 1.00 + i * 0.095
+			mecha(_na_frente(0.15 * s, y, 0.010), _na_frente(1.3 * s, y + 0.07, 0.045), _na_frente(2.9 * s, y + 0.02, 0.012), 0.022, raiz if i % 2 else claro, _w_tronco(y), [0.5, 1.0, 1.0, 0.4])
+		for i in 3:      # galho saindo do ombro
+			var o := Vector3((0.15 + 0.03 * i) * s, 1.37, 0.03 + 0.035 * i)
+			mecha(o, o + Vector3((0.10 + 0.05 * i) * s, 0.13, 0.05), o + Vector3((0.13 + 0.10 * i) * s, 0.36 - 0.07 * i, 0.03 + 0.09 * i), 0.034, raiz, [["peito", 1.0]], [1.0, 0.9, 0.55, 0.05])
+			mecha(o + Vector3((0.08 + 0.04 * i) * s, 0.12, 0.045), o + Vector3(0.12 * s, 0.17, 0.0), o + Vector3((0.20 + 0.03 * i) * s, 0.19, -0.04), 0.014, ponta, [["peito", 1.0]], [1.0, 0.8, 0.5, 0.05])
+		for par: Array in [["braco_", "ante_", 0.075], ["ante_", "mao_", 0.066], ["coxa_", "canela_", 0.100], ["canela_", "pe_", 0.080]]:
+			var a: Vector3 = jp[par[0] + l] / esc; var b: Vector3 = jp[par[1] + l] / esc; var r: float = par[2]; var w := [[par[0] + l, 1.0]]
+			for i in 3:
+				var g := i * 2.1 + s; var p := a.lerp(b, 0.10 + 0.28 * i); var q := a.lerp(b, 0.40 + 0.28 * i)
+				var va := Vector3(cos(g), 0, sin(g)) * r; var vb := Vector3(cos(g + 1.6), 0, sin(g + 1.6)) * r * 1.35; var vc := Vector3(cos(g + 3.0), 0, sin(g + 3.0)) * r
+				mecha(p + va, p.lerp(q, 0.5) + vb, q + vc, 0.017, raiz if i % 2 else claro, w, [0.4, 1.0, 1.0, 0.3])
+				mecha(p.lerp(q, 0.5) + vb * 0.8, p.lerp(q, 0.5) + vb * 1.3, p.lerp(q, 0.5) + vb * 1.9 + Vector3(0, 0.03, 0), 0.012, ponta, w, [1.0, 0.7, 0.4, 0.05])
+	for i in 9:      # coroa
+		var g := TAU * i / 9.0; var d := Vector3(sin(g) * 0.100, 0, cos(g) * 0.116)
+		_m(d + Vector3(0, 0.215, 0), d * 1.2 + Vector3(0, 0.27, 0), d * 1.65 + Vector3(0, 0.33 + 0.035 * (i % 2), 0), 0.017, raiz if i % 2 else ponta, [1.0, 0.9, 0.5, 0.05])
+	var m := _nova(); m.varia = 0.04
+	var o := Vector3(0.045, 1.245, -0.100)
+	m.em(Vector3.ZERO, Vector3.ZERO, Vector3(1, 1.15, 0.35) * esc).bola(0.066, 9, 6, Color("#12060a"))
+	for i in 9: m.em(Vector3(cos(i * 0.7) * 0.064, sin(i * 0.7) * 0.072, -0.010) * esc, Vector3(-62, 0, 0) + Vector3(0, 0, rad_to_deg(i * 0.7) - 90)).cilindro(0.016 * esc, 0.002, (0.045 + 0.02 * (i % 3)) * esc, 4, Color("#8a2a44") if i % 2 else Color("#e8a0b4"))
+	peca(m, "peito", Transform3D(Basis.IDENTITY, o * esc - (jp.peito as Vector3)))
+	for q: Array in [["braco_d", Vector3(0.05, -0.08, -0.03), 20], ["ante_e", Vector3(-0.04, -0.10, -0.03), -15], ["coxa_d", Vector3(0.06, -0.16, -0.07), 30], ["peito", Vector3(-0.12, 0.08, -0.06), -30]]:
+		var c := _nova(); c.varia = 0.06
+		for i in 4: c.em((q[1] as Vector3) * esc + Vector3(0.022 * (i - 1.5), 0.02 * (i % 2), 0), Vector3(-70 + i * 12, float(q[2]) * i * 0.6, 0)).prisma([[0.0, 0.016, 0.014, 0.004], [0.05 + 0.02 * (i % 2), 0.013, 0.011, 0.004], [0.085 + 0.02 * (i % 2), 0.001, 0.001, 0.0]], Color("#ffb0c8") if i % 2 else Color("#d86a90"))
+		peca(c, q[0])
 
 func _avental(cor: Color) -> void:
 	_tec = 44 if cor.v < 0.62 else 41

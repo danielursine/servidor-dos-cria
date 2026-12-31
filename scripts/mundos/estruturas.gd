@@ -38,8 +38,9 @@ static func erguer(mundo: Mundo, e: Dictionary) -> void:
 		"vaso": Venus.vaso(n, int(e.get("cor", 0)))
 		"arco_rosas": Venus.arco(n, float(e.get("vao", 6.0)))
 		"fonte_afrodite": Venus.fonte(n)
+		"colmeia": Colmeia.erguer(n)
 		"arvore_gigante": Venus.gigante(n)
-	if not str(e.tipo) in ["forja", "casa", "casa_prata", "banca", "bandeirolas", "mural", "poco", "poste", "torre_prata", "fonte_hermes", "gruta", "vaso", "arco_rosas"]: barrar_camera(n)
+	if not str(e.tipo) in ["forja", "casa", "casa_prata", "banca", "bandeirolas", "mural", "poco", "poste", "torre_prata", "fonte_hermes", "gruta", "vaso", "arco_rosas", "colmeia"]: barrar_camera(n)
 	_assentar(mundo, n, str(e.tipo))
 	if e.has("sala"): PortaCasa.por(n, e)
 

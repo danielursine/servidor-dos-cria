@@ -127,6 +127,7 @@ func _povoar() -> Array[Callable]:
 			for v: Vector3 in velhos.vivos: r.append(_nascer_mob.bind(grupo, v))
 	r.append(_ladroes)
 	r.append(_chefes)
+	if id == "venus": for i in 5: r.append(func() -> void: if ativo(): Abelha.aquecer(5))
 	for nid: String in Dados.npcs.moradores: r.append(_morador.bind(nid))
 	r.append(func() -> void:
 		var bs := Bichinhos.new()
@@ -146,6 +147,10 @@ func _chefes() -> void:
 		add_child(mb)
 		var pb := Dados.v2(def.miniboss.pos)
 		mb.empoleirar(Vector3(pb.x, altura(pb.x, pb.y), pb.y), 0.0)
+	if def.has("romantico") and Romantico.de_volta():
+		var ro := Romantico.new()
+		add_child(ro)
+		ro.esperar(no_chao(Dados.v2(def.romantico.pos)), Dados.v2(def.romantico.olha))
 
 func _morador(nid: String) -> void:
 	if Contratos.onde(nid) != id: return
@@ -155,7 +160,7 @@ func _morador(nid: String) -> void:
 	n.montar(nid)
 
 # ---------------------------------------------------------------- dormir e acordar
-static func _vivo(n: Node) -> bool: return n is Mob or n is Npc or n is Cliente or n is Serpente or n is Bichinhos
+static func _vivo(n: Node) -> bool: return n is Mob or n is Npc or n is Cliente or n is Serpente or n is Bichinhos or n is Colmeia or n is Ilusao
 ## O que voa, cai ou some sozinho segue com o jogador na fronteira; construção, planta e bicho ficam.
 func passageiro(n: Node) -> bool: return n is Node3D and not _fixos.has(n.get_instance_id()) and not _vivo(n) and not n is NoColeta
 
@@ -538,6 +543,8 @@ func nascer(mid: String, p: Vector3) -> Node3D:
 		"aranha": b = Aranha.new(); add_child(b); b.montar(mid, chao_p)
 		"filhote": b = Filhote.new(); add_child(b); b.montar(mid, chao_p)
 		"aranha_rainha": b = AranhaRainha.new(); add_child(b); b.montar(mid, chao_p)
+		"abelha": b = Abelha.new(); add_child(b); b.montar(mid, chao_p); b._fim = 9999.0
+		"romantico": b = Romantico.new(); add_child(b); b.esperar(chao_p, Vector2(p.x, p.z + 8.0))
 		"goblin": b = Goblin.new(); add_child(b); b.montar(mid, chao_p)
 		"morcego": b = Morcego.new(); add_child(b); b.soltar(chao_p)
 		"bananarangue":

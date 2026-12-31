@@ -2,6 +2,17 @@
 
 Plano geral: `PROMPT_25_PLANO_MUNDO_ABERTO.md`.
 
+## 0.20: Vênus vivo (etapa 5 do `PROMPT_27_CINCO_ETAPAS.md`)
+- **Narciso, o Romântico Sombrio** (`romantico.gd`, `modelo_romantico.gd`, `ilusao.gd`, `espinho.gd`): lago novo a leste do templo. Fase 1 dança e reflexos; fase 2 (62%) pétalas teleguiadas e roseira que prende; aos 28%, golpe com Chipre encerra em conversa e dá a Floreio; sem Chipre vem a fase 3, corpo de raiz e coração à mostra. Pela força bruta caem o Coração Petrificado e a Faca Pétala (certa na primeira vez, metade das vezes depois). Volta em 4 dias.
+- **Floreio:** receita na bancada depois da vitória (3 ferrões, 2 Chipre, 1 rosa carmim). Quem morre por ela chama 3 abelhas aliadas; o pesado chama 2.
+- **Abelhas** (`abelha.gd`): enxame reaproveitado, no máximo 10, cinco prontas no carregamento. Quatro colmeias (`colmeia.gd`): frasco vazio vira mel (cura, fôlego, tira veneno), pancada solta favo, agachado ou de noite ninguém acorda. Enchem no dia seguinte.
+- **Fadas** (`fadas.gd`, `fada_solta.gd`): duas chamadas e uma luz para o bando todo. Jarro de mel prende uma, que vale lanterna no cinto; usar solta ali, chamar traz de volta.
+- **Noite** mais escura nos três mundos; cogumelo e cristal acendem mais.
+- **Testes que não rodavam:** `agua`, `casas` e `toca` estavam escritos e fora da lista desde a 0.17. Entraram agora. Acharam uma coluna no meio da galeria da toca e cinco pessoas em casa de três camas; os dois corrigidos.
+- **Peso no pior ângulo de Vênus, Alto (triângulos / chamadas):** 0.15 217.825/109, 0.16 214.414/106, 0.20 211.792/113. Lago com o chefe 104.576/109. Quatro abelhas chamadas de uma vez: 0,5 ms aqui.
+- **Provas:** `cenario=narciso`, `romantico` (`so=chipre`), `noite5` (`so=gaia|mercurio|venus`), `colmeia`; filmes `q1` a `q4`; teste `venus_vivo`.
+- **De fora:** abelha não poliniza nem constrói; o lago não reflete o Narciso de verdade.
+
 ## 0.19: caverna da aranha (etapa 4 do `PROMPT_27_CINCO_ETAPAS.md`)
 - **Entrada:** `BocaCaverna` no buraco da serpente de duas cabeças, só depois dela morta. É o único portal: fade curto, como porta de casa. `Caverna` estende `Sala` e fica 200 m abaixo de Mercúrio.
 - **Forma:** salões e galerias num campo de distância (`medir`), chão e teto numa malha em cinco pedaços. `chao()`, `teto()` e `beira()` saem da mesma conta que a malha. Na beira a malha pode dobrar e por isso é pintada dos dois lados.

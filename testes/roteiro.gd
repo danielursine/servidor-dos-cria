@@ -5425,3 +5425,139 @@ func c_l4() -> void:
 	_dizer("Volta e prende a Rainha"); await _correr_ate([Vector2(r.global_position.x + 1.6, r.global_position.z + 2.6)], 2.0); _mirar_em(r); j.rotation.y = j.camera.guinada
 	for i in 6: evento("atacar"); await seg(0.4)
 	_fim_cena()
+
+# ---------------------------------------------------------------- etapa 5: Vênus vivo
+func _narciso() -> Romantico:
+	for n in Jogo.mundo.get_children(): if n is Romantico: return n
+	return null
+
+## Romântico parado, de perto: frente, três quartos, lado, costas, rosto; as duas formas. E a abelha.
+func c_narciso() -> void:
+	await comecar("venus", 10.0); _limpar_bichos(); await seg(0.3)
+	var r: Romantico = Jogo.mundo.nascer("romantico", Jogo.mundo.no_chao(Vector2(50, -58))); r.set_physics_process(false); await levar(50, -46); await seg(1.0)
+	Jogo.ui.visible = false; var cam := _camera(34.0); r.rotation.y = 0.0; r._mo().armas(true)
+	for raiz: bool in [false, true]:
+		r._mo().trocar(raiz)
+		for i in 40: r._mo().gesto("parado", 0.0, 0.016); await get_tree().process_frame
+		cam.fov = 30.0; r._mo()._agora.rotation.y = 0.0
+		for q: Array in [["frente", 0.0, 4.2, 1.05], ["quarto", 0.7, 4.2, 1.05], ["lado", PI / 2, 4.2, 1.05], ["costas", PI, 4.2, 1.05], ["rosto", -0.35, 1.7, 1.66]]:
+			var c := r.global_position + Vector3.UP * float(q[3]); cam.global_position = c + Vector3(-sin(q[1]), 0.08, -cos(q[1])) * float(q[2]); cam.look_at(c); await foto(("raiz_" if raiz else "") + str(q[0]))
+	r._mo().trocar(false); cam.global_position = r.global_position + Vector3(-2.2, 1.5, -3.6); cam.look_at(r.global_position + Vector3.UP * 0.9)
+	for q: Array in [["implorar", 0.0, ""], ["golpe", 0.5, "estocada"], ["golpe", 0.5, "giro"], ["andar", 0.0, ""]]:
+		for i in 50: r._mo().gesto(q[0], 2.4, 0.016, float(q[1]) * minf(1.0, i / 25.0), q[2])
+		await foto("pose_%s%s" % [q[0], q[2]])
+	r.visible = false
+	var bs := Abelha.chamar(r.global_position + Vector3.UP * 0.2, 1, false); bs[0].set_physics_process(false); bs[0].rotation.y = 0.0
+	for q: Array in [["frente", 0.0], ["lado", PI / 2], ["costas", PI]]:
+		var c := bs[0].global_position + Vector3.UP * 0.2; cam.global_position = c + Vector3(-sin(q[1]), 0.25, -cos(q[1])) * 1.8; cam.look_at(c)
+		for i in 5: bs[0].modelo.animar("andar", 3.0, 0.03)
+		await foto("abelha_" + str(q[0]))
+
+## A luta com o jogador apanhando sem morrer: mede cada ato, as três fases e os dois fins (so=chipre).
+func c_romantico() -> void:
+	await comecar("venus", 11.0); _limpar_bichos()
+	var r: Romantico = null
+	for n in Jogo.mundo.get_children(): if n is Romantico: r = n
+	if r == null or r.is_queued_for_deletion(): r = Jogo.mundo.nascer("romantico", Jogo.mundo.no_chao(Vector2(55, -63)))
+	await seg(0.2); r = Jogo.mundo.nascer("romantico", Jogo.mundo.no_chao(Vector2(55, -63))) if not is_instance_valid(r) else r
+	var j: Jogador = Jogo.jogador; await levar(38, -53, -0.9); await foto("chegada"); medir("LAGO chegada"); await levar(46, -58, -0.9)
+	var viu := {}; var fases := {}; var antes := ""
+	for i in 60 * 60:
+		await get_tree().physics_frame
+		if not is_instance_valid(r): print("SAIU ", i / 60.0); break
+		if i % 20 == 0: Jogo.d.vida = 60.0; j.camera.guinada = lerp_angle(j.camera.guinada, atan2(-(r.global_position.x - j.global_position.x), -(r.global_position.z - j.global_position.z)), 0.6); j.camera.inclina = -0.16
+		var e := "%s f%d %s" % [r.modo, r.fase, str(r._g.get("tipo", "")) + str(r._g.get("anim", ""))]
+		if e != antes: antes = e; if not viu.has(e): viu[e] = i + int(60 * float(r._g.get("dur", 1.0)) * 0.55); print("ATO ", i / 60.0, " ", e, " vida ", r.vida)
+		for k: String in viu: if viu[k] == i: await foto(k.replace(" ", "_"))
+		if i in ([60 * 10, 60 * 24, 60 * 46] if not so.has("chipre") else [60, 60 * 4]) and r.vivo():
+			for v in 20: if r.vivo() and r.modo == "luta": r.levar_golpe({"dano": 45.0, "chipre": 1.0 if so.has("chipre") else 0.0, "autor": j, "origem": j.global_position, "empurra": 1.0})
+	print("FIM_LUTA itens ", Jogo.d.itens.map(func(x: Dictionary) -> String: return x.nome), " receita ", Jogo.d.marcas.has("receita_floreio"), " volta ", Romantico.de_volta()); await foto("fim")
+
+## Noite nos três mundos, fadas, jarro na cintura e fada solta.
+func c_noite5() -> void:
+	var m := "venus" if so.has("venus") else "mercurio" if so.has("mercurio") else "gaia"
+	await comecar(m, 23.5); _limpar_bichos(); var j: Jogador = Jogo.jogador
+	var p: Array = {"gaia": [0, 26, 0.0], "mercurio": [0, 20, 0.0], "venus": [30, -46, -0.9]}[m]; await levar(p[0], p[1], p[2]); await seg(3.0); await foto("noite"); medir("NOITE " + m)
+	var ff: Fadas = get_tree().root.find_children("*", "Fadas", true, false).filter(func(x: Node) -> bool: return x.is_visible_in_tree())[0]
+	for i in ff.bando.size(): ff.bando[i].p = j.global_position - j.global_basis.z * (2.2 + i * 0.9) + j.global_basis.x * sin(i * 2.0) * 2.0 + Vector3.UP * 1.3; ff.bando[i].alvo = ff.bando[i].p
+	await seg(0.4); await foto("fadas"); print("ROTULO ", ff._rotulo())
+	Jogo.dar_consumivel("mel", 1, 1); await seg(0.2); print("ROTULO ", ff._rotulo()); ff.prender(); await seg(1.0); print("JARRO ", Jogo.d.consumiveis, " tem luz ", LuzDeMao.tem()); await foto("jarro")
+	for k: String in Jogo.d.consumiveis: if k.begins_with("fada:"): Jogo.d.na_mao = k
+	j.usar_consumivel(Jogo.d.na_mao); await seg(1.5); print("SOLTA ", is_instance_valid(FadaSolta.fora)); await foto("solta")
+	await levar(p[0] + 8, p[1] + 8, 2.5); await seg(0.6); await foto("longe_da_fada")
+
+## Colmeia: engarrafar, bater, enxame bravo; depois a Floreio chama as abelhas aliadas num javali.
+func c_colmeia() -> void:
+	await comecar("venus", 11.0); _limpar_bichos(); var j: Jogador = Jogo.jogador; Jogo.dar("frasco_vazio", 3)
+	var c: Colmeia = get_tree().get_nodes_in_group("colmeia")[0]; print("COLMEIA ", c.global_position, " prontas ", Abelha.enxame.size())
+	var f := c._bola.global_position + c.global_basis.z * -2.0; await levar(f.x, f.z, 0.0); _mirar_em(c); j.rotation.y = j.camera.guinada; await seg(0.6); await foto("colmeia"); medir("COLMEIA")
+	print("ROTULO ", c._rotulo()); c._colher(); await seg(0.8); await foto("colheu"); print("MEL ", Jogo.d.consumiveis, " bravas ", Abelha.enxame.filter(func(b: Abelha) -> bool: return b.vivo()).size())
+	for i in 6: c.levar_golpe({"dano": 9.0, "autor": j, "origem": j.global_position}); await seg(0.3)
+	await seg(1.0); await foto("enxame"); print("FAVO ", Jogo.qtd("favo_mel"), " vivo ", c.vivo())
+	for b in Abelha.enxame: if b.vivo(): b.levar_golpe({"dano": 99.0, "autor": j, "origem": j.global_position})
+	await seg(3.5); print("FERRAO ", Jogo.qtd("ferrao"), " livres ", Abelha.enxame.filter(func(b: Abelha) -> bool: return not b.visible).size())
+	var it := Lendas.criar("floreio"); Jogo.d.itens.append(it); Jogo.equipar(it); Jogo.dar("ferrao", 1); await levar(-20, 60, 0.0)
+	var m: Mob = Jogo.mundo.nascer("javali", j.global_position - j.global_basis.z * 5.0); m._bravo = 20.0
+	var t0 := Time.get_ticks_usec(); Lendas.ao_descer(j, it); Lendas.ao_descer(j, it); print("CHAMAR 4 ms ", (Time.get_ticks_usec() - t0) / 1000.0, " vida ", m.vida)
+	await seg(1.6); await foto("aliadas"); await seg(3.0); print("DEPOIS vida ", m.vida if is_instance_valid(m) else 0.0, " enxame ", Abelha.enxame.size()); await seg(7.0); print("SUMIRAM ", Abelha.enxame.filter(func(b: Abelha) -> bool: return not b.visible).size(), "/", Abelha.enxame.size())
+
+## Filme: o jogador luta sozinho, com os botões de verdade.
+func _lutar(r: Romantico, tempo: float, bate := true) -> void:
+	var j: Jogador = Jogo.jogador
+	for i in int(tempo * 60.0):
+		await get_tree().physics_frame
+		if not is_instance_valid(r): break
+		Jogo.d.vida = 60.0; j.folego = 100.0
+		var d := (r.global_position - j.global_position) * Vector3(1, 0, 1)
+		j.camera.guinada = lerp_angle(j.camera.guinada, atan2(-d.x, -d.z) + 0.55, 0.06); j.camera.inclina = -0.2
+		if bate and d.length() < 2.6 and i % 16 == 0 and r._g.get("tipo", "") != "salto": evento("atacar")
+		var gui := j.camera.guinada; var l := d.normalized().rotated(Vector3.UP, -gui)
+		for q: Array in [["mover_frente", -l.z], ["mover_tras", l.z], ["mover_direita", l.x], ["mover_esquerda", -l.x]]:
+			if d.length() > 2.3 and float(q[1]) > 0.25: Input.action_press(q[0], float(q[1]))
+			else: Input.action_release(q[0])
+		if i % 95 == 50 and not r._g.is_empty(): evento("desviar")
+	for q: String in ["mover_frente", "mover_tras", "mover_direita", "mover_esquerda"]: Input.action_release(q)
+
+func _palco_narciso() -> Romantico:
+	await comecar("venus", 11.0); _limpar_bichos(); await seg(0.2)
+	var it := item("espada", "chipre" if cenario == "q3" else "minerio_mercurio", 4); Jogo.d.itens.append(it); Jogo.equipar(it)
+	return Jogo.mundo.nascer("romantico", Jogo.mundo.no_chao(Vector2(55, -63)))
+
+func c_q1() -> void:
+	var r: Romantico = await _palco_narciso()
+	await levar(38, -53, -1.0); _corta(); _dizer("Narciso vela o próprio reflexo no lago")
+	await _correr_ate([Vector2(46, -57)], 5.0); await _lutar(r, 13.0); _dizer("Fase 2: rosas teleguiadas e roseira que prende"); r.vida = float(r.def.vida) * 0.63; r._ferir(20.0); await _lutar(r, 14.0); _fim_cena()
+
+func c_q2() -> void:
+	var r: Romantico = await _palco_narciso(); await levar(47, -58, -1.0); await _lutar(r, 1.0, false); r._para_fase(2); await _lutar(r, 2.5, false)
+	r.vida = float(r.def.vida) * 0.29; _corta(); _dizer("Na força bruta, a roseira toma o corpo: fase 3"); r._chipre = false; r._ferir(20.0); await _lutar(r, 15.0)
+	r.vida = 3.0; _dizer("Cai o coração petrificado e, às vezes, a Faca Pétala"); await _lutar(r, 6.0); _fim_cena()
+
+func c_q3() -> void:
+	var r: Romantico = await _palco_narciso(); await levar(47, -58, -1.0); await _lutar(r, 1.0, false); r._para_fase(2); await _lutar(r, 2.2, false)
+	r.vida = float(r.def.vida) * 0.285; _corta(); _dizer("Com minério de Vênus na lâmina, ele se rende na fase 2"); await _lutar(r, 1.0)
+	if is_instance_valid(r) and r.modo == "luta": r.levar_golpe({"dano": 60.0, "chipre": 1.0, "autor": Jogo.jogador, "origem": Jogo.jogador.global_position})
+	await _lutar(r, 11.5, false); var j: Jogador = Jogo.jogador
+	for x: Dictionary in Jogo.d.itens: if x.get("lenda", "") == "floreio": Jogo.equipar(x)
+	_dizer("Floreio: quem cai por ela vira abelha aliada"); var f := -j.global_basis.z
+	for i in 3: var b: Mob = Jogo.mundo.nascer("goblin", Jogo.mundo.no_chao(Vector2(j.global_position.x + f.x * 4.0 + i * 1.6 - 1.6, j.global_position.z + f.z * 4.0))); b._bravo = 20.0; b.vida = 14.0 if i == 0 else 60.0
+	for i in 60 * 9:
+		await get_tree().physics_frame; Jogo.d.vida = 60.0
+		var a := Combate.mais_perto(j.global_position, -j.global_basis.z, 12.0, 360.0)
+		if a: _mirar_em(a, 0.1); if i % 18 == 0: j.rotation.y = atan2(-(a.global_position.x - j.global_position.x), -(a.global_position.z - j.global_position.z)); evento("atacar")
+	_fim_cena()
+
+func c_q4() -> void:
+	await comecar("venus", 11.0); _limpar_bichos(); var j: Jogador = Jogo.jogador; Jogo.dar("frasco_vazio", 3)
+	var c: Colmeia = get_tree().get_nodes_in_group("colmeia")[0]; var f := c._bola.global_position + c.global_basis.z * -2.2; await levar(f.x, f.z, 0.0); _mirar_em(c); j.camera.guinada += 0.4; await seg(0.5)
+	_corta(); _dizer("Engarrafar mel acorda a colmeia"); await seg(1.0); c._colher(); await seg(2.0)
+	for i in 60 * 5:
+		await get_tree().physics_frame; Jogo.d.vida = 60.0; var a := Combate.mais_perto(j.global_position, -j.global_basis.z, 9.0, 360.0)
+		if a and i % 20 == 0: _mirar_em(a, 0.5); j.rotation.y = atan2(-(a.global_position.x - j.global_position.x), -(a.global_position.z - j.global_position.z)); evento("atacar")
+	_grava = false; _pausa = true; Jogo.d.hora = 23.0; await levar(30, -46, -0.9); await seg(2.0); _pausa = false; _grava = true
+	_dizer("Noite mais escura: fada, cogumelo e cristal acendem"); Input.action_press("mover_frente", 0.5); await seg(3.5); Input.action_release("mover_frente")
+	var ff: Fadas = get_tree().root.find_children("*", "Fadas", true, false).filter(func(x: Node) -> bool: return x.is_visible_in_tree())[0]
+	ff.bando[0].p = j.global_position - j.global_basis.z * 2.0 + Vector3.UP * 1.4; ff.bando[0].alvo = ff.bando[0].p; await seg(0.8); _dizer("Fada no jarro de mel vira lanterna"); ff.prender(); await seg(2.5)
+	Input.action_press("mover_frente"); await seg(2.5); Input.action_release("mover_frente"); _dizer("Solta, ela fica iluminando o lugar")
+	for k: String in Jogo.d.consumiveis: if k.begins_with("fada:"): j.usar_consumivel(k)
+	await seg(3.5); _fim_cena()

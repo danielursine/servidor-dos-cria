@@ -5,7 +5,7 @@ extends Control
 
 const SEGURAR := 0.20
 const CASAS := [Vector2(-50, -84), Vector2(-83, -54), Vector2(-100, -13), Vector2(-98, 32), Vector2(-73, 71), Vector2(-31, 95)]
-const ORDEM := ["cura", "mana", "oleo_ardente", "explosivo", "veneno", "bumerangue", "glandula"]
+const ORDEM := ["cura", "mana", "oleo_ardente", "explosivo", "veneno", "bumerangue", "glandula", "mel", "fada"]
 const RAIO := 36.0
 
 var aberta := false

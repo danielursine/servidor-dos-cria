@@ -51,6 +51,7 @@ func aplicar_golpe(nat: Dictionary, res := {}) -> void:
 				tirar("queimar")
 				por("congelar", 2.5, f)
 			"teia": por("teia", minf(2.6 * f, 3.0))
+			"espinho": por("teia", minf(2.4 * f, 2.6)); por("espinho", minf(2.4 * f, 2.6))
 			"veneno": por("envenenar", 5.0, f)
 			"eletrico":
 				if Jogo.rng.randf() < f * 0.4: por("atordoar", 0.7)

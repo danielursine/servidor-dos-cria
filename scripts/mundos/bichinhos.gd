@@ -19,6 +19,7 @@ func montar(mid: String) -> void:
 	_r.randomize()
 	_aves = _multi(_passaro(), 0.0, 27.0)
 	_borb = _multi(_borboleta(), 1.0, 15.0)
+	var fd := Fadas.new(); add_child(fd); fd.montar(mid)
 	var cp: Array = PASSAROS.get(mid, PASSAROS.gaia); var cb: Array = BORBOLETAS.get(mid, BORBOLETAS.gaia)
 	for b in 4:
 		_bandos.append([Vector3.INF, 0.0])

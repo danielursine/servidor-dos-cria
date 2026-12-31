@@ -261,10 +261,11 @@ var _folga_teia := 0      ## quem acabou de se soltar não gruda de novo na hora
 func _ver_teia() -> void:
 	var presa := estados.tem("teia") and not morto
 	if presa and _teia == null:
-		_teia = Teia.casulo(); add_child(_teia)
+		_teia = Espinho.laco() if estados.tem("espinho") else Teia.casulo(); add_child(_teia)
 		if estado in ["rolar", "deslizar"]: _ir("livre")
 		Som.tocar("vento", 0.6, 0.8)
-		if not Jogo.d.marcas.has("dica_teia"): Jogo.d.marcas.dica_teia = 1; Jogo.avisar("Preso na teia! Aperte os botões de ação para rasgar.", Color("#e8e0ff"))
+		if estados.tem("espinho"): Jogo.avisar("Preso na roseira! Aperte os botões de ação para rasgar.", Color("#ff9ab0"))
+		elif not Jogo.d.marcas.has("dica_teia"): Jogo.d.marcas.dica_teia = 1; Jogo.avisar("Preso na teia! Aperte os botões de ação para rasgar.", Color("#e8e0ff"))
 	elif not presa and _teia: _teia.queue_free(); _teia = null; _folga_teia = Time.get_ticks_msec() + 2500
 	if not presa: return
 	if _t_buffer > 0.0 and _buffer in ["pular", "desviar", "atacar", "atacar_forte"]:
@@ -1398,7 +1399,7 @@ func _tomar(d: float, nat: Dictionary) -> void:
 		var seg := minf(d, float(escudo_magico.forca))
 		escudo_magico.forca -= seg
 		d -= seg
-	if nat.has("teia") and Time.get_ticks_msec() < _folga_teia: nat = nat.duplicate(); nat.erase("teia")
+	if (nat.has("teia") or nat.has("espinho")) and Time.get_ticks_msec() < _folga_teia: nat = nat.duplicate(); nat.erase("teia"); nat.erase("espinho")
 	estados.aplicar_golpe(nat, _resistencias())
 	if estados.tem("dormir"):
 		estados.tirar("dormir")
@@ -1620,6 +1621,9 @@ func usar_consumivel(chave: String) -> void:
 		"resistir_fogo": estados.por("resistir_fogo", 60.0 * pot); Som.tocar("cura")
 		"explodir": _jogar_frasco(pot)
 		"bumerangue": _jogar_bumerangue()
+		"mel":
+			curar(10.0 + 10.0 * pot); estados.tirar("envenenar"); folego = Evolucao.folego_max(); exaustao = 0.0; Jogo.dar("frasco_vazio", 1, true)
+		"fada": FadaSolta.alternar()
 		"untar_slime":
 			untar({"nat": "", "forca": 0.0, "golpes": 14, "slime": true})
 			Som.tocar("respingo")

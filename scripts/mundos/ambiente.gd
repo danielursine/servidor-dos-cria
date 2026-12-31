@@ -413,7 +413,7 @@ func pintar() -> void:
 	amb.background_color = hor
 	amb.fog_light_color = nev
 	amb.ambient_light_color = Color("#75609f").lerp(Color(a.sombra), _dia)
-	amb.ambient_light_energy = lerpf(0.17, 0.20, _dia) + crep * 0.05
+	amb.ambient_light_energy = lerpf(0.10, 0.20, _dia) + crep * 0.06
 	# De dia o Sol, à noite a Lua: a mesma luz troca de papel no horizonte.
 	var ang := (h - 6.0) / 12.0 * PI if s >= 0.0 else fposmod(h - 18.0, 24.0) / 12.0 * PI
 	var dir := Vector3(cos(ang), maxf(sin(ang), 0.24) * 1.05, 0.55).normalized()
@@ -422,11 +422,11 @@ func pintar() -> void:
 	sol.light_color = cor
 	# O renderizador móvel soma a luz com sombra já em sRGB; sem sombra, em linear.
 	# Os fatores diferentes deixam a cena com o mesmo brilho nos dois casos.
-	sol.light_energy = lerpf(0.24, 0.35, _dia) * lerpf(0.7, 1.0, smoothstep(0.0, 0.07, absf(s))) * (1.0 if sol.shadow_enabled else 2.4) * (1.0 - 0.38 * _nublado)
+	sol.light_energy = lerpf(0.17, 0.35, _dia) * lerpf(0.7, 1.0, smoothstep(0.0, 0.07, absf(s))) * (1.0 if sol.shadow_enabled else 2.4) * (1.0 - 0.38 * _nublado)
 	_global("g_ceu_alto", topo); _global("g_ceu_baixo", hor); _global("g_sol", cor)
 	_global("g_sol_dir", dir); _global("g_dia", _dia)
-	_global("g_luz_ceu", Color(a.luz_ceu).lerp(Color("#ffb080"), crep * 0.3) * lerpf(0.52, 1.0, _dia))
-	_global("g_rebote", Color(a.rebote) * lerpf(0.20, 1.0, _dia))
+	_global("g_luz_ceu", Color(a.luz_ceu).lerp(Color("#ffb080"), crep * 0.3) * lerpf(0.36, 1.0, _dia))
+	_global("g_rebote", Color(a.rebote) * lerpf(0.12, 1.0, _dia))
 	if na_forja:
 		sol.light_energy = 0.0
 		_global("g_luz_ceu", Color("#3a3560") * 0.55)

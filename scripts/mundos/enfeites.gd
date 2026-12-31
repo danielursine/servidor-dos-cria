@@ -37,7 +37,7 @@ func semear(m: Mundo) -> Array[Callable]:
 			if tipo in ["fungo", "cristal"]:      # é ele que acende a noite
 				no.set_meta("luz_fria", true)
 				var luz: Color = luzes(m.id)[i % 2 if tipo == "cristal" else 0]
-				m.ambiente.acender(no, Vector3(0, 1.3 * e, 0), luz, 0.05, 1.0, 6.5, 0.0, 3.4)
+				m.ambiente.acender(no, Vector3(0, 1.3 * e, 0), luz, 0.05, 1.35, 7.5, 0.0, 3.8)
 				fadas.append([no.position, luzes(m.id)[(i + 1) % 3]])
 	for q: Array in [["pedra", 16, 15.0, 1.5], ["ruina", 9, 20.0, 2.2], ["seca", 8, 24.0, 1.3], ["fungo", 11, 17.0, 1.7], ["cristal", 11, 19.0, 1.4]]:
 		if q[0] == "seca" and m.id == "venus": continue

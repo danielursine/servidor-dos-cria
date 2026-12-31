@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode specular_disabled, diffuse_lambert, cull_disabled, shadows_disabled;
 uniform float ritmo = 26.0;
 uniform float abre = 1.0;
+uniform float aceso = 0.0;   // fada: a cor é luz própria
 varying vec3 tinta;
 #include "res://recursos/sombreadores/comum.gdshaderinc"
 
@@ -27,6 +28,6 @@ void fragment() {
 	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
 	NORMAL = n;
 	ALBEDO = c; ROUGHNESS = 1.0;
-	EMISSION = c * luz_do_ceu((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz) + luar(c, n, VIEW, (VIEW_MATRIX * vec4(g_sol_dir, 0.0)).xyz, 0.5);
+	EMISSION = c * luz_do_ceu((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz) + luar(c, n, VIEW, (VIEW_MATRIX * vec4(g_sol_dir, 0.0)).xyz, 0.5) + tinta * aceso;
 }
 #include "res://recursos/sombreadores/luz.gdshaderinc"

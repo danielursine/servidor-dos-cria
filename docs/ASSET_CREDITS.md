@@ -85,6 +85,9 @@ Os arquivos originais ficam fora do Git. O que está no repositório é a peça 
 | Alaúde de Gaia e de Mercúrio (`recursos/sons/alaude_*.ogg`) | melodia e som nossos, corda dedilhada gerada por conta (Karplus-Strong) | do projeto | bardos |
 | Móveis das casas e tavernas | os mesmos de `recursos/moveis/`, já creditados acima | CC0 1.0 | `sala.gd` |
 
+## 0.20
+- **Nada novo de fora.** Narciso (corpo de `corpo.gd`, base Quaternius CC0 já registrada), floretes, Faca Pétala, roseira, colmeia, favo e fadas são malhas feitas por código neste projeto. A abelha é a da Polyfork (CC BY 4.0), já registrada.
+
 ## 0.19
 | Peça | Autor | Licença | Onde |
 |---|---|---|---|

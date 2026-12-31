@@ -21,6 +21,10 @@ const TODAS := {
 		"texto": "Tem maré dentro. O golpe pesado solta uma onda que corre pelo chão e leva o que achar."},
 	"aranha": {"nome": "Senhor das Aranhas", "tipo": "espadao", "comp": 1.4, "punho": 0.13, "lado": 0.0, "dano": 32.0, "vel": 0.86, "nat": {"veneno": 0.9}, "luz": "#c8ff6a", "fundo": "#5a2a7a", "mat": "presa_aranha",
 		"texto": "Pesada e venenosa. O golpe pesado estende uma teia no chão: quem está em cima não sai."},
+	"floreio": {"nome": "Floreio", "tipo": "espada", "comp": 1.0, "punho": 0.0, "lado": 0.0, "dano": 21.0, "vel": 1.38, "nat": {"veneno": 0.55}, "luz": "#ffc4d2", "fundo": "#d0204a", "mat": "chipre",
+		"texto": "Fina e venenosa. Quem cai por ela vira abelha do seu lado por uns segundos. O golpe pesado chama duas na hora."},
+	"petala": {"nome": "Faca Pétala", "tipo": "adaga", "comp": 1.0, "punho": 0.0, "lado": 0.0, "dano": 8.0, "vel": 1.55, "nat": {"veneno": 0.3}, "luz": "#ff9ab8", "fundo": "#8a1432", "q": 4, "modo": "goblin", "mat": "minerio_mercurio",
+		"texto": "Corta pouco e muitas vezes. O golpe pesado solta cinco pétalas que procuram o alvo sozinhas."},
 	"goblin": {"nome": "Faca do Goblin", "tipo": "adaga", "comp": 1.0, "punho": 0.0, "lado": 0.0, "dano": 9.5, "vel": 1.45, "nat": {}, "luz": "#e4ffb0", "fundo": "#6a9a30", "q": 3, "modo": "goblin", "mat": "minerio_ferro",
 		"texto": "Torta, leve e rápida demais para ser honesta. Cinco cortes seguidos; segurando, dá um bote que atravessa."},
 }
@@ -55,6 +59,8 @@ static func vestir(it: Dictionary) -> void:
 ## Modelo pronto com o punho na origem e a ponta para +Y; null quando a pasta de modelos não está aqui.
 static func malha(id: String) -> ArrayMesh:
 	if id == "goblin": return Goblin.faca()
+	if id == "floreio": return ModeloRomantico.florete()
+	if id == "petala": return ModeloRomantico.faca()
 	if _malhas.has(id) and Modelos.tem("espada_%s.res" % id): return _malhas[id]
 	var crua: Mesh = Modelos.pegar("espada_%s.res" % id)
 	if crua == null: return null
@@ -89,6 +95,8 @@ static func ao_acertar(j: Jogador, a: Dictionary, alvo: Node3D, _forte: bool) ->
 	var l: Dictionary = TODAS[a.lenda]
 	var meio := alvo.global_position + Vector3.UP * minf(float(alvo.altura) * 0.6, 1.2)
 	match str(a.lenda):
+		"floreio":
+			if not alvo.vivo() and alvo is Mob: Abelha.chamar(meio, 3, true); Efeitos.estouro(meio, Color("#ffd23c"), 14, 3.0, 0.07, -1.0); Som.em("asa", meio, 2.0)
 		"sangue":
 			var falta := 1.0 - float(Jogo.d.vida) / Evolucao.vida_max()
 			if falta > 0.4: _extra(j, alvo, float(l.dano) * 0.4 * falta, {})
@@ -124,6 +132,16 @@ static func ao_descer(j: Jogador, a: Dictionary) -> void:
 			for x: Node3D in _perto(onde, 5.5):
 				var d := onde - x.global_position; d.y = 0.0
 				if x is Mob: x._empurra = d * 5.2; x.estados.por("atordoar", 0.7)
+		"floreio":
+			Abelha.chamar(j.global_position + Vector3.UP * 1.4, 2, true); Som.em("asa", j.global_position, 2.0)
+			Efeitos.estouro(j.global_position + Vector3.UP + frente, Color("#ff9ab8"), 16, 3.6, 0.10, 1.5)
+		"petala":
+			for i in 5:
+				var v := frente.rotated(Vector3.UP, (i - 2) * 0.32); v.y = 0.18
+				var q := Projetil.criar(ModeloRomantico.petala(), j.global_position + Vector3.UP * 1.2 + v * 0.8, v * 13.0)
+				q.persegue = perto; q.curva = 5.0; q.vida = 1.5; q.raio = 0.25
+				q.golpe = {"dano": float(l.dano) * 0.55, "naturezas": {"veneno": 0.25}, "origem": j.global_position, "autor": j, "empurra": 0.6, "cor": Color(l.luz)}
+			Som.em("asa", j.global_position, 1.5)
 		"aranha": Teia.estender(onde, 3.4, 4.5, j)
 		"lava": Poca.criar(onde, 2.1, 5.0, float(l.dano) * 0.22, j)
 		"nautilia":

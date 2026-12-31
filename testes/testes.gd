@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["terra", "regioes", "fama", "gaveta", "gatilho", "placa_chefe", "dados", "sombreadores", "relogio", "vigia", "serrilhado", "sono", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "nivel", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "orientacao", "moldes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "telhado", "duplas", "controle_novo", "save", "prontos", "lendas", "criativo"]:
+	for f: String in ["terra", "agua", "casas", "toca", "venus_vivo", "regioes", "fama", "gaveta", "gatilho", "placa_chefe", "dados", "sombreadores", "relogio", "vigia", "serrilhado", "sono", "sons", "chifre", "forja_quebra", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "nivel", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "orientacao", "moldes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "telhado", "duplas", "controle_novo", "save", "prontos", "lendas", "criativo"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -1468,14 +1468,14 @@ func t_lendas() -> void:
 			var it := Lendas.criar(id)
 			var m := ModeloArma.malha(it)
 			var cx := m.get_aabb()
-			ok(cx.end.y > (0.25 if id == "goblin" else 0.5) and cx.end.y > -cx.position.y * 2.0, "%s: ponta para cima, punho na mão %s" % [id, "sem pasta" if d else ""], cx)
+			ok(cx.end.y > (0.25 if id in ["goblin", "petala"] else 0.5) and cx.end.y > -cx.position.y * 2.0, "%s: ponta para cima, punho na mão %s" % [id, "sem pasta" if d else ""], cx)
 			ok(it.nome == Lendas.TODAS[id].nome and float(it.atributos.dano) == Lendas.TODAS[id].dano, "nome e dano de " + id)
 			ok(it.efeitos.any(func(e: Dictionary) -> bool: return e.id == "lenda" and str(e.texto) != ""), "efeito escrito de " + id)
 			FabricaItem.recalcular(it)
 			ok(it.nome == Lendas.TODAS[id].nome and it.efeitos.filter(func(e: Dictionary) -> bool: return e.id == "lenda").size() == 1, "recalcular não estraga " + id)
 			nomes[it.nome] = true
 	Modelos.desligado = false
-	ok(nomes.size() == Lendas.TODAS.size() and nomes.size() == 10, "dez nomes diferentes")
+	ok(nomes.size() == Lendas.TODAS.size() and nomes.size() == 12, "doze nomes diferentes")
 
 func t_criativo() -> void:
 	ok(not Criativo.ligado() and not Criativo.tem("vida"), "save normal não é criativo")
@@ -1789,3 +1789,25 @@ func t_toca() -> void:
 	var e2 := Estados.new(); e2.aplicar_golpe({"teia": 1.0}, {"teia": 1.0}); ok(not e2.tem("teia"), "quem resiste não fica preso")
 	for id: String in ["aranha", "filhote", "aranha_rainha"]: ok(Dados.mobs.has(id), "bicho da toca: " + id)
 	ok(not Conquistas.descrever({"dano_contra_aranha": 0.3}).is_empty(), "conquista da Rainha se explica")
+
+## Etapa 5: colmeia que enche de novo, mel e fada na bolsa, espinho que prende, chefe com três fases.
+func t_venus_vivo() -> void:
+	for id: String in ["abelha", "romantico"]: ok(Dados.mobs.has(id), "bicho de Vênus: " + id)
+	for id: String in ["ferrao", "favo_mel", "coracao_pedra"]: ok(Dados.materiais.has(id), "material: " + id)
+	for q: Array in Dados.mobs.abelha.queda + Dados.mobs.romantico.queda: ok(Dados.materiais.has(q[0]), "queda existe: " + str(q[0]))
+	ok("frasco_vazio" in Dados.npcs.moradores.helena.loja if Dados.npcs.moradores.has("helena") else true, "Helena vende frasco")
+	ok(not Alquimia.gasta("fada:2") and Alquimia.gasta("mel:1"), "fada não se gasta, mel sim")
+	var guarda: Dictionary = Jogo.d.consumiveis; Jogo.d.consumiveis = {}
+	ok(FadaSolta.cor() == 0 and not FadaSolta.no_jarro(), "sem fada, sem luz")
+	Jogo.d.consumiveis = {"fada:3": 1}; ok(FadaSolta.cor() == 3 and LuzDeMao.tem(), "fada no jarro vale lanterna")
+	Jogo.d.consumiveis = guarda
+	var c := Colmeia.new(); c.qual = "teste"; var dia: int = int(Jogo.d.dia)
+	c._dado().mel = 0; c._dado().favo = 0; ok(not c.vivo() and c._rotulo() == "", "colmeia vazia")
+	Jogo.d.dia = dia + 1; ok(c.vivo() and int(c._dado().mel) == Colmeia.MEL, "colmeia enche no dia seguinte"); Jogo.d.dia = dia; Jogo.d.marcas.erase("colmeias"); c.free()
+	var e := Estados.new(); e.aplicar_golpe({"espinho": 1.0}, {}); ok(e.tem("teia") and e.tem("espinho"), "espinho prende"); e.passar(3.0); ok(not e.tem("teia"), "e solta sozinho")
+	Jogo.d.marcas["romantico_dia"] = dia; ok(not Romantico.de_volta(), "Narciso descansa"); Jogo.d.dia = dia + Romantico.VOLTA; ok(Romantico.de_volta(), "e volta depois"); Jogo.d.dia = dia; Jogo.d.marcas.erase("romantico_dia")
+	var v: Dictionary = Dados.mundos.venus; var p := Dados.v2(v.romantico.pos)
+	ok(Agua.margem(v, p) > 1.0 and Agua.margem(v, p) < 12.0, "Narciso na beira do lago", Agua.margem(v, p))
+	for q: Array in v.aguas[0].fundo: ok(Agua.margem(v, Vector2(q[1], q[2])) > 0.0, "flor fora da água", [q, Agua.margem(v, Vector2(q[1], q[2]))])
+	for m: Mesh in [ModeloRomantico.florete(), ModeloRomantico.faca(), ModeloRomantico.petala(), Espinho.moita(), Fadas.malha(), Colmeia.malha()]: ok(m.get_faces().size() / 3 < 2200 and m.get_surface_count() == 1, "malha leve", m.get_faces().size() / 3)
+	ok(not Conquistas.descrever(Dados.conquistas.espelho.efeito).is_empty(), "conquista do Narciso se explica")

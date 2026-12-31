@@ -9,6 +9,7 @@ var golpe := {}
 var contra_jogador := false
 var raio := 0.45
 var persegue: Node3D
+var curva := 6.0             ## quanto vira atrás do alvo
 var volta: Node3D            ## se definido, retorna para este nó depois de acertar
 var ao_acertar := Callable() ## (pos, alvo) -> void
 var gira := 0.0
@@ -117,9 +118,9 @@ func _physics_process(delta: float) -> void:
 			retornou.emit()
 			queue_free()
 			return
-	elif is_instance_valid(persegue) and persegue.vivo():
+	elif is_instance_valid(persegue) and (persegue is Jogador or persegue.vivo()):
 		var alvo := persegue.global_position + Vector3.UP * 0.6
-		vel = vel.lerp((alvo - global_position).normalized() * vel.length(), delta * 6.0)
+		vel = vel.lerp((alvo - global_position).normalized() * vel.length(), delta * curva)
 	if not modo in ["bume", "adaga"]:
 		vel.y -= gravidade * delta
 		if modo == "flecha":
@@ -140,8 +141,10 @@ func _physics_process(delta: float) -> void:
 			if r == "aparou" and is_instance_valid(golpe.get("autor")):
 				# Aparar no tempo devolve o projétil.
 				contra_jogador = false
+				var golpe_de: Node3D = golpe.autor
 				golpe = {"dano": float(golpe.dano) * 1.5, "naturezas": golpe.get("naturezas", {}), "origem": j.global_position, "autor": j, "empurra": 1.0}
 				vel = -vel * 1.3
+				if persegue: persegue = golpe_de; curva = 6.0; vida = maxf(vida, 1.5)
 				return
 			_fim(j)
 			return

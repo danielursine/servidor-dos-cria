@@ -130,7 +130,7 @@ func montar(tipo: String, semente: int, bioma := "") -> void:
 func _acender() -> void:
 	if not def.get("brilha", false): return
 	var cor := Color(def.cores[1 + variante % 2])
-	_lugar().ambiente.acender(self, Vector3.UP * 0.4, cor, 0.0, 0.55, 3.6, 0.0, 1.5)
+	_lugar().ambiente.acender(self, Vector3.UP * 0.4, cor, 0.0, 0.8, 4.4, 0.0, 1.8)
 	_lugar().ambiente.esporear(self, Vector3.ZERO, cor.lightened(0.25))
 
 ## Até onde o detalhe aparece, pela qualidade: árvore inteira de perto, pedra e planta miúda.
