@@ -119,7 +119,7 @@ func _process(delta: float) -> void:
 	_vida.conferir([Acoes.dispositivo])
 	_bater_coracao(j, delta)
 	_sangue.conferir([Vampiro.ativo(), int(Vampiro.sede() * 40.0), j.vampiro.ao_sol > 0.0, int(j.vampiro.voando * 4.0), Vampiro.forte(), Acoes.dispositivo])
-	_barras.conferir([roundi(_fol * 240.0), roundi(_gasto * 240.0), roundi(_cheio_t * 20.0), roundi(_vazio_t * 20.0), int(Time.get_ticks_msec() / 40) if _fol < 0.25 else 0, _sobe, j.estado == "rolar" or Input.is_action_pressed("correr"), int(Jogo.d.mana), _mana_a, Acoes.dispositivo])
+	_barras.conferir([roundi(_fol * 240.0), roundi(_gasto * 240.0), roundi(_cheio_t * 20.0), roundi(_vazio_t * 20.0), int(Time.get_ticks_msec() / 40) if _fol < 0.25 else 0, _sobe, j.estado == "rolar" or Acoes.correndo(), int(Jogo.d.mana), _mana_a, Acoes.dispositivo])
 	_mirar(j)
 	var ini := _inimigo(j)
 	_alvo.conferir([ini, Vector2i(_tela(ini.global_position)) if ini else Vector2i.ZERO, int(ini.vida) if ini else 0, Vector2i(mira_em) if mira_em != Vector2.INF else Vector2i.ZERO, _rotulo(j), Acoes.dispositivo, j.progresso_no(), placa_em.position])
@@ -251,7 +251,7 @@ func _pintar_barras(f: FolhaSolta) -> void:
 	Arte.em(f, "losango_p", em.call(0.5, 15.0), 13, latao.lightened(0.2))
 	# Vento à esquerda, gema à direita.
 	var j: Jogador = Jogo.jogador
-	var corre: bool = j.estado == "rolar" or Input.is_action_pressed("correr") and _fol > 0.01
+	var corre: bool = j.estado == "rolar" or Acoes.correndo() and _fol > 0.01
 	var w: Vector2 = em.call(0.0, 3.0) + Vector2(-17, -4)
 	if corre: Arte.em(f, "brilho", w, 58, Color(cor.lightened(0.3), 0.55))
 	Arte.em(f, "r_disco_p", w, 32); Arte.em(f, "r_correr", w, 21, Color.WHITE.lerp(cor.lightened(0.35), 0.55 if corre else 0.0))

@@ -25,8 +25,8 @@ Feito em **Godot 4.5** (GDScript, renderizador Compatibility). Cenário, bichos,
 | Mirar o arco / aparar | LT | Q | Aparar |
 | Pular / confirmar | A | Espaço | Pular |
 | Rolar / voltar | B | C ou Ctrl | Rolar |
-| Agachar; correndo, deslizar | L3 | Z | Agachar |
-| Correr | RB | Shift | Puxar o analógico além da borda |
+| Agachar; correndo, deslizar | R3 | Z | Agachar |
+| Correr (um clique liga) | L3 | Shift | Puxar o analógico além da borda |
 | Usar, falar, coletar | Y | E | Usar (aparece perto de algo) |
 | Poder da arma ou magia (segurar troca) | LB | F | Poder |
 | Trocar arma (segurar abre a roda) | Direcional para baixo | 1 | Arma |
@@ -34,7 +34,7 @@ Feito em **Godot 4.5** (GDScript, renderizador Compatibility). Cenário, bichos,
 | Relógio (sua vida) | Direcional para cima | R | Coração no alto à direita |
 | Inventário e caderno | Direcional para a esquerda | Tab ou I | Bolsa |
 | Mapa | Select | M | Mapa |
-| Travar mira | R3 | T ou botão do meio | Mirar |
+| Travar mira | RB | T ou botão do meio | Mirar |
 | Pausa | Start | Esc | Pausa |
 
 Segurar o pulo no ar faz as Sandálias Aladas voarem. Os botões na tela mudam sozinhos conforme o que você está usando.

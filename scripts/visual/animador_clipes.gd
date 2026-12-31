@@ -44,6 +44,7 @@ var _dur_k := 0.1
 var _chave := ""
 var _anim_arma := ""
 var _p_ant := 0.0
+var comp_e := 0.0                  ## arma na mão esquerda: do punho à ponta; 0 sem arma
 var _pulso := 0.0                  ## suaviza a mão da arma entre guarda e descanso
 
 func ligar(m: Movimentos, juntas: Dictionary) -> void:
@@ -149,6 +150,8 @@ func _escolher(estado: String, delta: float, prog: float, anim: String) -> bool:
 			passo = -1.0
 			return true
 		"golpe":
+			var esquerda := anim.ends_with("~")      # o mesmo golpe, dado pela outra mão
+			anim = anim.trim_suffix("~")
 			if not GOLPES.has(anim) or not luta and anim != "corte_d" and anim != "corte_e": return false
 			var g: Array = GOLPES["pesado" if forte and anim == "vertical" else anim]
 			var t: float
@@ -156,6 +159,7 @@ func _escolher(estado: String, delta: float, prog: float, anim: String) -> bool:
 			elif prog < janela.y: t = lerpf(g[2], g[3], (prog - janela.x) / maxf(janela.y - janela.x, 0.01))
 			else: t = lerpf(g[3], g[4], (prog - janela.y) / maxf(1.0 - janela.y, 0.01))
 			_toca(g[0], t)
+			if esquerda: _espelhar()
 			if anim == "aereo":   # pernas no salto, tronco no golpe
 				var h := mov.ler("Jump_Start", 0.80, _aux); _hq = h
 				for i in _alvo.size():
@@ -219,6 +223,16 @@ func _escolher(estado: String, delta: float, prog: float, anim: String) -> bool:
 		"sentado": _toca("Sitting_Idle_Loop", tempo); passo = -1.0; return true
 		"conversar": _toca("Idle_Talking_Loop", tempo); passo = -1.0; return true
 	return false
+
+## Troca a pose de lado: cada junta recebe a da outra mão, refletida no plano do meio do corpo.
+func _espelhar() -> void:
+	for i in _alvo.size(): _aux[i] = _alvo[i]
+	for i in _alvo.size():
+		var n: String = mov.ossos[i]
+		var par: String = n.trim_suffix("_d") + "_e" if n.ends_with("_d") else n.trim_suffix("_e") + "_d" if n.ends_with("_e") else n
+		var q := _aux[_ix[par]]
+		_alvo[i] = Quaternion(q.x, -q.y, -q.z, q.w)
+	_hq.x = -_hq.x
 
 ## Anda, trota e dispara com os pés no mesmo compasso; a passada segue a velocidade do corpo.
 func _andar(delta: float, a: float) -> void:
@@ -297,7 +311,8 @@ func _dedos_e_arma(estado: String, delta: float) -> void:
 	pega[1] = lerpf(pega[1], 0.75 if _vel > 2.0 or estado in ["golpe", "aparar"] or alerta > 0.0 and luta_pronta() else 0.12, 1.0 - exp(-14.0 * delta))
 	if bracos.escudo or bracos.tipo != "": pega[1] = 1.0
 	if bracos.tipo == "arco": pega[0] = lerpf(0.25, 0.80, bracos.mira) * (1.0 - 0.6 * bracos.solta)
-	elif armado: _mao_da_arma(estado)
+	elif armado: _mao_da_arma(estado, vis.mao_d, punho_vis, comp)
+	if comp_e > 0.0 and bracos.tipo == "": pega[1] = 1.0; _mao_da_arma(estado, vis.mao_e, vis.punho_e, comp_e)
 
 ## O martelo da cintura acompanha a coxa que sobe e abre para fora até o cabo passar por ela.
 const CABO := Vector3(0.091, -0.461, 0.086)   ## do gancho no cinto à ponta do cabo
@@ -411,8 +426,7 @@ func _perna_ik(l: String, q0: Quaternion, hq: Vector3, alvo: Vector3) -> void:
 	np.quaternion = (gn2.inverse() * gp).normalized()
 
 ## Em descanso a arma pende para o chão; nunca risca o piso.
-func _mao_da_arma(estado: String) -> void:
-	var m: Node3D = vis.mao_d
+func _mao_da_arma(estado: String, m: Node3D, punho: Node3D, tam: float) -> void:
 	if empunha == "haste" and escala != 1.0 and estado in ["parado", "andar", "conversar"]:
 		# Lança, vassoura e cajado em pé, com a ponta para fora do rosto.
 		var gh := _no_corpo_vis(m).basis.orthonormalized()
@@ -424,14 +438,14 @@ func _mao_da_arma(estado: String) -> void:
 		var corre := smoothstep(1.2, 3.4, _vel)
 		var giro := lerpf(34.0 * (1.0 - smoothstep(0.0, 1.0, _pulso)), 78.0, corre)
 		if empunha != "haste": m.quaternion = m.quaternion * Quaternion(Vector3.RIGHT, deg_to_rad(-giro * _k))
-	if comp <= 0.0 or estado in ["ar", "pular", "voar"]: return
+	if tam <= 0.0 or estado in ["ar", "pular", "voar"]: return
 	var t := _no_corpo_vis(m)
 	var gb := t.basis.orthonormalized()
 	var dir := gb * PEGADA.y
-	var cabo := t * (punho_vis.position as Vector3)
+	var cabo := t * punho.position
 	var piso := folga + 0.02
-	if cabo.y + dir.y * comp >= piso: return
-	var y := clampf((piso - cabo.y) / comp, -0.98, 0.98)
+	if cabo.y + dir.y * tam >= piso: return
+	var y := clampf((piso - cabo.y) / tam, -0.98, 0.98)
 	var plano := Vector2(dir.x, dir.z)
 	plano = (plano.normalized() if plano.length() > 0.05 else Vector2(0, -1)) * sqrt(1.0 - y * y)
 	var giro := Quaternion(dir.normalized(), Vector3(plano.x, y, plano.y).normalized())

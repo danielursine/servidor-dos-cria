@@ -146,10 +146,14 @@ func equipar(it: Dictionary) -> void:
 		avisar("O colar não abre. A corrente nem tem mais fecho.", Color("#ff8a9a"))
 		Som.tocar("nao")
 		return
-	if d.equipado.get(e) == it.uid:
+	var antes: Variant = d.equipado.get(e)
+	if e == "arma" and d.equipado.get("arma2") == it.uid:
+		d.equipado.erase("arma2")      # guardar a da esquerda
+	elif d.equipado.get(e) == it.uid:
 		d.equipado.erase(e)
 	else:
 		d.equipado[e] = it.uid
+	if e in ["arma", "escudo"]: Duplas.conferir(antes)
 	equipamento_mudou.emit()
 
 func ganhar_ouro(n: int) -> void:
@@ -232,6 +236,7 @@ func _ler_opcoes() -> void:
 			# Tipo trocado (arquivo mexido ou estragado) fica no padrão.
 			if typeof(v) == typeof(opcoes[k]) or (v is int and opcoes[k] is float) or (v is float and opcoes[k] is int): opcoes[k] = v
 		# Os botões mudaram de lugar na HUD redonda: o que foi arrastado na antiga não serve nesta.
+		if not c.has_section_key("opcoes", "mapa_jeito"): opcoes.mapa = Acoes.migrar_mapa(opcoes.mapa)
 		if not c.has_section_key("opcoes", "toque_jeito"): opcoes.toque_pos = {}
 		if not c.has_section_key("opcoes", "qualidade"):
 			# Versão antiga: quem mexeu na qualidade à mão continua com o que escolheu.

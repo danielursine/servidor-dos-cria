@@ -48,6 +48,7 @@ static func mais_perto(pos: Vector3, frente: Vector3, max_dist: float, max_graus
 ## ferramenta mandam mais. Modos novos entram em dados/movimentos.json e no campo `modo` do item.
 static func golpes_da_arma(it: Dictionary) -> Dictionary:
 	var mov := familia(it)
+	if Duplas.ativa() and it.get("uid") == Jogo.equipado("arma").get("uid"): mov = "dupla"
 	# O colar do morcego muda o jeito de bater com qualquer arma de mão.
 	if Vampiro.ativo() and not mov in ["arco", "besta", "bumerangue"] and it.get("uid") == Jogo.equipado("arma").get("uid"): mov = "vampiro"
 	var modos: Dictionary = Dados.movimentos[mov].modos

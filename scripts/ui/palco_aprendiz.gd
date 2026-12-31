@@ -59,6 +59,8 @@ func segurar(it: Dictionary) -> void:
 	_arma.mesh = ModeloArma.malha(it, not it.get("tipo", "") in ["arco", "besta"]) if not it.is_empty() else null
 	Jogador.encaixar(_corpo, _pega, it)
 	_arma.transform = ModeloArma.assento(it)
+	_esq = Duplas.vestir(_corpo, _esq)
+	if int(it.get("uid", -1)) != int(Jogo.equipado("arma").get("uid", -2)): _esq.visible = false; _corpo.animador.comp_e = 0.0      # olhando outra arma
 	_corda.montar(it, _arma)
 	_corpo.animador.assento = _arma.basis
 	_corpo.animador.comp = _arma.mesh.get_aabb().end.y if _arma.mesh else 0.0
@@ -67,6 +69,7 @@ func segurar(it: Dictionary) -> void:
 	if _corpo.martelo_cinto: _corpo.martelo_cinto.visible = it.get("tipo", "") != "martelo"
 
 var _pega: Node3D
+var _esq: MeshInstance3D
 var _corda: CordaDoArco
 
 func _process(d: float) -> void:

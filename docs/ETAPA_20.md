@@ -37,8 +37,12 @@ O pedido está em `docs/PROMPT_21_CONTINUACAO.md`.
 - **Relógio:** mão pronta e riggada, licença MIT (`ferramentas/mao/LEIAME.md`), com dedos e tampa que abrem e fecham. Mostrador de I a XX, um coração por número; a janela mostra a vida exata e não a hora (manual: "sem horário dentro").
 - **Forja:** nome, fama e `id` próprios em `Jogo.d.forja` (`scripts/nucleo/fama_forja.gd`), separados da reputação do ferreiro. Placa com cinco níveis de enfeite; nome na pausa, no mapa, no mural, no diário e na fala de moradores e fregueses. Sem rede. Save antigo abre com metade da reputação como fama, até 39.
 
+- **Controle:** R3 agacha e desliza, RB trava a mira, L3 corre (um clique liga; soltar o analógico desliga). LT continua mirar com arco e aparar. Troca de botão feita na 0.11 é mantida, menos nas que usavam L3, R3 e RB (`Acoes.migrar_mapa`).
+- **Armas duplas** (`scripts/combate/duplas.gd`): adaga, espada curta, espada e machado, uma em cada mão, pela soma da carga (tamanho x material). Até 1,4 não atrasa; em 2,9 o ritmo cai para 0,78; acima não deixa. Montante, martelo, lança e arco pedem as duas mãos. Ocupa a mão do escudo. O golpe da esquerda é o mesmo clipe espelhado e usa dano, efeito e desgaste da arma da esquerda.
+
 ### Provas
-- `testes.tscn`: 3.041 verificações, 0 falhas.
+- Controle e duplas: `cenario=gamesir` (só eventos de botão, 10 de 10) e `cenario=duplas`.
+- `testes.tscn`: 3.088 verificações, 0 falhas.
 - `roteiro.tscn cenario=telhados`: 192 provas de andar, correr, pular e deslizar em todos os formatos de casa e nos três tamanhos de forja, 0 falhas. Outros cenários: `mao`, `placa`, `t1` (filme).
 - `camera` e `camera_casas`: nenhuma posição atravessando.
 

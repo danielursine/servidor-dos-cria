@@ -4636,3 +4636,47 @@ func c_t1() -> void:
 		rumo.call(casa.global_rotation.y + PI * 0.5); Input.action_press("correr"); await seg(0.6); Input.action_press("agachar"); await seg(0.1); Input.action_release("agachar"); await seg(1.0)
 		rumo.call(casa.global_rotation.y + PI); await seg(1.4); Input.action_release("correr"); Acoes.direcao_toque = Vector2.ZERO; await seg(0.8)
 		break
+
+func _arma_de(tipo: String, mat: String) -> Dictionary:
+	var it := Criativo.simples(tipo, mat); it.uid = int(Jogo.d.prox_uid); Jogo.d.prox_uid = it.uid + 1; Jogo.d.itens.append(it); return it
+
+## Duas armas: parado, andando, cada golpe do combo no meio do corte, bolsa. Diz quem fere e de que mão.
+func c_duplas() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos()
+	var a := _arma_de("adaga", "minerio_ferro"); var b := _arma_de("adaga", "minerio_mercurio")
+	Jogo.d.equipado = {"arma": a.uid}; Duplas.por(b)
+	await levar(0, 16.0, PI); Jogo.ui.visible = false
+	var j: Jogador = Jogo.jogador
+	var olhar := func(g: float) -> void: j.camera.guinada = j.rotation.y + g
+	olhar.call(PI - 0.5); await seg(1.2); await foto("frente")
+	olhar.call(0.4); await seg(0.8); await foto("costas")
+	for i in 5:
+		j.folego = 100.0; olhar.call(PI - 0.6); await seg(0.05)
+		j._combo = i; j._t_combo = 1.0; j.estado = "golpe"; j._atacar(false)      # como quem emenda o combo
+		var g: Dictionary = j._golpe; var meio: float = (float(g.ativo[0]) + float(g.ativo[1])) * 0.5 / j._vel_ataque()
+		await seg(meio); await foto("golpe%d_%s" % [i, str(g.anim).replace("~", "_esq")]); await seg(1.0)
+	Acoes.direcao_toque = Vector2(0, -1); Input.action_press("correr"); await seg(0.8); await foto("correndo"); Input.action_release("correr"); Acoes.direcao_toque = Vector2.ZERO; await seg(0.6)
+	var e1 := _arma_de("espada", "minerio_ferro"); var e2 := _arma_de("espada_curta", "minerio_ferro"); Jogo.equipar(e1); print("ESPADAS ", Duplas.por(e2), " ritmo ", Duplas.ritmo())
+	olhar.call(PI - 0.5); await seg(0.8); await foto("espadas")
+	var m1 := _arma_de("espadao", "minerio_ferro"); print("MONTANTE na esquerda: ", Duplas.motivo(Jogo.equipado("arma"), m1))
+	Jogo.ui.visible = true; var inv := TelaInventario.new(); Jogo.ui.abrir(inv); await seg(0.6); inv._mostrar(Arte.ficha(a)); await seg(0.4); await foto("bolsa")
+	inv._na_esquerda(a); await seg(0.4); print("BOLSA pôs a adaga na esquerda: ", int(Jogo.d.equipado.get("arma2", -1)) == int(a.uid))
+
+## Só com botão de controle, como no GameSir: L3 corre, R3 desliza e agacha, RB trava, B rola.
+func c_gamesir() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos(); await levar(-14.0, 12.0, PI * 0.5)
+	var j: Jogador = Jogo.jogador; Acoes.trocar("controle")
+	var falha := 0; var diz := func(c: bool, n: String) -> void: print(("OK " if c else "RUIM ") + n, "  estado=", j.estado, " v=%.1f" % Jogador.v2_de(j.velocity))
+	var alavanca := func(v: float) -> void: var ev := InputEventJoypadMotion.new(); ev.axis = JOY_AXIS_LEFT_Y; ev.axis_value = v; Input.parse_input_event(ev)
+	var toca := func(b: JoyButton) -> void: apertar_pad(b, true); await seg(0.08); apertar_pad(b, false)
+	alavanca.call(-1.0); await seg(0.5); diz.call(Jogador.v2_de(j.velocity) < 4.2, "anda")
+	await toca.call(JOY_BUTTON_LEFT_STICK); await seg(0.6); diz.call(Jogador.v2_de(j.velocity) > 5.5, "um clique no L3 corre")
+	await toca.call(JOY_BUTTON_RIGHT_STICK); await seg(0.05); diz.call(j.estado == "deslizar", "R3 correndo desliza"); await foto("desliza")
+	await seg(1.0); diz.call(Jogador.v2_de(j.velocity) > 5.5, "sai do deslize correndo")
+	await toca.call(JOY_BUTTON_B); await seg(0.05); diz.call(j.estado == "rolar", "B correndo rola"); await seg(0.9)
+	alavanca.call(0.0); await seg(0.7); diz.call(not Acoes.correndo(), "soltou o analógico, parou de correr")
+	await toca.call(JOY_BUTTON_RIGHT_STICK); await seg(0.3); diz.call(j.agachado, "R3 parado agacha")
+	await toca.call(JOY_BUTTON_RIGHT_STICK); await seg(0.3); diz.call(not j.agachado, "R3 de novo levanta")
+	Criativo.criar_bicho("javali"); await seg(0.6)
+	await toca.call(JOY_BUTTON_RIGHT_SHOULDER); await seg(0.2); diz.call(is_instance_valid(j.alvo_travado), "RB trava a mira"); await foto("mira")
+	await toca.call(JOY_BUTTON_RIGHT_SHOULDER); await seg(0.2); diz.call(not is_instance_valid(j.alvo_travado), "RB de novo solta")

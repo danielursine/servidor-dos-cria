@@ -24,13 +24,13 @@ const MAPA := {
 	"interagir": {"pad": [JOY_BUTTON_Y], "tecla": [KEY_E], "nome": ["Y", "E", "Usar"]},
 	"aparar": {"eixo": [[JOY_AXIS_TRIGGER_LEFT, 1.0]], "tecla": [KEY_Q], "nome": ["LT", "Q", "Mirar ou aparar"]},
 	"habilidade": {"pad": [JOY_BUTTON_LEFT_SHOULDER], "tecla": [KEY_F], "nome": ["LB", "F", "Poder (segure: trocar)"]},
-	"correr": {"pad": [JOY_BUTTON_RIGHT_SHOULDER], "tecla": [KEY_SHIFT], "nome": ["RB", "Shift", "Correr"]},
-	"agachar": {"pad": [JOY_BUTTON_LEFT_STICK], "tecla": [KEY_Z], "nome": ["L3", "Z", "Agachar (correndo: deslizar)"]},
+	"correr": {"pad": [JOY_BUTTON_LEFT_STICK], "tecla": [KEY_SHIFT], "nome": ["L3", "Shift", "Correr"]},
+	"agachar": {"pad": [JOY_BUTTON_RIGHT_STICK], "tecla": [KEY_Z], "nome": ["R3", "Z", "Agachar (correndo: deslizar)"]},
 	"ver_vida": {"pad": [JOY_BUTTON_DPAD_UP], "tecla": [KEY_R], "nome": ["↑", "R", "Relógio da vida"]},
 	"trocar_arma": {"pad": [JOY_BUTTON_DPAD_DOWN], "tecla": [KEY_1], "nome": ["↓", "1", "Armas (segure: roda)"]},
 	"usar_pocao": {"pad": [JOY_BUTTON_DPAD_RIGHT], "tecla": [KEY_2], "nome": ["→", "2", "Consumível (segure: trocar)"]},
 	"inventario": {"pad": [JOY_BUTTON_DPAD_LEFT], "tecla": [KEY_TAB, KEY_I], "nome": ["←", "Tab", "Bolsa"]},
-	"travar_mira": {"pad": [JOY_BUTTON_RIGHT_STICK], "mouse": [MOUSE_BUTTON_MIDDLE], "tecla": [KEY_T], "nome": ["R3", "T", "Mirar"]},
+	"travar_mira": {"pad": [JOY_BUTTON_RIGHT_SHOULDER], "mouse": [MOUSE_BUTTON_MIDDLE], "tecla": [KEY_T], "nome": ["RB", "T", "Mirar"]},
 	"mapa": {"pad": [JOY_BUTTON_BACK], "tecla": [KEY_M], "nome": ["Select", "M", "Mapa"]},
 	"pausar": {"pad": [JOY_BUTTON_START], "tecla": [KEY_ESCAPE], "nome": ["Start", "Esc", "Pausa"]},
 }
@@ -64,6 +64,31 @@ const NOME_MOUSE := {MOUSE_BUTTON_LEFT: "Clique", MOUSE_BUTTON_RIGHT: "Clique di
 const NOME_ANDAR := {"mover_frente": "Andar para a frente", "mover_tras": "Andar para trás", "mover_esquerda": "Andar para a esquerda", "mover_direita": "Andar para a direita"}
 
 func _init() -> void: aplicar_mapa({})
+
+## Correr no clique do analógico: um toque liga e fica ligado enquanto ele anda. Nos outros botões, é segurar.
+var _corrida := false
+func correndo() -> bool: return Input.is_action_pressed("correr") if dispositivo != "controle" or not _no_analogico() else _corrida
+func parar_corrida() -> void: _corrida = false
+func _no_analogico() -> bool: return entradas("correr").pad.any(func(b: int) -> bool: return b in [JOY_BUTTON_LEFT_STICK, JOY_BUTTON_RIGHT_STICK])
+
+## Na 0.12 L3, R3 e RB trocaram de serviço. Troca antiga que mexia neles volta ao padrão novo; o resto fica.
+static func migrar_mapa(t: Dictionary) -> Dictionary:
+	var r := t.duplicate(true)
+	for a: String in t:
+		var pads: Array = t[a].get("pad", [])
+		if a in ["correr", "agachar", "travar_mira"] or pads.any(func(b: int) -> bool: return b in [JOY_BUTTON_LEFT_STICK, JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_RIGHT_SHOULDER]):
+			r[a].erase("pad"); r[a].erase("eixo")
+			if r[a].is_empty(): r.erase(a)
+	# Sobrou botão repetido? Então o controle inteiro volta ao padrão, e o teclado fica como estava.
+	var vistos := []
+	for a: String in MAPA:
+		for k: String in ["pad", "eixo"]:
+			for x: Variant in (r[a][k] if r.has(a) and r[a].has(k) else MAPA[a].get(k, [])):
+				if [k, x] in vistos:
+					for b: String in r.keys(): r[b].erase("pad"); r[b].erase("eixo")
+					return r
+				vistos.append([k, x])
+	return r
 
 ## Refaz as ações do jogo com as trocas do jogador por cima do padrão.
 func aplicar_mapa(t: Dictionary) -> void:
@@ -161,6 +186,7 @@ func _registrar(acao: String, m: Dictionary) -> void:
 
 func _input(e: InputEvent) -> void:
 	if e is InputEventJoypadMotion: _tremida(e)
+	if e is InputEventJoypadButton and e.pressed and e.is_action("correr"): _corrida = not _corrida
 	var novo := dispositivo
 	if e is InputEventJoypadButton or (e is InputEventJoypadMotion and absf(e.axis_value) > 0.4):
 		novo = "controle"
