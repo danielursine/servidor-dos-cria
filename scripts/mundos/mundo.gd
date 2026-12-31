@@ -160,7 +160,7 @@ func _morador(nid: String) -> void:
 	n.montar(nid)
 
 # ---------------------------------------------------------------- dormir e acordar
-static func _vivo(n: Node) -> bool: return n is Mob or n is Npc or n is Cliente or n is Serpente or n is Bichinhos or n is Colmeia or n is Ilusao
+static func _vivo(n: Node) -> bool: return n is Mob or n is Npc or n is Cliente or n is Serpente or n is Bichinhos or n is Colmeia or n is Ilusao or n is CoracaoRaiz or n is Nuvem
 ## O que voa, cai ou some sozinho segue com o jogador na fronteira; construção, planta e bicho ficam.
 func passageiro(n: Node) -> bool: return n is Node3D and not _fixos.has(n.get_instance_id()) and not _vivo(n) and not n is NoColeta
 
@@ -493,6 +493,7 @@ func _noite_dos_goblins() -> void:
 	if not Morcego.noite():
 		for m in _goblins: m.ir_embora()
 		return
+	if not BarraDeChefe.em_briga().is_empty(): return      # duelo é duelo
 	if _goblins.size() >= GOBLINS or not is_instance_valid(Jogo.jogador) or Jogo.jogador.morto or randf() > (0.02 if _goblins.is_empty() else 0.006): return
 	surgir_goblin()
 

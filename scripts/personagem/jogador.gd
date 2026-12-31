@@ -327,6 +327,12 @@ func invulneravel() -> bool:
 
 ## Direção de mira: alvo travado, alvo perto da frente, ou para onde a câmera olha.
 func mira() -> Vector3:
+	var d := _mira()
+	if not estados.tem("zonzo"): return d
+	var t := Time.get_ticks_msec() * 0.001       # a mira treme em volta do alvo, até uns 5 graus
+	return d.rotated(Vector3.UP, 0.085 * sin(t * 9.0) + 0.03 * sin(t * 23.0)).normalized()
+
+func _mira() -> Vector3:
 	var f := camera.frente()
 	if mirando > 0.25 and not is_instance_valid(alvo_travado): return _mira_livre()
 	var a: Node3D = alvo_travado if is_instance_valid(alvo_travado) else Combate.mais_perto(global_position, f, 28.0, 26.0)
@@ -698,7 +704,22 @@ func _direcao() -> Vector3:
 	if morto or estado == "dormindo": return Vector3.ZERO
 	# Cabeça de cogumelo: o passo sai um pouco torto, ora para um lado, ora para o outro.
 	var zonzo: float = Jogo.ui.tela.sonhando() * 0.24 * sin(Time.get_ticks_msec() * 0.0011)
+	if estados.tem("zonzo"): v = -v
+	if estados.tem("enamorado"): zonzo += 0.5 * sin(Time.get_ticks_msec() * 0.0036)
 	return (Vector3(v.x, 0, v.y)).rotated(Vector3.UP, camera.rumo() + zonzo).limit_length(1.0)
+
+## Perfume e esporo: entram uma vez, duram pouco e dão um respiro antes de poder pegar de novo.
+const RESPIRO := 5000
+var _folga_tonto := 0
+func entontecer(nat: Dictionary) -> void:
+	var t := Time.get_ticks_msec()
+	if t < _folga_tonto or morto or invulneravel(): return
+	estados.aplicar_golpe(nat, _resistencias())
+	var qual := "zonzo" if nat.has("cogumelo") else "enamorado"
+	if not estados.tem(qual): return
+	_folga_tonto = t + int(float(estados.ativos[qual].tempo) * 1000.0) + RESPIRO
+	Efeitos.fala(self, "Zonzo: tudo ao contrário" if qual == "zonzo" else "Enamorado: passo pesado", 2.3, 1.8, Color("#c9a0ff") if qual == "zonzo" else Color("#ff9ab8"))
+	Som.tocar("sono" if qual == "zonzo" else "rosa", 1.1, 0.8)
 
 ## O golpe para na frente do bicho em vez de atravessá-lo.
 func _ate_o_alvo(v: Vector3, delta: float) -> Vector3:
@@ -1418,6 +1439,8 @@ func _tomar(d: float, nat: Dictionary) -> void:
 		var seg := minf(d, float(escudo_magico.forca))
 		escudo_magico.forca -= seg
 		d -= seg
+	if nat.has("romance") or nat.has("cogumelo"):
+		entontecer(nat); nat = nat.duplicate(); nat.erase("romance"); nat.erase("cogumelo")
 	if (nat.has("teia") or nat.has("espinho")) and Time.get_ticks_msec() < _folga_teia: nat = nat.duplicate(); nat.erase("teia"); nat.erase("espinho")
 	estados.aplicar_golpe(nat, _resistencias())
 	if estados.tem("dormir"):

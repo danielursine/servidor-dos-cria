@@ -32,7 +32,7 @@ func passar(delta: float) -> float:
 func lentidao() -> float:
 	if tem("teia"): return 0.0
 	if tem("pegajoso"): return 0.45
-	return 1.0 - clampf(forca("congelar") * 0.45, 0.0, 0.7)
+	return (0.72 if tem("enamorado") else 1.0) * (1.0 - clampf(forca("congelar") * 0.45, 0.0, 0.7))
 
 func parado() -> bool:
 	return tem("dormir") or tem("atordoar")
@@ -52,6 +52,8 @@ func aplicar_golpe(nat: Dictionary, res := {}) -> void:
 				por("congelar", 2.5, f)
 			"teia": por("teia", minf(2.6 * f, 3.0))
 			"espinho": por("teia", minf(2.4 * f, 2.6)); por("espinho", minf(2.4 * f, 2.6))
+			"romance": por("enamorado", minf(4.0 * f, 4.0))      # passo pesado e torto, sem dano
+			"cogumelo": por("zonzo", minf(3.6 * f, 3.6))          # comando trocado, cor e som errados
 			"veneno": por("envenenar", 5.0, f)
 			"eletrico":
 				if Jogo.rng.randf() < f * 0.4: por("atordoar", 0.7)

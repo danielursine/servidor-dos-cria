@@ -61,7 +61,7 @@ func _physics_process(delta: float) -> void:
 		_mi = MeshInstance3D.new(); _mi.mesh = moita(); _mi.material_override = Malha.material(); add_child(_mi); _mi.rotation.y = randf() * TAU
 		_mi.scale = Vector3(raio * 0.85, 0.05, raio * 0.85)
 		_mi.create_tween().tween_property(_mi, "scale", Vector3(raio * 0.85, 1.0 + raio * 0.12, raio * 0.85), 0.10).set_ease(Tween.EASE_OUT)
-		Som.em("racha", global_position, 1.3); Efeitos.estouro(global_position + Vector3.UP * 0.3, Color("#8a1432"), 10, 4.0, 0.09, 7.0)
+		Som.em("espinho", global_position); Efeitos.estouro(global_position + Vector3.UP * 0.3, Color("#8a1432"), 10, 4.0, 0.09, 7.0)
 		var j: Jogador = Jogo.jogador
 		if is_instance_valid(j) and ((j.global_position - global_position) * Vector3(1, 0, 1)).length() < raio + 0.25 and j.global_position.y - global_position.y < 0.9: j.levar_golpe(_g)
 	_vida -= delta

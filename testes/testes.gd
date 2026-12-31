@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String, extra: Variant = "") -> void:
 
 func _ready() -> void:
 	Jogo.rng.seed = 42
-	for f: String in ["som", "terra", "agua", "casas", "toca", "venus_vivo", "regioes", "fama", "gaveta", "gatilho", "placa_chefe", "dados", "sombreadores", "relogio", "vigia", "serrilhado", "sono", "sons", "chifre", "forja_quebra", "metal_vivo", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "nivel", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "orientacao", "moldes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "telhado", "duplas", "controle_novo", "save", "prontos", "lendas", "criativo"]:
+	for f: String in ["som", "romantica", "terra", "agua", "casas", "toca", "venus_vivo", "regioes", "fama", "gaveta", "gatilho", "placa_chefe", "dados", "sombreadores", "relogio", "vigia", "serrilhado", "sono", "sons", "chifre", "forja_quebra", "metal_vivo", "forja_bot", "tempera", "compasso", "livre", "feitio", "sustento", "mergulho", "martelos", "receitas", "escoria", "identidades", "martelo", "partes", "encanto", "magia", "alquimia", "cogumelo", "vampiro", "sorte", "nivel", "furto", "colar", "loja", "pedidos", "contratos", "encomendas", "dicas", "conquistas", "tela", "ajustes", "orientacao", "moldes", "golpes", "pele", "corpo", "gente", "reacao", "marcenaria", "venus", "bau", "rocha", "casa", "telhado", "duplas", "controle_novo", "save", "prontos", "lendas", "criativo"]:
 		if _arg("so") not in ["", f] or _arg("menos") == f: continue
 		novo()
 		print("- ", f)
@@ -1965,7 +1965,7 @@ func t_som() -> void:
 			var alvo := m.get_string(1).split(",")[0]
 			for a in aspas.search_all(alvo):
 				var s := a.get_string(1)
-				if Som._variacoes(s) == 0 and not Som.RECEITAS.has(s) and not s in ["tipo", "oleo", "arma", "som", "minerio", "pesado", "mole", "crianca", "explosivo", "lodo", "ruim"]: falta[s] = c.get_file()
+				if Som._variacoes(s) == 0 and not Som.RECEITAS.has(s) and not s in ["tipo", "oleo", "arma", "som", "minerio", "pesado", "mole", "crianca", "explosivo", "lodo", "ruim", "zonzo"]: falta[s] = c.get_file()
 	ok(falta.is_empty(), "todo som pedido existe", falta)
 	# Repetir não toca duas vezes a mesma variação, e o mesmo som não empilha no mesmo instante.
 	var antes := -1; var repetiu := false
@@ -1993,3 +1993,16 @@ func _scripts(p: String) -> Array:
 	for d in DirAccess.get_directories_at(p): r.append_array(_scripts(p + "/" + d))
 	for f in DirAccess.get_files_at(p): if f.ends_with(".gd"): r.append(p + "/" + f)
 	return r
+
+# ---------------------------------------------------------------- Sombra Romântica
+func t_romantica() -> void:
+	ok(Dados.mobs.romantico.nome == "Sombra Romântica", "nome do chefe")
+	var e := Estados.new()
+	e.aplicar_golpe({"romance": 0.7}); ok(e.tem("enamorado") and e.passar(0.1) == 0.0, "veneno romântico não tira vida"); ok(e.lentidao() < 0.8 and e.lentidao() > 0.6, "atrasa sem prender", e.lentidao())
+	ok(float(e.ativos.enamorado.tempo) <= 4.0, "dura pouco", e.ativos)
+	for i in 50: e.passar(0.1)
+	ok(not e.tem("enamorado") and e.lentidao() == 1.0, "e passa sozinho")
+	e.aplicar_golpe({"cogumelo": 1.0}); ok(e.tem("zonzo") and float(e.ativos.zonzo.tempo) < 4.0, "esporo confunde por pouco tempo", e.ativos)
+	ok(Jogador.RESPIRO >= 4000, "há respiro entre duas confusões")
+	for m: Mesh in [CoracaoRaiz.pedra(), CoracaoRaiz.raizes()]: ok(m.get_faces().size() / 3 < 1500, "malha leve do coração", m.get_faces().size() / 3)
+	ok(Romantico.CASCA < 0.6 and CoracaoRaiz.FORCA < float(Dados.mobs.romantico.vida) * 0.4, "o coração é mesmo o caminho mais curto")

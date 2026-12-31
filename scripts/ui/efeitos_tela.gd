@@ -9,6 +9,8 @@ var _sonho := 0.0
 var _resta := 0.0              ## segundos de cogumelo
 var _t := 0.0
 var _som_antes := 0.0
+var _rosa := 0.0               ## veneno romântico
+var _troca := 0.0              ## esporo: cores trocadas
 
 func _ready() -> void:
 	layer = 5
@@ -38,8 +40,17 @@ func _process(d: float) -> void:
 	var a := _pulso * _pulso * Ajustes.tela("aberracao")
 	var s := smoothstep(0.0, 1.0, _sonho) * Ajustes.tela("sonho")
 	if s != _som_antes: _som_antes = s; Som.sonho(s)
-	_folha.visible = a > 0.01 or s > 0.01
+	var es: Estados = Jogo.jogador.estados if is_instance_valid(Jogo.jogador) else null
+	var liga := Ajustes.tela("sonho")
+	_rosa = move_toward(_rosa, 1.0 if es and es.tem("enamorado") else 0.0, d * 2.5)
+	_troca = move_toward(_troca, 1.0 if es and es.tem("zonzo") else 0.0, d * 3.0)
+	Som.trocado = _troca > 0.5
+	var b := Brisa.forca() * liga
+	_folha.visible = a > 0.01 or s > 0.01 or _rosa * liga > 0.01 or _troca * liga > 0.01 or b > 0.01
 	if not _folha.visible: return
 	_folha.material.set_shader_parameter("aberra", a)
 	_folha.material.set_shader_parameter("sonho", s)
 	_folha.material.set_shader_parameter("t", _t)
+	_folha.material.set_shader_parameter("rosa", _rosa * liga)
+	_folha.material.set_shader_parameter("troca", _troca * liga)
+	_folha.material.set_shader_parameter("brisa", b)

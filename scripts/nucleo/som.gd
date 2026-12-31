@@ -18,6 +18,8 @@ var _quantas := {}            ## nome -> quantas variações gravadas (0 = sinte
 var _ultima := {}             ## nome -> variação que acabou de tocar, para não repetir
 var _quando := {}             ## nome -> instante, para o mesmo som não empilhar no mesmo quadro
 const JUNTO := 28             ## ms
+var trocado := false          ## cabeça de esporo: metade dos sons sai errada
+const TROCA := ["garrafa", "duende_ri", "gota", "copo", "rolha", "moeda", "passaro"]
 
 ## Nome antigo do jogo -> gravação que o substitui.
 const GRAVADO := {"passo": "passo_grama", "vento": "corte_leve", "vento_forte": "corte_pesado", "metal": "bloqueio", "metal_frio": "martelo_duro",
@@ -98,6 +100,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 
 ## A gravação de um nome, sem repetir a última. Sem gravação, a síntese; sem nada, null.
 func _fonte(nome: String) -> AudioStream:
+	if trocado and not nome in ["menu", "ok", "voltar", "nao", "coracao"] and randf() < 0.55: nome = TROCA.pick_random()
 	var g: String = nome if _variacoes(nome) > 0 else GRAVADO.get(nome, nome)
 	var n := _variacoes(g)
 	if n > 0:

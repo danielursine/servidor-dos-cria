@@ -141,7 +141,7 @@ static func ao_descer(j: Jogador, a: Dictionary) -> void:
 				var q := Projetil.criar(ModeloRomantico.petala(), j.global_position + Vector3.UP * 1.2 + v * 0.8, v * 13.0)
 				q.persegue = perto; q.curva = 5.0; q.vida = 1.5; q.raio = 0.25
 				q.golpe = {"dano": float(l.dano) * 0.55, "naturezas": {"veneno": 0.25}, "origem": j.global_position, "autor": j, "empurra": 0.6, "cor": Color(l.luz)}
-			Som.em("asa", j.global_position, 1.5)
+			Som.em("petala", j.global_position)
 		"aranha": Teia.estender(onde, 3.4, 4.5, j)
 		"lava": Poca.criar(onde, 2.1, 5.0, float(l.dano) * 0.22, j)
 		"nautilia":
