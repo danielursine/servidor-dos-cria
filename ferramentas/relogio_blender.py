@@ -117,10 +117,12 @@ ponteiro("Coracao", 0.0325, 0.0044, (0.07, 0.05, 0.045), 1.25)
 ponteiro("Numero", 0.0500, 0.0028, (0.25, 0.58, 0.98), 1.45)
 s = Peca("Pino"); s.torno([(0.0040, 0), (0.0040, 0.0012), (0.0026, 0.0024), (0, 0.0027)], CLARO, 16); s.pronta()
 
-# ------------------------------------------------ corrente: cai da argola pelo peso, por trás do polegar
+# ------------------------------------------------ corrente: da argola ela passa pelo vão entre o polegar e o indicador e cai por trás da mão
 k = Peca("Corrente")
-A, B, C, D = Vector((-0.002, 0.1155, 0.000)), Vector((-0.050, 0.135, -0.010)), Vector((-0.118, 0.090, -0.030)), Vector((-0.128, -0.230, -0.020))
-cam = [A * (1 - u) ** 3 + B * 3 * u * (1 - u) ** 2 + C * 3 * u * u * (1 - u) + D * u ** 3 for u in (i / 400 for i in range(401))]
+A, B, C, D = Vector((-0.002, 0.1155, 0.000)), Vector((-0.030, 0.128, -0.004)), Vector((-0.062, 0.105, -0.020)), Vector((-0.070, 0.050, -0.070))
+E, F, G = Vector((-0.074, 0.028, -0.098)), Vector((-0.074, -0.020, -0.125)), Vector((-0.072, -0.090, -0.130))
+bez = lambda a, b, c, d, u: a * (1 - u) ** 3 + b * 3 * u * (1 - u) ** 2 + c * 3 * u * u * (1 - u) + d * u ** 3
+cam = [bez(A, B, C, D, i / 300) for i in range(300)] + [bez(D, E, F, G, i / 150) for i in range(151)]
 PASSO, soma = 0.0088, 0.0
 elos = [cam[0]]
 for a, b in zip(cam, cam[1:]):
@@ -135,20 +137,20 @@ for i, (a, b) in enumerate(zip(elos, elos[1:])):
 k.pronta(tuple(A), 60)
 
 # ------------------------------------------------ braçadeira, nas medidas da mão (dedos em +Y, palma em +Z)
-b = Peca("Bracadeira"); achata = Matrix.Diagonal((1, 1, 0.80, 1)); ALTO = -0.056
-def raio(y): return 0.0318 + (ALTO - y) * 0.070
+b = Peca("Bracadeira"); achata = Matrix.Translation((-0.0015, 0, 0.0065)) @ Matrix.Diagonal((1, 1, 0.84, 1)); ALTO = -0.068
+def raio(y): return 0.0296 + (ALTO - y) * 0.085
 def anel(perfil, cor, metal=0.0): b.torno(perfil[::-1], cor, 28, achata @ EIXO_Y, metal)      # de baixo para cima: a face olha para fora
-anel([(0.0262, ALTO - 0.010), (0.0285, ALTO + 0.0005), (0.0308, ALTO + 0.0022), (0.0328, ALTO + 0.0005), (0.0330, ALTO - 0.0040), (raio(ALTO - 0.0055), ALTO - 0.0055)], LINHA)
+anel([(0.0225, ALTO - 0.012), (0.0262, ALTO - 0.0005), (0.0284, ALTO + 0.0016), (0.0304, ALTO + 0.0003), (0.0308, ALTO - 0.0040), (raio(ALTO - 0.0055), ALTO - 0.0055)], LINHA)
 anel([(raio(ALTO - q), ALTO - q) for q in (0.0055, 0.025, 0.055, 0.090, 0.130, 0.175, 0.215)], COURO)
 for y in (ALTO - 0.018, ALTO - 0.058, ALTO - 0.100):
     r = raio(y)
     anel([(r - 0.0006, y + 0.0062), (r + 0.0014, y + 0.0056), (r + 0.0018, y), (r + 0.0018, y - 0.0050), (r + 0.0002, y - 0.0062)], TIRA)
-    q = Matrix.Translation((0.006, y, r * 0.80 + 0.0012))
+    q = Matrix.Translation((0.006, y, r * 0.84 + 0.0077))
     b.tubo([q @ Vector(p) for p in ((-0.0062, -0.0072, 0), (0.0062, -0.0072, 0), (0.0062, 0.0072, 0), (-0.0062, 0.0072, 0))], 0.0011, OURO, 5, True)
     b.tubo([q @ Vector((-0.0062, 0, 0.0008)), q @ Vector((0.0070, 0, 0.0012))], 0.0008, CLARO, 5)
 for x in (-0.0085, 0.0165):      # costura
     for i in range(14):
-        y = ALTO - 0.009 - i * 0.0085; r = raio(y); z = math.sqrt(max(0, r * r - x * x)) * 0.80 + 0.0006
+        y = ALTO - 0.009 - i * 0.0085; r = raio(y); z = math.sqrt(max(0, r * r - x * x)) * 0.84 + 0.0071
         b.tubo([Vector((x, y, z)), Vector((x, y - 0.0045, z + 0.0002))], 0.0007, LINHA, 4, metal=0)
 b.pronta()
 

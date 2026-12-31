@@ -4531,9 +4531,10 @@ func c_bana20() -> void:
 func c_mao20() -> void:
 	RenderingServer.render_loop_enabled = false
 	await comecar("gaia", 12.0); _limpar_bichos(); await levar(4, 20, 0.0); var j: Jogador = Jogo.jogador
-	Input.action_press("ver_vida"); await _quadros(6); await foto("fechado"); await _quadros(4); await foto("abrindo"); await _quadros(60); await foto("aberto")
+	Input.action_press("ver_vida"); await _quadros(6); await foto("fechado"); await _quadros(18); await foto("abrindo"); await _quadros(60); await foto("aberto")
 	RenderingServer.render_loop_enabled = true
-	j.camera.set_physics_process(false); j.camera.set_process(false); j.camera.cam.fov = 26.0; await foto("perto"); j.camera.set_physics_process(true); j.camera.set_process(true)
+	j.camera.set_physics_process(false); j.camera.set_process(false); j.camera.cam.fov = 25.0; await foto("perto")
+	var antes := j.relogio.transform; j.camera.cam.fov = 34.0; j.relogio.global_transform = j.relogio.global_transform * Transform3D(Basis(Vector3.UP, 1.1), Vector3.ZERO); await foto("lado"); j.relogio.transform = antes; j.camera.set_physics_process(true); j.camera.set_process(true)
 	Jogo.d.vida = 23.0; Jogo.d.hora = 23.0; await seg(1.5); await foto("noite")
 	Input.action_release("ver_vida"); await seg(0.6); await foto("guardado")
 

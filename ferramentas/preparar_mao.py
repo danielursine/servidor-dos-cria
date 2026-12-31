@@ -1,132 +1,122 @@
 #!/usr/bin/env python3
-"""Prepara a mão que segura o relógio de bolso.
-Base: @webxr-input-profiles/assets 1.0.20 (npm), generic-hand/left.glb, MIT, Copyright (c) 2019 Amazon.
-O original tem os 25 ossos soltos, um ao lado do outro; aqui viram dedos de verdade (osso pai e filho), a palma
-olha para +Z com os dedos em +Y, e os vértices ganham tom: unha clara, com lâmina própria, nó do dedo e palma corados, vinco escuro.
-Uso: python3 -I ferramentas/preparar_mao.py left.glb recursos/personagem/mao_relogio.glb"""
-import json, struct, sys
+"""Prepara a mão esquerda que segura o relógio de bolso.
+Base: corpo do MakeHuman (malha hm08, pesos e formas), CC0 1.0, na cópia que vem no pacote PyPI anny 0.6.2, pasta
+anny/data/mpfb2 (licença em LICENSE.md dela). É mão anatômica: três segmentos, nós, comprimentos diferentes e unha
+modelada no dorso da ponta. Aqui ela vira um homem jovem, perde o resto do corpo e ganha ossos com nome do jogo.
+Eixos de cada osso: -Z aponta para a ponta do dedo, +Y para o dorso (o lado da unha), X é o eixo da dobra.
+Uso (precisa de bpy 5): python preparar_mao.py /pasta/mpfb2 recursos/personagem/mao_relogio.glb"""
+import gzip, json, struct, sys
+import bpy
 import numpy as np
 
-CORPO = {5126: ("f4", 4), 5121: ("u1", 1), 5123: ("u2", 2)}
-LADO = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
-b = open(sys.argv[1], "rb").read()
-n = struct.unpack("<I", b[12:16])[0]
-j = json.loads(b[20:20 + n]); bin_ = b[28 + n:]
+D, SAI = sys.argv[-2].rstrip("/") + "/", sys.argv[-1]
+V, UV, F, FT, grupo, cubo = [], [], [], [], "", {}
+for l in open(D + "3dobjs/base.obj"):
+    p = l.split()
+    if not p: continue
+    if p[0] == "v": V.append([float(x) for x in p[1:4]])
+    elif p[0] == "vt": UV.append([float(x) for x in p[1:3]])
+    elif p[0] == "g": grupo = p[1]
+    elif p[0] == "f":
+        q = [[int(y) - 1 for y in x.split("/")[:2]] for x in p[1:]]
+        if grupo == "body": F.append([x[0] for x in q]); FT.append([x[1] for x in q])
+        elif grupo.startswith("joint-l"): cubo.setdefault(grupo, set()).update(x[0] for x in q)
+V = np.array(V); UV = np.array(UV)
+for nome, k in (("macrodetails/universal-male-young-averagemuscle-averageweight", 0.7), ("macrodetails/universal-male-young-maxmuscle-averageweight", 0.3),
+        ("macrodetails/caucasian-male-young", 0.5), ("hands/l-hand-fingers-length-decr", 0.35), ("hands/l-hand-fingers-distance-decr", 0.3), ("hands/l-hand-fingers-diameter-decr", 0.45)):
+    for l in gzip.open(D + "targets/" + nome + ".target.gz", "rt"):
+        p = l.split()
+        if len(p) == 4 and p[0][0] != "#": V[int(p[0])] += k * np.array([float(x) for x in p[1:]])
+V *= 0.1      # o MakeHuman mede em decímetros
 
-def le(i):
-    a = j["accessors"][i]; v = j["bufferViews"][a["bufferView"]]
-    t, _ = CORPO[a["componentType"]]
-    o = v.get("byteOffset", 0) + a.get("byteOffset", 0)
-    return np.frombuffer(bin_, "<" + t, a["count"] * LADO[a["type"]], o).reshape(a["count"], -1)
+rig = json.load(open(D + "rigs/standard/rig.default.json")); pesos = json.load(open(D + "rigs/standard/weights.default.json"))["weights"]
+def junta(osso, lado):
+    q = rig[osso][lado]; assert q["strategy"] == "CUBE", q
+    return V[sorted(cubo[q["cube_name"]])].mean(0)
+DEDOS = {"polegar": 1, "indicador": 2, "medio": 3, "anelar": 4, "minimo": 5}
+nomes = ["punho"] + [f"{d}_{k}" for d in DEDOS for k in ((0, 1, 3, 4) if d == "polegar" else (0, 1, 2, 3, 4))]
+de = {"wrist.L": "punho", "lowerarm01.L": "punho", "lowerarm02.L": "punho"}; de.update({f"metacarpal{k}.L": "punho" for k in (1, 2, 3, 4)})
+lugar = {"punho": junta("wrist.L", "head")}
+for d, n in DEDOS.items():
+    for k in (1, 2, 3):
+        alvo = f"{d}_{(0, 1, 3)[k - 1] if d == 'polegar' else k}"; de[f"finger{n}-{k}.L"] = alvo; lugar[alvo] = junta(f"finger{n}-{k}.L", "head")
+    lugar[d + "_4"] = junta(f"finger{n}-3.L", "tail")
+    if d != "polegar": lugar[d + "_0"] = lugar["punho"] * 0.6 + lugar[d + "_1"] * 0.4
+W = np.zeros((len(V), len(nomes)))
+for osso, alvo in de.items():
+    for i, w in pesos[osso]: W[i, nomes.index(alvo)] += w
 
-def matriz(no):
-    x, y, z, w = no.get("rotation", [0, 0, 0, 1]); m = np.eye(4)
-    m[:3, :3] = [[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]]
-    m[:3, 3] = no.get("translation", [0, 0, 0]); return m
+# Quadro da mão: palma para +Z, dedos para +Y, polegar para -X, origem no meio da palma.
+y = lugar["medio_1"] - lugar["punho"]; y /= np.linalg.norm(y); x = lugar["minimo_1"] - lugar["indicador_1"]; x -= y * (x @ y); x /= np.linalg.norm(x)
+R = np.stack([x, y, np.cross(x, y)]); meio = (lugar["punho"] + lugar["medio_1"]) / 2
+V = (V - meio) @ R.T; lugar = {k: R @ (p - meio) for k, p in lugar.items()}
+BASE = lugar["punho"][1] - 0.030      # onde o antebraço é cortado, dentro da braçadeira
+ok = [i for i, f in enumerate(F) if W[f].sum(1).min() > 0.02 and V[f][:, 1].max() > BASE - 0.01 and np.abs(V[f]).max() < 0.25]
+us = sorted({v for i in ok for v in F[i]}); m = {a: i for i, a in enumerate(us)}
+
+# Uma volta de subdivisão no Blender, com pesos e uv, para o contorno do dedo não ter quina.
+bpy.ops.wm.read_factory_settings(use_empty=True)
+me = bpy.data.meshes.new("Mao"); me.from_pydata([tuple(p) for p in V[us]], [], [[m[v] for v in F[i]] for i in ok]); ob = bpy.data.objects.new("Mao", me); bpy.context.scene.collection.objects.link(ob)
+cam = me.uv_layers.new(name="uv")
+for pol, i in zip(me.polygons, ok):
+    for li, t in zip(pol.loop_indices, FT[i]): cam.data[li].uv = UV[t]
+for k, n in enumerate(nomes):
+    g = ob.vertex_groups.new(name=n)
+    for a, i in m.items():
+        if W[a, k] > 1e-4: g.add([i], W[a, k], "REPLACE")
+md = ob.modifiers.new("s", "SUBSURF"); md.levels = md.render_levels = 1
+mq = ob.modifiers.new("d", "DECIMATE"); mq.vertex_group = "punho"; mq.vertex_group_factor = 4.0; mq.ratio = 0.74
+me = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get())); me.calc_loop_triangles()
+pos = np.array([v.co for v in me.vertices]); ind = np.array([t.vertices for t in me.loop_triangles]).ravel(); nor = np.array([v.normal for v in me.vertices])
+W = np.zeros((len(pos), len(nomes)))
+for v in me.vertices:
+    for g in v.groups: W[v.index, g.group] = g.weight
+W /= W.sum(1, keepdims=True)
+uv = np.zeros((len(pos), 2))
+for l in me.loops: uv[l.vertex_index] = me.uv_layers[0].data[l.index].uv
+im = bpy.data.images.load(D + "textures/mpfb_fingernails.jpg"); larg, alt = im.size; px = np.array(im.pixels[:]).reshape(alt, larg, -1)[..., 0]
+unha = px[np.clip((uv[:, 1] * alt).astype(int), 0, alt - 1), np.clip((uv[:, 0] * larg).astype(int), 0, larg - 1)]
+print("unha", unha.min(), unha.max(), (unha > 0.5).sum())
+dono = np.array(nomes)[W.argmax(1)]
+
+# Ossos: a unha diz para onde é o dorso de cada dedo.
+glob, pai = {"punho": np.eye(4)}, {}; glob["punho"][:3, 3] = lugar["punho"]
+for d in DEDOS:
+    cad = [f"{d}_{k}" for k in ((0, 1, 3, 4) if d == "polegar" else (0, 1, 2, 3, 4))]
+    meu = (dono == cad[-2]) & (unha > 0.5); dorso = nor[meu].mean(0); print(d, "vértices de unha", meu.sum(), "dorso", dorso.round(2))
+    eixo = np.cross(dorso, lugar[cad[-1]] - lugar[cad[-4 if d != "polegar" else -3]]); eixo /= np.linalg.norm(eixo)
+    for i, q in enumerate(cad):
+        pai[q] = cad[i - 1] if i else "punho"; a, b = (q, cad[i + 1]) if i + 1 < len(cad) else (cad[i - 1], q)
+        z = lugar[a] - lugar[b]; z /= np.linalg.norm(z); xx = -eixo; xx = xx - z * (xx @ z); xx /= np.linalg.norm(xx); yy = np.cross(z, xx)
+        if yy @ dorso < 0 and q[-1] in "34": xx, yy = -xx, -yy
+        g = np.eye(4); g[:3, :3] = np.stack([xx, yy, z], 1); g[:3, 3] = lugar[q]; glob[q] = g
+for q in glob: assert np.linalg.det(glob[q][:3, :3]) > 0.99, q
+
+# O dedo afina até a ponta: a partir da junta do meio, a seção encolhe em volta do osso.
+for d in DEDOS:
+    a, b = ("1", "3") if d == "polegar" else ("2", "3")
+    for q, ini, fim in ((a, 1.0, 0.93), (b, 0.93, 0.80)):
+        g = glob[f"{d}_{q}"]; prox = glob[d + "_" + ("4" if q == "3" else "3")]; comp = np.linalg.norm(prox[:3, 3] - g[:3, 3]); l = (pos - g[:3, 3]) @ g[:3, :3]
+        u = np.clip(-l[:, 2] / comp, 0, 1); k = 1 + (ini + (fim - ini) * u - 1) * W[:, nomes.index(f"{d}_{q}")]
+        l[:, :2] *= k[:, None]; pos = l @ g[:3, :3].T + g[:3, 3]
+
+# Tom por vértice, multiplicado pela cor da pele no jogo: nó e ponta corados, vinco mais fundo; o alfa diz onde é unha (0).
+cor = np.ones((len(pos), 3)); corado = np.array([1.06, 0.80, 0.74])
+def mistura(k, c): global cor; cor = cor + (np.asarray(c) - cor) * np.clip(k, 0, 1)[:, None]
+for d in DEDOS:
+    for k in ((1, 3) if d == "polegar" else (1, 2, 3)):
+        g = glob[f"{d}_{k}"]; l = (pos - g[:3, 3]) @ g[:3, :3]; perto = np.exp(-(l[:, 2] / 0.0055) ** 2) * (np.hypot(l[:, 0], l[:, 1]) < 0.016)
+        dorsal = np.clip((nor @ g[:3, 1]) * 1.2, 0, 1); mistura(perto * dorsal * 0.40, corado)
+        vinco = np.exp(-(l[:, 2] / 0.0018) ** 2) * (np.hypot(l[:, 0], l[:, 1]) < 0.016); mistura(vinco * np.clip(-(nor @ g[:3, 1]), 0, 1) * 0.5, [0.80, 0.58, 0.50])
+    g = glob[d + "_4"]; r = np.linalg.norm(pos - g[:3, 3], axis=1); mistura(np.clip(1 - r / 0.014, 0, 1) * 0.6, corado)
+mistura(np.clip(nor[:, 2], 0, 1) * (dono == "punho") * 0.30, [1.05, 0.88, 0.82])
+mistura(unha, [1.12, 0.96, 0.90])
+cor = np.clip(cor / 1.18, 0, 1)
+jo = np.argsort(-W, axis=1)[:, :4]; pe = np.take_along_axis(W, jo, 1); pe /= pe.sum(1, keepdims=True); jo = jo.astype("u1")
 
 def quat(m):
     k = np.array([[m[0, 0] - m[1, 1] - m[2, 2], 0, 0, 0], [m[1, 0] + m[0, 1], m[1, 1] - m[0, 0] - m[2, 2], 0, 0], [m[2, 0] + m[0, 2], m[2, 1] + m[1, 2], m[2, 2] - m[0, 0] - m[1, 1], 0], [m[2, 1] - m[1, 2], m[0, 2] - m[2, 0], m[1, 0] - m[0, 1], np.trace(m)]]) / 3
     w, v = np.linalg.eigh(k, UPLO="L"); return v[:, np.argmax(w)]
-
-at = j["meshes"][0]["primitives"][0]["attributes"]
-pos, nor, uv, jo, pe = (le(at[k]).copy() for k in ["POSITION", "NORMAL", "TEXCOORD_0", "JOINTS_0", "WEIGHTS_0"])
-ind = le(j["meshes"][0]["primitives"][0]["indices"]).ravel()
-sk = j["skins"][0]["joints"]; nomes = [j["nodes"][i]["name"] for i in sk]
-ibm = le(j["skins"][0]["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1)
-glob = {q: np.linalg.inv(ibm[k]) for k, q in enumerate(nomes)}      # a pose em que a pele foi presa
-
-# Palma para +Z, dedos para +Y, polegar para -X; origem no meio da palma.
-R = np.eye(4); R[:3, :3] = [[0, 0, 1], [0, -1, 0], [1, 0, 0]]
-meio = (glob["wrist"][:3, 3] + glob["middle-finger-phalanx-proximal"][:3, 3]) / 2
-R[:3, 3] = -R[:3, :3] @ meio
-pos = pos @ R[:3, :3].T + R[:3, 3]; nor = nor @ R[:3, :3].T
-glob = {q: R @ m for q, m in glob.items()}
-for m in glob.values(): m[:3, :3] /= np.linalg.norm(m[:3, :3], axis=0)
-
-DEDOS = {"thumb": "polegar", "index-finger": "indicador", "middle-finger": "medio", "ring-finger": "anelar", "pinky-finger": "minimo"}
-def curto(q):
-    for d, t in DEDOS.items():
-        if q.startswith(d): return t + "_" + {"metacarpal": "0", "phalanx-proximal": "1", "phalanx-intermediate": "2", "phalanx-distal": "3", "tip": "4"}[q[len(d) + 1:]]
-    return "punho"
-glob = {curto(q): m for q, m in glob.items()}; nomes = [curto(q) for q in nomes]
-pai = {}
-for d in DEDOS.values():
-    antes = "punho"
-    for k in "01234":
-        if d + "_" + k in glob: pai[d + "_" + k] = antes; antes = d + "_" + k
-
-# ---- superfície lisa: uma volta de subdivisão de Loop, levando pesos e uv junto; a ponta do dedo deixa de ter quina.
-pesos = np.zeros((len(pos), len(nomes)))
-for k in range(4): np.add.at(pesos, (np.arange(len(pos)), jo[:, k]), pe[:, k])
-_, um, volta = np.unique(np.round(pos, 6), axis=0, return_index=True, return_inverse=True); volta = volta.ravel()
-P, U, W = pos[um], uv[um], pesos[um] / pesos[um].sum(1, keepdims=True)
-T = volta[ind].reshape(-1, 3); T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 2] != T[:, 0])]
-def liso(P, U, W, T):
-    ar = {}
-    for a, b, c in T:
-        for u, v, o in ((a, b, c), (b, c, a), (c, a, b)): ar.setdefault((min(u, v), max(u, v)), []).append(o)
-    n = len(P); ch = list(ar); no = {e: n + i for i, e in enumerate(ch)}; viz = [set() for _ in range(n)]; borda = [[] for _ in range(n)]
-    for (a, b), o in ar.items():
-        viz[a].add(b); viz[b].add(a)
-        if len(o) == 1: borda[a].append(b); borda[b].append(a)
-    novo = [(P[a] + P[b]) * 0.375 + (P[o[0]] + P[o[1]]) * 0.125 if len(o) == 2 else (P[a] + P[b]) / 2 for (a, b), o in ar.items()]
-    velho = []
-    for i in range(n):
-        if borda[i]: velho.append(P[i] * 0.75 + P[borda[i]].mean(0) * 0.25)
-        else:
-            k = len(viz[i]); q = 3 / 16 if k == 3 else 3 / (8 * k); velho.append(P[i] * (1 - k * q) + P[list(viz[i])].sum(0) * q)
-    meio = lambda X: np.r_[X, np.stack([(X[a] + X[b]) / 2 for a, b in ch])]
-    TT = [t for a, b, c in T for ab, bc, ca in [(no[min(a, b), max(a, b)], no[min(b, c), max(b, c)], no[min(c, a), max(c, a)])] for t in ((a, ab, ca), (ab, b, bc), (ca, bc, c), (ab, bc, ca))]
-    return np.array(velho + novo), meio(U), meio(W), np.array(TT)
-def normais(P, T):
-    f = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); m = np.zeros_like(P)
-    for k in range(3): np.add.at(m, T[:, k], f)
-    return m / np.maximum(np.linalg.norm(m, axis=1, keepdims=True), 1e-12)
-P, U, W, T = liso(P, U, W, T)
-
-# ---- unhas: lâmina curva pousada nas costas da ponta, com o canto redondo; fica por cima da pele meio décimo de milímetro.
-def acerta(o, d):
-    a, b, c = P[T[:, 0]], P[T[:, 1]], P[T[:, 2]]; e1, e2 = b - a, c - a; h = np.cross(d, e2); det = (e1 * h).sum(1); bom = np.abs(det) > 1e-14; det = np.where(bom, det, 1)
-    s = o - a; u = (s * h).sum(1) / det; q = np.cross(s, e1); v = (q @ d) / det; k = (e2 * q).sum(1) / det
-    k = np.where(bom & (u >= 0) & (v >= 0) & (u + v <= 1) & (k > 0), k, np.inf); return o + d * k.min() if np.isfinite(k.min()) else None
-UP, UT, UW = [], [], []
-for d, larg, comp in (("polegar", 0.0122, 0.0140), ("indicador", 0.0092, 0.0112), ("medio", 0.0095, 0.0116), ("anelar", 0.0088, 0.0108), ("minimo", 0.0074, 0.0092)):
-    ponta, junta = glob[d + "_4"][:3, 3], glob[d + "_3"]; ax = ponta - junta[:3, 3]; ax /= np.linalg.norm(ax)
-    cima = junta[:3, 1] - ax * (junta[:3, 1] @ ax); cima /= np.linalg.norm(cima); sd = np.cross(ax, cima); b0 = len(UP); nu, nv = 9, 7
-    for i in range(nu):
-        for k in range(nv):
-            u = i / (nu - 1) * 2 - 1; v = k / (nv - 1) * 2 - 1; fora = max(abs(u), abs(v))
-            r = fora / max(1e-9, (abs(u) ** 4 + abs(v) ** 4) ** 0.25) if fora else 0; x, y = u * r, v * r      # quadrado de canto redondo
-            q = ponta + ax * comp * (y * 0.5 - 0.12) + sd * x * larg * 0.5; s = acerta(q + cima * 0.03, -cima); s = q if s is None else s
-            UP.append(s + cima * (0.00045 if fora < 0.99 else -0.00025)); w0 = np.zeros(len(nomes)); w0[nomes.index(d + "_3")] = 1; UW.append(w0)
-    for i in range(nu - 1):
-        for k in range(nv - 1):
-            a = b0 + i * nv + k; c = [a, a + nv, a + nv + 1, a + 1]; n0 = np.cross(np.array(UP[c[1]]) - UP[c[0]], np.array(UP[c[3]]) - UP[c[0]])
-            if n0 @ cima < 0: c = c[::-1]
-            UT += [(c[0], c[1], c[2]), (c[0], c[2], c[3])]
-UP, UT, UW = np.array(UP), np.array(UT), np.array(UW)
-nor = np.r_[normais(P, T), normais(UP, UT)]; ehunha = np.r_[np.zeros(len(P), bool), np.ones(len(UP), bool)]
-T = np.r_[T, UT + len(P)]; pos = np.r_[P, UP]; uv = np.r_[U, np.zeros((len(UP), 2))]; W = np.r_[W, UW]; ind = T.ravel()
-jo = np.argsort(-W, axis=1)[:, :4]; pe = np.take_along_axis(W, jo, 1); pe /= pe.sum(1, keepdims=True); jo = jo.astype("u1")
-
-# Tom por vértice, multiplicado pela cor da pele no jogo.
-cor = np.ones((len(pos), 3)); corado = np.array([1.05, 0.86, 0.82])
-def mistura(k, c): global cor; cor = cor + (np.asarray(c) - cor) * np.clip(k, 0, 1)[:, None]
-dono = np.array(nomes)[jo[np.arange(len(jo)), pe.argmax(1)]]
-for d in DEDOS.values():
-    p4, p3, p2, p1 = (glob[d + "_" + k] for k in ("4", "3", "2" if d != "polegar" else "1", "1"))
-    meu = np.char.startswith(dono, d)
-    comp = np.linalg.norm(p4[:3, 3] - p3[:3, 3])
-    lo = (pos - p4[:3, 3]) @ p3[:3, :3]; ln = nor @ p3[:3, :3]          # x lado, y costas do dedo, -z ponta
-    mistura(meu * np.clip(1 - np.abs(lo[:, 2] + 0.002) / comp * 1.4, 0, 1) * 0.55, corado)            # ponta corada
-    for q in (p3, p2, p1):
-        r = np.linalg.norm(pos - q[:3, 3], axis=1)
-        mistura(meu * np.clip(1 - r / 0.013, 0, 1) * 0.55, corado * 0.9)      # nó e vinco
-palma = np.clip(nor[:, 2], 0, 1) * np.isin(dono, [q for q in nomes if q[-1] in "0o"])
-mistura(palma * 0.35, [1.04, 0.90, 0.86])
-cor[ehunha] = [1.05, 0.93, 0.90]
-cor = np.clip(cor / 1.05, 0, 1)
-
 partes, vistas, aces = [], [], []
 def poe(a, tipo, comp, alvo=None, lim=False):
     d = a.tobytes(); d += b"\0" * (-len(d) % 4)
@@ -138,7 +128,7 @@ def poe(a, tipo, comp, alvo=None, lim=False):
     aces.append(q); return len(aces) - 1
 f = lambda a: np.ascontiguousarray(a, "<f4")
 prim = {"attributes": {"POSITION": poe(f(pos), "VEC3", 5126, 34962, True), "NORMAL": poe(f(nor), "VEC3", 5126, 34962), "TEXCOORD_0": poe(f(uv), "VEC2", 5126, 34962),
-    "COLOR_0": poe(f(np.c_[cor, np.ones(len(cor))]), "VEC4", 5126, 34962), "JOINTS_0": poe(jo, "VEC4", 5121, 34962), "WEIGHTS_0": poe(f(pe), "VEC4", 5126, 34962)}, "indices": poe(ind.astype("<u2"), "SCALAR", 5123, 34963), "material": 0}
+    "COLOR_0": poe(f(np.c_[cor, 1 - unha]), "VEC4", 5126, 34962), "JOINTS_0": poe(jo, "VEC4", 5121, 34962), "WEIGHTS_0": poe(f(pe), "VEC4", 5126, 34962)}, "indices": poe(ind.astype("<u2"), "SCALAR", 5123, 34963), "material": 0}
 nos = []
 for q in nomes:
     l = np.linalg.inv(glob[pai[q]]) @ glob[q] if q in pai else glob[q]
@@ -148,11 +138,11 @@ for q in nomes:
     nos.append(no)
 inv = f(np.stack([np.linalg.inv(glob[q]).T.ravel() for q in nomes]))
 nos += [{"name": "Mao", "mesh": 0, "skin": 0}, {"name": "Esqueleto", "children": [nomes.index("punho"), len(nomes)]}]
-g = {"asset": {"version": "2.0", "copyright": "MIT, Copyright (c) 2019 Amazon (webxr-input-profiles, generic-hand); adaptado"}, "scene": 0, "scenes": [{"nodes": [len(nos) - 1]}], "nodes": nos,
+g = {"asset": {"version": "2.0", "copyright": "Mao do MakeHuman (hm08), CC0 1.0; adaptada"}, "scene": 0, "scenes": [{"nodes": [len(nos) - 1]}], "nodes": nos,
     "meshes": [{"name": "Mao", "primitives": [prim]}], "materials": [{"name": "Pele", "pbrMetallicRoughness": {"metallicFactor": 0}}], "skins": [{"joints": list(range(len(nomes))), "inverseBindMatrices": poe(inv, "MAT4", 5126)}],
     "accessors": aces, "bufferViews": vistas, "buffers": [{"byteLength": sum(map(len, partes))}]}
 t = json.dumps(g, separators=(",", ":")).encode(); t += b" " * (-len(t) % 4); d = b"".join(partes)
-open(sys.argv[2], "wb").write(struct.pack("<III", 0x46546C67, 2, 28 + len(t) + len(d)) + struct.pack("<II", len(t), 0x4E4F534A) + t + struct.pack("<II", len(d), 0x004E4942) + d)
+open(SAI, "wb").write(struct.pack("<III", 0x46546C67, 2, 28 + len(t) + len(d)) + struct.pack("<II", len(t), 0x4E4F534A) + t + struct.pack("<II", len(d), 0x004E4942) + d)
 print(len(pos), "vértices", len(ind) // 3, "triângulos")
 for q in ["punho", "polegar_4", "indicador_1", "indicador_4", "medio_4", "minimo_1", "minimo_4"]: print(q, np.round(glob[q][:3, 3], 3))
 print("caixa", pos.min(0).round(3), pos.max(0).round(3), "costas do dedo", glob["medio_2"][:3, 1].round(2), "ponta", (-glob["medio_2"][:3, 2]).round(2))

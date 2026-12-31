@@ -7,7 +7,7 @@ extends Node3D
 
 const RAIO := 0.0712           ## do mostrador
 const PECAS := "res://recursos/personagem/relogio_bolso.glb"      ## feito por ferramentas/relogio_blender.py
-const ABRE := 88.0            ## graus que a tampa cai para a frente: fica quase de perfil e não tapa o mundo
+const ABRE := 81.0            ## graus que a tampa cai para a frente: fica quase de perfil e não tapa o mundo
 const VERMELHO := Color("#e2262e")
 const VAZIO := Color("#5d5654")
 
@@ -123,11 +123,11 @@ func largar() -> void: _aberta = 0.0
 
 ## A câmera diz quanto do caminho até o rosto já andou; a tampa e os dedos seguem com um pouco de atraso.
 func mostrar(k: float, quer: bool, delta: float) -> void:
-	_aberta = move_toward(_aberta, 1.0 if quer and k > 0.7 else 0.0, delta * (2.6 if quer else 5.0))
-	var a := _aberta
+	_aberta = move_toward(_aberta, 1.0 if quer and k > 0.7 else 0.0, delta * (2.0 if quer else 3.6))
+	var a := clampf((_aberta - MaoDoRelogio.LIVRE) / (1.0 - MaoDoRelogio.LIVRE), 0.0, 1.0)      # os dedos soltam antes de ela sair
 	var e := 1.0 + 1.35 * pow(a - 1.0, 3.0) + 0.35 * pow(a - 1.0, 2.0)      # passa um pouco e volta, como mola
 	_tampa.rotation.x = deg_to_rad(ABRE * (e if a > 0.0 else 0.0))
-	_mao.por_pose(a)
+	_mao.por_pose(_aberta)
 
 func atualizar(delta := 0.016) -> void:
 	var vida := float(Jogo.d.vida); var n := maxi(1, int(Evolucao.vida_max() / 10.0))

@@ -66,3 +66,12 @@ O ramo `claude/ferramentas-0.12` entrou inteiro no histórico. Onde os dois fize
 - **Tamanho:** 16% menor na tela.
 - **Peso com ele aberto:** 13.120 triângulos e 20 chamadas a mais; guardado, nada. FPS e calor só no S21+.
 - **Provas:** `cenario=mao20` (fotos), filmes `g1` e `g3`, `peso_relogio`, `testes/prova_relogio.tscn` (só o relógio, 4 s), teste `relogio`.
+
+## 0.12.1, pedido 24: mão do relógio sobre outra base (espera a palavra do Daniel; sem APK)
+**Defeitos da mão reprovada:** ponta cilíndrica de fim redondo, sem nó nem três segmentos visíveis; todos os dedos da mesma grossura; unha desenhada por cima e virada para o lado; polegar em tubo reto, sem pinça; palma longe da caixa; e as pontas pousavam na tampa, que passava por dentro delas ao abrir.
+- **Base trocada:** mão esquerda do corpo do MakeHuman (CC0), que já tem nós, três falanges, comprimentos diferentes e unha modelada. `ferramentas/preparar_mao.py /pasta/mpfb2 saida.glb` separa a mão, rejuvenesce, afina o dedo até a ponta e põe os ossos do jogo. A generic-hand (MIT) saiu do jogo e dos créditos.
+- **Pega:** `ferramentas/pose_da_mao.py` mede na pele. A palma encosta atrás, os dedos passam por trás e só a ponta volta sobre o aro, o polegar faz a pinça do outro lado.
+- **Movimento:** três poses, fechada, solta e aberta. Os dedos largam o aro, a tampa passa, eles voltam a segurar; ao fechar, o contrário.
+- **Relógio:** conjunto 14% menor na tela, tampa de perfil (81°), corrente pelo vão do polegar e por trás da mão, braçadeira nas medidas do pulso novo. Mostrador igual.
+- **Peso com ele aberto:** 11.517 triângulos e 20 chamadas a mais (antes 13.120 e 20). FPS e calor só no S21+.
+- **Provas:** `cenario=mao20` (agora com `lado`), filmes `g1` e `g3`, `testes/prova_relogio.tscn` (com `filme`: de perto, abre, vira de lado, fecha). O teste `relogio` mede na pele: dedo encosta no aro, não tapa número, unha virada para o olho, tampa não atravessa a mão em 21 pontos do caminho.

@@ -1,7 +1,7 @@
 shader_type spatial;
 // Relógio de bolso, mão e braçadeira, sempre colados no olho. A luz é própria: a do mundo vira roxa de noite e
 // pintava ouro e pele de rosa. Só o quanto é dia (g_dia) vem de fora.
-// COLOR.rgb = cor da peça; COLOR.a: 1 = metal, 0 = fosco.
+// COLOR.rgb = cor da peça; COLOR.a: 1 = metal, 0 = fosco; na pele (pele = 1), 0 = unha.
 render_mode unshaded, fog_disabled;
 
 global uniform float g_dia;
@@ -24,6 +24,10 @@ void fragment() {
 	float passa = smoothstep(-0.35, 0.15, nl) * (1.0 - smoothstep(0.15, 0.65, nl));
 	fosco += pele * c * vec3(0.16, 0.035, 0.015) * passa * mix(0.45, 1.0, g_dia);
 	fosco *= 1.0 - pele * 0.42 * beira * beira;
+	// Unha: mais clara que a pele à volta e com um brilho macio, mesmo virada para longe da luz.
+	float unha = pele * (1.0 - COLOR.a);
+	float macio = smoothstep(0.55, 0.98, dot(reflect(-v, n), normalize(vec3(-0.15, 0.35, 0.90))));
+	fosco = mix(fosco, c * (amb + sol * max(cheia, 0.62) * 0.80) + vec3(0.10, 0.09, 0.08) * macio * mix(0.55, 1.0, g_dia), unha);
 	// Metal: chão escuro, horizonte claro e céu, lidos pelo reflexo.
 	vec3 r = reflect(-v, n);
 	float h = r.y * 0.62 + r.x * -0.30 + r.z * 0.12;

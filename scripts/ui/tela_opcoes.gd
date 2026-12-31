@@ -157,9 +157,7 @@ func _som() -> void:
 		var c: Dictionary = Dados.ler("creditos")
 		limpar_dir()
 		cabeca(dir, "Créditos e licenças")
-		for l: String in c.creditos: texto(dir, l, 20)
-		texto(dir, "Licença MIT da mão do relógio:", 20)
-		texto(dir, c.mit, 15, Color(Tema.TINTA, 0.75)), true, Callable(), "diario")
+		for l: String in c.creditos: texto(dir, l, 20), true, Callable(), "diario")
 
 # ---------------------------------------------------------------- peças
 static func _porcento(v: float) -> String: return "desligado" if v < 0.005 else "%d%%" % roundi(v * 100.0)

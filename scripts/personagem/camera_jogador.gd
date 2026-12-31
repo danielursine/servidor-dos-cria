@@ -12,7 +12,7 @@ var dono: Jogador
 var guinada := 0.0
 var inclina := -0.30
 ## O relógio aberto na frente do olho: menor e mais baixo, com o mundo livre em volta.
-const NO_OLHO := Transform3D(Vector3(0.42, 0, 0), Vector3(0, 0.42, 0), Vector3(0, 0, 0.42), Vector3(0.004, -0.008, -0.205))
+const NO_OLHO := Transform3D(Vector3(0.36, 0, 0), Vector3(0, 0.36, 0), Vector3(0, 0, 0.36), Vector3(0.006, -0.010, -0.205))
 var no_relogio := false
 var cam: Camera3D
 var distancia_foto := 0.0     ## maior que zero: os cenários de teste escolhem a distância

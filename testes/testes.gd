@@ -1349,22 +1349,38 @@ func t_relogio() -> void:
 	for n: int in [1, 6, 9, 20]: ok(absf(RelogioDeBolso.angulo_do_coracao(0, n)) <= PI and is_equal_approx(RelogioDeBolso.angulo_do_coracao(0, n), -RelogioDeBolso.angulo_do_coracao(n - 1, n)), "corações centrados no alto e sem fechar a volta", n)
 	ok(RelogioDeBolso.hora_escrita(19.7) == "19:42", "hora escrita", RelogioDeBolso.hora_escrita(19.7))
 	ok(RelogioDeBolso.hora_escrita(0.0) == "00:00", "meia-noite")
-	# A mão: ponta de dedo pousada no aro, fora do mostrador, com a tampa aberta e fechada; a tampa não varre os dedos.
+	# A mão, medida na pele: dedo encosta no aro sem tapar número, unha virada para o olho, e nada dela atravessa a tampa no caminho.
 	Jogo.estado_novo()
 	var r := RelogioDeBolso.new(); add_child(r)
-	for k: float in [0.0, 0.5, 1.0]:
-		r._mao.por_pose(k)
-		for d: String in MaoDoRelogio.DEDOS + ["polegar"]:
-			var os := r._mao._osso; var p: Vector3 = r.global_transform.affine_inverse() * os.global_transform * os.get_bone_global_pose(os.find_bone(d + "_4")).origin
+	var olho := Vector3(0, 0, 0.57)      # a câmera, nos eixos do relógio (NO_OLHO)
+	r.mostrar(1.0, true, 0.0)
+	for passo in 21:
+		r._aberta = passo / 20.0; r.mostrar(1.0, true, 0.0)
+		var pe: Array = r._mao.pele(); var pv: PackedVector3Array = pe[0]; var volta: Transform3D = r._tampa.transform.affine_inverse()
+		var fura := 0.0; var tapa := 1.0; var perto := {}; var vira := {}; var quantos := {}
+		for i in pv.size():
+			var p := pv[i]; var q := volta * p; var d := String(pe[3][i]).get_slice("_", 0)
+			if Vector2(q.x, q.y - 0.085).length() < 0.0765 and q.z > -0.001 and q.z < 0.004: fura = maxf(fura, 0.0765 - Vector2(q.x, q.y - 0.085).length())
+			if d == "punho": continue
+			if p.z > 0.0: tapa = minf(tapa, Vector2(p.x, p.y).length() * olho.z / (olho.z - p.z))
 			var raio := Vector2(p.x, p.y).length()
-			ok(raio > RelogioDeBolso.RAIO + 0.006 and raio < 0.102 and p.z > 0.012 and p.z < 0.034, "dedo no aro", [d, k, raio, p.z])
+			perto[d] = minf(perto.get(d, 1.0), Vector2(maxf(raio - 0.085, 0.0), maxf(absf(p.z) - (0.0136 if passo == 0 else 0.010), 0.0)).length())      # fechado, ele pousa na beira da tampa
+			if pe[2][i] < 0.5: vira[d] = vira.get(d, 0.0) + (pe[1][i] as Vector3).dot((olho - p).normalized()); quantos[d] = quantos.get(d, 0) + 1
+		ok(fura < 0.0025, "a tampa não atravessa a mão", [r._aberta, fura])
+		if passo in [0, 20]:
+			ok(tapa > RelogioDeBolso.RAIO - 0.004, "dedo não tapa número", [r._aberta, tapa])
+			for d: String in MaoDoRelogio.DEDOS + ["polegar"]:
+				ok(perto[d] < 0.003, "dedo encosta no aro", [d, r._aberta, perto[d]])
+				ok(vira[d] / quantos[d] > (0.3 if d == "minimo" else 0.5), "unha virada para o olho", [d, r._aberta, vira[d] / quantos[d]])
 	for b in 3:
 		var v: PackedVector3Array = (r._tampa as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 		r._tampa.rotation.x = deg_to_rad(RelogioDeBolso.ABRE * b * 0.5)
 		var alto := -9.0
 		for q in v: alto = maxf(alto, (r._tampa.transform * q).z)
 		ok(alto < 0.20, "a tampa não chega no olho", alto)
-	r.mostrar(1.0, true, 1.0); ok(r.aberta() == 1.0, "abre"); r.mostrar(1.0, false, 0.2); ok(r.aberta() <= 0.2, "fecha antes de a mão descer")
+	r.mostrar(1.0, true, 1.0); ok(r.aberta() == 1.0, "abre"); 
+	while r.aberta() > 0.2: r.mostrar(1.0, false, 0.02)
+	ok(is_zero_approx(r._tampa.rotation.x), "quando a mão começa a descer a tampa já fechou", r._tampa.rotation.x)
 	ok(r.find_children("*", "OmniLight3D", true, false).is_empty(), "sem luz extra na mão")
 	r.free()
 	ok(RelogioDeCinto.forca(1.0, 3.0) > 0.95, "vida cheia: luz forte e parada")
