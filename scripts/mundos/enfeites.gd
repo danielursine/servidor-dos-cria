@@ -3,7 +3,9 @@ extends RefCounted
 ## O que dá idade ao bioma: pedra torta, raiz, ruína caída, árvore morta e flor estranha.
 ## Cada tipo é um MultiMesh: o mapa inteiro custa uma chamada por tipo.
 
+var campos: Array = []         ## [MultiMeshInstance3D, transformações, alcance]: o Canteiro escolhe o que está perto e na frente
 var _nos := {}                 ## tipo -> MultiMeshInstance3D
+const ALCANCE := {"flor": 26.0, "raiz": 24.0, "pedra": 58.0, "ruina": 58.0, "seca": 64.0, "fungo": 60.0, "cristal": 60.0}
 const SOLIDOS := ["pedra", "seca", "ruina", "fungo", "cristal"]      ## têm colisão: não somem com a qualidade
 
 func semear(m: Mundo) -> void:
@@ -67,6 +69,8 @@ func semear(m: Mundo) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.add_child(mi)
 		_nos[tipo] = mi
+		mi.custom_aabb = AABB(Vector3.ONE * -400, Vector3.ONE * 800)
+		campos.append([mi, ts, ALCANCE.get(tipo, 40.0), tipo in SOLIDOS])
 
 	_voar(m, fadas)
 
@@ -86,10 +90,10 @@ func _voar(m: Mundo, onde: Array) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.extra_cull_margin = 4.0
 	m.add_child(mi)
 
+var corte := 1.0               ## parte da miudeza que a qualidade deixa
 func detalhe(q: int) -> void:
 	for tipo: String in _nos:
-		var mm: MultiMesh = _nos[tipo].multimesh
-		mm.visible_instance_count = -1 if tipo in SOLIDOS or q == 2 else int(mm.instance_count * [0.35, 0.7][q])
+		if not tipo in SOLIDOS: corte = [0.35, 0.7, 1.0][q]
 
 static func _normal(m: Mundo, p: Vector2) -> Vector3:
 	return Vector3(m.altura(p.x - 0.8, p.y) - m.altura(p.x + 0.8, p.y), 1.6, m.altura(p.x, p.y - 0.8) - m.altura(p.x, p.y + 0.8)).normalized()

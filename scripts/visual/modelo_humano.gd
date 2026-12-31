@@ -32,7 +32,9 @@ const PAIS := {"quadril": "", "tronco": "quadril", "peito": "tronco", "cabeca": 
 	"braco_e": "peito", "ante_e": "braco_e", "mao_e": "ante_e", "dedos_e": "mao_e", "braco_d": "peito", "ante_d": "braco_d", "mao_d": "ante_d", "dedos_d": "mao_d",
 	"coxa_e": "quadril", "canela_e": "coxa_e", "pe_e": "canela_e", "coxa_d": "quadril", "canela_d": "coxa_d", "pe_d": "canela_d"}
 
-const PERTO := 9.0           ## além disso, a pessoa troca para a versão simples
+const PERTO := 7.0           ## além disso, a pessoa troca para a versão simples
+const SOMBRA := 18.0         ## sombra de gente só até aqui
+const SOME := 52.0           ## ponto de três pixels no fim da rua: não vale o osso
 var _obras: Array = []        ## [tarefa, Corpo, malhas que vão receber o resultado]
 
 ## aos_poucos: esculpe em segundo plano e aparece quando fica pronta (alguns quadros).
@@ -149,9 +151,9 @@ func _morador(ap: Dictionary, contorno: float, aos_poucos: bool) -> void:
 		mi.skin = pele
 		mi.material_override = material if q == 0 else _mat_longe
 		mi.custom_aabb = AABB(Vector3(-1.2, -0.3, -1.2), Vector3(2.4, 2.8, 2.4))
-		mi.cast_shadow = [GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, GeometryInstance3D.SHADOW_CASTING_SETTING_ON, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY][q]
+		mi.cast_shadow = [GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY][q]
 		if q == 1: mi.visibility_range_begin = PERTO
-		else: mi.visibility_range_end = PERTO
+		mi.visibility_range_end = [PERTO, SOME, SOMBRA][q]
 		_esq.add_child(mi)
 		mi.skeleton = NodePath("..")
 		corpos.append(mi)
@@ -215,6 +217,12 @@ func _aprendiz(ap: Dictionary) -> void:
 		if mi.name == "martelo_cinto": martelo_cinto = mi
 		else: mi.visible = (mi.name == "corpo") == (estilo == 0)
 		mi.extra_cull_margin = 1.0
+		if str(mi.name).begins_with("corpo"):      # a sombra sai da malha simplificada que o importador já fez
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var so := MeshInstance3D.new(); so.name = "sombra"
+			so.mesh = mi.mesh; so.skin = mi.skin; so.material_override = _tinta(0.0); so.lod_bias = 0.02; so.extra_cull_margin = 1.0
+			so.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			mi.add_child(so); so.skeleton = NodePath("../..")
 	if estilo == 2:   # preso atrás
 		var m := Malha.new()
 		var cor := Color(ap.get("cor_cabelo", "#1a1620"))
@@ -232,6 +240,7 @@ func vestido(partes: Array) -> void:
 		if not (mi is MeshInstance3D and str(mi.name).begins_with("corpo")): continue
 		if not mi.has_meta("solta"): mi.set_meta("solta", mi.mesh)
 		mi.mesh = Equipo.corpo_vestido(mi.get_meta("solta"), mi.name, partes) if not partes.is_empty() else mi.get_meta("solta")
+		if mi.has_node("sombra"): mi.get_node("sombra").mesh = mi.mesh
 
 func _posar_ossos() -> void:
 	if _esq == null: return

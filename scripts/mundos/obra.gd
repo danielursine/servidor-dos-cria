@@ -240,7 +240,7 @@ func erguer(n: Node3D) -> void:
 			var cs := CollisionShape3D.new(); cs.shape = fo; corpo.add_child(cs)
 		n.add_child(corpo)
 	var mi := d.no(n)
-	mi.visibility_range_end = 42.0
+	mi.visibility_range_end = 30.0
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for l: Array in luzes: Jogo.mundo.ambiente.acender(n, l[0], l[1], l[2], l[3], l[4], l[5], l[6])
 

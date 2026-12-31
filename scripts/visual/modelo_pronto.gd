@@ -46,6 +46,8 @@ func montar(def: Dictionary) -> void:
 
 ## Perto: a malha toda. De longe e na sombra: a mesma malha com um quarto dos triângulos.
 const PERTO := 13.0
+const SOME := 48.0                ## além disso o bicho segue vivo, mas não se desenha
+const SOMBRA := 18.0
 const PERTO_GRANDE := 18.0        ## javali, goblin e ovelha têm cara e lã que se leem de mais longe
 func _por_longe(mi: MeshInstance3D) -> void:
 	var n := "%s_%d_longe.res" % [tipo, variacao if tipo == "goblin" else 0]
@@ -58,7 +60,7 @@ func _por_longe(mi: MeshInstance3D) -> void:
 		var l := MeshInstance3D.new()
 		l.mesh = Modelos.pegar(n); l.skin = mi.skin; l.material_override = liso; l.transform = mi.transform; l.extra_cull_margin = mi.extra_cull_margin
 		if so_sombra: l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; l.visibility_range_end = ate
-		else: l.visibility_range_begin = ate
+		else: l.visibility_range_begin = ate; l.visibility_range_end = SOME; l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_esq.add_child(l); l.skeleton = NodePath("..")
 
 ## Tamanho, chão e frente, tirados dos ossos na pose parada.
@@ -97,7 +99,7 @@ func _montar_slime(def: Dictionary) -> void:
 		var l := MeshInstance3D.new()
 		l.mesh = Modelos.pegar("slime_0_longe.res"); l.material_override = material; l.transform = mi.transform
 		if so_sombra: l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; l.visibility_range_end = PERTO
-		else: l.visibility_range_begin = PERTO
+		else: l.visibility_range_begin = PERTO; l.visibility_range_end = SOME; l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_mole.add_child(l)
 
 ## Põe um objeto na mão direita: `ponta` é para onde a lâmina aponta com o braço caído, no espaço do modelo.

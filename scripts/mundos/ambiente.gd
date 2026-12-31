@@ -319,7 +319,7 @@ func qualidade() -> void:
 	_q = int(Jogo.grafico.efeitos)
 	var s := int(Jogo.grafico.sombras)
 	sol.shadow_enabled = s > 0
-	sol.directional_shadow_max_distance = 26.0 if s == 1 else 36.0
+	sol.directional_shadow_max_distance = 18.0 if s == 1 else 24.0
 	if s != _sombra_antes:       # refazer o mapa de sombra engasga: só quando muda
 		_sombra_antes = s
 		RenderingServer.directional_shadow_atlas_set_size(1024 if s < 2 else 2048, true)

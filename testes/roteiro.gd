@@ -4843,3 +4843,49 @@ func c_k3() -> void:
 		await seg(0.6); await _tres("set%d" % i)
 		Input.action_press("mover_frente"); Input.action_press("correr"); await seg(0.7); await _tres("set%d_corre" % i); Input.action_release("mover_frente"); Input.action_release("correr"); await seg(0.5)
 		i += 1
+
+# ---------------------------------------------------------------- 0.14: mundo aberto
+## Pior ângulo de vários lugares do mundo, no Alto, e quem pesa nele. so=<mundo> escolhe; so=quem detalha.
+func c_pior() -> void:
+	var m := "gaia"
+	for k: String in ["mercurio", "venus"]: if so.has(k): m = k
+	await comecar(m, 11.0); Jogo.ui.visible = false
+	for u: String in Dados.upgrades: Jogo.d.upgrades.append(u)
+	Jogo.upgrades_mudaram.emit()
+	Jogo.opcoes.qualidade = 2; Jogo.aplicar_opcoes(); await seg(0.3)
+	var pior := [0, 0]; var g := 0.0; var onde := Vector2.ZERO
+	var lugares: Array = {"gaia": [Vector2(0, 14), Vector2(24, -6), Vector2(41, -4), Vector2(-20, 10)], "mercurio": [Vector2(0, -12), Vector2(20, 10), Vector2(0, 40)], "venus": [Vector2(20, 10), Vector2(0, 10)]}[m]
+	for l: Vector2 in lugares.slice(0, 1 if so.has("quem") else 9):
+		await levar(l.x, l.y); var aqui := [0, 0]
+		for k in 8:
+			Jogo.jogador.camera.guinada = k * TAU / 8.0; await seg(0.4)
+			var q: Array = await _medir_quadro()
+			if q[0] > aqui[0]: aqui = q
+			if q[0] > pior[0]: pior = q; g = k * TAU / 8.0; onde = l
+		print("PIOR ", m, " ", l, " ", aqui)
+	print("PIOR ", m, " TOTAL ", pior, " em ", onde)
+	await levar(onde.x, onde.y); Jogo.jogador.camera.guinada = g; await seg(0.5); await foto(m)
+	if not so.has("quem"): return
+	pior = await _medir_quadro()
+	Jogo.mundo.ambiente.sol.shadow_enabled = false; print("PIOR sem sombra ", await _medir_quadro()); 
+	Jogo.mundo.ambiente.sol.shadow_enabled = true
+	var gr := {}; var olho: Vector3 = Jogo.jogador.camera.cam.global_position; var planos: Array = Jogo.jogador.camera.cam.get_frustum()
+	for n: Node in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+		if not n.is_visible_in_tree(): continue
+		var ml: Mesh = n.multimesh.mesh if n is MultiMeshInstance3D else n.mesh if n is MeshInstance3D else null
+		if ml == null: continue
+		var d := olho.distance_to(n.global_transform * n.get_aabb().get_center())
+		if (n.visibility_range_begin > 0.0 and d < n.visibility_range_begin) or (n.visibility_range_end > 0.0 and d > n.visibility_range_end): continue
+		var cx: AABB = n.global_transform * n.get_aabb()
+		var dentro: bool = planos.all(func(pl: Plane) -> bool: return pl.distance_to(cx.get_support(-pl.normal)) < 0.0)
+		var t := ml.get_faces().size() / 3
+		if n is MultiMeshInstance3D: t *= n.multimesh.visible_instance_count if n.multimesh.visible_instance_count >= 0 else n.multimesh.instance_count
+		var mt: Material = n.material_override if n.material_override else ml.surface_get_material(0)
+		var vis := 0 if n.cast_shadow == 3 or not dentro else t * (2 if mt and mt.next_pass else 1)
+		var som := 0 if n.cast_shadow == 0 or d > 48.0 else t
+		if vis + som < 700: continue
+		var k: Node = n
+		while k != Jogo.mundo and k.get_parent() and k.get_script() == null: k = k.get_parent()
+		gr["%s/%s@%d%s" % [str(k.get_script().get_global_name()) if k.get_script() else "?", n.name, n.get_instance_id() % 997, " x%d" % n.multimesh.visible_instance_count if n is MultiMeshInstance3D else ""]] = [vis + som, vis, som, int(d)]
+	var ks := gr.keys(); ks.sort_custom(func(a: String, b: String) -> bool: return gr[a][0] > gr[b][0])
+	for k: String in ks.slice(0, 45): print("QUEM ", k, " ", gr[k])

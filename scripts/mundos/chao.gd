@@ -113,7 +113,7 @@ func pronto() -> void:
 	for k: String in ["media_base", "media_estrada", "terra"]: material.set_shader_parameter(k, Color(pt[k]))
 	var mats: Array[ShaderMaterial] = [material]
 	# Relva e miudezas: duas grades que andam com a câmera.
-	for g: Array in [[_folhas(), 58, 24.0, true], [_miudezas(), 19, 20.0, false]]:
+	for g: Array in [[_folhas(), 53, 22.0, true], [_miudezas(), 16, 17.0, false]]:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = g[0]

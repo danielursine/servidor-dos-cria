@@ -22,6 +22,7 @@ var _secando: Node3D
 var _t_cliente := 4.0
 var _luz_t := 0.0
 var _sombra: Malha
+const MIUDO := 13.0        ## daqui para lá os móveis viram vultos: ninguém lê cadeira a essa distância
 ## Móvel miúdo que também barra: [onde, tamanho]. A varredura c_colisao19 do roteiro acusa o que faltar.
 const AVULSOS := [
 	[[Vector3(2.35, Y, -1.0), Vector3(0.42, 0.6, 0.42)], [Vector3(-0.95, Y, -3.1), Vector3(0.55, 0.8, 0.55)]],
@@ -215,9 +216,10 @@ func _predio() -> void:
 		for k in 9: Casas._pote(d, e + Vector3(-0.36 + (k % 3) * 0.34, [0.47, 0.90, 1.32][k / 3] + 0.0, 0.03), 0.085, [Obra.cor("#d84a4a"), Obra.cor("#5a7ae0"), Obra.cor("#8a4fc0"), Obra.cor("#e8b83c"), Obra.cor("#4aa860"), Obra.cor("#e07ab0")][k % 6])
 	_por_baus()
 	o.erguer(self)
-	var mi := i.no(self); mi.visibility_range_end = 34.0; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mi := i.no(self); mi.visibility_range_end = MIUDO; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Quem faz a sombra dos móveis são caixas invisíveis um pouco menores do que eles: custa quase nada.
-	var so := _sombra.no(self); so.visibility_range_end = 34.0; so.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	var vulto := _sombra.no(self); vulto.visibility_range_begin = MIUDO; vulto.visibility_range_end = 34.0; vulto.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var so := _sombra.no(self); so.visibility_range_end = 24.0; so.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	_por_fogo()
 	# Colisão: parede, estações e móveis.
 	Estruturas.parede(self, Vector3(0, 1.5, fundo - 0.1), Vector3(hx * 2 + 0.6, 3, 0.3))
@@ -335,7 +337,7 @@ func _moveis(o: Obra, i: Malha, mad: Color, clara: Color, ferro: Color) -> void:
 				Moveis.por(i, "braseiro", Vector3(x, 0.0, FRENTE + 1.35), 0.0, Vector3.ONE); o.luzes.append([Vector3(x, 1.3, FRENTE + 1.35), Color("#ff9a40"), 0.0, 1.2, 6.0, 1.0, 1.4])
 				barra.call(Vector3(x, 0, FRENTE + 1.35), Vector3(0.6, 1.2, 0.6))
 
-func _faz_sombra(p: Vector3, t: Vector3) -> void: _sombra.em(p + Vector3(0, t.y * 0.45, 0)).caixa(Vector3(t.x - 0.14, t.y * 0.8, t.z - 0.14), Color.BLACK)
+func _faz_sombra(p: Vector3, t: Vector3) -> void: _sombra.em(p + Vector3(0, t.y * 0.45, 0)).caixa(Vector3(t.x - 0.14, t.y * 0.8, t.z - 0.14), Color("#6a4630"))
 
 func _louca(d: Malha, p: Vector3) -> void:
 	Moveis.por(d, "pao", p + Vector3(-0.12, 0, 0.08), 30.0); Moveis.por(d, "queijo", p + Vector3(0.2, 0, -0.12), 80.0, Vector3.ONE * 0.8); Moveis.por(d, "caneca", p + Vector3(0.05, 0, 0.27), 140.0); Moveis.por(d, "caneca", p + Vector3(-0.3, 0, -0.14), 20.0)
