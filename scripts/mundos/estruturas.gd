@@ -43,7 +43,7 @@ static func erguer(mundo: Mundo, e: Dictionary) -> void:
 ## Sombra de contato e terra gasta em volta do que foi erguido.
 static func _assentar(mundo: Mundo, n: Node3D, tipo: String) -> void:
 	var frente := func(x: float, z: float) -> Vector2:
-		var p := n.global_transform * Vector3(x, 0, z)
+		var p := mundo.daqui(n.global_transform * Vector3(x, 0, z))
 		return Vector2(p.x, p.z)
 	var c := Vector2(n.position.x, n.position.z)
 	match tipo:

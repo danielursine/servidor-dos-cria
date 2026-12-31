@@ -11,7 +11,7 @@ varying vec3 mundo;
 varying vec3 nm;
 varying float ar;                      // 0 no anel de perto, 1 no de longe
 void vertex() {
-	mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	mundo = VERTEX;
 	nm = NORMAL; ar = COLOR.r;
 	longe = -(MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).z;
 }

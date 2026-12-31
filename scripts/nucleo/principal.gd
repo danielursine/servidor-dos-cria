@@ -1,7 +1,8 @@
 extends Node
 ## Raiz do jogo: troca entre menu, mundos e forja. Também cuida de tremor, câmera lenta e escurecer.
 
-var _mundo: Mundo
+var _mundo: Mundo              ## o mundo de agora
+var _terra: Terra              ## o que segura ele, o vizinho e o caminho
 var _menu: MenuPrincipal
 var _ui: Interface
 var _forja: TelaForja
@@ -40,7 +41,7 @@ func voltar_menu() -> void:
 	Jogo.d = Jogo.estado_novo()
 	Jogo.d.hora = 17.6
 	_erguer("gaia")
-	_mundo.process_mode = Node.PROCESS_MODE_INHERIT
+	_terra.process_mode = Node.PROCESS_MODE_INHERIT
 	_cam_menu = Camera3D.new()
 	_mundo.add_child(_cam_menu)
 	_cam_menu.fov = 50
@@ -118,21 +119,22 @@ func _desmontar() -> void:
 	_imp = 0.0; lento = 1.0; Engine.time_scale = 1.0
 	Acoes.roda_aberta = false
 	Som.laco("fogo", 0.0)
-	for n: Variant in [_menu, _ui, _forja, _mundo]:
+	for n: Variant in [_menu, _ui, _forja, _terra]:
 		if is_instance_valid(n):
 			n.get_parent().remove_child(n)
 			n.queue_free()
 	Jogo.jogador = null
 	Jogo.mundo = null
+	Jogo.terra = null
 	_cam_menu = null
 	_boneco = null
 
 func _erguer(id: String) -> void:
-	_mundo = load("res://cenas/mundo.tscn").instantiate()
-	_mundo.process_mode = Node.PROCESS_MODE_PAUSABLE
-	add_child(_mundo)
-	move_child(_mundo, 0)
-	_mundo.montar(id)
+	_terra = Terra.new()
+	_terra.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(_terra)
+	move_child(_terra, 0)
+	_mundo = _terra.erguer(id)
 	Vigia.passo("mundo: " + id)
 
 func _entrar() -> void:
@@ -149,7 +151,13 @@ func _por_jogador(pos: Variant) -> void:
 	j.position = pos if pos is Vector3 else _mundo.no_chao(p, 0.2)
 	j.position.y = maxf(j.position.y, _mundo.altura(j.position.x, j.position.z) + 0.05)
 	j.rotation.y = atan2(p.x, p.y) if not pos is Vector3 and Jogo.d.mundo != "gaia" else 0.0
-	_mundo.add_child(j)
+	_terra.add_child(j)
+	_terra.firmar()
+
+## A pé pela fronteira: sem tela preta, sem refazer nada.
+func mundo_cruzado(m: Mundo) -> void:
+	_mundo = m
+	get_tree().create_timer(1.5, false).timeout.connect(func() -> void: if is_instance_valid(Jogo.jogador): Jogo.salvar())
 
 func trocar_mundo(id: String) -> void:
 	var de: String = Jogo.d.mundo
@@ -187,7 +195,7 @@ func abrir_forja() -> void:
 		add_child(_forja)
 		# De perto da bigorna o mundo não aparece: não gasta desenho nem sombra com ele.
 		_mundo.visible = false
-		_mundo.dormir(true)
+		_terra.dormir(true)
 		_ui.hud.visible = false
 		_forja.terminou.connect(_fechar_forja))
 
@@ -196,7 +204,7 @@ func _fechar_forja() -> void:
 	escurecer(func() -> void:
 		if is_instance_valid(_forja): _forja.queue_free()
 		_forja = null
-		_mundo.dormir(false)
+		_terra.dormir(false)
 		_mundo.visible = true
 		_ui.hud.visible = true
 		Jogo.jogador.congelado = false

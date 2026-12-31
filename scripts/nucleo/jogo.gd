@@ -18,6 +18,7 @@ var slot := -1
 var mundo: Node3D             ## Mundo carregado agora
 var jogador: Node3D
 var ui: CanvasLayer
+var terra: Terra              ## o que segura os mundos levantados e o caminho entre eles
 var principal: Node
 var rng := RandomNumberGenerator.new()
 
@@ -82,6 +83,18 @@ func salvar() -> bool:
 	if not ok:
 		avisar("Não consegui salvar. Falta espaço no aparelho?", Color("#e06050"))
 	return ok
+
+## Dá para ir a pé de um mundo ao outro? Quem já esteve lá passa sempre.
+func passagem_aberta(de: String, para: String) -> bool:
+	for p: Dictionary in Dados.mundos[de].passagens: if p.destino == para: return requisito(p) or (d.mundos_livres.has(de) and d.mundos_livres.has(para) and p.get("a_pe", false))
+	return false
+
+func requisito(p: Dictionary) -> bool:
+	var r: String = p.requisito
+	if r == "": return true
+	if r == "primeira_forja": return float(d.contadores.get("pecas_forjadas", 0)) >= 1
+	if r.begins_with("boss:"): return d.bosses.has(r.substr(5))
+	return false
 
 func novo_uid() -> int:
 	d.prox_uid = int(d.prox_uid) + 1

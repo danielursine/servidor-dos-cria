@@ -19,7 +19,7 @@ func juntar(m: Mundo) -> void:
 	for i in _nos.size():
 		_nos[i].no_bosque = i
 		multimesh.set_instance_custom_data(i, Color(_nos[i].variante / 4.0, 0, 0, 0))
-		mostrar(_nos[i], true)
+		mostrar(_nos[i], _nos[i].vivo())
 	var mt := ShaderMaterial.new()
 	mt.shader = load("res://recursos/sombreadores/arvore_longe.gdshader")
 	mt.set_shader_parameter("imagem", load("res://recursos/texturas/%s/%s_arvores_longe.png" % [m.id, m.id]))

@@ -32,13 +32,26 @@ var _rocha := {}               ## o que Rocha.erguer devolveu
 var _golpe := Vector3.ZERO     ## primeira picaretada, na conta da pedra: a rachadura nasce ali
 var _sem := 0                  ## nacos que já caíram
 
-func montar(tipo: String, semente: int) -> void:
+var _prata := false
+## O mundo que me plantou; no desfiladeiro, o de agora.
+func _lugar() -> Mundo: return get_parent() as Mundo if get_parent() is Mundo else Jogo.mundo
+
+## Volta da memória já colhido, esperando rebrotar.
+func ja_colhido(resta: float) -> void:
+	vida = 0.0
+	_renasce = resta
+	_malha.visible = false
+	if _corpo: _corpo.process_mode = PROCESS_MODE_DISABLED
+	if def.get("brilha", false): _lugar().ambiente.esquecer(self)
+
+func montar(tipo: String, semente: int, bioma := "") -> void:
 	id = tipo
 	def = Dados.coleta[tipo]
 	vida = def.vida
 	var v := semente % (Natureza.VARIANTES if def.forma == "arvore" else 2)
 	variante = v
-	var prata: bool = Jogo.mundo.id == "mercurio"
+	_prata = (bioma if bioma != "" else str(Jogo.mundo.id)) == "mercurio"
+	var prata := _prata
 	var arvore: bool = def.forma == "arvore"
 	var solido: bool = def.ferramenta != ""
 	var tam := (0.88 + (semente % 7) * 0.07) if arvore else (0.72 + (semente * 13 % 11) * 0.07 if solido else 0.9 + (semente % 5) * 0.08)
@@ -117,8 +130,8 @@ func montar(tipo: String, semente: int) -> void:
 func _acender() -> void:
 	if not def.get("brilha", false): return
 	var cor := Color(def.cores[1 + variante % 2])
-	Jogo.mundo.ambiente.acender(self, Vector3.UP * 0.4, cor, 0.0, 0.55, 3.6, 0.0, 1.5)
-	Jogo.mundo.ambiente.esporear(self, Vector3.ZERO, cor.lightened(0.25))
+	_lugar().ambiente.acender(self, Vector3.UP * 0.4, cor, 0.0, 0.55, 3.6, 0.0, 1.5)
+	_lugar().ambiente.esporear(self, Vector3.ZERO, cor.lightened(0.25))
 
 ## Até onde o detalhe aparece, pela qualidade: árvore inteira de perto, pedra e planta miúda.
 func alcance(q: int) -> void:
@@ -226,7 +239,7 @@ func bater(ferr: String, forca: float) -> bool:
 	var base := Basis.from_euler(Vector3(0, _giro, 0)).scaled(_escala)
 	_tw = create_tween()
 	_tw.tween_method(func(t: float) -> void: _malha.basis = Basis(eixo, amp * exp(-t * 5.0) * sin(t * 26.0)) * base, 0.0, 0.8, 0.8)
-	if is_instance_valid(Jogo.mundo.canteiro): Jogo.mundo.canteiro.refazer()
+	if is_instance_valid(_lugar().canteiro): _lugar().canteiro.refazer()
 	if vida <= 0.0:
 		_colhido(certa)
 		return true
@@ -303,7 +316,7 @@ func _colhido(certa: bool) -> void:
 	realcar(false)
 	if def.has("contador"): Conquistas.contar(def.contador)
 	_renasce = float(def.renasce)
-	if no_bosque >= 0: Jogo.mundo.bosque.mostrar(self, false)
+	if no_bosque >= 0: _lugar().bosque.mostrar(self, false)
 	if _corpo: _corpo.process_mode = PROCESS_MODE_DISABLED
 	if _tw and _tw.is_valid(): _tw.kill()
 	if def.forma == "arvore": _tombar(extra)
@@ -311,7 +324,7 @@ func _colhido(certa: bool) -> void:
 		for d: Array in def.queda:
 			if Jogo.rng.randf() < float(d[1]): Jogo.dar(d[0], Jogo.rng.randi_range(int(d[2]), int(d[3])))
 		Som.tocar("pegar")
-		if def.get("brilha", false): Jogo.mundo.ambiente.esquecer(self)
+		if def.get("brilha", false): _lugar().ambiente.esquecer(self)
 		Efeitos.estouro(global_position + Vector3.UP * 0.4, Color(def.cores[0]).lightened(0.2), 10, 2.6, 0.09, 4.0)
 		_malha.visible = false
 	else:
@@ -341,7 +354,7 @@ func _tombar(extra: int) -> void:
 	Acoes.vibrar(0.5, 0.2)
 	var longe := _de_quem()
 	var eixo := longe.cross(Vector3.UP).normalized() * -1.0
-	var prata: bool = Jogo.mundo.id == "mercurio"
+	var prata := _prata
 	var tx: String = def.pinturas[0]
 	_limpar_marcas()
 	if not is_instance_valid(_toco):
@@ -400,7 +413,7 @@ func _process(delta: float) -> void:
 		if _renasce <= 0.0:
 			vida = def.vida
 			_acender()
-			if no_bosque >= 0: Jogo.mundo.bosque.mostrar(self, true)
+			if no_bosque >= 0: _lugar().bosque.mostrar(self, true)
 			_malha.visible = true
 			_malha.basis = Basis.from_euler(Vector3(0, _giro, 0)).scaled(Vector3.ONE * 0.1)
 			_malha.position.y = 0.0

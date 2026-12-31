@@ -11,6 +11,9 @@ const LUZES := [2, 4, 6]      ## por qualidade: leve, média, alta
 
 static var na_forja := false    ## a bigorna de perto fica no escuro da oficina, só com a luz do fogo
 var def := {}
+var ligado := true             ## só o mundo de agora manda em sol, céu, névoa e cor global
+var _we: WorldEnvironment
+var _domo: MeshInstance3D
 var sol: DirectionalLight3D
 var amb := Environment.new()
 var _fontes: Array = []       ## [dono, posição, cor, energia dia, energia noite, alcance, fogo 0-1, tamanho da auréola]
@@ -29,7 +32,7 @@ var _sujo := true
 var _t := 0.0
 var _relogio := 0.0
 var _q := 2
-var _sombra_antes := -1
+static var _sombra_antes := -1
 var _dia := 1.0
 var _nublado := -1.0           ## quanto o céu fechou, 0 a 1; -1 = ainda não olhou
 var _bruma := 0.0
@@ -54,9 +57,9 @@ func montar(d: Dictionary) -> void:
 	amb.fog_depth_end = a.nevoa[2]
 	amb.fog_depth_curve = 0.8
 	amb.fog_density = a.nevoa[3]
-	var we := WorldEnvironment.new()
-	we.environment = amb
-	add_child(we)
+	_we = WorldEnvironment.new()
+	_we.environment = amb
+	add_child(_we)
 	var ruido: Texture2D = load("res://recursos/texturas/comum/ruido.png")
 	var esf := SphereMesh.new()
 	esf.radius = 235.0; esf.height = 470.0; esf.radial_segments = 24; esf.rings = 12
@@ -69,7 +72,7 @@ func montar(d: Dictionary) -> void:
 	var ceu := MeshInstance3D.new()
 	ceu.mesh = esf
 	ceu.material_override = _ceu
-	_solto(ceu)
+	_solto(ceu); _domo = ceu
 	_halo = _multi(QuadMesh.new(), _mat("halo"))
 	var mf := _mat("fumaca")
 	mf.set_shader_parameter("ruido", ruido)
@@ -123,7 +126,7 @@ static func _mat(nome: String) -> ShaderMaterial:
 	m.shader = load("res://recursos/sombreadores/%s.gdshader" % nome)
 	return m
 
-static func _global(nome: String, v: Variant) -> void: RenderingServer.global_shader_parameter_set(nome, v)
+func _global(nome: String, v: Variant) -> void: if ligado: RenderingServer.global_shader_parameter_set(nome, v)
 
 func _solto(g: GeometryInstance3D) -> void:
 	g.custom_aabb = AABB(Vector3.ONE * -400, Vector3.ONE * 800)
@@ -204,6 +207,7 @@ func _serra() -> void:
 				for t: Array in [[pts[j][i], pts[j][k], pts[j + 1][k]], [pts[j][i], pts[j + 1][k], pts[j + 1][i]]]:
 					var n: Vector3 = ((t[2] - t[0]) as Vector3).cross(t[1] - t[0]).normalized()
 					if n.y < 0.0: n = -n; t = [t[0], t[2], t[1]]
+					if Jogo.terra and Jogo.terra.corta(_quem(), t): continue
 					for p: Vector3 in t: ix.append(v.size()); v.append(p); no.append(n); c.append(Color(anel, 0, 0))
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
@@ -264,15 +268,18 @@ func _burgo() -> void:
 # ---------------------------------------------------------------- registro
 ## Algo que ilumina. dia e noite: energia da lâmpada; fogo: quanto treme; halo: metros.
 func acender(dono: Node3D, pos: Vector3, cor: Color, dia: float, noite: float, alcance: float, fogo := 0.0, halo := 1.0) -> void:
-	_fontes.append([dono, dono.to_global(pos), cor, dia, noite, alcance, fogo, halo])
+	_fontes.append([dono, _local(dono, pos), cor, dia, noite, alcance, fogo, halo])
 	_sujo = true
 
+func _quem() -> String: return (get_parent() as Mundo).id
+func _local(dono: Node3D, pos: Vector3) -> Vector3: return (get_parent() as Mundo).daqui(dono.to_global(pos))
+
 func fumegar(dono: Node3D, pos: Vector3, cor: Color) -> void:
-	_bocas.append([dono, dono.to_global(pos), cor])
+	_bocas.append([dono, _local(dono, pos), cor])
 	_sujo = true
 
 func esporear(dono: Node3D, pos: Vector3, cor: Color) -> void:
-	_chapeus.append([dono, dono.to_global(pos), cor])
+	_chapeus.append([dono, _local(dono, pos), cor])
 	_sujo = true
 
 ## Some com o que pertencia a uma construção que vai ser refeita.
@@ -282,6 +289,19 @@ func esquecer(dono: Node3D) -> void:
 	_chapeus = _chapeus.filter(func(f: Array) -> bool: return is_instance_valid(f[0]) and f[0] != dono)
 	for l: Array in _lampadas: l[1] = -1; l[2] = 0.0; l[0].visible = false
 	_sujo = true
+
+## Passa o comando de um mundo para o outro. Os dois já pintavam a mesma mistura, então nada pisca.
+func ligar(sim: bool, de: Ambiente = null) -> void:
+	ligado = sim
+	if de: _nublado = de._nublado; _bruma = de._bruma; _sopro = de._sopro; _relogio = de._relogio
+	_we.environment = amb if sim else null
+	sol.visible = sim; _domo.visible = sim
+	if sim: qualidade()
+	else:
+		_veu.visible = false
+		for g: Node3D in [_ar, _aves, _bruma_chao, _esporos]: g.visible = false
+		for l: Array in _lampadas: l[0].visible = false; l[1] = -1; l[2] = 0.0
+	set_process(sim)
 
 func _arrumar() -> void:
 	_sujo = false
@@ -316,6 +336,7 @@ func _arrumar() -> void:
 
 # ---------------------------------------------------------------- qualidade
 func qualidade() -> void:
+	if not ligado: return
 	_q = int(Jogo.grafico.efeitos)
 	var s := int(Jogo.grafico.sombras)
 	sol.shadow_enabled = s > 0
@@ -343,14 +364,44 @@ func qualidade() -> void:
 	pintar()
 
 # ---------------------------------------------------------------- hora do dia
+## As cores deste mundo já misturadas com as do vizinho, conforme o jogador anda pelo desfiladeiro.
+var _mistura := {}
+var _quanto := -1.0
+func cores() -> Dictionary:
+	var k := 0.0; var o := ""
+	if Jogo.terra and Jogo.terra.passo and is_instance_valid(Jogo.jogador):
+		var l: Dictionary = Jogo.terra.liga; var j: Vector3 = Jogo.jogador.global_position
+		k = Jogo.terra.mistura(Vector2(j.x, j.z)); o = str(l.b)
+		if _quem() == str(l.b): k = 1.0 - k; o = str(l.a)
+	k = snappedf(k, 0.01)
+	if k != _quanto or _mistura.is_empty():
+		_quanto = k
+		_mistura = {}
+		for q: String in ["ambiente", "ceu", "sol"]: _mistura[q] = def[q] if k <= 0.0 else _juntar(def[q], Dados.mundos[o][q], k)
+	return _mistura
+
+static func _juntar(a: Variant, b: Variant, k: float) -> Variant:
+	if a is Dictionary:
+		var r := {}
+		for q: String in a: r[q] = _juntar(a[q], b[q], k) if b.has(q) else a[q]
+		return r
+	if a is Array:
+		var r := []
+		for i in a.size(): r.append(_juntar(a[i], b[i], k) if i < b.size() else a[i])
+		return r
+	if a is String: return Color(a).lerp(Color(b), k) if a.begins_with("#") else a
+	return lerpf(float(a), float(b), k) if a is float or a is int else a
+
 func pintar() -> void:
-	var a: Dictionary = def.ambiente
+	if not ligado: return
+	var c := cores()
+	var a: Dictionary = c.ambiente
 	var h := float(Jogo.d.hora)
 	var s := Jogo.forca_do_sol()
 	_dia = smoothstep(-0.12, 0.3, s)
 	var crep := clampf(1.0 - absf(s - 0.05) * 3.6, 0.0, 1.0)
-	var topo := Color("#150f3c").lerp(Color(def.ceu[0]), _dia).lerp(Color("#5a4a90"), crep * 0.4)
-	var hor := Color("#43306f").lerp(Color(def.ceu[1]), _dia).lerp(Color("#ff9050"), crep * 0.6)
+	var topo := Color("#150f3c").lerp(Color(c.ceu[0]), _dia).lerp(Color("#5a4a90"), crep * 0.4)
+	var hor := Color("#43306f").lerp(Color(c.ceu[1]), _dia).lerp(Color("#ff9050"), crep * 0.6)
 	# A noite daqui é roxa: névoa que chega mais perto e fica rente ao chão (ver bruma.gdshader).
 	var nev := Color("#4a2f78").lerp(Color(a.nevoa[0]), _dia).lerp(Color("#e88858"), crep * 0.45)
 	# O clima chega devagar: nuvem apaga a cor, bruma encurta a vista, vento dobra a grama.
@@ -359,8 +410,10 @@ func pintar() -> void:
 	_nublado = move_toward(maxf(_nublado, 0.0), {"nublado": 1.0, "neblina": 0.7, "vento": 0.35}.get(cl, 0.0), passo)
 	_bruma = move_toward(_bruma, 1.0 if cl == "neblina" else 0.0, passo)
 	_sopro = move_toward(_sopro, 1.0 if cl == "vento" else 0.0, passo)
-	var cinza := func(c: Color) -> Color: return c.lerp(Color.from_hsv(c.h, c.s * 0.35, c.v * 0.86), _nublado * 0.75)
+	var cinza := func(x: Color) -> Color: return x.lerp(Color.from_hsv(x.h, x.s * 0.35, x.v * 0.86), _nublado * 0.75)
 	topo = cinza.call(topo); hor = cinza.call(hor); nev = cinza.call(nev)
+	_ceu.set_shader_parameter("nuvem", Color(a.nuvem))
+	amb.fog_density = float(a.nevoa[3]) * Ajustes.tela("nevoa")
 	_ceu.set_shader_parameter("cobre", lerpf(float(a.cobre), 0.95, _nublado))
 	amb.fog_depth_begin = lerpf(lerpf(float(a.nevoa[1]) * 0.6, a.nevoa[1], _dia), 7.0, _bruma)
 	amb.fog_depth_end = lerpf(lerpf(float(a.nevoa[2]) * 0.82, a.nevoa[2], _dia), 62.0, _bruma) * [0.62, 0.82, 1.0][int(Jogo.grafico.visao)]
@@ -373,7 +426,7 @@ func pintar() -> void:
 	var ang := (h - 6.0) / 12.0 * PI if s >= 0.0 else fposmod(h - 18.0, 24.0) / 12.0 * PI
 	var dir := Vector3(cos(ang), maxf(sin(ang), 0.24) * 1.05, 0.55).normalized()
 	sol.look_at_from_position(dir * 10.0, Vector3.ZERO)
-	var cor := Color("#9ab0ff") if s < 0.0 else Color(def.sol).lerp(Color("#ff9a50"), crep * 0.7)
+	var cor := Color("#9ab0ff") if s < 0.0 else Color(c.sol).lerp(Color("#ff9a50"), crep * 0.7)
 	sol.light_color = cor
 	# O renderizador móvel soma a luz com sombra já em sRGB; sem sombra, em linear.
 	# Os fatores diferentes deixam a cena com o mesmo brilho nos dois casos.

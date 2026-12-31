@@ -121,6 +121,10 @@ func _mistura(nome: String, t: float, k: float, de := 0, ate := 99) -> void:
 
 func _pisa(estado: String) -> bool: return not (estado in SOLTO_NO_AR or estado == "golpe" and _golpe_no_ar)
 
+func deslocar(d: Vector3) -> void:
+	super(d)
+	for i in 2: _sola_ant[i] += d; _passo_troca[i] += d      # INF continua INF
+
 ## Guarda onde os pés estão, para a passagem dar um passo em vez de arrastar.
 func _marcar_pes(estado: String) -> void:
 	_passo_troca = [Vector3.INF, Vector3.INF]

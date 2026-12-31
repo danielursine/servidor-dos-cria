@@ -22,7 +22,7 @@ varying vec3 mundo;
 varying vec3 normal_m;
 
 void vertex() {
-	mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	mundo = VERTEX;      // na conta do próprio mundo, onde quer que ele esteja
 	normal_m = NORMAL;
 	longe = -(MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).z;
 }

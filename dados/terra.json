@@ -1,0 +1,8 @@
+{
+	"passos": [
+		{"a": "gaia", "b": "mercurio", "de": [0, -80], "para": [0, 95], "comp": 80, "semente": 31, "cores": ["#6fb04a", "#f58220"],
+		"pintura": {
+			"a": {"chao": "res://recursos/texturas/gaia/gaia_chao_grama_01.png", "estrada": "res://recursos/texturas/gaia/gaia_chao_terra-batida_01.png", "pedra": "res://recursos/texturas/comum/comum_pedra_molhada_01.png"},
+			"b": {"chao": "res://recursos/texturas/mercurio/mercurio_chao_terra-laranja_01.png", "estrada": "res://recursos/texturas/mercurio/mercurio_chao_estrada-pedra_01.png", "pedra": "res://recursos/texturas/mercurio/mercurio_chao_terra-pedras_01.png"}}}
+	]
+}

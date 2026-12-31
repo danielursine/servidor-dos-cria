@@ -1615,11 +1615,18 @@ func empurrar_mira(g: float, delta: float) -> void:
 	if outro: alvo_travado = outro; Som.tocar("menu", 1.2)
 
 # ---------------------------------------------------------------- mundo
+## A Terra se deslocou debaixo dos pés: corpo, câmera e tudo que lembra um lugar andam junto.
+func deslocar(d: Vector3) -> void:
+	global_position += d
+	camera.global_position += d
+	camera.cam.global_position += d
+	get_tree().call_group("lembra_lugar", "deslocar", d)
+
 func _limites() -> void:
 	var p := Vector2(global_position.x, global_position.z)
-	var lim := float(Jogo.mundo.tam) * 0.475
-	if p.length() > lim:
-		p = p.normalized() * lim
+	var q: Vector2 = Jogo.terra.limitar(p, 0.475)
+	if q != p:
+		p = q
 		global_position.x = p.x; global_position.z = p.y
 	var h: float = Jogo.mundo.altura(p.x, p.y)
 	if global_position.y < h - 1.0:

@@ -60,12 +60,12 @@ func semear(m: Mundo) -> void:
 		if ts.is_empty(): continue
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = Malha.guardada("enfeite_%s_%s" % [tipo, prata], func() -> Mesh: return call("_" + tipo, prata))
+		mm.mesh = peca(tipo, prata)
 		mm.instance_count = ts.size()
 		for i in ts.size(): mm.set_instance_transform(i, ts[i])
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
-		mi.material_override = Malha.guardado("vento_enfeite", func() -> Material: return Malha.material_novo(0.0, {"vento": 0.10})) if tipo == "flor" else Malha.material()
+		mi.material_override = tinta(tipo)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.add_child(mi)
 		_nos[tipo] = mi
@@ -94,6 +94,11 @@ var corte := 1.0               ## parte da miudeza que a qualidade deixa
 func detalhe(q: int) -> void:
 	for tipo: String in _nos:
 		if not tipo in SOLIDOS: corte = [0.35, 0.7, 1.0][q]
+
+static func peca(tipo: String, prata: bool) -> Mesh:
+	return Malha.guardada("enfeite_%s_%s" % [tipo, prata], func() -> Mesh: return {"pedra": _pedra, "ruina": _ruina, "seca": _seca, "raiz": _raiz, "fungo": _fungo, "cristal": _cristal, "flor": _flor}[tipo].call(prata))
+static func tinta(tipo: String) -> Material:
+	return Malha.guardado("vento_enfeite", func() -> Material: return Malha.material_novo(0.0, {"vento": 0.10})) if tipo == "flor" else Malha.material()
 
 static func _normal(m: Mundo, p: Vector2) -> Vector3:
 	return Vector3(m.altura(p.x - 0.8, p.y) - m.altura(p.x + 0.8, p.y), 1.6, m.altura(p.x, p.y - 0.8) - m.altura(p.x, p.y + 0.8)).normalized()

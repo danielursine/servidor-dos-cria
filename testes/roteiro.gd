@@ -4889,3 +4889,37 @@ func c_pior() -> void:
 		gr["%s/%s@%d%s" % [str(k.get_script().get_global_name()) if k.get_script() else "?", n.name, n.get_instance_id() % 997, " x%d" % n.multimesh.visible_instance_count if n is MultiMeshInstance3D else ""]] = [vis + som, vis, som, int(d)]
 	var ks := gr.keys(); ks.sort_custom(func(a: String, b: String) -> bool: return gr[a][0] > gr[b][0])
 	for k: String in ks.slice(0, 45): print("QUEM ", k, " ", gr[k])
+
+
+## Terra aberta: atravessa de Gaia a Mercúrio a pé e diz quanto custou cada etapa.
+func _ao_longo(t: float, lado := 0.0) -> Vector2:
+	var pa: Passo = Jogo.terra.passo
+	return Vector2(pa.position.x + pa.eixo(t) + lado, pa.position.z - t * pa.comp)
+
+func c_terra() -> void:
+	await comecar()
+	var te: Terra = Jogo.terra; var j: Jogador = Jogo.jogador; var pa := te.passo
+	var volta := so.has("volta")
+	print("TERRA fechada ", not te.aberto(), " limite ", te.limitar(Vector2(0, -90), 0.475))
+	for g: float in [0.0]:
+		await levar(0, -60, 0.0); await foto("terra_portao_fechado")
+	Jogo.d.contadores["pecas_forjadas"] = 1
+	te.pior_passo = 0.0
+	await seg(1.0)
+	var lista := [-0.30, -0.12, 0.05, 0.16, 0.27, 0.38, 0.47, 0.55, 0.66, 0.78, 0.9, 1.05, 1.2]
+	var fatia := 0
+	for x: String in so: if x.is_valid_int(): fatia = int(x)
+	for i in range(fatia, lista.size(), 3) if fatia < 3 else []:
+		var t: float = lista[i]; var p := _ao_longo(t); var q := _ao_longo(t + 0.06)
+		var g := atan2(-(q.x - p.x), -(q.y - p.y))
+		var meu: Mundo = Jogo.mundo
+		j.global_position = Vector3(p.x, meu.altura(p.x, p.y) + 0.3, p.y); j.velocity = Vector3.ZERO
+		j.rotation.y = g; j.camera.guinada = g; j.camera.global_position = j.global_position + Vector3.UP * 1.5
+		await seg(1.0)
+		var m := await _medir_quadro()
+		print("TERRA t=%.2f mundo %s y %.2f (chão %.2f) vizinho %s falta %s pior %.1f ms quadro %s" % [t, Jogo.mundo.id, j.global_position.y, Jogo.mundo.altura(j.global_position.x, j.global_position.z), str(te.vizinho.id) if is_instance_valid(te.vizinho) else "-", te.vizinho.falta() if is_instance_valid(te.vizinho) else false, te.pior_passo, m])
+		te.pior_passo = 0.0
+		await foto("terra_%02d" % i)
+	print("ETAPAS ", Jogo.mundo.id, " ", Jogo.mundo._marcos)
+	await levar(0, 0); await seg(3.0)
+	print("TERRA longe: vizinho ", te.vizinho, " lixo ", te._lixo.size(), " lembra ", te.lembra.keys())

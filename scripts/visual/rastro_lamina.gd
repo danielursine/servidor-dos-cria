@@ -11,6 +11,7 @@ var _mt := ShaderMaterial.new()
 
 func _ready() -> void:
 	top_level = true
+	add_to_group("lembra_lugar")
 	global_transform = Transform3D.IDENTITY      # os pontos já vêm em coordenadas do mundo
 	mesh = _im
 	_mt.shader = load("res://recursos/sombreadores/rastro.gdshader")
@@ -18,6 +19,8 @@ func _ready() -> void:
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	custom_aabb = AABB(Vector3.ONE * -500, Vector3.ONE * 1000)
 	visible = false
+
+func deslocar(d: Vector3) -> void: for p: Array in _pts: p[0] += d; p[1] += d
 
 func comecar(cores: Array, forte: bool) -> void:
 	_pts.clear()

@@ -63,6 +63,8 @@ static func forca(fracao: float, t: float) -> float:
 	if fracao < 0.35: f *= 0.55 + 0.45 * sin(t * lerpf(11.0, 5.0, fracao / 0.35))
 	return clampf(f, 0.08, 1.0)
 
+func deslocar(d: Vector3) -> void: if _antes != Vector3.INF: _antes += d
+
 func _process(delta: float) -> void:
 	_clarao = move_toward(_clarao, 0.0, delta * 2.2)
 	var f := forca(float(Jogo.d.vida) / Evolucao.vida_max(), Time.get_ticks_msec() * 0.001)

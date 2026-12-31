@@ -58,9 +58,17 @@ static func erguer(n: Node3D) -> void:
 	o.erguer(n)
 	# Estátua: inteira até 24 m; dali em diante, e na sombra, a versão de poucos triângulos.
 	var inteira := Malha.new(); var simples := Malha.new()
-	_hermes(inteira, Vector3(0.0, 2.63, 0), false)
-	_hermes(simples, Vector3(0.0, 2.63, 0), true)
-	var a1 := inteira.no(n); var a2 := simples.no(n)
+	var a1 := MeshInstance3D.new(); var a2 := MeshInstance3D.new()
+	n.add_child(a1); n.add_child(a2)
+	var pe := Vector3(0.0, 2.63, 0)
+	if Jogo.mundo.ativo():
+		_hermes(inteira, pe, false); _hermes(simples, pe, true)
+		a1.mesh = inteira.pronta(); a2.mesh = simples.pronta()
+	else:                  # o jogador está a caminho: esculpe em segundo plano
+		var obra := Obrando.new()
+		obra.fazer = func() -> void: _hermes(inteira, pe, false); _hermes(simples, pe, true)
+		obra.acabar = func() -> void: a1.mesh = inteira.pronta(); a2.mesh = simples.pronta()
+		n.add_child(obra)
 	a1.visibility_range_end = 24.0
 	a1.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	a2.visibility_range_begin = 24.0

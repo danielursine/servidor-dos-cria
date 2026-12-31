@@ -189,6 +189,7 @@ var _rumo := 0.0
 var _incl := 0.0
 var _onde := Vector3.INF          ## onde o corpo estava, para sentir a própria aceleração
 var _v_ant := Vector3.ZERO
+func deslocar(d: Vector3) -> void: if _onde != Vector3.INF: _onde += d
 var _inercia := Vector2.ZERO      ## x: à frente, y: de lado; em graus, com mola
 var _inercia_v := Vector2.ZERO
 var _contato := [1.0, 1.0]

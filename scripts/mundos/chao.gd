@@ -85,10 +85,11 @@ func sombra(c: Vector2, raio: float, forca := 0.8) -> void:
 
 ## Sombra de contato de uma construção: a caixa dela no chão, virada como ela está.
 func sombra_caixa(n: Node3D, caixa: AABB, forca := 0.9, macio := 1.3) -> void:
-	var inv := n.global_transform.affine_inverse()
+	var gt := Transform3D(n.global_basis, mundo.daqui(n.global_position))
+	var inv := gt.affine_inverse()
 	var meio := Vector2(caixa.get_center().x, caixa.get_center().z)
 	var metade := Vector2(caixa.size.x, caixa.size.z) * 0.5
-	var c3 := n.global_transform * caixa.get_center()
+	var c3 := gt * caixa.get_center()
 	_pintar(SOMBRA, Rect2(Vector2(c3.x, c3.z), Vector2.ZERO).grow(metade.length() + macio), func(p: Vector2) -> float:
 		var l := inv * Vector3(p.x, 0, p.y)
 		var d := (Vector2(l.x, l.z) - meio).abs() - metade
