@@ -1951,7 +1951,7 @@ func t_metal_vivo() -> void:
 func t_som() -> void:
 	for n: String in ["Musica", "Ambiente", "Dentro", "Efeitos"]: ok(AudioServer.get_bus_index(n) > 0, "canal " + n)
 	ok(AudioServer.get_bus_effect(0, AudioServer.get_bus_effect_count(0) - 1) is AudioEffectHardLimiter, "limite no fim do canal geral")
-	for n: String in ["gaia_dia", "vila", "taverna", "mercurio", "venus", "noite", "boss", "boss_romantico", "cogumelos"]: ok(ResourceLoader.exists(Trilha.MUSICA % n), "música " + n)
+	for n: String in ["menu", "gaia_dia", "vila", "taverna", "mercurio", "venus", "noite", "boss", "boss_romantico", "cogumelos"]: ok(ResourceLoader.exists(Trilha.MUSICA % n), "música " + n)
 	for n: String in ["vento", "vento_oco", "floresta", "jardim", "grilos", "rio", "fogueira", "conversa", "gotas"]: ok(ResourceLoader.exists(Trilha.AMBIENTE % n), "ambiente " + n)
 	# Todo som gravado tem origem escrita, e todo nome pedido no código existe.
 	var de: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://recursos/sons/origem.json"))

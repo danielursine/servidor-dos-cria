@@ -35,15 +35,15 @@ func _ready() -> void:
 ## O nome da música que combina com este instante. "" é silêncio de propósito.
 static func contexto() -> String:
 	if forcar != "": return forcar
-	if not is_instance_valid(Jogo.jogador) or not is_instance_valid(Jogo.mundo) or Jogo.mundo.ambiente == null: return "noite"
+	if not is_instance_valid(Jogo.jogador) or not is_instance_valid(Jogo.mundo) or Jogo.mundo.ambiente == null: return "menu"
 	if Ambiente.na_forja: return ""                  # na bigorna quem faz a música é o martelo
 	var c := BarraDeChefe.em_briga()
 	if not c.is_empty() and not Jogo.jogador.morto: return "boss_romantico" if str(c.get("musica", "")) == "romantico" else "boss"
 	if Jogo.mundo.sala: return "taverna" if Jogo.mundo.sala.def.tipo == "taverna" else "vila"
 	if Ambiente.na_caverna > 0.0: return ""
 	if Ambiente.campo > 0.45: return "cogumelos"
-	if noite(): return "noite"
 	if Jogo.mundo.id == "gaia" and na_vila(): return "vila"
+	if Jogo.mundo.id == "gaia" and noite(): return "noite"
 	return {"gaia": "gaia_dia", "mercurio": "mercurio", "venus": "venus"}.get(Jogo.mundo.id, "noite")
 
 static func noite() -> bool: return Jogo.forca_do_sol() < -0.05

@@ -47,3 +47,24 @@ As imagens de referência não chegaram; foi feito pela descrição escrita. Apr
 - **Vila de Gaia**: calçada de pedra na rua, seis tochas acesas e uma torre torta de telhado pontudo (`noite_da_vila.gd`). A emenda reta que aparecia no céu roxo sumiu.
 - **CRT** (Opções, Tela): desligada, leve, média, forte, e curva da tela à parte. Linha, vinheta, brilho quente, grão, cor que escapa, cor cheia, pixel e pontilhado de PS1. Fica abaixo da HUD, dos menus e da ficha. Vem na leve; no gráfico Automático desliga sozinha se o aparelho sofrer. `crt.gd`, `crt.gdshader`.
 - **Custo no pior ângulo da vila, à noite**: 159 para 162 chamadas, 171 mil para 188 mil triângulos. CRT forte somou uns 2% no computador de teste, que não tem placa de vídeo. O valor no S21+ só o aparelho diz.
+
+# Música: conto escuro com instrumento gravado
+
+As nove músicas de instrumento sintetizado saíram. Entraram dez, compostas para o jogo e tocadas por gravações CC0 (harpa, alaúde feito com strumstick, saltério, piano velho, sininho, sinos, flauta doce, ocarina, violino, cello). Um tema só, em ré menor, aparece no menu e volta em pedaços nos outros lugares.
+
+| Lugar | Arquivo | O que toca |
+|---|---|---|
+| Menu | `menu` | caixinha de música sozinha, depois harpa, piano e cello |
+| Gaia de dia | `gaia_dia` | harpa, flauta doce, alaúde |
+| Gaia de noite | `noite` | piano espaçado, ocarina longe, sino |
+| Vila, dia e noite | `vila` | alaúde, saltério, flauta |
+| Taverna | `taverna` | alaúde do bardo, depois tambor e flauta |
+| Mercúrio | `mercurio` | sinos de mão em cinco tempos |
+| Vênus | `venus` | harpa em fá# menor, violino, coração |
+| Campo dos Chapéus | `cogumelos` | kalimba e sininho desafinados de propósito |
+| Sombra Romântica | `boss_romantico` | valsa triste de piano e violino |
+| Outros chefes | `boss` | cello curto, sino, o tema esticado |
+
+- Estéreo, 48 a 90 s cada, laço emendado pela própria cauda. Pico máximo 0,84: não estoura.
+- O alaúde é um strumstick, porque as bibliotecas CC0 alcançadas não têm alaúde de verdade.
+- Medido por programa: afinação, escala, volume e pico. Ninguém ouviu ainda: gosto e cansaço na repetição só o Daniel julga.
