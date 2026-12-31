@@ -5,6 +5,8 @@ extends SubViewportContainer
 var item := {}
 var tamanho := Vector2i(420, 190)
 var _no: Node3D
+var _t := 0.0
+var _em_pe := false          ## roupa fica de pé e mostra a frente; arma rola deitada
 
 func _ready() -> void:
 	custom_minimum_size = tamanho
@@ -44,7 +46,13 @@ func _ready() -> void:
 	eixo.rotation_degrees.z = -78 if cx.size.y > cx.size.x else 12
 	_no.add_child(eixo)
 	eixo.add_child(mi)
-	cam.size = maxf(cx.size.length() * float(tamanho.y) / tamanho.x * 1.08, minf(cx.size.x, cx.size.y) * 1.5 + 0.05)
+	_em_pe = str(Dados.tipos[item.tipo].espaco) in ["peito", "cabeca", "pes"]
+	if _em_pe:
+		eixo.rotation = Vector3.ZERO
+		_no.rotation = Vector3(0.24, PI - 0.5, 0)
+		cam.size = maxf(cx.size.y * 1.12 + cx.size.z * 0.3, Vector2(cx.size.x, cx.size.z).length() * float(tamanho.y) / tamanho.x * 1.1)
+	else: cam.size = maxf(cx.size.length() * float(tamanho.y) / tamanho.x * 1.08, minf(cx.size.x, cx.size.y) * 1.5 + 0.05)
 
 func _process(delta: float) -> void:
-	_no.rotation.x += delta * 0.9
+	if _em_pe: _t += delta; _no.rotation.y = PI - 0.5 + 0.7 * sin(_t * 0.8)
+	else: _no.rotation.x += delta * 0.9

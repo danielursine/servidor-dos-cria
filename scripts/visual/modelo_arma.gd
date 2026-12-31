@@ -19,6 +19,9 @@ static func vitrine(it: Dictionary) -> ArrayMesh:
 	if not esp in ["peito", "cabeca", "pes"]: return malha(it)
 	var fam := Equipo.familia(it); var cor := Equipo.cores(it, fam)
 	var m := Malha.new(); m.varia = 0.03
+	if Equipo.aberta(it):
+		for l: float in [-1.0, 1.0]: Jogador.sandalia(l, Color(it.partes.sola.props.cor), Equipo._da(it, "tiras", "#6b4329"), Transform3D(Basis(), Vector3(l * 0.13, 0, 0)), m)
+		return m.pronta()
 	for nome: String in {"peito": ["peito_" + fam, "ombro_" + (fam if fam != "manto" else "couro")], "cabeca": ["elmo_" + (fam if fam != "manto" else "pano")], "pes": ["greva_" + fam]}[esp]:
 		if Equipo.tem(nome): Equipo.por_em(m, nome, cor)
 	return m.pronta() if m._v.size() > 0 else malha(it)

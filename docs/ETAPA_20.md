@@ -85,3 +85,17 @@ O ramo `claude/ferramentas-0.12` entrou inteiro no histórico. Onde os dois fize
 - **Peso com ele aberto:** 9.661 triângulos e 19 chamadas a mais (antes 11.517 e 20). FPS e calor só no S21+.
 - **Provas:** `cenario=mao20`, filmes `g1` e `g3`, `testes/prova_relogio.tscn` (ganhou a foto `ferro` e `mao=/pasta/outra.glb` para comparar), teste `relogio`.
 - **Depois do sim dele, nesta ordem:** tela invertida, armadura completa legível, APK com a mesma assinatura, mundo conectado (`docs/PROMPT_25_PLANO_MUNDO_ABERTO.md`), água e nado, casas e taverna.
+
+## 0.13, pedido 23 mensagens 5 a 8: tela invertida e armadura legível (espera o teste do Daniel)
+- **Mão do relógio:** aceita só como provisória. Volta depois, estilizada.
+- **Lado do celular** (Opções, Tela): Normal, Invertida ou Automática. O recuo da câmera do aparelho é relido quando a tela vira.
+- **Por que faltava elmo:** ele era listado na mesa sem botão de fazer, e a leitura da forma livre nunca devolvia elmo. Não havia como craftar.
+- **Moldes na bigorna:** cabeça, tronco, canela e ponta do pé (par). O risco mostra tamanho e abertura do rosto, a peça azul mostra o alvo, a régua diz pouco, na medida ou demais, sem número de receita. A forma livre continua igual para armas.
+- **Mesa de madeira:** sandália (par), botas (par) e capuz com a mesma régua por parte. Pena na sandália dá asa e planar.
+- **Bota com metal:** couro na mesa, reforço no molde de canela, botão "Prender nas botas". Um item só.
+- **Sandália:** agora tem malha de sandália, com o pé à mostra; antes aparecia como bota. A de metal segue como greva.
+- **Diário:** guarda a descoberta e uma pista vaga da próxima peça.
+- **Criativo:** filtro Conjuntos veste ferro, couro com botas ou couro com sandália de pena.
+- **Não existe:** luva como peça separada. A braçadeira vem com o peitoral. Conjunto inteiro é cabeça, tronco, pés e escudo.
+- **Peso, pior ângulo de Gaia no Alto:** 320.226 triângulos e 136 chamadas (antes 319 mil e 135). FPS e calor só no S21+.
+- **Provas:** `cenario=lado`, `k1` (elmo), `k2` (sandália e botas), `k3` (conjuntos no corpo), testes `orientacao` e `moldes`.

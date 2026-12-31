@@ -1,4 +1,5 @@
 {
+"moldes_parede": {"fase": ["montar"], "xp": 20, "falta": ["elmo", "peitoral"], "texto": "Os moldes são régua: cabeça, tronco, canela. Encha o risco e bata."},
 "faca_ou_montante": {"fase": ["montar"], "xp": 20, "falta": ["espadao"], "texto": "Pouco metal vira faca. Muito metal pede as duas mãos."},
 "cor_certa": {"fase": ["fogo"], "xp": 20, "texto": "Laranja vivo é a hora. Quando clareia demais, ela sofre."},
 "lado_grosso": {"fase": ["bigorna"], "xp": 20, "texto": "A mão segura pelo lado mais grosso. Afine o outro."},

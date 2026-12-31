@@ -1160,7 +1160,7 @@ func t_colar() -> void:
 	var elmo := Criativo.monta("elmo", {"casco": "minerio_ferro"}, 3); var capuz := Criativo.monta("elmo", {"casco": "couro_javali"}, 3)
 	for e: Dictionary in [elmo, capuz]:
 		ok(ModeloArma.vitrine(e).get_surface_count() == 1 and float(e.atributos.defesa) > 0.0, "elmo tem corpo e defesa", e.nome)
-	ok(Dados.tipos.elmo.espaco == "cabeca" and Marcenaria.projetos().has("elmo") and Marcenaria.projetos().has("capuz"), "elmo e capuz têm projeto")
+	ok(Dados.tipos.elmo.espaco == "cabeca" and Dados.forja.moldes.any(func(m: Dictionary) -> bool: return m.tipo == "elmo") and Marcenaria.projetos().has("capuz"), "elmo tem molde na bigorna e capuz tem projeto na mesa")
 	Jogo.d.criativo = {"vida": true}; Jogo.equipar(colar); ok(not Vampiro.ativo(), "no criativo o colar sai"); Jogo.d.criativo = {}
 
 func _dar_peca(tipo: String, parte: String, mat: String) -> Dictionary:
@@ -1589,4 +1589,67 @@ func t_orientacao() -> void:
 	Arte.provar_recuo = Vector4.ZERO; ui.free(); Jogo.ui = null
 	Jogo.opcoes.orientacao = antes; Jogo.gravar_opcoes()
 
-func t_moldes() -> void: pass
+func t_moldes() -> void:
+	# Cada molde: pouco não chega, na medida dá peça boa da coisa certa, e nunca vira outra coisa.
+	for q: Array in [["elmo", "casco", 1, 2], ["peitoral", "placas", 3, 6], ["botas", "reforco", 1, 2]]:
+		var pouco := no_molde(q[0], q[1], "minerio_ferro", q[2]); var certo := no_molde(q[0], q[1], "minerio_ferro", q[3])
+		ok(SessaoForja.medida(pouco.materia()) == 0 and SessaoForja.medida(certo.materia()) == 1, "%s: a régua separa pouco de na medida" % q[0], [pouco.materia(), certo.materia()])
+		var bons := 0; var qs := PackedStringArray(); var f0 := certo.forma()
+		for k in 8:
+			certo = no_molde(q[0], q[1], "minerio_ferro", q[3])
+			var r := bater_no_molde(certo, 22)
+			if r.ok and r.tipo == q[0] and r.parte.parte == q[1] and int(r.parte.qualidade) >= 2: bons += 1
+			qs.append(str(r.parte.qualidade) if r.ok else "x:" + r.causa)
+		print("    %-9s forma %.2f -> %.2f  sobra %.2f  qualidades %s" % [q[0], f0, certo.forma(), certo.materia(), " ".join(qs)])
+		ok(bons >= 7 and certo.forma() > 0.8, "%s sai do molde na mão de quem acerta o ritmo" % q[0], qs)
+		var ruins := 0
+		for k in 4: if bater_no_molde(no_molde(q[0], q[1], "minerio_ferro", q[3]), 3, 0).get("parte", {"qualidade": 0}).qualidade >= 4: ruins += 1
+		ok(ruins == 0, "%s: molde não dá obra-prima a quem erra" % q[0])
+	# Mesa de madeira: capuz, sandálias e botas com a régua.
+	Jogo.d.materiais = {}
+	for m: String in ["couro_javali", "fibra", "pena_dodo", "minerio_ferro"]: Jogo.dar(m, 12, true)
+	var ps := Marcenaria.projetos()
+	for k: String in ["capuz", "sandalias", "botas"]:
+		ok(TelaMarcenaria.nome_de(k, ps[k]).begins_with("Molde"), k + ": antes da primeira só se vê o molde")
+		var n := int(ps[k].partes[FabricaItem.id_principal(ps[k].tipo)][1])
+		ok(SessaoForja.medida(MedidaDeMateria.de_pedacos(n - 1, n)) == 0 and SessaoForja.medida(MedidaDeMateria.de_pedacos(n, n)) == 1 and SessaoForja.medida(MedidaDeMateria.de_pedacos(n * 2, n)) == 2, k + ": pouco, na medida, demais")
+	var sand: Dictionary = Marcenaria.montar(ps.sandalias, {"sola": "couro_javali", "tiras": "fibra", "asas": "pena_dodo"}, 3).item
+	ok(Dados.tipos[sand.tipo].espaco == "pes", "o par de sandálias é uma peça só", sand.nome)
+	var leve: Dictionary = Marcenaria.montar(ps.sandalias, {"sola": "pena_dodo", "tiras": "pena_dodo", "asas": "pena_dodo"}, 3).item
+	ok(FabricaItem.efeito(leve, "voar") > 0.0, "sandália toda de pena voa", leve.efeitos)
+	var bota: Dictionary = Marcenaria.montar(ps.botas, {"cano": "couro_javali", "correias": "fibra"}, 3).item
+	var antes := float(bota.atributos.defesa)
+	ok(Equipo.familia(bota) == "couro" and not Equipo.blindada(bota), "bota de couro sai da mesa", bota.nome)
+	var r2 := bater_no_molde(no_molde("botas", "reforco", "minerio_ferro", 2), 22)
+	FabricaItem.trocar_parte(bota, r2.parte)
+	ok(Equipo.familia(bota) == "metal" and float(bota.atributos.defesa) > antes * 1.3, "o reforço da forja prende na bota e guarda mais", [antes, bota.atributos.defesa])
+	Jogo.d.itens.append(bota); Jogo.equipar(bota)
+	ok(int(Jogo.d.equipado.pes) == int(bota.uid), "bota vai no pé")
+	# Diário: fez uma, aponta a próxima.
+	Receitas.lembrar(sand)
+	ok(Caderno.conhece("projeto", "pista_elmo"), "o diário aponta o que falta")
+	# Tela da mesa: a régua muda com o + e só corta quando chega.
+	var t := TelaMarcenaria.new(); add_child(t); t._abrir("botas", ps.botas)
+	ok(int(t.pr.partes.cano[1]) == 1 and int(ps.botas.partes.cano[1]) == 3, "começa com um pedaço e não estraga os dados")
+	ok(t._botoes.any(func(b: Button) -> bool: return b.text == "Cortar e montar" and b.disabled), "com pouco não corta")
+	t._quanto("cano", 1); t._quanto("cano", 1); t._quanto("correias", 1)
+	ok(t._botoes.any(func(b: Button) -> bool: return b.text == "Cortar e montar" and not b.disabled), "na medida corta")
+	t.free()
+
+func no_molde(tipo: String, parte: String, mat: String, n: int) -> SessaoForja:
+	var s := SessaoForja.new(tipo, parte); s.molde = true
+	var f: Dictionary = Dados.material(mat).forma; var fil := maxi(1, ceili(n / 2.0))
+	for i in n: s.colocados.append({"mat": mat, "pos": Vector2((i % 2 - 0.5) * float(f.comp) * 0.9 if n > 1 else 0.0, (i / 2 - (fil - 1) * 0.5) * float(f.larg) * 0.95), "rot": 0.0})
+	s.firmar(); s.medir()
+	return s
+
+func bater_no_molde(s: SessaoForja, golpes: int, j := 2) -> Dictionary:
+	s.compasso = Compasso.new()
+	var f := TelaForja.new(); f.s = s
+	for g in golpes:
+		var q := 0
+		while s.estado_calor() < 0.35 and q < 60: s.soprar(1.0); q += 1
+		var p := f.sugestao()
+		s.bater(p.x, p.y, 0.62, j); s.compasso.conta[j] += 1
+	f.free(); s.temperar("oleo", 0.0)
+	return s.concluir()

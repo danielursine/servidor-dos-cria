@@ -3276,7 +3276,7 @@ func _tres(nome: String, centro := Vector3(0, 0.95, 0), dist := 2.5, lados := [0
 		c.look_at_from_position(f + (Basis(Vector3.UP, j.rotation.y + deg_to_rad(g)) * Vector3(0.0, 0.18, -1.0)).normalized() * dist, f)
 		await get_tree().process_frame; RenderingServer.force_draw(true)
 		var im := get_viewport().get_texture().get_image(); im.convert(Image.FORMAT_RGB8)
-		fotos.append(im.get_region(Rect2i(427, 0, 427, 720)))
+		fotos.append(im.get_region(Rect2i(im.get_width() / 2 - 213, 0, 427, 720)))
 	var o := Image.create(427 * fotos.size(), 720, false, Image.FORMAT_RGB8)
 	for i in fotos.size(): o.blit_rect(fotos[i], Rect2i(0, 0, 427, 720), Vector2i(427 * i, 0))
 	o.save_jpg("%s/%s_%s.jpg" % [saida, cenario, nome], 0.9)
@@ -4766,3 +4766,80 @@ func c_lado() -> void:
 	Jogo.ui.abrir(TelaInventario.new()); await seg(0.4)
 	Arte.provar_recuo = Vector4(46, 0, 0, 0); furo.position.x = 8; await seg(0.5); await foto("bolsa_virou")
 	Arte.provar_recuo = Vector4.ZERO; Jogo.opcoes.orientacao = Ajustes.VIRA_SOZINHA
+
+# ---------------------------------------------------------------- 0.13: armadura pelos moldes
+func _no_molde(f: TelaForja, i: int, n: int, golpes: int) -> void:
+	await evento("usar_pocao"); await seg(1.0); await foto("%d_moldes" % i)
+	f._usar_molde(Dados.forja.moldes[i]); await seg(1.0); await foto("%d_vazio" % i)
+	for k in n:
+		f._pegar("minerio_ferro"); f._soltar_material()
+		if k == 0: await seg(1.0); await foto("%d_pouco" % i)
+		await seg(0.25)
+	await seg(1.0); await foto("%d_certo" % i)
+	await evento("interagir"); await seg(0.5)
+	while f.s.golpes < golpes and f.fase in [TelaForja.F.FOGO, TelaForja.F.BIGORNA]:
+		await tocar(f, func() -> bool: return f.s.estado_calor() > 0.8)
+		await evento("interagir"); await seg(0.3)
+		if f.s.golpes == 0: await foto("%d_bigorna" % i)
+		await tocar(f, func() -> bool: return f.s.golpes >= golpes or f.s.estado_calor() < 0.05, func(_g: int) -> Vector2: return f.sugestao())
+		if f.s.golpes < golpes: await evento("aparar")
+		await seg(0.2)
+	await foto("%d_batido" % i)
+	f._ir(TelaForja.F.TEMPERA); await seg(0.5); await mergulhar(f, "oleo"); await seg(2.3)
+
+func _cortar_tudo(t: TelaMarcenaria) -> void:
+	t._a_mao(); await seg(0.2)
+	var mc: MesaDeCorte = t.get_child(-1); var n := 0
+	while is_instance_valid(mc):
+		if mc._fim < 0.0: mc.cortar_ate(Vector2(mc._x + 0.05, mc._ideal[mini(int(mc._x * 64) + 1, 64)] + 3.0 * sin(n * 0.2)), 1.0 / 60.0)
+		n += 1
+		if n == 60: await foto("corte_" + t.pid)
+		await get_tree().process_frame
+
+func _volta(cam: Camera3D, s: float) -> void:
+	var j: Jogador = Jogo.jogador
+	for a in int(s * 60.0):
+		var g := j.rotation.y + PI + a / (s * 60.0) * TAU; var f := j.global_position + Vector3.UP * 0.95
+		cam.look_at_from_position(f + Vector3(sin(g), 0.18, cos(g)) * 2.6, f); await get_tree().process_frame
+
+func c_k1() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos()
+	Jogo.dar("minerio_ferro", 12, true); Jogo.dar("couro_javali", 6, true)
+	p.abrir_forja(); await seg(1.0)
+	var f: TelaForja = p._forja
+	_corta(); _dizer("Capacete: molde de cabeça na bigorna")
+	await _no_molde(f, 0, 2, 16)
+	await foto("a_acabar"); print("elmo ", f.tipo, " ", f._resultado.get("nota", 0), " ", f._resultado.get("causa", ""))
+	_dizer("Forro de couro e pronto"); f._encaixe["forro"] = FabricaItem.parte_crua("elmo", "forro", "couro_javali"); f._montar_final(); await seg(1.6); await foto("b_elmo")
+	Jogo.equipar(f._resultado.item); f.sair(); await seg(0.8); Jogo.ui.visible = false
+	await levar(-14, 16, 0.6); var cam := _camera(40.0); await _volta(cam, 3.0); _fim_cena()
+
+func c_k2() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos()
+	for m: String in ["couro_javali", "fibra", "pena_dodo", "minerio_ferro"]: Jogo.dar(m, 12, true)
+	var pj := Marcenaria.projetos(); var t := TelaMarcenaria.new(); Jogo.ui.abrir(t); await seg(0.5)
+	t._abrir("sandalias", pj.sandalias); _corta(); _dizer("Sandália: o par se faz na mesa de madeira"); await seg(1.0); await foto("sand_pouco")
+	t.mats = {"sola": "couro_javali", "tiras": "fibra", "asas": "pena_dodo"}; t._quanto("sola", 1); await seg(0.5); t._quanto("tiras", 1); await seg(0.5); t._quanto("asas", 1); await seg(0.9); await foto("sand_certo")
+	await _cortar_tudo(t); await seg(1.4); await foto("sand_pronta")
+	t._abrir("botas", pj.botas); _dizer("Bota: couro na mesa, um par"); await seg(0.7)
+	t.mats = {"cano": "couro_javali", "correias": "fibra"}
+	for q: String in ["cano", "cano", "correias"]: t._quanto(q, 1); await seg(0.5)
+	await _cortar_tudo(t); await seg(1.4); await foto("bota_pronta")
+	Jogo.equipar(t.feita.item); await fechar()
+	p.abrir_forja(); await seg(1.0)
+	var f: TelaForja = p._forja; _dizer("Metal da canela e da ponta: molde na bigorna")
+	await _no_molde(f, 2, 2, 12); await foto("ref_solto")
+	f._prender_reforco(f._bota_esperando()); _dizer("Preso na bota: um item só"); await seg(1.8); await foto("ref_preso")
+	f.sair(); await seg(0.8); Jogo.ui.visible = false
+	await levar(-14, 16, 0.6); var cam := _camera(40.0); await _volta(cam, 3.0); _fim_cena()
+func _fim_cena() -> void: _grava = false
+
+func c_k3() -> void:
+	await comecar("gaia", 10.0); _limpar_bichos(); await levar(-14, 16, 0.6); Jogo.ui.visible = false
+	var i := 0
+	for q: Array in TelaCriativo.CONJUNTOS:
+		_vestir_so("")
+		for x: Array in q[1]: var it := Criativo.monta(x[0], x[1], 4); it.uid = Jogo.novo_uid(); Jogo.d.itens.append(it); Jogo.equipar(it); print("  ", it.nome, " ", it.atributos)
+		await seg(0.6); await _tres("set%d" % i)
+		Input.action_press("mover_frente"); Input.action_press("correr"); await seg(0.7); await _tres("set%d_corre" % i); Input.action_release("mover_frente"); Input.action_release("correr"); await seg(0.5)
+		i += 1

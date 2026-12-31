@@ -13,6 +13,8 @@ const AZUL := Color("#8fe6ff")   ## cor do compasso: lê bem tanto no ferro escu
 const LEVE := 0.42
 const PESADA := 0.95
 const ANEL := Vector3(0, 1.02, -1.06)     ## por onde a brasa passa na batida do fole
+const VULTO := Vector3(1.08, 0.22, -0.04)   ## onde paira a peça pronta, à direita da bigorna
+const VIRA := PI        ## as peças olham para -Z; a câmera está em +Z
 const COCHO := Vector3(2.5, -0.12, 0.1)
 
 var fase := F.MONTAR
@@ -77,6 +79,9 @@ var _t := 0.0
 var _seq := 0
 var _papel: Control
 var _primeiro: Button
+var _molde := {}                 ## molde da parede em uso (dados/forja.json), ou {}
+var _medida: MedidaDeMateria
+var _fantasma: MeshInstance3D    ## a peça pronta, em vulto, ao lado da bigorna
 var _dica_t := 0.0
 
 func _ready() -> void:
@@ -323,6 +328,11 @@ func _interface() -> void:
 	_dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_dica.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	faixa.add_child(_dica)
+	_medida = MedidaDeMateria.new(460.0)
+	_medida.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_medida.offset_left = -60; _medida.offset_right = 400; _medida.offset_top = 84; _medida.offset_bottom = 140
+	_medida.visible = false
+	_raiz.add_child(_medida)
 	_canto = DicasForja.new()
 	_raiz.add_child(_canto)
 	_combo = Tema.rotulo("", 58, Tema.CLARO, Tema.titulo())
@@ -373,6 +383,7 @@ func _dizer(t: String, tempo := 4.0) -> void:
 # ---------------------------------------------------------------- fases
 func _nova_peca() -> void:
 	s = SessaoForja.nova_livre()
+	_molde = {}
 	tipo = ""
 	parte = ""
 	esc = 1.62 / SessaoForja.LIVRE_CM
@@ -411,21 +422,30 @@ func _ir(f: F) -> void:
 	_liq = ""
 	_mergulho = -1.0
 	for a in _aneis: a.visible = false
+	_medida.visible = f == F.MONTAR and s.molde
+	if _fantasma: _fantasma.visible = f in [F.MONTAR, F.BIGORNA] and s.molde
 	_cam_de = Vector3(0, 1.95, 1.25)
 	_cam_para = Vector3(0, 0, 0.06)
 	match f:
 		F.MONTAR:
-			_dizer("Ponha na bigorna o que quiser. Quanto e como, é com você." if s.livre else Dados.parte(tipo, parte).nome, 99)
+			_dizer("Ponha na bigorna o que quiser. Quanto e como, é com você." if s.livre else str(_molde.texto) if s.molde else Dados.parte(tipo, parte).nome, 99)
+			if s.molde: _medir()
 			_listar_materiais()
 			_bt(_barra, "⟲ %s" % _so_pag(-1), func() -> void: _girar(-1), false)
 			_bt(_barra, "⟳ %s" % _so_pag(1), func() -> void: _girar(1), false)
 			_bt(_barra, "Tirar %s" % _so_ctrl("atacar_forte"), _tirar, false)
 			_bt(_barra, "Levar ao fogo %s" % _so_ctrl("interagir"), _ao_fogo, false)
-			if not Jogo.d.receitas.is_empty(): _bt(_barra, "Lembrar %s" % _so_ctrl("usar_pocao"), _lembrar, false)
+			_bt(_barra, "Moldes %s" % _so_ctrl("usar_pocao"), _lembrar, false)
 			_bt(_barra, "Sair %s" % _so_ctrl("desviar"), sair, false)
 		F.LEMBRAR:
-			_dizer("O que a mão já sabe fazer.", 99)
+			_dizer("Moldes de vestir e o que a mão já sabe fazer." if not Jogo.d.receitas.is_empty() else "Cada molde é um tamanho. O que sai dele é com você.", 99)
 			if tipo == "":
+				for m: Dictionary in Dados.forja.moldes:
+					var b := _bt(_lista, nome_molde(m), _usar_molde.bind(m))
+					b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+					b.clip_text = true
+					b.focus_entered.connect(_mostrar_molde.bind(m))
+				_mostrar_molde(Dados.forja.moldes[0])
 				for t: String in Jogo.d.receitas: _bt(_lista, Dados.tipos[t].nome, func() -> void: tipo = t; _ir(F.LEMBRAR))
 			else:
 				_lista.add_child(_letra(Dados.tipos[tipo].nome, 36))
@@ -521,6 +541,66 @@ func sair() -> void:
 	_musica.calar()
 	terminou.emit()
 
+## Antes da primeira vez o molde diz só de que tamanho é; depois, o nome da peça.
+static func nome_molde(m: Dictionary) -> String:
+	if m.parte == "reforco": return "Reforço de botas" if Caderno.conhece("projeto", "reforco") else str(m.nome)
+	return str(Dados.tipos[m.tipo].nome) if Jogo.d.receitas.has(m.tipo) else str(m.nome)
+
+func _mostrar_molde(m: Dictionary) -> void:
+	_molde = m
+	tipo = m.tipo
+	_mostrar_silhueta(m.parte)
+	tipo = ""
+	s.molde = true
+	_dizer(str(m.texto), 99)
+	if _fantasma == null:
+		_fantasma = MeshInstance3D.new()
+		_fantasma.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mt := StandardMaterial3D.new()
+		mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mt.albedo_color = Color("#6d9fd6", 0.9)
+		mt.roughness = 1.0
+		_fantasma.material_override = mt
+		add_child(_fantasma)
+	var mats := {"placas": "minerio_ferro", "casco": "minerio_ferro", "cano": "couro_javali", "reforco": "minerio_ferro", "correias": "couro_javali"}
+	for k: String in mats.keys(): if Dados.parte(m.tipo, k).is_empty(): mats.erase(k)
+	_fantasma.mesh = ModeloArma.vitrine(Criativo.monta(m.tipo, mats, 3))
+	var cx := _fantasma.mesh.get_aabb()
+	var k := 0.46 / maxf(cx.size[cx.size.max_axis_index()], 0.01)
+	_fantasma.scale = Vector3.ONE * k
+	_fantasma.position = VULTO - cx.get_center() * k
+	_fantasma.visible = true
+
+## O vulto balança devagar em volta do próprio meio, para se ver frente e lado.
+func _girar_vulto() -> void:
+	var cx := _fantasma.mesh.get_aabb(); var k := _fantasma.scale.x
+	_fantasma.basis = Basis(Vector3.RIGHT, -0.7) * Basis(Vector3.UP, 0.7 * sin(_t * 0.9) + VIRA).scaled(Vector3.ONE * k)
+	_fantasma.position = VULTO - _fantasma.basis * cx.get_center()
+
+func _usar_molde(m: Dictionary) -> void:
+	_limpar_peca()
+	_mostrar_molde(m)
+	tipo = m.tipo
+	_mao = Jogo.d.materiais.duplicate()
+	_ir(F.MONTAR)
+
+## Metal da canela pronto: serve em alguma bota de couro que ele já tem?
+func _bota_esperando() -> Dictionary:
+	for it: Dictionary in Jogo.d.itens: if it.tipo == "botas" and not it.partes.has("reforco"): return it
+	return {}
+
+func _prender_reforco(it: Dictionary) -> void:
+	var p: Dictionary = _resultado.parte
+	Jogo.d.partes.erase(p)
+	FabricaItem.trocar_parte(it, p)
+	_encaixe = {parte: p}
+	_resultado.item = it
+	Caderno.anotar("projeto", "reforco", "Metal batido na forma da canela se prende na bota de couro. O par inteiro guarda mais.")
+	Receitas.dar_pista()
+	Jogo.equipamento_mudou.emit()
+	Som.tocar("metal", 1.2, 0.5)
+	_ir(F.REVELAR)
+
 func _limpar_peca() -> void:
 	_peca.mesh = null
 	_aviso.mesh = null
@@ -555,6 +635,15 @@ func _mostrar_silhueta(pid: String) -> void:
 		if a.distance_to(b) < 0.0005: continue
 		var l := (b - a).normalized().orthogonal() * 0.0045
 		fio.quad(Vector3(a.x - l.x, 0.01, a.y - l.y), Vector3(b.x - l.x, 0.01, b.y - l.y), Vector3(b.x + l.x, 0.01, b.y + l.y), Vector3(a.x + l.x, 0.01, a.y + l.y), Color.WHITE, Vector3(0, -99, 0))
+	if s.def.has("abertura"):             # o vão do rosto: riscado, para se ver que lado é a frente
+		var ab: Array = s.def.abertura; var ant := Vector2.ZERO
+		for i in 15:
+			var a := PI * i / 14.0
+			var p := Vector2(float(s.def.comp) * 0.5 - sin(a) * (float(s.def.comp) * 0.5 - float(ab[0])), -cos(a) * float(ab[1])) * esc
+			if i > 0:
+				var l := (p - ant).normalized().orthogonal() * 0.0045
+				fio.quad(Vector3(ant.x - l.x, 0.01, ant.y - l.y), Vector3(p.x - l.x, 0.01, p.y - l.y), Vector3(p.x + l.x, 0.01, p.y + l.y), Vector3(ant.x + l.x, 0.01, ant.y + l.y), Color.WHITE, Vector3(0, -99, 0))
+			ant = p
 	if _fio == null:
 		_fio = MeshInstance3D.new()
 		_fio.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -581,12 +670,14 @@ func _listar_materiais() -> void:
 	for id: String in _mao:
 		var m := Dados.material(id)
 		if int(_mao[id]) <= 0 or m.tipo == "liquido": continue
+		if s.molde and _molde.has("so") and not m.tipo in _molde.so: continue
 		var b := _bt(_lista, "%s  ×%d" % [m.nome, int(_mao[id])], _pegar.bind(id))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.clip_text = true
 		b.focus_entered.connect(func() -> void:
-			if _segura < 0 and _t > 0.5: _dizer(Materiais.sentir(m), 6))
-	if _primeiro == null: _dizer("Bolsos vazios. Lá fora tem árvore, pedra e bicho.", 99)
+			if _segura < 0 and _t > 0.5 and not (s.molde and not s.colocados.is_empty()): _dizer(Materiais.sentir(m), 6))
+	if _primeiro == null and s.molde: _dizer("Este molde pede metal. Couro e pano se cortam na mesa de madeira.", 99)
+	elif _primeiro == null: _dizer("Bolsos vazios. Lá fora tem árvore, pedra e bicho.", 99)
 
 func _pegar(id: String) -> void:
 	Vigia.passo("forja: pegou " + id)
@@ -642,6 +733,14 @@ func _medir() -> void:
 		elif Leitura.sustento(s).motivo == "vao": _dizer("Tem um vão entre os pedaços.", 99)
 		else: _dizer(Receitas.quanto(s.volume()).capitalize().left(1) + Receitas.quanto(s.volume()).substr(1) + ".", 99)
 		return
+	if s.molde:
+		var r := s.materia() if not s.mistura.is_empty() else 0.0
+		_medida.valor = r
+		_medida.rotulo = nome_molde(_molde)
+		if r <= 0.0: _dizer(str(_molde.texto), 99); return
+		var g := SessaoForja.medida(r); var onde := s.descoberto()
+		_dizer("É pouco para cobrir %s." % _molde.cobre if g == 0 else "Vai sobrar. Fica grosso e pesa." if g == 2 else "Chega. Falta espalhar %s." % _molde.lados[onde] if onde >= 0 else "Chega e cobre bem. Ao fogo.", 99)
+		return
 	var c := s.cobertura
 	_dizer("Cobre quase tudo." if c > 0.85 else "Cobre boa parte." if c > 0.6 else "Cobre metade." if c > 0.38 else "Um pedaço, só." if c > 0.12 else "Um risquinho no canto.", 99)
 
@@ -685,6 +784,10 @@ func _ao_fogo() -> void:
 	if s.mistura.is_empty():
 		Som.tocar("nao")
 		_dizer("É pouco para o fogo. Ponha mais.")
+		return
+	if s.molde and s.materia() < 0.6:
+		Som.tocar("nao")
+		_dizer("É pouco para cobrir %s. Ponha mais." % _molde.cobre)
 		return
 	for c: Dictionary in s.colocados: Jogo.tirar(c.mat)
 	esc = minf(1.62 / (s.dx * SessaoForja.N), 0.86 / (2.0 * s.ymax))
@@ -826,6 +929,7 @@ func _process(delta: float) -> void:
 	_cam.look_at_from_position(global_position + _cam.position, global_position + _olho)
 	_cam.v_offset = -_abalo * _abalo * 0.03
 	if s == null or s.mistura.is_empty() and fase > F.LEMBRAR: return
+	if _fantasma and _fantasma.visible: _girar_vulto()
 	var ctrl := Acoes.direcao()
 	if fase in [F.FOGO, F.BIGORNA, F.TEMPERA]:
 		s.compasso.avancar(delta)
@@ -942,6 +1046,16 @@ func sugestao() -> Vector2:
 	var e := Leitura.extremos(s)
 	if e.x < 0: return Vector2.ZERO
 	var n := e.y - e.x + 1
+	if s.molde:            # no molde, o alvo mostra onde falta espalhar ou onde sobra
+		var melhor := -1; var pior := 0.0; var y := 0.0
+		for i in range(e.x, e.y + 1):
+			if s.v[i] <= 0.0: continue
+			var sobra: float = s.w[i] - s.alvo_w[i]
+			var peso := absf(sobra) - s.cansaco[i] * 0.4 * maxf(s.alvo_w[i], 1.0)
+			if melhor < 0 or peso > pior:
+				pior = peso; melhor = i
+				y = s.c[i] + (s.w[i] * 0.9 * signf(s.c[i] - s.alvo_c[i] + 0.001) if sobra > 0.6 else 0.0)
+		return Vector2(s.x_de(melhor), y)
 	var g := s.golpes
 	var pano := Leitura._parcela(s, ["couro", "pele", "fibra", "pena", "planta", "carne", "madeira", "cristal", "gema"]) > 0.5
 	if pano or g % 3 == 0:
@@ -1047,7 +1161,7 @@ func _entrada_montar(e: InputEvent) -> void:
 	elif Acoes.pagina(e) != 0: _girar(Acoes.pagina(e))
 	elif e.is_action_pressed("atacar_forte") and not e is InputEventMouse: _tirar()
 	elif e.is_action_pressed("interagir"): _ao_fogo()
-	elif e.is_action_pressed("usar_pocao") and _segura < 0 and not Jogo.d.receitas.is_empty(): _lembrar()
+	elif e.is_action_pressed("usar_pocao") and _segura < 0: _lembrar()
 	elif _segura >= 0 and (e.is_action_pressed("ui_accept") or Acoes.apertou(e, "atacar")) and not e is InputEventMouse:
 		get_viewport().set_input_as_handled()
 		_soltar_material()
@@ -1369,12 +1483,13 @@ func _revelar() -> void:
 			v.add_child(f)
 			_rot(v, FabricaItem.descrever(it), 23)
 			var melhor := int(_encaixe[parte].qualidade)
-			if melhor > int(it.qualidade): _rot(v, "A %s saiu melhor que o resto. Partes à altura levantariam a peça." % str(Dados.parte(tipo, parte).nome).to_lower(), 21, Color(Tema.TINTA, 0.7))
+			if melhor > int(it.qualidade): _rot(v, "Melhor parte: %s. O resto à altura levantaria a peça." % str(Dados.parte(tipo, parte).nome).to_lower(), 21, Color(Tema.TINTA, 0.7))
 			if "trincada" in _encaixe[parte].defeitos and s.causa != "": _rot(v, "Por que trincou: " + str(Dados.forja.causas.get(s.causa, "")), 24, Color("#a8301c"))
 			registrar(it)
 		else:
 			var p: Dictionary = _resultado.parte
 			_rot(v, FabricaItem.nome_parte(p), 40, Tema.TINTA, Tema.titulo())
+			if p.parte == "reforco": Caderno.anotar("projeto", "reforco", "Metal batido na forma da canela se prende na bota de couro. O par inteiro guarda mais.")
 			_rot(v, str(q.nome), 28, Color(q.cor).darkened(0.35))
 			for d: String in p.defeitos: _rot(v, "✕ " + str(Dados.forja.defeitos[d].texto), 22)
 			_rot(v, "Guardada com as outras partes. A bancada sabe o que fazer com ela.", 22)
@@ -1391,6 +1506,10 @@ func _revelar() -> void:
 		_bt(h, "Vestir agora", func() -> void:
 			if not Jogo.esta_equipado(it2.uid): Jogo.equipar(it2)
 			sair())
+	if _resultado.ok and it2.is_empty() and _resultado.parte.parte == "reforco":
+		var bota := _bota_esperando()
+		if bota.is_empty(): _rot(v, "Falta a bota. Um par de couro se faz na mesa de madeira; depois isto se prende nele.", 24, Tema.BRASA); v.move_child(h, -1)
+		else: _bt(h, "Prender nas botas", _prender_reforco.bind(bota))
 	_bt(h, "Forjar de novo", func() -> void: _nova_peca())
 	_bt(h, "Sair", sair)
 	Jogo.salvar()

@@ -45,6 +45,7 @@ var fogo_max := 0.85
 var perda := 1.0            ## multiplicador da perda de calor
 var controle := 0.0         ## melhora da bigorna
 var livre := false          ## sem silhueta: a peça vira o que parecer
+var molde := false          ## forma escolhida na parede: a peça assenta nela a cada batida certa
 var compasso: Compasso      ## se houve ritmo, a nota sai dele
 var martelo := {}           ## Martelo.perfil() de quem bateu
 var folego := 14.0          ## golpes que a peça aguenta antes de cansar inteira
@@ -343,6 +344,7 @@ func bater(x: float, y: float, forca: float, j: int) -> Dictionary:
 	_golpe_fadiga = [1.5, 0.75, 0.32][j]
 	var ev := martelar(x, y, forca * float(martelo.get("deforma", 1.0)) * [0.55, 0.9, 1.12][j])
 	_golpe_fadiga = 1.0
+	if ev.acertou and molde and not ev.frio: _assentar([0.05, 0.13, 0.19][j])
 	if ev.acertou and j == Compasso.ERRO:
 		var antes := trinca
 		_trincar((0.010 + 0.022 * forca) * (1.25 - float(mistura.resistencia)) * (0.6 if martelo.get("quica", false) else 1.0), "ritmo")
@@ -350,6 +352,46 @@ func bater(x: float, y: float, forca: float, j: int) -> Dictionary:
 		var i := clampi(int(x / dx + N * 0.5), 1, N - 2)
 		for k in [i - 1, i, i + 1]: c[k] += w[k] * 0.10 * forca * (1.0 if golpes % 2 == 0 else -1.0)
 	return ev
+
+## Quanta matéria há para o que o molde pede: 1 = na medida.
+func materia() -> float:
+	var pede := 0.0
+	for i in N: pede += 2.0 * alvo_w[i] * dx * float(def.get("esp", 1.0))
+	return volume() / maxf(pede, 1.0)
+
+## Pouco, na medida ou demais. Os mesmos três nomes na bigorna e na mesa de madeira.
+static func medida(r: float) -> int: return 0 if r < 0.75 else 1 if r <= 1.75 else 2
+
+## Que terço do molde está mais descoberto: 0 começo, 1 meio, 2 fim, -1 nenhum.
+func descoberto() -> int:
+	var pior := -1; var maior := 0.35
+	for k in 3:
+		var falta_ := 0.0; var tudo := 0.0
+		for i in range(SOBRA + k * (N - 2 * SOBRA) / 3, SOBRA + (k + 1) * (N - 2 * SOBRA) / 3):
+			tudo += alvo_w[i]
+			if v[i] <= 0.0: falta_ += alvo_w[i]
+			else: falta_ += maxf(0.0, alvo_w[i] - maxf(0.0, minf(c[i] + w[i], alvo_c[i] + alvo_w[i]) - maxf(c[i] - w[i], alvo_c[i] - alvo_w[i])) * 0.5)
+		if falta_ / maxf(tudo, 0.01) > maior: maior = falta_ / maxf(tudo, 0.01); pior = k
+	return pior
+
+## O molde por baixo puxa a peça para a forma dele. Sem matéria que chegue, ela assenta fina.
+func _assentar(k: float) -> void:
+	for lado: int in [-1, 1]:
+		var i := N / 2
+		while i >= 0 and i < N:
+			if v[i] > 0.0 and alvo_w[i] <= 0.0:          # passou da beira: volta para dentro
+				var leva := v[i] * k * 1.5
+				v[i] -= leva; v[i - lado] += leva
+				if v[i] < 0.6: v[i - lado] += v[i]; v[i] = 0.0; w[i] = 0.0; c[i] = 0.0
+			elif v[i] > 0.0:
+				w[i] = lerpf(w[i], alvo_w[i], k)
+				c[i] = lerpf(c[i], alvo_c[i], k)
+				var q := i + lado
+				if q >= 0 and q < N and alvo_w[q] > 0.0 and v[q] < v[i] * 0.6:
+					var d := (v[i] - v[q]) * k * 1.2
+					if v[q] <= 0.0: c[q] = c[i]; w[q] = w[i] * 0.8
+					v[i] -= d; v[q] += d
+			i += lado
 
 func _receber(i: int, quanto: float, de: int) -> void:
 	if i < 0 or i >= N:
@@ -462,7 +504,7 @@ func concluir(com: Dictionary = {}) -> Dictionary:
 	var tocou := compasso != null and compasso.julgados() > 0
 	var su := {}
 	# A silhueta é lembrança, não molde: se a peça fugiu dela, vale o que ela parece.
-	if tocou and not livre and f < 0.42 and def.classe == "principal": livre = true
+	if tocou and not livre and not molde and f < 0.42 and def.classe == "principal": livre = true
 	if livre or tocou: su = Leitura.sustento(self)
 	var lido := {}
 	if livre:
@@ -494,6 +536,7 @@ func concluir(com: Dictionary = {}) -> Dictionary:
 		var toque := (compasso.nota() if tocou else 0.4) * empenho
 		nota = toque * 0.34 + corpo * 0.24 + calor * 0.12 + clampf(tempera, 0.0, 1.1) * 0.14 + saude * 0.16
 	nota -= queima * 0.12
+	if molde: nota -= clampf(0.8 - materia(), 0.0, 0.5) * 0.9 + clampf(materia() - 1.9, 0.0, 1.0) * 0.12
 	nota += hab * 0.10 + Jogo.rng.randf_range(-0.03, 0.03)
 	var q := 1
 	if nota >= 0.56: q = 2

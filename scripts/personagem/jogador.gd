@@ -164,13 +164,15 @@ static func trajar(modelo: ModeloHumano, e: Dictionary, p: Dictionary, pes: Dict
 	if not pes.is_empty():
 		var fam := Equipo.familia(pes)
 		var cp := Equipo.cores(pes, fam)
-		Equipo.vestir(modelo, "greva_" + fam, cp)
+		if Equipo.aberta(pes):
+			for l: String in ["e", "d"]: _veste(modelo, sandalia(-1.0 if l == "e" else 1.0, Color(pes.partes.sola.props.cor), Equipo._da(pes, "tiras", "#6b4329")), "pe_" + l)
+		else: Equipo.vestir(modelo, "greva_" + fam, cp)
 		if FabricaItem.efeito(pes, "voar") > 0:
 			for l: String in ["e", "d"]: _veste(modelo, asa_do_pe(-1.0 if l == "e" else 1.0), "pe_" + l)
 	var tapa := []
 	if not elmo.is_empty(): tapa.append("elmo_metal" if Equipo.familia(elmo) == "metal" else "elmo")
 	if not p.is_empty(): tapa.append({"manto": "manto", "metal": "peito_metal"}.get(Equipo.familia(p), "peito"))
-	if not pes.is_empty(): tapa.append("pes_metal" if Equipo.familia(pes) == "metal" else "pes")
+	if not pes.is_empty() and not Equipo.aberta(pes): tapa.append("pes_metal" if Equipo.familia(pes) == "metal" else "pes")
 	modelo.vestido(tapa)
 	if not elmo.is_empty():
 		var fam := Equipo.familia(elmo)
@@ -187,20 +189,17 @@ static func trajar(modelo: ModeloHumano, e: Dictionary, p: Dictionary, pes: Dict
 	var pele := Color(Jogo.d.aparencia.get("pele", "#d8a47c"))
 	modelo.material.set_shader_parameter("pele", pele.lerp(Color("#8f8398"), 0.62) if FabricaItem.efeito(colar, "vampirico") > 0.0 else pele)
 
-## Sandália calçada sobre a bota: sola, três tiras e a asa do lado de fora. s = -1 esquerda, 1 direita.
-static func sandalia(s: float, cor: Color, alado: bool) -> Malha:
-	var m := Malha.new()
-	m.varia = 0.02
-	var tira := cor.darkened(0.18)
-	m.em(Vector3(0, -0.146, -0.075)).prisma([[-0.018, 0.092, 0.180, 0.055], [0.022, 0.097, 0.186, 0.058]], cor)
-	m.em(Vector3(0, -0.085, -0.165), Vector3(-8, 0, 0)).prisma([[-0.05, 0.090, 0.024, 0.010], [0.022, 0.078, 0.024, 0.014]], tira)
-	m.em(Vector3(0, -0.062, -0.085), Vector3(-14, 0, 0)).prisma([[-0.07, 0.092, 0.024, 0.010], [0.045, 0.078, 0.024, 0.016]], tira)
-	m.em(Vector3(0, 0.075, 0.0)).prisma([[-0.024, 0.082, 0.092, 0.030], [0.024, 0.084, 0.094, 0.030]], tira)
-	m.em(Vector3(0, -0.02, 0.078), Vector3(6, 0, 0)).prisma([[-0.10, 0.030, 0.014, 0.006], [0.08, 0.026, 0.014, 0.006]], tira)
-	if alado: _penas(m, s)
+## Sandália calçada: sola larga e tiras cruzadas no peito do pé e no tornozelo. s = -1 esquerda, 1 direita.
+static func sandalia(s: float, cor: Color, tira: Color, t := Transform3D.IDENTITY, m: Malha = null) -> Malha:
+	if m == null: m = Malha.new(); m.varia = 0.02
+	var em := func(p: Vector3, r := Vector3.ZERO) -> Malha: m.em(p, r); m.t = t * m.t; return m
+	em.call(Vector3(0, -0.146, -0.075)).prisma([[-0.018, 0.092, 0.180, 0.055], [0.022, 0.097, 0.186, 0.058]], cor)
+	em.call(Vector3(0, -0.085, -0.165), Vector3(-8, 0, 0)).prisma([[-0.05, 0.090, 0.024, 0.010], [0.022, 0.078, 0.024, 0.014]], tira)
+	em.call(Vector3(0, -0.062, -0.085), Vector3(-14, 0, 0)).prisma([[-0.07, 0.092, 0.024, 0.010], [0.045, 0.078, 0.024, 0.016]], tira)
+	em.call(Vector3(0, 0.075, 0.0)).prisma([[-0.024, 0.082, 0.092, 0.030], [0.024, 0.084, 0.094, 0.030]], tira)
+	em.call(Vector3(0, -0.02, 0.078), Vector3(6, 0, 0)).prisma([[-0.10, 0.030, 0.014, 0.006], [0.08, 0.026, 0.014, 0.006]], tira)
 	return m
 
-## Só as asas, por cima da bota.
 static func asa_do_pe(s: float) -> Malha:
 	var m := Malha.new(); m.varia = 0.02
 	_penas(m, s)

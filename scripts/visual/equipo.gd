@@ -7,9 +7,18 @@ const PASTA := "res://recursos/equipamento/"
 
 static func tem(nome: String) -> bool: return ResourceLoader.exists(PASTA + nome + ".res")
 
+## Bota de couro com metal na ponta e na canela.
+static func blindada(it: Dictionary) -> bool:
+	if it.get("tipo", "") != "botas" or not it.partes.has("reforco"): return false
+	return str(Dados.material(str(it.partes.reforco.props.get("principal", ""))).get("tipo", "")) in ["metal", "minerio", "pedra", "osso", "cristal"]
+
+## Sandália de verdade, de pé à mostra. A de metal continua desenhada como greva, como sempre foi.
+static func aberta(it: Dictionary) -> bool: return it.get("tipo", "") == "sandalias" and familia(it) != "metal"
+
 ## Que família de peça o material pede: metal, couro, pele ou manto.
 static func familia(it: Dictionary) -> String:
 	if it.get("tipo", "") == "manto": return "manto"
+	if blindada(it): return "metal"
 	var mat := str(it.partes[FabricaItem.id_principal(it.tipo)].props.get("principal", ""))
 	match str(Dados.material(mat).get("tipo", "")):
 		"pele", "pena": return "pele"
@@ -21,10 +30,10 @@ static func _da(it: Dictionary, parte: String, reserva: String) -> Color:
 
 ## Zona da peça -> [cor, pintura]. A cor principal é a do material que o jogador escolheu.
 static func cores(it: Dictionary, fam: String) -> Dictionary:
-	var prim: Dictionary = it.partes[FabricaItem.id_principal(it.tipo)]
+	var prim: Dictionary = it.partes[FabricaItem.id_principal(it.tipo) if not blindada(it) else "reforco"]
 	var c := ModeloArma._cor(prim) if fam == "metal" else Color(it.cor)
 	var ouro := int(it.get("qualidade", 0)) >= 3
-	var couro := _da(it, "correias", "#6b4329"); var forro := _da(it, "forro", "#38333f").darkened(0.35)
+	var couro := _da(it, "correias" if not blindada(it) else "cano", "#6b4329"); var forro := _da(it, "forro", "#38333f").darkened(0.35)
 	var gema := _da(it, "nucleo", "#c8323c").lightened(0.12)
 	var r := {COURO: [couro, ""], MADEIRA: [couro.lightened(0.12), ""], PANO: [forro, ""], GEMA: [gema, ""], CLARO: [Color("#efe3c8"), ""], LATAO: [Color("#c89a48"), ""]}
 	r[METAL] = [c, ""]; r[BORDA] = [Color("#cfa04c") if ouro else c.lightened(0.28), ""]

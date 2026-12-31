@@ -146,6 +146,9 @@ static func recalcular(it: Dictionary) -> void:
 		s.vel = snappedf(float(s.vel) * float(ft.vel), 0.01)
 	if t.has("defesa"):
 		var cobre := float(p.dureza) * 0.6 + float(p.resistencia) * 0.7
+		if it.partes.has("reforco"):          # metal na ponta e na canela da bota
+			var rp: Dictionary = it.partes.reforco.props
+			cobre += (float(rp.dureza) * 0.6 + float(rp.resistencia) * 0.7) * 0.7 * float(Dados.qualidade(int(it.partes.reforco.qualidade)).mult)
 		s.defesa = snappedf(float(t.defesa) * (0.35 + cobre) * mult * dano_def, 0.1)
 	if not contato.is_empty() and t.grupo in ["armadura", "calcado"]:
 		s.agilidade = snappedf(clampf(1.12 - peso * 0.22 + (conforto - 0.9) * 0.2, 0.7, 1.15), 0.01)
@@ -308,6 +311,7 @@ static func _nome(it: Dictionary, t: Dictionary, pr: Dictionary, total: Dictiona
 		return nome + ("" if int(it.qualidade) < 5 else ", a Lenda" if fem else ", o Lendário")
 	var m := Dados.material(pr.props.principal)
 	nome += " de " + str(m.curto)
+	if it.partes.has("reforco"): nome += " e " + str(Dados.material(it.partes.reforco.props.principal).curto)
 	var dom := Materiais.dominante(pr.props.natureza, 0.22)
 	if dom != "":
 		var nd: Dictionary = Dados.naturezas[dom]

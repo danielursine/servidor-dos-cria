@@ -61,5 +61,11 @@
  "inicial":{
   "martelo_hefesto":{"nome":"Martelo de Hefesto","tipo":"martelo","dano":13,"forja_chance":0.10,"forja_estrelas":2,"materiais":{"cabeca":"minerio_ferro","reforco":"couro_javali","cabo":"madeira_carvalho"},"qualidade":3},
   "machado":{"tipo":"machado","materiais":{"cabeca":"minerio_ferro","reforco":"fibra","cabo":"madeira_carvalho"},"qualidade":2,"dano":9},
-  "picareta":{"tipo":"picareta","materiais":{"cabeca":"minerio_ferro","reforco":"fibra","cabo":"madeira_carvalho"},"qualidade":2,"dano":8}}
+  "picareta":{"tipo":"picareta","materiais":{"cabeca":"minerio_ferro","reforco":"fibra","cabo":"madeira_carvalho"},"qualidade":2,"dano":8}},
+ "moldes": [
+  {"tipo":"elmo","parte":"casco","nome":"Molde de cabeça","texto":"Uma cúpula do tamanho da sua cabeça. O vão da frente é o rosto.","lados":["no alto da cabeça","na testa","na nuca"],"cobre":"a cabeça","so":["metal","pedra","osso","cristal"],"pista":"Falta alguma coisa entre a pancada e a sua cabeça. Há uma cúpula entre os moldes da bigorna."},
+  {"tipo":"peitoral","parte":"placas","nome":"Molde de tronco","texto":"Ombro de um lado, cintura do outro. A braçadeira sai junto.","lados":["nos ombros","no peito","na cintura"],"cobre":"o peito","pista":"O maior dos moldes pede bastante matéria e guarda peito e braços."},
+  {"tipo":"botas","parte":"reforco","nome":"Molde de canela e ponta do pé (par)","texto":"Só o metal do par. Ele se prende em botas de couro já feitas.","lados":["no joelho","na canela","na ponta do pé"],"cobre":"as duas canelas","so":["metal","pedra","osso","cristal"],"pista":"Bota de couro nasce na mesa de madeira. A canela de metal nasce na bigorna. Uma espera pela outra."}
+ ],
+ "pista_sandalias": "Couro ou pena, dois pés iguais: a mesa de madeira tem um molde de pé aberto."
 }

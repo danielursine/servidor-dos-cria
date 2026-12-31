@@ -51,9 +51,16 @@ func _filtros(l: Array, qual: String, f: Callable) -> void:
 
 # ---------------------------------------------------------------- peças prontas
 func _todas() -> void:
-	var l: Array = [["nome", "De nome"]]
+	var l: Array = [["nome", "De nome"], ["conjunto", "Conjuntos"]]
 	for t: String in Dados.tipos: l.append([t, Dados.tipos[t].nome])
 	_filtros(l, _tipo, func(t: String) -> void: _tipo = t)
+	if _tipo == "conjunto":
+		for q: Array in CONJUNTOS: botao(esq, q[0], _vestir_conjunto.bind(q), true, Callable(), "elmo")
+		botao(esq, "Tirar tudo", func() -> void:
+			for c: String in ["cabeca", "peito", "pes", "escudo"]: Jogo.d.equipado[c] = -1
+			Jogo.equipamento_mudou.emit(); refazer())
+		texto(esq, "Cabeça, tronco com braçadeira, e pés com canela. Cada par conta como uma peça.", 20, Color(Tema.TINTA, 0.8))
+		return
 	_nova_grade()
 	if _tipo == "nome":
 		for id: String in Lendas.TODAS: _peca(Criativo.lenda(id))
@@ -80,6 +87,16 @@ func _vestir_peca(it: Dictionary) -> void:
 	Jogo.equipar(n)
 	Som.tocar("menu", 1.2)
 	_dizer("Equipado: %s" % it.nome)
+
+const CONJUNTOS := [
+	["Conjunto de ferro", [["elmo", {"casco": "minerio_ferro", "correias": "couro_javali"}], ["peitoral", {"placas": "minerio_ferro", "correias": "couro_javali"}], ["botas", {"cano": "couro_javali", "reforco": "minerio_ferro", "correias": "couro_javali"}], ["escudo", {"placa": "minerio_ferro", "correia": "couro_javali"}]]],
+	["Conjunto de couro, com botas", [["elmo", {"casco": "couro_javali", "correias": "fibra"}], ["peitoral", {"placas": "couro_javali", "correias": "fibra"}], ["botas", {"cano": "couro_javali", "correias": "fibra"}]]],
+	["Couro com sandália de pena", [["peitoral", {"placas": "couro_javali", "correias": "fibra"}], ["sandalias", {"sola": "pena_dodo", "tiras": "fibra", "asas": "pena_dodo"}]]]]
+func _vestir_conjunto(q: Array) -> void:
+	for x: Array in q[1]: Jogo.equipar(Criativo.pegar(Criativo.monta(x[0], x[1], 4)))
+	Som.tocar("menu", 1.2)
+	refazer()
+	_dizer("Vestido: %s" % q[0])
 
 func _dizer(t: String) -> void: _conta.text = t
 

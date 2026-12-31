@@ -1199,6 +1199,76 @@
   ],
   "defesa": 2
  },
+ "botas": {
+  "nome": "Botas",
+  "g": "fp",
+  "grupo": "calcado",
+  "espaco": "pes",
+  "partes": [
+   {
+    "id": "cano",
+    "nome": "Cano",
+    "classe": "principal",
+    "comp": 34,
+    "perfil": [
+     8,
+     9,
+     8.5,
+     8.5,
+     10,
+     9
+    ],
+    "esp": 1,
+    "curva": 0
+   },
+   {
+    "id": "reforco",
+    "nome": "Reforço",
+    "classe": "nucleo",
+    "comp": 30,
+    "perfil": [
+     5,
+     7,
+     6.5,
+     6,
+     7.5,
+     7
+    ],
+    "esp": 1.6,
+    "curva": 0
+   },
+   {
+    "id": "correias",
+    "nome": "Correias",
+    "classe": "ligacao",
+    "comp": 44,
+    "perfil": [
+     1.2,
+     1.2,
+     1.2
+    ],
+    "esp": 0.5,
+    "curva": 0
+   },
+   {
+    "id": "forro",
+    "nome": "Palmilha",
+    "classe": "contato",
+    "comp": 24,
+    "perfil": [
+     3,
+     3.8,
+     3.4,
+     3.8,
+     4.2,
+     3
+    ],
+    "esp": 0.5,
+    "curva": 0
+   }
+  ],
+  "defesa": 3
+ },
  "anel": {
   "nome": "Anel",
   "g": "m",
@@ -1323,6 +1393,132 @@
   ],
   "defesa": 1
  },
- "bumerangue":{"nome":"Bumerangue","g":"m","grupo":"arremesso","espaco":"arma","partes":[{"id":"corpo","nome":"Corpo","classe":"principal","comp":62,"perfil":[1.3,2.1,2.6,2.9,2.6,2.1,1.3],"esp":1.4,"curva":0.4},{"id":"empunhadura","nome":"Empunhadura","classe":"contato","comp":14,"perfil":[1.8,2.2,2.2,1.8],"esp":2,"curva":0},{"id":"nucleo","nome":"Núcleo","classe":"nucleo","comp":6,"perfil":[1.6,2.2,2.2,1.6],"esp":2,"curva":0}],"dano":9,"vel":1.15,"alcance":13,"movimento":"bumerangue"},
- "elmo":{"nome":"Elmo","g":"m","grupo":"armadura","espaco":"cabeca","partes":[{"id":"casco","nome":"Casco","classe":"principal","comp":30,"perfil":[9,13,14,13,10],"esp":1.0,"curva":0},{"id":"correias","nome":"Correias","classe":"ligacao","comp":30,"perfil":[1.4,1.4,1.4],"esp":0.5,"curva":0},{"id":"forro","nome":"Forro","classe":"contato","comp":26,"perfil":[8,12,12,8],"esp":0.8,"curva":0},{"id":"nucleo","nome":"Núcleo","classe":"nucleo","comp":6,"perfil":[1.2,2,2,1.2],"esp":1.6,"curva":0}],"defesa":3}
+ "bumerangue": {
+  "nome": "Bumerangue",
+  "g": "m",
+  "grupo": "arremesso",
+  "espaco": "arma",
+  "partes": [
+   {
+    "id": "corpo",
+    "nome": "Corpo",
+    "classe": "principal",
+    "comp": 62,
+    "perfil": [
+     1.3,
+     2.1,
+     2.6,
+     2.9,
+     2.6,
+     2.1,
+     1.3
+    ],
+    "esp": 1.4,
+    "curva": 0.4
+   },
+   {
+    "id": "empunhadura",
+    "nome": "Empunhadura",
+    "classe": "contato",
+    "comp": 14,
+    "perfil": [
+     1.8,
+     2.2,
+     2.2,
+     1.8
+    ],
+    "esp": 2,
+    "curva": 0
+   },
+   {
+    "id": "nucleo",
+    "nome": "Núcleo",
+    "classe": "nucleo",
+    "comp": 6,
+    "perfil": [
+     1.6,
+     2.2,
+     2.2,
+     1.6
+    ],
+    "esp": 2,
+    "curva": 0
+   }
+  ],
+  "dano": 9,
+  "vel": 1.15,
+  "alcance": 13,
+  "movimento": "bumerangue"
+ },
+ "elmo": {
+  "nome": "Elmo",
+  "g": "m",
+  "grupo": "armadura",
+  "espaco": "cabeca",
+  "partes": [
+   {
+    "id": "casco",
+    "nome": "Casco",
+    "classe": "principal",
+    "comp": 30,
+    "perfil": [
+     5,
+     10.5,
+     13,
+     14,
+     14,
+     13.5,
+     13
+    ],
+    "esp": 1.0,
+    "curva": 0,
+    "abertura": [
+     2.0,
+     6.0
+    ]
+   },
+   {
+    "id": "correias",
+    "nome": "Correias",
+    "classe": "ligacao",
+    "comp": 30,
+    "perfil": [
+     1.4,
+     1.4,
+     1.4
+    ],
+    "esp": 0.5,
+    "curva": 0
+   },
+   {
+    "id": "forro",
+    "nome": "Forro",
+    "classe": "contato",
+    "comp": 26,
+    "perfil": [
+     8,
+     12,
+     12,
+     8
+    ],
+    "esp": 0.8,
+    "curva": 0
+   },
+   {
+    "id": "nucleo",
+    "nome": "Núcleo",
+    "classe": "nucleo",
+    "comp": 6,
+    "perfil": [
+     1.2,
+     2,
+     2,
+     1.2
+    ],
+    "esp": 1.6,
+    "curva": 0
+   }
+  ],
+  "defesa": 3
+ }
 }

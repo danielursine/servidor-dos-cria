@@ -16,7 +16,16 @@ static func lembrar(it: Dictionary, onde: Dictionary = Jogo.d) -> bool:
 	onde.receitas[it.tipo] = r
 	# A primeira feita à mão ensina o projeto: depois dá para repetir de memória, no dado.
 	if nova and onde == Jogo.d and not it.tipo in ["arco", "besta", "flecha", "escudo", "amuleto"]: Caderno.anotar("projeto", it.tipo, "Projeto aprendido: %s. Na bancada de ferro dá para repetir de memória." % Dados.tipos[it.tipo].nome)
+	if nova and onde == Jogo.d and Dados.tipos[it.tipo].grupo in ["armadura", "calcado"]: dar_pista()
 	return nova
+
+## Fez uma peça de vestir: o diário aponta para a próxima, sem dizer a conta.
+static func dar_pista() -> void:
+	for m: Dictionary in Dados.forja.moldes:
+		if m.parte == "reforco" and Jogo.d.itens.any(func(x: Dictionary) -> bool: return Equipo.blindada(x)): continue
+		if m.parte != "reforco" and Jogo.d.receitas.has(m.tipo): continue
+		Caderno.anotar("projeto", "pista_" + str(m.tipo), str(m.pista)); return
+	if not Jogo.d.receitas.has("sandalias"): Caderno.anotar("projeto", "pista_sandalias", str(Dados.forja.pista_sandalias))
 
 static func quanto(vol: float) -> String:
 	return "um punhado" if vol < 260.0 else "pouca matéria" if vol < 640.0 else "matéria média" if vol < 1150.0 else "bastante matéria" if vol < 1950.0 else "matéria demais para um braço só"
