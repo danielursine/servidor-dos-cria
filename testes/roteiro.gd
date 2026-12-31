@@ -4611,3 +4611,9 @@ func c_g2() -> void:
 		if n == 4: Jogo.d.upgrades.append("grande_forja"); Jogo.upgrades_mudaram.emit(); Jogo.jogador.position.z = 10.0
 		Jogo.d.forja.fama = float(Dados.fama.niveis[n].min); Jogo.forja_mudou.emit(); _dizer("Fama: " + str(Dados.fama.niveis[n].nome).to_lower()); await _quadros(80)
 	Jogo.d.hora = 22.0; _dizer("De noite"); await _quadros(100)
+
+func c_creditos20() -> void:
+	RenderingServer.render_loop_enabled = false
+	await comecar("gaia", 11.0); var t := TelaOpcoes.new(); t.aba = 4; Jogo.ui.abrir(t); await seg(0.4)
+	for b: Node in t.find_children("*", "Button", true, false): if (b as Button).text == "Créditos e licenças": (b as Button).pressed.emit(); break
+	await seg(0.3); await foto("1")
