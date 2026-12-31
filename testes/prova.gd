@@ -199,3 +199,48 @@ func c_ficha() -> void:
 	var m := TelaEncantamento.new(); m.item = it; Jogo.ui.abrir(m); await seg(0.6); await foto("b_mesa"); m.fechar(); await seg(0.3)
 	var v := TelaInventario.new(); Jogo.ui.abrir(v); await seg(0.8); await foto("c_bolsa"); v._detalhar(); await seg(0.5); await foto("d_detalhe"); v.fechar(); await seg(0.3)
 	var o := TelaOpcoes.new(); Jogo.ui.abrir(o); await seg(0.5); await foto("e_opcoes")
+
+func vira(de: Vector2, para: Vector2, inc := -0.12) -> void:
+	await levar(de.x, de.y, 0.0); var a := atan2(-(para.x - de.x), -(para.y - de.y)); Jogo.jogador.rotation.y = a; Jogo.jogador.camera.guinada = a; Jogo.jogador.camera.inclina = inc
+
+## O passeio da noite: vila, taverna, forja, campo dos cogumelos, Vênus e a Sombra Romântica.
+func c_noite() -> void:
+	await comecar("gaia", 21.5); _limpar_bichos(); Jogo.opcoes.crt = 1
+	await vira(Vector2(26, -8), Vector2(46, -26)); await seg(5.0)
+	await abre("Vila à noite: calçada, tochas e a torre torta"); await anda("mover_frente", 3.5); await ouve(1.5); await fecha()
+	for q: Array in [[0, "CRT desligada"], [2, "CRT média"], [3, "CRT forte"], [1, "CRT leve, a que vem ligada"]]: Jogo.opcoes.crt = q[0]; await seg(0.2); await abre(q[1]); await seg(1.6); await fecha()
+	await vira(Vector2(24, 10), Vector2(28, 60), 0.10); await seg(1.0)
+	await abre("A lua pisca e olha em volta"); await seg(5.0); await fecha()
+	Jogo.d.hora = 20.6; var t := PortaCasa.de("taverna_gaia"); await levar(t.fora().x, t.fora().z); await seg(1.0); t.entrar(); await seg(6.0)
+	await abre("Taverna: o alaúde do bardo"); await ouve(6.5); await fecha(); Jogo.mundo.sala.sair(); await seg(1.5)
+	Jogo.d.hora = 21.5; var g: GatoDaForja = null
+	for n in Jogo.mundo.get_children(): if n is GatoDaForja: g = n
+	var gp := Vector2(g.position.x, g.position.z); await vira(gp + Vector2(1.6, 2.6), gp, -0.24); await seg(4.5)
+	await abre("O gato da forja"); await seg(1.0); g._usar(); await ouve(3.5); await fecha()
+	var f := await _forja_filme(); for k in 3: f._pegar("minerio_ferro")
+	await abre("Forja: aqui a música é o martelo"); await evento("interagir"); await seg(0.4); await tocar(f, func() -> bool: return f.s.estado_calor() > 0.6); await evento("interagir"); await seg(0.5)
+	await tocar(f, func() -> bool: return f.s.estado_calor() < 0.05 or f.s.golpes >= 6); await fecha(); p._fechar_forja(); await seg(1.5)
+	var it := espada_viva(8, 4, ["runa_brasa", "olho_hipnotico"]); await seg(0.3)
+	var b := TelaBancada.new(); b.modo = "partes"; b.item = it; for k: String in ["carvao", "pedra", "minerio_ferro"]: Jogo.dar(k, 12, true)
+	Jogo.d.ouro = 500; Jogo.ui.abrir(b); await seg(0.5); await abre("Arma viva: nível, refino, balanço, efeito em graus"); await seg(1.5); b._cuidar("amolar"); await seg(2.5); await fecha(); b.fechar()
+	var c := CampoCogumelo.centro(Jogo.mundo); await vira(c + Vector2(4, 9), c + Vector2(-3.4, 2.6)); await seg(5.0)
+	await abre("Campo dos Chapéus: Jambo no caldeirão"); await anda("mover_frente", 2.6); await ouve(2.5); await fecha()
+	await vira(c + Vector2(2, 6), c + Vector2(14, 3)); await seg(0.5); var bs: Array = []
+	for k in 3: bs.append(Jogo.mundo.nascer("cogumelo_vivo", Jogo.mundo.no_chao(c + Vector2(6.0 + k * 0.9, 4.6 + k * 1.1))))
+	for m: Mob in bs: m.vida = 60.0
+	await abre("Fogo III: queima quem apanha e passa para os vizinhos")
+	for i in 14:
+		Jogo.d.vida = 60.0; Jogo.jogador.folego = 100.0; var vivos: Array = bs.filter(func(m: Variant) -> bool: return is_instance_valid(m) and m.vivo())
+		if vivos.is_empty(): break
+		_mirar_em(vivos[0], 0.3)
+		if Jogo.jogador.global_position.distance_to(vivos[0].global_position) > 2.0: await anda("mover_frente", 0.3)
+		await evento("atacar"); await seg(0.3)
+	await fecha()
+	Jogo.d.contadores["pecas_forjadas"] = 1; p.trocar_mundo("venus"); await seg(2.0); _limpar_bichos(); Jogo.d.hora = 21.5
+	await vira(Vector2(20, 50), Vector2(26, 110), 0.06); await seg(5.0)
+	await abre("Vênus: harpa, e a lua apaixonada"); await ouve(6.0); await fecha()
+	var r: Romantico = null
+	for n in Jogo.mundo.get_children(): if n is Romantico and not n.is_queued_for_deletion(): r = n
+	if r == null: r = Jogo.mundo.nascer("romantico", Jogo.mundo.no_chao(Vector2(55, -63)))
+	await levar(47, -58, -1.0); await seg(1.0)
+	await abre("Sombra Romântica: valsa triste"); await _lutar(r, 11.0); await fecha(); print("FIM noite")

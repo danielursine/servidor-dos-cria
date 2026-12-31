@@ -103,3 +103,9 @@ O jogo já tinha desgaste, quebra, encaixe e troca de parte. Entrou o que faltav
 - **Ficha**: nome, raridade, qualidade, nível, refino, dano, ritmo, peso, balanço, efeitos, encaixes, defeitos, estado e remendos.
 
 Falta para uma próxima etapa: tirar sigilo já preso, fogo que acende tocha e mato, e modelo próprio para a pedra de amolar.
+
+# Conferência desta entrega
+
+- Suíte: 4.169 verificações, 0 falhas. Vídeo: `testes/filmar.sh noite SAIDA.mp4` (69 s, pico −2,4 dB).
+- `export_presets.cfg` e `project.godot` não mudaram: a assinatura do APK continua a mesma quando a conversa original gerar.
+- Para juntar: `git fetch origin claude/audio-venus-cogumelos` e merge na branch do jogo; depois abrir o projeto uma vez (`--import`) antes de exportar.

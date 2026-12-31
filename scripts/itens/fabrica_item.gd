@@ -412,7 +412,7 @@ static func descrever(it: Dictionary) -> String:
 	if a.has("dano"): n.append("Dano %s" % ArmaViva._n(a.dano))
 	if a.has("vel"): n.append("Ritmo %s" % ("ligeiro" if a.vel > 1.15 else "firme" if a.vel > 0.8 else "arrastado"))
 	if a.has("defesa"): n.append("Defesa %s" % ArmaViva._n(a.defesa))
-	n.append("peso %s, %s" % [str(snappedf(a.peso, 0.01)).replace(".", ","), "pesa muito" if a.peso > 1.1 else "leve" if a.peso < 0.45 else "justo"])
+	n.append("peso %s, %s" % [str(snappedf(a.peso, 0.01)).replace(".", ","), "pesa muito" if a.peso > 1.5 else "leve" if a.peso < 0.45 else "justo"])
 	if it.has("municao"): n.append("%d flechas" % int(it.municao))
 	l.append(", ".join(n))
 	l.append_array(ArmaViva.linhas(it))
