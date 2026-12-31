@@ -30,6 +30,8 @@ func passar(delta: float) -> float:
 	return dano
 
 func lentidao() -> float:
+	if tem("teia"): return 0.0
+	if tem("pegajoso"): return 0.45
 	return 1.0 - clampf(forca("congelar") * 0.45, 0.0, 0.7)
 
 func parado() -> bool:
@@ -48,6 +50,7 @@ func aplicar_golpe(nat: Dictionary, res := {}) -> void:
 			"gelo":
 				tirar("queimar")
 				por("congelar", 2.5, f)
+			"teia": por("teia", minf(2.6 * f, 3.0))
 			"veneno": por("envenenar", 5.0, f)
 			"eletrico":
 				if Jogo.rng.randf() < f * 0.4: por("atordoar", 0.7)

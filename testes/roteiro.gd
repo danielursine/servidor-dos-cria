@@ -5276,10 +5276,137 @@ func c_emenda() -> void:
 	await comecar("mercurio" if so.has("mercurio") else "gaia", 10.0); _limpar_bichos(); Jogo.d.contadores["pecas_forjadas"] = 1; Jogo.d.mundos_livres = ["gaia", "mercurio"]
 	var s := 1.0 if so.has("mercurio") else -1.0
 	await levar(1.0, s * (Jogo.mundo.tam * 0.5 - 6.0), PI if s > 0 else 0.0); await seg(1.5); await foto("mercurio" if s > 0 else "gaia")
-func c_dbg() -> void:
-	await comecar("gaia", 20.6); _limpar_bichos()
-	var j: Jogador = Jogo.jogador; var p := PortaCasa.de("taverna_gaia")
-	await levar(p.fora(9.0).x, p.fora(9.0).z, p.global_transform.basis.get_euler().y); await _correr_ate([_d2(p.fora(1.3))], 5.0); p.entrar(); await seg(0.8)
-	var s: Sala = Jogo.mundo.sala
-	for q: Vector3 in [Vector3(-2.2, 0, 1.0), Vector3(0.9, 0, 0.6), Vector3(2.6, 0, -1.6), Vector3(-2.6, 0, -0.9), Vector3(-2.6, 0, 1.2)]:
-		print("DBG antes ", s._casca.to_local(j.global_position), " ", j.estado); print("DBG chegou ", await _correr_ate([_d2(s.ponto(q))], 4.0), " ", q, " em ", s._casca.to_local(j.global_position))
+
+## A toca inteira de cima a baixo: fotos por salão, medida e os encontros.
+func c_toca() -> void:
+	await comecar("mercurio", 14.0); _limpar_bichos()
+	Jogo.d.bosses.append("serpente_dupla")
+	for n in Jogo.mundo.get_children(): if n is Serpente: n.queue_free()
+	if not so.has("breu"): Jogo.d.marcas["lanterna"] = true
+	var b: BocaCaverna = get_tree().get_first_node_in_group("boca_caverna"); var f := b.fora()
+	await levar(f.x, f.z); await seg(1.5)
+	var t := Time.get_ticks_msec(); b.entrar(); await seg(1.0); print("TOCA abriu em ", Time.get_ticks_msec() - t)
+	var c: Caverna = Jogo.mundo.sala; var j: Jogador = Jogo.jogador; j.set_physics_process(false)
+	for m in c.get_children(): if m is Mob: m.set_physics_process(so.has("vivos"))
+	for q: Array in [["boca", 0.0, 0.3, 1.6], ["goblins", -13.0, -4.5, 1.9], ["ninho", -35.5, -1.5, 1.7], ["salao", -49.0, -24.0, 0.35], ["tesouro", -69.5, -55.0, 0.75]]:
+		j.global_position = c.aqui(q[1], q[2]); j.rotation.y = q[3]; j.camera.guinada = q[3]; j.camera.inclina = 0.02 if q[0] == "salao" else -0.15; await seg(1.0); await foto(q[0])
+		print("TOCA ", q[0], " triângulos ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " chamadas ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+
+## Aranha, filhote e Rainha: frente, lado, costas e as poses de luta.
+func c_aranhas() -> void:
+	await comecar("mercurio", 14.0); _limpar_bichos(); Jogo.ui.hud.visible = false
+	var j: Jogador = Jogo.jogador; await levar(0.0, 40.0); j.visible = false; await seg(1.0)
+	var cam := Camera3D.new(); add_child(cam); cam.fov = 40.0; cam.make_current()
+	for q: Array in [["aranha", 1.0, 3.6], ["rainha", 2.9, 9.5], ["abelha", 1.0, 2.6]]:
+		var fig := ModeloPronto.new(); Jogo.mundo.add_child(fig); var p: Vector3 = Jogo.mundo.no_chao(Vector2(0, 32)); fig.position = p + (Vector3.UP * 0.8 if q[0] == "abelha" else Vector3.ZERO)
+		var d: Dictionary = {"modelo": q[0], "escala": q[1], "cores": ["#ffffff", "#ffffff", "#ffffff"], "altura": 1.0}; fig.montar(d); fig.scale = Vector3.ONE * float(q[1])
+		for v: Array in [["frente", 0.45, "parado", 0.0], ["lado", 1.57, "andar", 3.0], ["costas", 2.7, "parado", 0.0], ["aviso", 0.6, "aviso", 0.0], ["ataque", 0.9, "ataque", 0.0], ["morto", 0.6, "morto", 0.0]]:
+			var a: float = v[1]; cam.position = p + Vector3(-sin(a), 0.42, -cos(a)) * float(q[2]); cam.look_at(p + Vector3.UP * 0.4 * float(q[1]))
+			for i in 50: fig.animar(v[2], v[3], 1.0 / 60.0); await get_tree().process_frame
+			await foto("%s_%s" % [q[0], v[0]])
+		fig.queue_free()
+
+## A luta com a Rainha por dentro: parede, teto, chuva de teia, queda, presa na própria teia, morte e tesouro.
+func c_rainha() -> void:
+	await comecar("mercurio", 14.0); _limpar_bichos()
+	Jogo.d.bosses.append("serpente_dupla"); Jogo.d.marcas["lanterna"] = true
+	for n in Jogo.mundo.get_children(): if n is Serpente: n.queue_free()
+	var b: BocaCaverna = get_tree().get_first_node_in_group("boca_caverna"); var f := b.fora()
+	await levar(f.x, f.z); await seg(1.0); b.entrar(); await seg(1.0)
+	var c: Caverna = Jogo.mundo.sala; var j: Jogador = Jogo.jogador; var r := c.rainha
+	j.global_position = c.aqui(-49.5, -25.0) + Vector3.UP * 0.2; j.camera.guinada = 0.35; Jogo.d.vida = 60.0
+	var antes := ""; var tiro := 0.0; var viu := {}
+	for i in 60 * 45:
+		await get_tree().physics_frame
+		if i % 30 == 0: Jogo.d.vida = 60.0; j.camera.guinada = atan2(-(r.global_position.x - j.global_position.x), -(r.global_position.z - j.global_position.z)); j.camera.inclina = 0.25 if r.modo in ["teto", "subir"] else -0.12
+		var e := "%s/%d" % [r.modo, r.estado]
+		if e != antes:
+			print("RAINHA ", i / 60.0, " ", e, " y ", r.global_position.y - c.chao(r.global_position.x, r.global_position.z), " vida ", r.vida, " ovos ", c.ovos_dela()); antes = e
+		var tipo := r.modo + ("_caida" if r.estado == Mob.E.CAIDO else "")
+		if not viu.has(tipo): viu[tipo] = i + (50 if r.modo != "cair" else 3)
+		elif viu[tipo] == i: await foto(tipo)
+		if i == 60 * 24: r.vida = float(r.def.vida) * 0.49
+		if i == 60 * 32: r.levar_golpe({"dano": 5.0, "naturezas": {"teia": 1.0}, "autor": j, "origem": j.global_position, "longe": true}); print("REFLETIDA modo ", r.modo)
+		if i == 60 * 33: await foto("presa")
+	r.levar_golpe({"dano": 9999.0, "autor": j, "origem": j.global_position}); await seg(0.8); await foto("morta"); await seg(4.5)
+	print("MORTE bosses ", Jogo.d.bosses, " cortina ", is_instance_valid(c._cortina), " filhotes vivos ", c._ninho.filter(func(f2: Filhote) -> bool: return f2.vivo()).size())
+	j.global_position = c.aqui(-71.0, -57.0) + Vector3.UP * 0.2; j.camera.guinada = 0.7; j.camera.inclina = -0.2; await seg(1.0); await foto("tesouro")
+	c.sair(); await seg(1.5); print("FORA dentro=", is_instance_valid(Jogo.mundo.sala) and Jogo.mundo.sala.aberta, " y ", j.global_position.y, " breu ", Ambiente.na_caverna); await foto("fora")
+
+func _na_toca(luz := true) -> Caverna:
+	await comecar("mercurio", 14.0); _limpar_bichos()
+	Jogo.d.bosses.append("serpente_dupla")
+	if luz: Jogo.d.marcas["lanterna"] = true
+	for n in Jogo.mundo.get_children(): if n is Serpente: n.queue_free()
+	var b: BocaCaverna = get_tree().get_first_node_in_group("boca_caverna"); var f := b.fora()
+	await levar(f.x, f.z); await seg(1.0); b.entrar(); await seg(1.0)
+	return Jogo.mundo.sala
+
+func _mirar_em(n: Node3D, k := 1.0) -> void:
+	var j: Jogador = Jogo.jogador; var d := n.global_position - j.global_position
+	j.camera.guinada = lerp_angle(j.camera.guinada, atan2(-d.x, -d.z), k)
+
+## Teia aparada de verdade no botão: volta e prende a Rainha. Depois desmaia lá dentro e confere onde acorda.
+func c_teiavolta() -> void:
+	var c: Caverna = await _na_toca(); var j: Jogador = Jogo.jogador; var r := c.rainha
+	j.global_position = c.aqui(-50.0, -27.0) + Vector3.UP * 0.2; await seg(2.6)
+	r.set_physics_process(false); r.global_position = c.aqui(-55.0, -38.0); r.modo = "chao"; r._girar(j.global_position - r.global_position, Vector3.UP)
+	for f in c._ninho: f.guardar()
+	for o in c.get_children(): if o is Ovo: o.queue_free()
+	j.estados.ativos.clear(); await seg(0.3)
+	# Sem aparar: prende.
+	Teia.cuspir(r, j.global_position + Vector3.UP * 0.8, 13.0, 1.0, 0.9); await seg(1.2)
+	print("PRESO teia=", j.estados.tem("teia")); await foto("preso")
+	var t0: String = str(j.estados.ativos.get("teia", {})); for i in 3: evento("atacar"); await seg(0.12)
+	print("DEBATE ", t0, " -> ", j.estados.ativos.get("teia", {})); await seg(3.0); j.estados.ativos.clear(); Jogo.d.vida = 60.0
+	var p := Teia.cuspir(r, j.global_position + Vector3.UP * 0.8, 13.0, 1.0, 0.9); _mirar_em(r); j.rotation.y = j.camera.guinada
+	while is_instance_valid(p) and p.global_position.distance_to(j.global_position + Vector3.UP * 0.8) > 2.2: await get_tree().physics_frame
+	Input.action_press("aparar"); await seg(0.15); Input.action_release("aparar"); r.set_physics_process(true); await seg(1.0)
+	print("REFLETIU rede=", is_instance_valid(r._rede), " estado ", r.estado, " preso ", j.estados.tem("teia")); await foto("refletida")
+	Jogo.d.vida = 1.0; j.sofrer(50.0); await seg(4.5)
+	print("DESMAIO sala=", is_instance_valid(Jogo.mundo.sala), " y ", j.global_position.y, " breu ", Ambiente.na_caverna); await foto("desmaio")
+	print("SAVE ", Jogo.d.get("toca"))
+
+func c_l1() -> void:
+	var c: Caverna = await _na_toca(false); var j: Jogador = Jogo.jogador; j.camera.guinada = 1.6; await seg(0.5)
+	_corta(); _dizer("Sem luz é um breu"); await seg(1.6)
+	_dizer("Lanterna de cinto: comprada com Dolon"); Jogo.d.marcas["lanterna"] = true; await seg(1.2)
+	Jogo.d.vida = 60.0; await _correr_ate([Vector2(c._casca.position.x - 9, c._casca.position.z - 1), Vector2(c._casca.position.x - 14, c._casca.position.z - 5)], 6.0)
+	_dizer("Salão dos goblins")
+	for i in 7: evento("atacar"); await seg(0.45)
+	_grava = false
+	j.global_position = c.aqui(-37.0, -2.0) + Vector3.UP * 0.2; j.camera.guinada = 1.2; await seg(0.4); _grava = true
+	_dizer("Aranhas descem do teto e cospem teia"); await seg(3.4)
+	_dizer("Preso: aperte os botões para se soltar"); for i in 10: evento("atacar"); await seg(0.3)
+	_dizer("Ovo não quebrado choca filhotes que grudam"); Jogo.d.vida = 60.0
+	for i in 12: evento("atacar"); await seg(0.35)
+	_fim_cena()
+
+func c_l2() -> void:
+	var c: Caverna = await _na_toca(); var j: Jogador = Jogo.jogador; var r := c.rainha
+	j.global_position = c.aqui(-49.5, -25.5) + Vector3.UP * 0.2; j.camera.guinada = 0.35; j.camera.inclina = 0.2
+	_corta(); _dizer("Aranha Rainha")
+	var prox := 0.0; var fala := ""; var ap := 0
+	for i in 60 * 31:
+		await get_tree().physics_frame
+		Jogo.d.vida = maxf(Jogo.d.vida, 40.0); _mirar_em(r, 0.12); j.camera.inclina = lerpf(j.camera.inclina, 0.3 if r.modo in ["teto", "subir"] else -0.1, 0.05)
+		if i == 60 * 5: r._tm = 0.0
+		var f := {"subir": "Sobe a parede", "teto": "No teto: chove teia e bota ovo", "mira": "Marca o chão e despenca"}.get(r.modo, "") as String
+		if is_instance_valid(r._rede): f = "Teia aparada volta e prende ela"
+		if f != "" and f != fala: fala = f; _dizer(f)
+		if r.modo == "chao" and i > 60 * 18 and ap == 0 and r.estado == Mob.E.PERSEGUIR and j.global_position.distance_to(r.global_position) > 3.0:
+			ap = 1; j.estados.ativos.clear(); j.rotation.y = j.camera.guinada; Teia.cuspir(r, j.global_position + Vector3.UP * 0.8, 13.0, 1.0, 0.9)
+		for p in get_tree().get_nodes_in_group("projetil") if get_tree().has_group("projetil") else []: pass
+		if ap == 1:
+			for p in Jogo.mundo.get_children(): if p is Projetil and p.contra_jogador and p.global_position.distance_to(j.global_position + Vector3.UP * 0.8) < 2.4: Input.action_press("aparar"); ap = 2
+		elif ap == 2: ap = 3; prox = i + 12
+		elif ap == 3 and i > prox: Input.action_release("aparar"); ap = 4
+		elif r.modo == "chao" and i % 28 == 0 and ap != 1 and r.global_position.distance_to(j.global_position) < 4.0: evento("atacar")
+	_fim_cena()
+
+func c_l3() -> void:
+	var c: Caverna = await _na_toca(); var j: Jogador = Jogo.jogador; c.rainha.levar_golpe({"dano": 9999.0, "autor": j, "origem": j.global_position}); await seg(5.0)
+	j.global_position = c.aqui(-69.0, -54.0) + Vector3.UP * 0.2; j.camera.guinada = 0.7; j.camera.inclina = -0.15; Jogo.d.vida = 60.0; await seg(0.6)
+	_corta(); _dizer("Atrás da teia: Chipre e dois baús"); await seg(1.4)
+	await _correr_ate([Vector2(c._casca.position.x - 72.6, c._casca.position.z - 60.4)], 4.0); evento("interagir"); await seg(1.8)
+	_dizer("Couro cifrado: decifra na bancada e vira lança-teias"); await seg(2.0); _fim_cena()

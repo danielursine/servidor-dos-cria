@@ -1475,7 +1475,7 @@ func t_lendas() -> void:
 			ok(it.nome == Lendas.TODAS[id].nome and it.efeitos.filter(func(e: Dictionary) -> bool: return e.id == "lenda").size() == 1, "recalcular não estraga " + id)
 			nomes[it.nome] = true
 	Modelos.desligado = false
-	ok(nomes.size() == Lendas.TODAS.size() and nomes.size() == 9, "nove nomes diferentes")
+	ok(nomes.size() == Lendas.TODAS.size() and nomes.size() == 10, "dez nomes diferentes")
 
 func t_criativo() -> void:
 	ok(not Criativo.ligado() and not Criativo.tem("vida"), "save normal não é criativo")
@@ -1764,3 +1764,28 @@ func t_terra() -> void:
 	Jogo.d.contadores["pecas_forjadas"] = 1
 	ok(Jogo.passagem_aberta("gaia", "mercurio"), "aberto depois da primeira peça")
 	ok(not Jogo.passagem_aberta("mercurio", "venus"), "Vênus continua atrás da serpente")
+
+## A toca da aranha: por onde se anda, o que tem dentro, e o que prende quem.
+func t_toca() -> void:
+	var c := Caverna.new(); add_child(c); c._r.seed = 4117; c._r.frequency = 0.02
+	c._casca = Node3D.new(); c.add_child(c._casca); c._casca.position = Vector3(0, Sala.FUNDO, 0)
+	var aberto := true; var alto := true; var degrau := 0.0
+	for g: Array in Caverna.GALERIAS:
+		var antes := INF
+		for i in 41:
+			var p := Vector2(g[0], g[1]).lerp(Vector2(g[3], g[4]), i / 40.0)
+			aberto = aberto and not c.fora_dela(Vector3(p.x, 0, p.y))
+			var y := c.chao(p.x, p.y); alto = alto and c.teto(p.x, p.y) - y > 2.4
+			if antes != INF: degrau = maxf(degrau, absf(y - antes) / (Vector2(g[0], g[1]).distance_to(Vector2(g[3], g[4])) / 40.0))
+			antes = y
+	ok(aberto, "toda galeria da toca é livre no meio"); ok(alto, "ninguém bate a cabeça na galeria"); ok(degrau < 0.6, "piso da toca sem degrau", degrau)
+	for l: Array in [Caverna.VEIOS, Caverna.BICHOS]:
+		for q: Array in l: ok(c.beira(Vector2(q[1], q[2])) > 0.5, "%s dentro da toca" % q[0], [q[1], q[2], c.beira(Vector2(q[1], q[2]))])
+	for q: Array in Caverna.OVOS + Caverna.TEIAS: ok(c.beira(Vector2(q[0], q[1])) > 0.5, "ovo e teia dentro da toca", q)
+	var chipre := Caverna.VEIOS.filter(func(v: Array) -> bool: return v[0] == "veio_chipre").size()
+	ok(chipre * 2 > Caverna.VEIOS.size(), "o Chipre se concentra na toca", chipre)
+	c.queue_free()
+	var e := Estados.new(); e.aplicar_golpe({"teia": 1.0}, {}); ok(e.tem("teia"), "teia prende")
+	var e2 := Estados.new(); e2.aplicar_golpe({"teia": 1.0}, {"teia": 1.0}); ok(not e2.tem("teia"), "quem resiste não fica preso")
+	for id: String in ["aranha", "filhote", "aranha_rainha"]: ok(Dados.mobs.has(id), "bicho da toca: " + id)
+	ok(not Conquistas.descrever({"dano_contra_aranha": 0.3}).is_empty(), "conquista da Rainha se explica")

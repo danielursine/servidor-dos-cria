@@ -84,3 +84,10 @@ Os arquivos originais ficam fora do Git. O que está no repositório é a peça 
 |---|---|---|---|
 | Alaúde de Gaia e de Mercúrio (`recursos/sons/alaude_*.ogg`) | melodia e som nossos, corda dedilhada gerada por conta (Karplus-Strong) | do projeto | bardos |
 | Móveis das casas e tavernas | os mesmos de `recursos/moveis/`, já creditados acima | CC0 1.0 | `sala.gd` |
+
+## 0.19
+| Peça | Autor | Licença | Onde |
+|---|---|---|---|
+| Tarantula Base (vira aranha, filhote e Aranha Rainha, recoloridas, com coroa de cristal nossa) | Polyfork, polyfork.dev/asset/tarantula-base | CC BY 4.0, crédito obrigatório; não redistribuir o arquivo | caverna; arquivo fora do Git |
+| Honeybee Base (vira abelha, recolorida) | Polyfork, polyfork.dev/asset/honeybee-base | CC BY 4.0, crédito obrigatório; não redistribuir o arquivo | Vênus; arquivo fora do Git |
+| Caverna, teias, ovos, lanterna | do projeto | do projeto | `caverna.gd`, `teia.gd`, `ovo.gd` |

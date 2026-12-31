@@ -86,6 +86,10 @@ func _process(_d: float) -> void:
 	if j == null or not is_instance_valid(Jogo.mundo) or Jogo.mundo.chao == null: return
 	if _mundo != Jogo.mundo: _abrir(Jogo.mundo)
 	var p := Vector2(j.global_position.x, j.global_position.z)
+	# Debaixo da terra o papel não ajuda: some a pintura e nada do lado de fora se revela.
+	var toca := Ambiente.na_caverna > 0.0
+	_mapa.visible = not toca
+	if toca: _sinais.conferir([Vector2i((p * 2.0).round()), int(j.rotation.y * 24.0), toca]); return
 	var casa := Vector2i((p / 2.5).floor())
 	if casa != _casa:
 		_casa = casa
@@ -127,11 +131,25 @@ func _cabe(q: Vector2) -> bool: return q.distance_to(FURO.get_center()) < RAIO -
 ## Fora do papel, o sinal fica na beirada, do lado para onde ir.
 func _na_beira(q: Vector2) -> Vector2: return FURO.get_center() + (q - FURO.get_center()).limit_length(RAIO - 12.0)
 
+## Na toca, só um risco das galerias por onde dá para ir.
+func _pintar_toca(f: FolhaSolta, c: Caverna, eu: Vector2) -> void:
+	f.draw_circle(FURO.get_center(), RAIO, Color("#1a1420"))
+	var m := FURO.get_center(); var o := Vector2(c._casca.position.x, c._casca.position.z); var k := RAIO / 26.0
+	for i in range(-12, 13): for l in range(-12, 13):
+		var q := Vector2(i, l) * 6.4
+		if q.length() < RAIO - 5.0 and c.medir(eu - o + q / k).x > 0.0: f.draw_rect(Rect2(m + q - Vector2.ONE * 3.2, Vector2.ONE * 6.5), Color("#6a5a78"))
+	var olha := Vector2.UP.rotated(-Jogo.jogador.rotation.y)
+	f.draw_colored_polygon(PackedVector2Array([m + olha * 9.0, m + olha.rotated(2.5) * 7.0, m + olha.rotated(-2.5) * 7.0]), Color("#ffd98a"))
+
 func _pintar(f: FolhaSolta) -> void:
 	var j: Jogador = Jogo.jogador if is_instance_valid(Jogo.jogador) else null
 	Arte.peca(f, "r_mapa", Rect2(Vector2.ZERO, Vector2.ONE * LADO))
 	if j == null or _mundo == null: return
 	var eu := Vector2(j.global_position.x, j.global_position.z)
+	if Ambiente.na_caverna > 0.0:
+		var c: Caverna = _mundo.sala as Caverna
+		if c: _pintar_toca(f, c, eu)
+		return
 	for p in _copas:
 		var q := _onde(p, eu)
 		if _cabe(q) and conhecido(_mundo.id, p, _mundo.tam): Arte.icone(f, "arvore", q, 14)

@@ -115,6 +115,8 @@
    "volatil": 0.5
   }
  },
+ "seda_aranha": {"nome": "Seda de Aranha", "curto": "Seda", "g": "f", "cor": "#e8e2f4", "tipo": "fibra", "forma": {"comp": 70, "larg": 1.2, "esp": 0.8, "ponta": 0, "curva": 0}, "oco": 0, "flex": 0.95, "dureza": 0.05, "resistencia": 0.85, "peso": 0.08, "condutividade": 0.15, "instabilidade": 0.02, "calor": [0.08, 0.22], "valor": 12, "natureza": {}, "alquimia": {}},
+ "presa_aranha": {"nome": "Presa de Aranha", "curto": "Presa", "g": "f", "cor": "#8a5aa8", "tipo": "osso", "forma": {"comp": 10, "larg": 1.8, "esp": 1.2, "ponta": 0.98, "curva": 0.25}, "oco": 0.6, "flex": 0.08, "dureza": 0.72, "resistencia": 0.6, "peso": 0.15, "condutividade": 0.4, "instabilidade": 0.08, "calor": [0.26, 0.42], "valor": 26, "natureza": {"veneno": 0.6}, "alquimia": {"toxina": 0.8}},
  "fibra": {
   "nome": "Fibra de Cânhamo",
   "curto": "Cânhamo",

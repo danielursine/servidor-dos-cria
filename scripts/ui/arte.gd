@@ -15,7 +15,7 @@ const DE_FRASCO := {"sonho": "pocao_veneno", "cura": "pocao", "mana": "pocao_man
 const DE_VERBO := {"Cortar": ["machado", "Cortar"], "Minerar": ["picareta", "Minerar"], "Colher": ["colher", "Colher"], "Falar": ["falar", "Falar"], "Forjar": ["forjar", "Forjar"],
 	"Abrir": ["abrir", "Abrir"], "Ler": ["diario", "Ler"], "Passar": ["diario", "Ler"], "Dormir": ["dormir", "Dormir"], "Atravessar": ["atravessar", "Atravessar"], "Tocar": ["atravessar", "Tocar"],
 	"Cuidar": ["moeda", "Vitrine"], "Secador": ["material", "Secar"], "Mexer": ["pocao_outra", "Misturar"], "Mesa": ["grimorio", "Encantar"], "Entrar:": ["abrir", "Entrar"],
-	"Entrar": ["abrir", "Entrar"], "Sair": ["abrir", "Sair"], "Trancada:": ["abrir", "Trancada"], "Comer": ["pocao_outra", "Comer (6 ouro)"], "Pagar": ["moeda", "Rodada (20 ouro)"]}
+	"Descer": ["abrir", "Descer"], "Subir": ["abrir", "Subir"], "Teia": ["travar", "Teia"], "Entrar": ["abrir", "Entrar"], "Sair": ["abrir", "Sair"], "Trancada:": ["abrir", "Trancada"], "Comer": ["pocao_outra", "Comer (6 ouro)"], "Pagar": ["moeda", "Rodada (20 ouro)"]}
 
 static var _folha: Texture2D
 static var _onde := {}

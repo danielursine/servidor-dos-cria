@@ -12,5 +12,6 @@
  "mola":{"nome":"Perna de Cabrito","contador":"saltos","meta":120,"texto":"O chão começou a devolver o impulso.","efeito":{"pulo":0.06}},
  "estradeiro":{"nome":"Sola Gasta","contador":"metros","meta":2500,"texto":"Botas novas não ensinam isso.","efeito":{"correr":0.05}},
  "mercador":{"nome":"Língua de Prata","contador":"vendas","meta":25,"texto":"Você sente o preço antes do cliente abrir a boca.","efeito":{"preco":0.08}},
+ "senhor_aranhas": {"nome": "Senhor das Aranhas", "contador": "mortes_aranha_rainha", "meta": 1, "texto": "Oito pernas a menos no teto.", "efeito": {"dano_contra_aranha": 0.3}},
  "cobra":{"nome":"Duas Cabeças a Menos","contador":"mortes_serpente","meta":1,"texto":"O buraco do monte ficou em silêncio.","efeito":{"dano":0.05}}
 }

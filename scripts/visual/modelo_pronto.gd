@@ -53,6 +53,8 @@ func _por_longe(mi: MeshInstance3D) -> void:
 	var n := "%s_%d_longe.res" % [tipo, variacao if tipo == "goblin" else 0]
 	if not Modelos.tem(n): return
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Filhote e abelha de enxame são tantos que usam sempre a malha leve.
+	if scale.x < 0.55: mi.mesh = Modelos.pegar(n); mi.visibility_range_end = SOME * 0.6; return
 	var ate := PERTO if tipo in ["lebre", "pomba"] else PERTO_GRANDE
 	mi.visibility_range_end = ate
 	var liso: ShaderMaterial = material.duplicate(); liso.next_pass = null
@@ -130,6 +132,8 @@ func _mover(estado: String, vel: float, delta: float) -> void:
 	if tipo == "slime": _mover_slime(estado, vel, delta)
 	elif tipo == "javali": _mover_javali(estado, vel, delta)
 	elif tipo == "macaco": _mover_macaco(estado, vel, delta)
+	elif tipo in ["aranha", "rainha"]: _mover_aranha(estado, vel, delta)
+	elif tipo == "abelha": _mover_abelha(estado, vel, delta)
 	elif tipo in QUATRO: _mover_quatro(estado, vel, delta)
 	else: _mover_goblin(estado, vel, delta)
 
@@ -215,6 +219,39 @@ func _mover_quatro(estado: String, vel: float, delta: float) -> void:
 	if estado == "morto":
 		var q := minf(1.0, _t / 0.35); q = q * q
 		_raiz.transform = Transform3D(Basis(Vector3.FORWARD, 1.5 * q), Vector3(0, 0.10 * q, 0)) * (_medida[tipo] as Transform3D)
+
+## Aranha: anda no clipe do pacote; armar o bote ergue as patas da frente, morrer é virar de costas e fechar as pernas.
+func _mover_aranha(estado: String, vel: float, delta: float) -> void:
+	if vel > 2.2: _tocar("Run", 0.12, clampf(vel / 3.6, 0.6, 2.4))
+	elif vel > 0.12: _tocar("Walk", 0.2, clampf(vel / 1.1, 0.6, 2.2))
+	else: _tocar("Idle", 0.2, 2.2 if estado == "tonto" else 1.0)
+	_ap.advance(delta)
+	var quer := 1.0 if estado in ["aviso", "cuspe"] else -1.0 if estado == "ataque" else 0.0
+	_golpe = move_toward(_golpe, quer, delta * (6.0 if quer > 0.0 else 12.0))
+	var arma := maxf(_golpe, 0.0); var desce := maxf(-_golpe, 0.0)
+	if absf(_golpe) > 0.01:
+		for l: float in [1.0, -1.0]:
+			var n := "Left" if l > 0.0 else "Right"
+			_torcer(n + "Leg1Hip", Vector3(-1.05 * arma + 0.45 * desce, 0, 0.25 * l * arma)); _torcer(n + "Leg1Knee", Vector3(-0.45 * arma, 0, 0))
+			_torcer(n + "Leg2Hip", Vector3(-0.55 * arma + 0.2 * desce, 0, 0.15 * l * arma)); _torcer(n + "Fang", Vector3(-0.7 * arma + 0.5 * desce, 0, 0))
+		_torcer("Abdomen", Vector3(0.35 * arma - 0.55 * (1.0 if estado == "cuspe" else 0.0) * arma, 0, 0))
+	if _tranco > 0.0: _torcer("Abdomen", Vector3(0.4 * _tranco, 0.3 * _tranco, 0))
+	var b: Transform3D = _medida[tipo]
+	var ergue := Transform3D(Basis(Vector3.RIGHT, 0.20 * arma - 0.16 * desce), Vector3(0, 0.10 * arma, -0.12 * desce))
+	if estado in ["tonto", "dormir"]: ergue = Transform3D(Basis(Vector3.BACK, sin(_t * 5.0) * 0.12), Vector3(0, -0.10, 0))
+	if estado == "morto":
+		var q := minf(1.0, _t / 0.4); q = q * q
+		ergue = Transform3D(Basis(Vector3.BACK, PI * q), Vector3(0, 0.55 * q, 0))
+		for l: String in ["Left", "Right"]:
+			for i in range(1, 5): _torcer("%sLeg%dKnee" % [l, i], Vector3(0, 0, (-1.0 if l == "Left" else 1.0) * 1.1 * q))
+	_raiz.transform = ergue * b
+
+func _mover_abelha(estado: String, vel: float, delta: float) -> void:
+	_tocar("Fly fast" if vel > 3.0 or estado == "ataque" else "Fly", 0.1, 1.4)
+	_ap.advance(delta)
+	var quer := 1.0 if estado == "aviso" else -1.0 if estado == "ataque" else 0.0
+	_golpe = move_toward(_golpe, quer, delta * 8.0)
+	_raiz.transform = Transform3D(Basis(Vector3.RIGHT, 0.55 * _golpe + 0.1 * sin(_t * 7.0 + fase)) * Basis(Vector3.BACK, 0.12 * sin(_t * 4.0 + fase) + (PI * minf(1.0, _t / 0.3) if estado == "morto" else 0.0)), Vector3(0, 0.05 * sin(_t * 9.0 + fase), 0)) * (_medida[tipo] as Transform3D)
 
 ## O macaco traz tudo em clipe: soco vira arremesso, aceno e "não" viram deboche.
 func _mover_macaco(estado: String, vel: float, delta: float) -> void:

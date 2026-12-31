@@ -16,6 +16,7 @@ var modelo: ModeloHumano
 var camera: CameraJogador
 var relogio: RelogioDeBolso
 var relogio_cinto: RelogioDeCinto
+var luz_de_mao: LuzDeMao
 var estados := Estados.new()
 
 var estado := "livre"      ## livre, golpe, rolar, aparar, dano, coletar, caido, relogio, lancar, dormindo
@@ -117,6 +118,7 @@ func _ready() -> void:
 	relogio_cinto = RelogioDeCinto.new()
 	modelo.j.quadril.add_child(relogio_cinto)
 	relogio_cinto.position = modelo.refs.cinto_atras
+	luz_de_mao = LuzDeMao.new(); modelo.j.quadril.add_child(luz_de_mao)
 	rastro = RastroLamina.new()
 	add_child(rastro)
 	rastro_e = RastroLamina.new()
@@ -252,6 +254,22 @@ func _efeito(id: String) -> float:
 	var s := 0.0
 	for e: String in Jogo.d.equipado: s += FabricaItem.efeito(Jogo.equipado(e), id)
 	return s
+
+## Preso na teia: qualquer botão de ação rasga um pedaço. O corpo não sai do lugar até soltar.
+var _teia: Node3D
+func _ver_teia() -> void:
+	var presa := estados.tem("teia") and not morto
+	if presa and _teia == null:
+		_teia = Teia.casulo(); add_child(_teia)
+		if estado in ["rolar", "deslizar"]: _ir("livre")
+		Som.tocar("vento", 0.6, 0.8)
+		if not Jogo.d.marcas.has("dica_teia"): Jogo.d.marcas.dica_teia = 1; Jogo.avisar("Preso na teia! Aperte os botões de ação para rasgar.", Color("#e8e0ff"))
+	elif not presa and _teia: _teia.queue_free(); _teia = null
+	if not presa: return
+	if _t_buffer > 0.0 and _buffer in ["pular", "desviar", "atacar", "atacar_forte"]:
+		_buffer = ""; estados.ativos.teia.tempo -= 0.5
+		_teia.rotation.y += 0.7; _teia.scale *= 0.93
+		Efeitos.estouro(global_position + Vector3.UP, Color("#efeaff"), 6, 3.0, 0.05, 3.0); Som.tocar("corte", 1.6, 0.5); Acoes.vibrar(0.3, 0.05)
 
 func _resistencias() -> Dictionary:
 	var r := {}
@@ -390,6 +408,7 @@ func _physics_process(delta: float) -> void:
 		if estado != "caido": modelo.animar("parado", 0, delta)
 		return
 	if not morto and estado != "dormindo": _ler_acoes(); _atender()
+	_ver_teia()
 	var dir := _direcao()
 	var vel_alvo := Vector3.ZERO
 	var anim := "parado"
@@ -1183,6 +1202,7 @@ func habilidades() -> Array:
 	var a := Jogo.equipado("arma")
 	var r: Array = []
 	if Vampiro.ativo(): r.append({"id": "morcego", "nome": "Virar morcego"})
+	if Jogo.d.marcas.has("lanca_teias"): r.append({"id": "teia", "nome": "Lança-teias"})
 	if a.is_empty(): return r
 	if _voa(a) or _voa(Duplas.esquerda()): r.append({"id": "arremesso", "nome": "Arremessar"})
 	if FabricaItem.efeito(a, "caduceu") > 0:
@@ -1209,6 +1229,11 @@ func _habilidade() -> void:
 	match str(x.id):
 		"morcego":
 			if vampiro.virar_morcego(): _ir("morcego")
+		"teia":
+			if folego < 12.0: return
+			_gastar(12.0); _ir("lancar", 0.22)
+			var perto := Combate.mais_perto(global_position, -global_basis.z, 14.0, 70.0)
+			Teia.cuspir(self, (perto.global_position + Vector3.UP * 0.5) if perto else global_position - global_basis.z * 9.0 + Vector3.UP * 0.4, 20.0, 1.0, 1.0)
 		"arremesso":
 			if _adagas_fora >= 1 or folego < 6.0: return
 			_gastar(10.0)

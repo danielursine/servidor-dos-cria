@@ -11,6 +11,7 @@ const LUZES := [2, 4, 6]      ## por qualidade: leve, média, alta
 
 static var na_forja := false    ## a bigorna de perto fica no escuro da oficina, só com a luz do fogo
 static var na_sala := false     ## dentro de casa: sem sol, luz de lareira e vela
+static var na_caverna := 0.0     ## 0 fora; 1 no breu; 2 no breu com luz na mão
 var def := {}
 var ligado := true             ## só o mundo de agora manda em sol, céu, névoa e cor global
 var _we: WorldEnvironment
@@ -436,6 +437,13 @@ func pintar() -> void:
 		_global("g_rebote", Color("#7a4c30") * 0.8)
 		_global("g_dia", 0.35 * _dia)
 		amb.ambient_light_color = Color("#a07a60"); amb.background_color = Color("#120c10")
+	if na_caverna > 0.0:
+		# Breu: a luz vem da mão, do cristal e do cogumelo. A névoa preta é o que esconde o fundo.
+		var claro := na_caverna - 1.0
+		_global("g_luz_ceu", Color("#4a4468") * lerpf(0.20, 0.34, claro)); _global("g_rebote", Color("#3a2848") * 0.25); _global("g_dia", 0.0)
+		amb.ambient_light_color = Color("#6a5a90"); amb.ambient_light_energy = lerpf(0.05, 0.09, claro)
+		amb.background_color = Color("#06040a"); amb.fog_light_color = Color("#06040a"); amb.fog_density = 1.0
+		amb.fog_depth_begin = lerpf(2.0, 9.0, claro); amb.fog_depth_end = lerpf(17.0, 40.0, claro)
 	_ceu.set_shader_parameter("cor_astro", cor.lightened(0.15))
 	_ceu.set_shader_parameter("crepusculo", crep)
 	# Sol e lua se desenham mais baixos que a luz deles: grandes, rentes à serra, à vista de quem anda.
@@ -444,7 +452,7 @@ func pintar() -> void:
 	# À noite tudo puxa para o roxo e perde o verde: o que fica colorido é o que brilha.
 	var tinta: Array = a.matiz
 	var mz := Vector4(tinta[0], tinta[1], tinta[2], tinta[3]).lerp(Vector4(0.86, 0.70, 1.02, 0.50), 1.0 - _dia)
-	_global("g_matiz", Vector4(1, 1, 1, 1).lerp(mz, maxf(Ajustes.tela("nevoa"), 1.0 - _dia) if not na_sala else 0.0))
+	_global("g_matiz", Vector4(1, 1, 1, 1).lerp(mz, maxf(Ajustes.tela("nevoa"), 1.0 - _dia) if not na_sala and na_caverna <= 0.0 else 0.0))
 
 func _process(delta: float) -> void:
 	_t -= delta

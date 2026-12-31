@@ -249,6 +249,11 @@ static func _efeitos(it: Dictionary, t: Dictionary, porc: Dictionary, total: Dic
 		var tem := {}
 		for c: String in porc: tem.merge(porc[c].props.get("materiais", {}))
 		if tem.has("dente_morcego") and tem.has("sangue_morcego"): _por(r, "vampirico", "", 1.0, "Transforma quem usa. De noite: mais veloz, mais forte, vira morcego. De dia: o Sol queima. Não sai mais do pescoço.")
+	if t.grupo == "acessorio":
+		var fio := {}
+		for c: String in porc: fio.merge(porc[c].props.get("materiais", {}))
+		if fio.has("presa_aranha") and fio.has("seda_aranha"):
+			_por(r, "resiste", "veneno", 1.8, "Veneno não pega."); _por(r, "resiste", "teia", 1.8, "Teia escorrega sem grudar.")
 	if t.grupo == "municao" and str(pp.principal) == "gosma": _por(r, "gruda", "", 1.0, "Onde bate, gruda: quem pisa anda devagar.")
 	if it.maldito:
 		_por(r, "maldicao", "", 1.0, "Amaldiçoado: bate mais forte, mas cobra em sangue.")

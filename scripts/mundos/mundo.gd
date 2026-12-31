@@ -237,7 +237,7 @@ func _malhar() -> void:
 ## Altura do chão, na mesma triangulação da malha.
 ## Fora do quadrado deste mundo responde a Terra: desfiladeiro ou o vizinho.
 func altura(x: float, z: float) -> float:
-	if sala: return sala.piso
+	if sala: return sala.chao(x, z)
 	if Jogo.terra and Jogo.terra.passo:
 		var fora := absf(x) > tam * 0.5 or absf(z) > tam * 0.5
 		if fora or absf(z) > tam * 0.5 - 18.0:
@@ -383,7 +383,7 @@ func em_perigo(p: Vector3) -> bool:
 ## Altura da lâmina de água funda neste ponto, ou Agua.FORA.
 func nivel_agua(x: float, z: float) -> float: return Agua.FORA if sala else Agua.nivel(def, Vector2(x, z)) if def.has("aguas") else Agua.FORA
 ## Bicho e gente a pé param onde a água passa do joelho.
-func alaga(p: Vector3) -> bool: return not sala and def.has("aguas") and nivel_agua(p.x, p.z) - _altura(p.x, p.z) > 0.55
+func alaga(p: Vector3) -> bool: return sala.fora_dela(p) if sala else def.has("aguas") and nivel_agua(p.x, p.z) - _altura(p.x, p.z) > 0.55
 
 func _na_estrada(p: Vector2) -> bool:
 	for e: Array in def.estradas:
@@ -535,6 +535,9 @@ func nascer(mid: String, p: Vector3) -> Node3D:
 	var chao_p := no_chao(Vector2(p.x, p.z))
 	var b: Node3D
 	match mid:
+		"aranha": b = Aranha.new(); add_child(b); b.montar(mid, chao_p)
+		"filhote": b = Filhote.new(); add_child(b); b.montar(mid, chao_p)
+		"aranha_rainha": b = AranhaRainha.new(); add_child(b); b.montar(mid, chao_p)
 		"goblin": b = Goblin.new(); add_child(b); b.montar(mid, chao_p)
 		"morcego": b = Morcego.new(); add_child(b); b.soltar(chao_p)
 		"bananarangue":

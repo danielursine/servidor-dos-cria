@@ -22,6 +22,7 @@ static func descrever(e: Dictionary) -> String:
 		var pct := int(round(float(e[k]) * 100))
 		match k:
 			"dano_contra_dodo": t.append("+%d%% de dano contra dodôs." % pct)
+			"dano_contra_aranha": t.append("+%d%% de dano contra aranhas." % pct)
 			"resistencia": t.append("Todo golpe dói %d%% menos." % pct)
 			"faixa_calor": t.append("O material perdoa mais no fogo.")
 			"escoria_guarda": t.append("A escória guarda mais do que era.")

@@ -70,6 +70,9 @@ func montar(mid: String, pos: Vector3) -> void:
 func _novo_modelo() -> ModeloBicho:
 	return ModeloPronto.new() if ModeloPronto.serve(str(Dados.mobs[id].modelo)) else ModeloBicho.new()
 
+## O corpo some. Quem nasce em ninhada volta para a fila em vez de ser refeito.
+func _sumir() -> void: queue_free()
+
 func vivo() -> bool:
 	return estado != E.MORTO
 
@@ -102,7 +105,7 @@ func _physics_process(delta: float) -> void:
 		_empurra = _empurra.move_toward(Vector3.ZERO, delta * 14.0)
 		modelo.animar("morto", 0, delta)
 		if _t < 0.8: modelo.position.y -= delta * 0.8
-		if _t <= 0.0: queue_free()
+		if _t <= 0.0: _sumir()
 		return
 	var dano := estados.passar(delta)
 	if dano > 0.0: _ferir(dano)
@@ -280,7 +283,7 @@ func levar_golpe(g: Dictionary) -> void:
 	if _desviar(g): return
 	var dano := float(g.dano) * (1.6 if chipre > 0.0 and def.get("de", "") == "ares" else 1.0)
 	if estado == E.CAIDO or estados.parado(): dano *= 1.5
-	dano *= (1.0 + Conquistas.bonus("dano_contra_" + id)) * Nivel.defesa(nivel)
+	dano *= (1.0 + Conquistas.bonus("dano_contra_" + str(def.get("familia", id)))) * Nivel.defesa(nivel)
 	ferido_em = Time.get_ticks_msec() * 0.001
 	estados.tirar("dormir")
 	estados.tirar("calmar")

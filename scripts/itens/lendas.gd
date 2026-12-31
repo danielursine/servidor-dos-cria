@@ -19,6 +19,8 @@ const TODAS := {
 		"texto": "Nunca esfriou. O golpe pesado deixa uma poça de lava acesa no chão."},
 	"nautilia": {"nome": "Nautília de Poseidon", "tipo": "espada", "comp": 1.24, "punho": 0.13, "lado": 0.0, "dano": 26.0, "vel": 1.1, "nat": {"gelo": 0.25, "vento": 0.4}, "luz": "#9adcf0", "fundo": "#1e6a96",
 		"texto": "Tem maré dentro. O golpe pesado solta uma onda que corre pelo chão e leva o que achar."},
+	"aranha": {"nome": "Senhor das Aranhas", "tipo": "espadao", "comp": 1.4, "punho": 0.13, "lado": 0.0, "dano": 32.0, "vel": 0.86, "nat": {"veneno": 0.9}, "luz": "#c8ff6a", "fundo": "#5a2a7a", "mat": "presa_aranha",
+		"texto": "Pesada e venenosa. O golpe pesado estende uma teia no chão: quem está em cima não sai."},
 	"goblin": {"nome": "Faca do Goblin", "tipo": "adaga", "comp": 1.0, "punho": 0.0, "lado": 0.0, "dano": 9.5, "vel": 1.45, "nat": {}, "luz": "#e4ffb0", "fundo": "#6a9a30", "q": 3, "modo": "goblin", "mat": "minerio_ferro",
 		"texto": "Torta, leve e rápida demais para ser honesta. Cinco cortes seguidos; segurando, dá um bote que atravessa."},
 }
@@ -122,6 +124,7 @@ static func ao_descer(j: Jogador, a: Dictionary) -> void:
 			for x: Node3D in _perto(onde, 5.5):
 				var d := onde - x.global_position; d.y = 0.0
 				if x is Mob: x._empurra = d * 5.2; x.estados.por("atordoar", 0.7)
+		"aranha": Teia.estender(onde, 3.4, 4.5, j)
 		"lava": Poca.criar(onde, 2.1, 5.0, float(l.dano) * 0.22, j)
 		"nautilia":
 			var p := Projetil.criar(Malha.guardada("onda_nautilia", func() -> Mesh:

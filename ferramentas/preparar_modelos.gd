@@ -10,7 +10,7 @@ var so := PackedStringArray()
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): if a.begins_with("so="): so = a.substr(3).split(",")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SAIDA))
-	for f: String in ["goblin", "javali", "slime", "espadas", "nautilia", "bestas", "gregos", "bichos", "macaco", "slime_longe"]:
+	for f: String in ["goblin", "javali", "slime", "espadas", "nautilia", "bestas", "gregos", "bichos", "insetos", "macaco", "slime_longe"]:
 		if so.is_empty() or f in so: call(f)
 	print("FIM preparar")
 	get_tree().quit()
@@ -260,6 +260,49 @@ func bichos() -> void:
 		gravar(leve(arr, 9999), b + "_0.res"); gravar(tosca(arr, {"cordeiro": 1700, "lebre": 900}.get(b, 600)), b + "_0_longe.res")
 		m.name = "Corpo"; m.mesh = null; m.material_override = null
 		empacotar(n, b + ".scn")
+
+## Aranha da toca, Aranha Rainha e abelha: a pintura do pacote troca de cor por papel (corpo escuro, listra viva).
+const INSETOS := {"aranha": ["tarantula-base.glb", "#3a2850", "#6f5288", "#a8e04a", 4.2], "rainha": ["tarantula-base.glb", "#3a1a34", "#7a3a62", "#ff5a4a", 4.2], "abelha": ["honeybee-base.glb", "#3a2418", "#6a4526", "#ffb828", 0.36]}
+
+func insetos() -> void:
+	for b: String in INSETOS:
+		var r: Array = INSETOS[b]
+		var n := abrir(r[0]); var m: MeshInstance3D = malhas(n)[0]
+		var partes := []
+		for s in m.mesh.get_surface_count():
+			var a := m.mesh.surface_get_arrays(s); var mt: Material = m.mesh.surface_get_material(s)
+			var fixa: Color = (mt as BaseMaterial3D).albedo_color if mt is BaseMaterial3D else Color.WHITE
+			var cs: Variant = a[Mesh.ARRAY_COLOR]; var ns: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+			partes.append({"arr": a, "osso": 0, "cor": func(i: int) -> Color:
+				var o: Color = cs[i] if cs else fixa
+				if o.r > 0.25 and o.r > o.b * 1.8: return Color(r[3]).lerp(Color(r[3]).lightened(0.25), clampf(ns[i].y, 0.0, 1.0))
+				if o.get_luminance() > 0.55: return Color("#fff6e0")
+				return Color(r[1]).lerp(Color(r[2]), clampf(ns[i].y * 0.6 + 0.45, 0.0, 1.0))})
+		var arr := juntar(partes); var esq: Skeleton3D = n.find_children("*", "Skeleton3D", true, false)[0]
+		if b == "rainha": _coroar(arr, m, esq)
+		gravar(leve(arr, 9999), b + "_0.res"); gravar(tosca(arr, 800), b + "_0_longe.res")
+		m.name = "Corpo"; m.mesh = null; m.material_override = null
+		n.scale = Vector3.ONE * float(r[4])
+		empacotar(n, b + ".scn")
+
+## Coroa de cristal na cabeça e pedras de Vênus cravadas no abdome.
+func _coroar(arr: Array, m: MeshInstance3D, esq: Skeleton3D) -> void:
+	var chao := no_mundo(esq)
+	var em := func(o: String) -> Vector3: return (chao * esq.get_bone_global_rest(esq.find_bone(o))).origin
+	var bac: Vector3 = em.call("Hips"); var abd: Vector3 = em.call("Abdomen"); var pal: Vector3 = (em.call("LeftPedipalp") + em.call("RightPedipalp")) * 0.5
+	print("   ossos: bacia ", bac, " abdome ", abd, " boca ", pal)
+	var h := Malha.new(); h.varia = 0.06
+	var cab := bac.lerp(pal, 0.55) + Vector3(0, 0.030, 0)
+	for i in 7:
+		var a := lerpf(-1.25, 1.25, i / 6.0); var alto := 0.046 - 0.012 * absf(i - 3.0)  * 0.6
+		h.em(cab + Vector3(sin(a) * 0.026, 0.0, -0.012 * cos(a)), Vector3(-14, 0, -rad_to_deg(a) * 0.55)).cilindro(0.0062, 0.0008, alto, 5, Color("#ffd86a"))
+	h.em(cab + Vector3(0, 0.012, 0.004)).bola(0.0085, 6, 4, Color("#ff9ac0"))
+	grudar(arr, h, m, esq, "Hips")
+	var k := Malha.new(); k.varia = 0.08; var tras := (abd - bac).normalized()
+	for i in 9:
+		var a := (i % 3 - 1) * 0.55; var u := 0.012 + 0.026 * (i / 3)
+		k.em(abd + tras * u + Vector3(sin(a) * 0.040, 0.030 + 0.012 * cos(a), 0), Vector3(-12 + 9 * (i % 2), i * 40, -rad_to_deg(a))).cilindro(0.009, 0.001, 0.040 - 0.004 * (i / 3), 5, Color("#ff8a9c").lerp(Color("#ffd0c0"), (i % 3) * 0.3))
+	grudar(arr, k, m, esq, "Abdomen")
 
 ## Lã em cachos por cima do corpo liso do pacote, topete e rabinho de pompom.
 func _la(arr: Array, m: MeshInstance3D, esq: Skeleton3D) -> void:

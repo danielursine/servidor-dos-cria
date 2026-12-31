@@ -12,6 +12,7 @@ func atualizar() -> void:
 			botao(esq, "Mexer numa peça", func() -> void: _ir("pecas"))
 			botao(esq, "Montar com partes soltas", func() -> void: _ir("montar"), Jogo.d.partes.any(_eh_principal))
 			botao(esq, "Corrente e projetos de memória", func() -> void: Jogo.ui.abrir(TelaMarcenaria.new("ferro")))
+			if Jogo.d.marcas.has("couro_cifrado") and not Jogo.d.marcas.has("lanca_teias"): botao(esq, "Decifrar o couro da toca (3 sedas)", _decifrar, Jogo.qtd("seda_aranha") >= 3)
 			botao(esq, "Melhorar a forja", func() -> void: _ir("upgrades"))
 			botao(esq, "Nome, placa e fama", func() -> void: Jogo.ui.abrir(TelaFama.new()))
 			texto(dir, "Partes soltas: %d" % Jogo.d.partes.size(), 22)
@@ -52,6 +53,14 @@ func atualizar() -> void:
 			for u: String in Dados.upgrades:
 				var d: Dictionary = Dados.upgrades[u]
 				botao(esq, ("✓ " if Jogo.tem_upgrade(u) else "") + str(d.nome), _comprar.bind(u), true, _ficha_up.bind(u))
+
+## O couro da toca guarda dois segredos: o lança-teias (poder na mão) e o colar (projeto da mesa de madeira).
+func _decifrar() -> void:
+	if not Jogo.tirar("seda_aranha", 3): return
+	Jogo.d.marcas["lanca_teias"] = true; Jogo.d.marcas["colar_aranha"] = true
+	Som.tocar("conquista"); Jogo.avisar("Lança-teias pronto: use no botão de poder.", Color("#efeaff")); Jogo.avisar("Projeto na mesa de madeira: Colar da Aranha", Color("#ffe27a"))
+	Caderno.anotar("projeto", "lanca_teias", "Lança-teias: seda enrolada no pulso. Prende quem está longe. Grandes poderes, grandes responsabilidades.")
+	Jogo.salvar(); refazer()
 
 func _ir(m: String) -> void:
 	modo = m

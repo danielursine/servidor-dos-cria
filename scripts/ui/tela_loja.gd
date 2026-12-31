@@ -25,6 +25,11 @@ func atualizar() -> void:
 				if int(Jogo.d.ouro) < p: return
 				Jogo.ganhar_ouro(-p); Jogo.dar_consumivel(par[0], par[1]); Gente.lembrar(nid, "negocio"); Som.tocar("moeda")
 				refazer(), int(Jogo.d.ouro) >= p, Callable(), Arte.de_frasco(k))
+		if Dados.npcs.moradores[nid].get("lanterna", false) and not LuzDeMao.tem():
+			botao(esq, "Lanterna de cinto   45", func() -> void:
+				if int(Jogo.d.ouro) < 45: return
+				Jogo.ganhar_ouro(-45); Jogo.d.marcas["lanterna"] = true; Gente.lembrar(nid, "negocio"); Som.tocar("moeda"); Jogo.avisar("Acende sozinha onde é escuro.", Color("#ffcf8a"))
+				refazer(), int(Jogo.d.ouro) >= 45)
 		for pid: String in Dados.npcs.moradores[nid].get("pecas", []):
 			var it: Dictionary = _peca_pronta(pid)
 			var p := maxi(1, int(ceil(FabricaItem.valor(it) * 1.8 * (1.0 - Gente.desconto(nid)))))

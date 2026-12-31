@@ -2,6 +2,17 @@
 
 Plano geral: `PROMPT_25_PLANO_MUNDO_ABERTO.md`.
 
+## 0.19: caverna da aranha (etapa 4 do `PROMPT_27_CINCO_ETAPAS.md`)
+- **Entrada:** `BocaCaverna` no buraco da serpente de duas cabeças, só depois dela morta. É o único portal: fade curto, como porta de casa. `Caverna` estende `Sala` e fica 200 m abaixo de Mercúrio.
+- **Forma:** salões e galerias num campo de distância (`medir`), chão e teto numa malha em cinco pedaços. `chao()`, `teto()` e `beira()` saem da mesma conta que a malha. Na beira a malha pode dobrar e por isso é pintada dos dois lados.
+- **Luz:** `Ambiente.na_caverna` (1 breu, 2 com luz) e `LuzDeMao` (lanterna de cinto, 45 de ouro com Dolon; acende sozinha, também de noite na rua).
+- **Bichos:** `Aranha` (pendurada no teto, cospe teia, morde com veneno), `Filhote` (ninhada de no máximo 8, reaproveitada; gruda até três, solta rolando ou batendo), `Ovo` (acorda a 7 m, choca em 6,5 s), três goblins. O dia guarda o que já foi colhido e morto (`Jogo.d.toca`).
+- **Aranha Rainha:** duas fases; chão, parede, teto, chuva de teia, ovo que cura, queda com aviso. Tiro certeiro derruba do teto. Teia aparada volta e prende. Fugir devolve a vida a ela.
+- **Tesouro:** seis veios de Chipre entre o salão e o fundo, Espada Senhor das Aranhas e couro cifrado. Decifrar na bancada (3 sedas) dá o lança-teias e o projeto do Colar da Aranha.
+- **Peso dentro (triângulos / chamadas):** até 90.766/103. Fora nada mudou.
+- **De fora:** armadura da Aranha Rainha que invoca filhotes (precisa passar pelo método da armadura) e subir parede com o colar.
+- **Provas:** teste `toca`; `cenario=toca`, `aranhas`, `rainha`, `teiavolta`; filmes `l1`, `l2`, `l3`.
+
 ## 0.18: casas, taverna e bardos (etapa 3 do `PROMPT_27_CINCO_ETAPAS.md`)
 - **Entrar:** as 8 casas fechadas de Gaia e Mercúrio têm porta. `PortaCasa` ergue a sala em etapas quando o jogador chega a 15 m e a solta a 28 m; entrar é um piscar de 0,14 s. `Sala` fica 200 m abaixo da rua, no mesmo x e z, uma malha só e três luzes sem sombra. Dentro, a rua não é desenhada; `Mundo.sala` diz onde o jogador está. O save guarda a calçada, nunca o lado de dentro.
 - **Gente:** `dentro` em `dados/npcs.json` ([das, até, casa]). Almoço, taverna à noite, cama às 22h30. Só quem está na sala aberta existe; os outros são um nome de casa. Quem chega entra pela porta, um por vez.

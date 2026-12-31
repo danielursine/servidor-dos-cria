@@ -55,6 +55,7 @@
  "identidades":[
   {"id":"colar_coelho","nome":"Colar Pé de Coelho","tipo":"amuleto","material":{"base":"pe_coelho"}},
   {"id":"colar_vampirico","nome":"Colar Vampírico","tipo":"amuleto","material":{"base":"dente_morcego","pedra":"sangue_morcego"}},
+  {"id":"colar_aranha","nome":"Colar da Aranha","tipo":"amuleto","material":{"base":"presa_aranha"}},
   {"id":"adagas_voadoras","nome":"Adagas Voadoras","tipo":"adaga","material":{"lamina":"garra_dodo"},"natureza":{"vento":0.3},"prefixo":true},
   {"id":"sandalias_aladas","nome":"Sandálias Aladas de Hermes","tipo":"sandalias","natureza":{"vento":0.35},"dom_ou_material":"pena_dodo"},
   {"id":"cetro_hermes","nome":"Cetro de Hermes","tipo":"cajado","dom":"hermes"}],

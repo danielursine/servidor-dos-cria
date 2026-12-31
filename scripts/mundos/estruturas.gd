@@ -309,6 +309,7 @@ static func _toca(n: Node3D) -> void:
 	buraco.material_override = Malha.brilhante(Color("#140a08"))
 	buraco.position.y = 0.08
 	n.add_child(buraco)
+	BocaCaverna.abrir_em(n)
 
 ## Gruta: morro oco com a boca virada para o +Z da peça. Casa de morcego e de cogumelo que brilha.
 const GRUTA_RAIO := 6.0

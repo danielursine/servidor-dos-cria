@@ -32,6 +32,9 @@ var _prata := false
 var _mad := Color("#8f5f3a")
 var _tab := "gaia_madeira_casa"
 
+## Chão e limite: numa casa é tudo plano; a caverna tem relevo e parede torta.
+func chao(_x: float, _z: float) -> float: return piso
+func fora_dela(_p: Vector3) -> bool: return false
 func falta() -> bool: return not _fila.is_empty()
 func adiantar() -> void: if not _fila.is_empty(): (_fila.pop_front() as Callable).call()
 func ponto(p: Vector3) -> Vector3: return _casca.transform * p

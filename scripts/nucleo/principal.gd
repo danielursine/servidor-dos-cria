@@ -117,7 +117,7 @@ func continuar(slot: int) -> void:
 func _desmontar() -> void:
 	get_tree().paused = false
 	_imp = 0.0; lento = 1.0; Engine.time_scale = 1.0
-	Ambiente.na_sala = false
+	Ambiente.na_sala = false; Ambiente.na_caverna = 0.0
 	Acoes.roda_aberta = false
 	Som.laco("fogo", 0.0)
 	for n: Variant in [_menu, _ui, _forja, _terra]:
