@@ -270,3 +270,11 @@ func c_sol() -> void:
 	await comecar("gaia", 9.5); _limpar_bichos(); await levar(24, 10, 0.0); await seg(1.0)
 	for h: Array in [[9.5, "gaia"], [16.8, "tarde"]]:
 		Jogo.d.hora = h[0]; await seg(1.0); var d: Vector3 = Jogo.mundo.ambiente._ceu.get_shader_parameter("lua_dir"); Jogo.jogador.camera.guinada = atan2(-d.x, -d.z); Jogo.jogador.camera.inclina = clampf(asin(d.y) - 0.25, -0.2, 0.5); await seg(1.0); await foto(h[1])
+
+func c_estreia() -> void:
+	var f := await _forja_filme(); f._pegar("minerio_ferro"); await evento("interagir"); await seg(0.4)
+	for q: Array in [["Comum: brilho leve", peca_pronta("adaga", 2, "minerio_ferro"), [0.6, 0.5, 0.7, 0.4, 0.6], 3.2], ["Obra-prima com gelo", peca_pronta("machado", 4, "minerio_ferro", ["runa_geada"]), [0.9, 0.9, 0.8, 0.9, 0.7], 4.4], ["Lendária com fogo", peca_pronta("espada", 5, "minerio_ferro", ["runa_brasa"], 7), [1.0, 1.0, 1.0, 0.95, 1.0], 7.0]]:
+		await abre(q[0]); revelar(f, q[1], q[2]); await seg(q[3]); await fecha()
+	p._fechar_forja(); await seg(1.0); Jogo.d.hora = 16.8; _limpar_bichos(); await levar(24, 10, 0.0); await seg(1.0)
+	var d: Vector3 = Jogo.mundo.ambiente._ceu.get_shader_parameter("lua_dir"); Jogo.jogador.camera.guinada = atan2(-d.x, -d.z); Jogo.jogador.camera.inclina = clampf(asin(d.y) - 0.25, -0.2, 0.5); await seg(4.0)
+	await abre("Sol novo"); await seg(6.0); await fecha(); print("FIM estreia")
